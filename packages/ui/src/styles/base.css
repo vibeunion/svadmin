@@ -604,27 +604,27 @@
     --color-border-2: #333335;
     --color-border-3: #484849;
     --color-border-4: #5F5F60;
-    /* Official dark light steps are color-6 at 20/35/50/65%, not the light palette. The primary-3 disabled fill stays. */
-    --primary-light-1: rgb(60 126 255 / 20%);
-    --primary-light-2: rgb(60 126 255 / 35%);
-    --primary-light-3: rgb(60 126 255 / 50%);
-    --primary-light-4: rgb(60 126 255 / 65%);
-    --success-light-1: rgb(39 195 70 / 20%);
-    --success-light-2: rgb(39 195 70 / 35%);
-    --success-light-3: rgb(39 195 70 / 50%);
-    --success-light-4: rgb(39 195 70 / 65%);
-    --warning-light-1: rgb(255 154 46 / 20%);
-    --warning-light-2: rgb(255 154 46 / 35%);
-    --warning-light-3: rgb(255 154 46 / 50%);
-    --warning-light-4: rgb(255 154 46 / 65%);
-    --danger-light-1: rgb(247 105 101 / 20%);
-    --danger-light-2: rgb(247 105 101 / 35%);
-    --danger-light-3: rgb(247 105 101 / 50%);
-    --danger-light-4: rgb(247 105 101 / 65%);
-    --info-light-1: rgb(87 169 251 / 20%);
-    --info-light-2: rgb(87 169 251 / 35%);
-    --info-light-3: rgb(87 169 251 / 50%);
-    --info-light-4: rgb(87 169 251 / 65%);
+    /* Official dark light steps use low-luminance surface mixes over --card instead of bright light palette fills. */
+    --primary-light-1: color-mix(in srgb, var(--primary) 16%, var(--card));
+    --primary-light-2: color-mix(in srgb, var(--primary) 24%, var(--card));
+    --primary-light-3: color-mix(in srgb, var(--primary) 34%, var(--card));
+    --primary-light-4: color-mix(in srgb, var(--primary) 48%, var(--card));
+    --success-light-1: color-mix(in srgb, var(--success) 16%, var(--card));
+    --success-light-2: color-mix(in srgb, var(--success) 24%, var(--card));
+    --success-light-3: color-mix(in srgb, var(--success) 34%, var(--card));
+    --success-light-4: color-mix(in srgb, var(--success) 48%, var(--card));
+    --warning-light-1: color-mix(in srgb, var(--warning) 16%, var(--card));
+    --warning-light-2: color-mix(in srgb, var(--warning) 24%, var(--card));
+    --warning-light-3: color-mix(in srgb, var(--warning) 34%, var(--card));
+    --warning-light-4: color-mix(in srgb, var(--warning) 48%, var(--card));
+    --danger-light-1: color-mix(in srgb, var(--destructive) 16%, var(--card));
+    --danger-light-2: color-mix(in srgb, var(--destructive) 24%, var(--card));
+    --danger-light-3: color-mix(in srgb, var(--destructive) 34%, var(--card));
+    --danger-light-4: color-mix(in srgb, var(--destructive) 48%, var(--card));
+    --info-light-1: color-mix(in srgb, var(--info) 16%, var(--card));
+    --info-light-2: color-mix(in srgb, var(--info) 24%, var(--card));
+    --info-light-3: color-mix(in srgb, var(--info) 34%, var(--card));
+    --info-light-4: color-mix(in srgb, var(--info) 48%, var(--card));
     /* 13-family x 10-step chromatic palette (dark). */
     --color-red-1: rgb(247 105 101 / 16%); --color-red-2: rgb(247 105 101 / 28%); --color-red-3: #A1161F; --color-red-4: #CB2E34; --color-red-5: #F54E4E; --color-red-6: #F76965; --color-red-7: #F98D86; --color-red-8: #FBB0A7; --color-red-9: #FDD1CA; --color-red-10: #FFF0EC;
     --color-orangered-1: rgb(249 144 87 / 16%); --color-orangered-2: rgb(249 144 87 / 28%); --color-orangered-3: #A23511; --color-orangered-4: #CC5120; --color-orangered-5: #F77234; --color-orangered-6: #F99057; --color-orangered-7: #FAAC7B; --color-orangered-8: #FCC59F; --color-orangered-9: #FDDDC3; --color-orangered-10: #FFF3E8;

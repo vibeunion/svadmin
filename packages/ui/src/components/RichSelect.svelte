@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { Check, ChevronDown, Loader2, Plus, X } from '@lucide/svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import * as Popover from './ui/popover/index.js';
@@ -55,6 +55,8 @@
   const tokenSeparators = $derived(p.tokenSeparators);
   const labelInValue = $derived(p.labelInValue ?? false);
   const optionLabelProp = $derived(p.optionLabelProp);
+  const fallbackLabels = $derived(p.fallbackLabels);
+  const resolveMissingLabels = $derived(p.resolveMissingLabels);
   const popupMatchSelectWidth = $derived(p.popupMatchSelectWidth ?? true);
   const dragToSort = $derived(p.dragToSort ?? false);
   const saveOnBlur = $derived(p.saveOnBlur ?? false);
@@ -67,7 +69,7 @@
   const loadingMore = $derived(p.loadingMore ?? false);
   const loadMoreThreshold = $derived(p.loadMoreThreshold ?? 32);
   const onLoadMore = $derived(p.onLoadMore);
-  const status = $derived(p.status ?? 'normal');
+  const status = $derived(p.status ?? (p.invalid ? 'error' : 'normal'));
   const placeholder = $derived(p.placeholder);
   const emptyText = $derived(p.emptyText);
   const notFoundContent = $derived(p.notFoundContent);
@@ -192,7 +194,60 @@
   });
 
   const grouped = $derived(groupSelectOptions(filteredOptions));
-  const optionLabelMap = $derived(buildRichSelectOptionLabelMap(normalizedOptions, optionLabelProp));
+  let labelCache = new Map<string | number, string>();
+  let labelCacheVersion = $state(0);
+  let resolvedLabels = $state<Record<string, string>>({});
+  let labelResolverMounted = true;
+  const requestedMissingLabels = new Set<string>();
+  let observedLabelResolver = untrack(() => resolveMissingLabels);
+  onDestroy(() => { labelResolverMounted = false; });
+  $effect(() => {
+    const next = buildRichSelectOptionLabelMap(normalizedOptions, optionLabelProp);
+    let changed = false;
+    for (const [key, label] of next) {
+      if (labelCache.get(key) !== label) {
+        labelCache.set(key, label);
+        changed = true;
+      }
+    }
+    if (changed) labelCacheVersion += 1;
+  });
+  const optionLabelMap = $derived.by(() => {
+    void labelCacheVersion;
+    const map = new Map<string | number, string>();
+    for (const [key, label] of Object.entries(fallbackLabels ?? {})) {
+      map.set(key, label);
+      if (/^-?\d+$/u.test(key)) map.set(Number(key), label);
+    }
+    for (const [key, label] of labelCache) map.set(key, label);
+    for (const [key, label] of buildRichSelectOptionLabelMap(normalizedOptions, optionLabelProp)) map.set(key, label);
+    for (const [key, label] of Object.entries(resolvedLabels)) {
+      map.set(key, label);
+      if (/^-?\d+$/u.test(key)) map.set(Number(key), label);
+    }
+    return map;
+  });
+  $effect(() => {
+    const resolver = resolveMissingLabels;
+    if (resolver !== observedLabelResolver) {
+      observedLabelResolver = resolver;
+      requestedMissingLabels.clear();
+      resolvedLabels = {};
+    }
+    if (!resolver) return;
+    const map = optionLabelMap;
+    const missing = selectedArray
+      .map((value) => String(value))
+      .filter((value) => !map.has(value) && !map.has(Number(value)) && !requestedMissingLabels.has(value));
+    if (missing.length === 0) return;
+    for (const value of missing) requestedMissingLabels.add(value);
+    void Promise.resolve(resolver(missing)).then((resolved) => {
+      if (!labelResolverMounted || !resolved || typeof resolved !== 'object') return;
+      resolvedLabels = { ...resolvedLabels, ...resolved };
+    }).catch(() => {
+      // 标签补全失败时保留原始值回退，不阻断后续选项分页加载。
+    });
+  });
   const canCreateQuery = $derived(canCreateRichSelectQuery(effectiveAllowCreate, query, normalizedOptions));
   const activeDescendantId = $derived.by(() => {
     if (!open) return undefined;
@@ -523,6 +578,7 @@
           role="combobox"
           tabindex={disabled ? -1 : 0}
           aria-expanded={open}
+          data-state={open ? 'open' : 'closed'}
           aria-controls={open ? listboxId : undefined}
           aria-activedescendant={activeDescendantId}
           aria-haspopup="listbox"

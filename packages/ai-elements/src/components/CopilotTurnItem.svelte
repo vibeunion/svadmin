@@ -7,6 +7,7 @@
   import type { LiveOpenUIFenceSnapshot } from '../live-openui-fence.js';
   import type { ArtifactLifecycleStatusPill } from '../openui-tool-stream-state.js';
   import type { ThoughtChainNode } from '../thought-chain.js';
+  import Bubble from './Bubble.svelte';
   import MessageBranch from './MessageBranch.svelte';
   import Response from './Response.svelte';
   import ThoughtChain from './ThoughtChain.svelte';
@@ -54,6 +55,13 @@
     onRegenerate?: (turnId: string) => void;
     onBranchSelect?: (turnId: string, branchIndex: number) => void;
     onFeedbackChange?: (turnId: string, rating: CopilotFeedbackRating) => void;
+    /** Optional external inline-edit enable flag (defaults to whether onEditSubmit is provided). */
+    editable?: boolean;
+    /** Optional sibling branch count for Bubble-style < 1 / N > switching. */
+    siblingCount?: number;
+    currentSibling?: number;
+    onSwitchBranch?: (nextIndex: number) => void;
+    streamingAnimation?: 'none' | 'fade' | 'gradient';
   };
 
   let {
@@ -67,7 +75,14 @@
     onRegenerate,
     onBranchSelect,
     onFeedbackChange,
+    editable,
+    siblingCount,
+    currentSibling = 0,
+    onSwitchBranch,
+    streamingAnimation = 'none',
   }: Props = $props();
+
+  const canEditTurn = $derived(editable ?? Boolean(onEditSubmit));
 
   let editing = $state(false);
   let editDraft = $state('');
@@ -168,7 +183,7 @@
       {:else}
         <div class="svadmin-copilot-user-head">
           <span>{activeBranch.prompt}</span>
-          {#if onEditSubmit && activeBranch.status !== 'streaming'}
+          {#if canEditTurn && onEditSubmit && activeBranch.status !== 'streaming'}
             <button
               type="button"
               class="svadmin-copilot-mini-btn"
@@ -205,6 +220,17 @@
           currentBranch={turn.activeBranchIndex}
           total={turn.branches.length}
           onBranchChange={(idx) => onBranchSelect?.(turn.id, idx)}
+        />
+      </div>
+    {:else if (siblingCount ?? 0) > 1 && onSwitchBranch}
+      <div class="svadmin-copilot-branch-bar" data-testid="copilot-branch-switcher">
+        <Bubble
+          from="user"
+          variant="borderless"
+          text=""
+          siblingCount={siblingCount ?? 0}
+          currentSibling={currentSibling}
+          {onSwitchBranch}
         />
       </div>
     {/if}
@@ -257,6 +283,7 @@
         <Response
           text={effectiveMarkdown}
           streaming={activeBranch.status === 'streaming'}
+          {streamingAnimation}
           {...(liveSurfaceSnippet ? { liveSurfaceSnippet } : {})}
         />
       </div>

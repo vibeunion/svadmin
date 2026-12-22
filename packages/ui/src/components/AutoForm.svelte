@@ -1,12 +1,20 @@
+<script lang="ts" module>
+  /* eslint-disable no-import-assign */
+  export type { AutoFormProps } from './auto-form-types.js';
+</script>
+
 <script lang="ts">
-  import { bindResourceRendering, type ResourceRendering } from '../rendering/index.js';
+  import { bindResourceRendering } from '../rendering/index.js';
+  import type { AutoFormProps } from './auto-form-types.js';
+  import { resolveSemanticAnatomy } from '../semantic-anatomy.js';
+  import FormEditableTableField from './FormEditableTableField.svelte';
+  import { validateEditableTableFields } from './form-editable-table-field.js';
   import { definedReactiveOptions, definedOptions } from '@svadmin/core/options';
   import { captureAdminContext, captureAuthSession, useResourceContract, getContractFormFields, deriveValidator, useNavigation, useCan, useForm, parseQueryKey } from '@svadmin/core';
   import { resolveDeclaredFieldLayout } from '@svadmin/core/schema-form';
   import { useQueryClient } from '@tanstack/svelte-query';
   import { slide } from 'svelte/transition';
   import { untrack } from 'svelte';
-  import type { AutoSaveOptions, FieldDefinition } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
 
   import { Button } from './ui/button/index.js';
@@ -23,13 +31,12 @@
     spanClass,
     type FormLayoutGroup,
   } from './auto-form-layout.js';
-  import type { UploadCancelHandler, UploadHandler } from './file-upload-types.js';
   import * as Alert from './ui/alert/index.js';
   import { Skeleton } from './ui/skeleton/index.js';
   import ConfirmDialog from './ConfirmDialog.svelte';
   import ErrorSummary from './ErrorSummary.svelte';
   import FormDirtyDiffModal from './FormDirtyDiffModal.svelte';
-  import { activateFieldAncestorContainers, computeFormDirtyDiff, resolveConfirmDirtyDiffOptions, type ConfirmDirtyDiffProp } from './form-governance.js';
+  import { activateFieldAncestorContainers, computeFormDirtyDiff, resolveConfirmDirtyDiffOptions } from './form-governance.js';
   import AutoSaveIndicator from './AutoSaveIndicator.svelte';
   import AutoFormReadonlyView from './AutoFormReadonlyView.svelte';
   import AutoFormGroupCard from './AutoFormGroupCard.svelte';
@@ -54,81 +61,12 @@
     omitNilValues,
     readUrlFormValues,
     writeUrlFormValues,
-    type ProFieldTransformMap,
-    type ProFormColProps,
-    type ProFormRowProps,
   } from './auto-form-pro-utils.js';
-  import type { ProFormSubmitterConfig } from './pro-form/pro-form-context.svelte.js';
   import { withoutArrayFieldMetadata } from './fields/array-field-metadata.js';
   import { bindAutoFormAgentTools } from './auto-form-agent.svelte.js';
   import { cn } from '../utils.js';
-  import type { Snippet } from 'svelte';
 
   const i18n = useTranslation();
-
-  export interface AutoFormProps {
-    resourceName: string;
-    rendering?: ResourceRendering | undefined;
-    id?: string | number | undefined;
-    mode?: 'create' | 'edit' | 'clone' | 'show';
-    columns?: 1 | 2 | 3 | 4;
-    showHeader?: boolean;
-    fieldRenderer?: Snippet<[{ field: FieldDefinition; value: unknown; onchange: (v: unknown) => void }]>;
-    /** Custom field renderers mapped by field key (Escape Hatch Level 2) */
-    fields?: Record<
-      string,
-      Snippet<[{
-        field: FieldDefinition;
-        value: unknown;
-        onchange: (v: unknown) => void;
-        disabled: boolean;
-        invalid: boolean;
-      }]>
-    >;
-    formActions?: Snippet<[{ isLoading: boolean; isDisabled: boolean; onSubmit: () => void }]>;
-    headerContent?: Snippet;
-    onSuccess?: () => void;
-    redirect?: 'list' | false;
-    onCancel?: () => void;
-    onNavigationGuardReady?: (guard: (fn: () => void) => void) => void;
-    /**
-     * 可选：当当前表单作用域的真实未保存状态变化时通知宿主。
-     * 状态只由 `form.isTainted()` 与上传阻塞派生，不根据 DOM 事件或值比较猜测。
-     */
-    onDirtyChange?: (dirty: boolean) => void;
-    showErrorSummary?: boolean;
-    /** 透传给 file 字段的异步上传；成功后字段值只保存 url/uploadId 引用。 */
-    upload?: UploadHandler;
-    cancelUpload?: UploadCancelHandler;
-    /** 宿主显式选择的草稿字段白名单；只包含当前可编辑表单内的字段。 */
-    draftFields?: readonly string[];
-    /** 仅在宿主显式订阅时输出可分离的字段草稿；不可恢复状态下输出 undefined。 */
-    onDraftChange?: (draft: Record<string, unknown> | undefined) => void;
-    /** 脏字段停止输入后自动保存；与手动保存共用同一合同校验和写入路径。 */
-    autoSave?: AutoSaveOptions;
-    layout?: 'vertical' | 'horizontal' | 'inline';
-    labelWidth?: number | string;
-    labelCol?: number;
-    labelAlign?: 'left' | 'right';
-    scrollToFirstError?: boolean;
-    readonlyMode?: 'disabled' | 'descriptions';
-    validate?: (values: Record<string, unknown>) => Record<string, string> | null;
-    convertValues?: (values: Record<string, unknown>) => Record<string, unknown>;
-    transformValues?: (values: Record<string, unknown>) => Record<string, unknown>;
-    collapsibleGroups?: boolean;
-    defaultCollapsedGroups?: string[];
-    groupExtra?: Snippet<[{ group: FormLayoutGroup; index: number }]>;
-    grid?: boolean;
-    rowProps?: ProFormRowProps;
-    colProps?: ProFormColProps;
-    request?: () => Promise<Record<string, unknown>>;
-    omitNil?: boolean;
-    syncToUrl?: boolean;
-    submitter?: ProFormSubmitterConfig | false;
-    confirmDirtyDiff?: ConfirmDirtyDiffProp | undefined;
-    fieldCodecs?: ProFieldTransformMap | undefined;
-    errorDisplay?: 'inline' | 'popover' | undefined;
-  }
 
   let {
     resourceName,
@@ -174,6 +112,8 @@
     confirmDirtyDiff,
     fieldCodecs,
     errorDisplay: errorDisplayProp,
+    classNames,
+    styles,
   }: AutoFormProps = $props();
   const componentConfig = useComponentConfig();
   const navigation = useNavigation();
@@ -228,6 +168,14 @@
   }));
   const hasGroups = $derived(groups.length > 0);
   const gridClass = $derived(gridClassFor(effectiveColumns));
+  const formAnatomy = $derived(resolveSemanticAnatomy({
+    component: 'Form',
+    props: { resourceName, mode, layout, columns: effectiveColumns, readonly: isReadonly, grid },
+    configClassNames: componentConfig.semanticClassNames,
+    configStyles: componentConfig.semanticStyles,
+    classNames,
+    styles,
+  }));
 
   const defaults = $derived((() => {
     const d: Record<string, unknown> = {};
@@ -239,9 +187,10 @@
     const fieldValidator = deriveValidator(formFields, { translate: i18n.t });
     const hostValidate = customValidate;
     return (values: Record<string, unknown>) => {
+      const editableTableErrors = validateEditableTableFields(formFields, values);
       const fieldErrors = fieldValidator(values) ?? {};
       const customErrors = hostValidate ? (hostValidate(values) ?? {}) : {};
-      const merged = { ...fieldErrors, ...customErrors };
+      const merged = { ...editableTableErrors, ...fieldErrors, ...customErrors };
       return Object.keys(merged).length > 0 ? merged : null;
     };
   });
@@ -450,6 +399,14 @@
       if (typeof error === 'string' && error.length > 0) {
         activateFieldAncestorContainers(field, formElement);
         if (scrollToFirstError) scrollFieldIntoView(field);
+        if ((definition?.type as string) === 'editable-table') {
+          const invalidCell = field.querySelector<HTMLElement>('[data-editable-cell-invalid="true"]');
+          if (invalidCell) {
+            const control = invalidCell.querySelector<HTMLElement>('input, select, textarea, button, [tabindex="0"]') ?? invalidCell;
+            control.focus();
+            return;
+          }
+        }
         if (focusFirstActionableControl(field, definition, !fieldRenderer)) return;
       }
     }
@@ -600,7 +557,8 @@
 </script>
 
 <div
-  class="space-y-6"
+  class={cn('space-y-6', formAnatomy.classes.root)}
+  style={formAnatomy.styles.root}
   data-svadmin-component="AutoForm"
   data-svadmin-resource={resourceName}
   data-svadmin-rendering-resource={activeRendering?.resource.name}
@@ -642,8 +600,8 @@
       onsubmit={submitEvent}
       data-form-layout={layout}
       data-label-align={labelAlign}
-      style={formLayoutStyle(labelWidth, labelCol)}
-      class="max-w-4xl space-y-6"
+      style={[formLayoutStyle(labelWidth, labelCol), formAnatomy.styles.body].filter(Boolean).join('; ') || undefined}
+      class={cn('max-w-4xl space-y-6', formAnatomy.classes.body)}
       novalidate
     >
       {#if submitError}
@@ -714,6 +672,14 @@
                     })}
                   {:else if fieldRenderer}
                     {@render fieldRenderer({ field, value: renderedDraft.values[field.key], onchange: fieldChange(field.key) })}
+                  {:else if (field.type as string) === 'editable-table'}
+                    <FormEditableTableField
+                      {field}
+                      value={renderedDraft.values[field.key]}
+                      onchange={fieldChange(field.key)}
+                      disabled={isReadonly}
+                      invalid={!!form.errors[field.key]}
+                    />
                   {:else}
                   <FieldRenderer
                     {field}
@@ -738,7 +704,7 @@
         </Card.Root>
       {/if}
 
-      <div class="flex items-center gap-3">
+      <div class={cn('flex items-center gap-3', formAnatomy.classes.footer)} style={formAnatomy.styles.footer}>
         {#if autoSave?.enabled}
           <AutoSaveIndicator
             status={form.autoSave.status === 'saving' ? 'loading' : form.autoSave.status === 'saved' ? 'success' : form.autoSave.status === 'error' ? 'error' : 'idle'}

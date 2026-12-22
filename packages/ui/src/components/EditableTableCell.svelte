@@ -104,6 +104,8 @@
   style={formItemStyle}
   data-editable-cell={`${String(rowId)}:${col.key}`}
   data-cell-editing={cellEditing ? 'true' : undefined}
+  data-editable-cell-invalid={cellError ? 'true' : undefined}
+  aria-invalid={cellError ? 'true' : undefined}
   tabindex={editableMode === 'cell' && !cellEditing && cellEditable ? 0 : undefined}
   onclick={() => {
     if (editableMode === 'cell' && cellTrigger === 'click' && !cellEditing && cellEditable) {
@@ -171,6 +173,7 @@
       size="small"
       options={resolvedOptions}
       disabled={isDisabled}
+      invalid={Boolean(cellError)}
       {...(placeholder ? { placeholder } : {})}
       value={(value as string | number | null | undefined) ?? null}
       onchange={(val) => onUpdateCell(unwrapRichSelectValue(val))}
@@ -189,6 +192,7 @@
     <input
       type="number"
       aria-label={col.label}
+      aria-invalid={cellError ? 'true' : undefined}
       disabled={isDisabled}
       placeholder={placeholder}
       min={typeof fieldProps['min'] === 'number' ? fieldProps['min'] : col.min}
@@ -223,6 +227,7 @@
     <input
       type={resolvedType === 'email' ? 'email' : resolvedType === 'url' ? 'url' : 'text'}
       aria-label={col.label}
+      aria-invalid={cellError ? 'true' : undefined}
       disabled={isDisabled}
       placeholder={placeholder}
       maxlength={typeof fieldProps['maxLength'] === 'number' ? fieldProps['maxLength'] : undefined}

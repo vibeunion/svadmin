@@ -4,6 +4,15 @@
 
   export type TriggerAction = 'hover' | 'click' | 'focus' | 'contextMenu';
   export type TriggerPopoverMode = 'auto' | 'hint' | 'manual';
+  const triggerRegistry = new Map<string, { triggerEl: HTMLElement | null; popupEl: HTMLElement | null; ancestorIds: readonly string[] }>();
+  function isNodeInsideTriggerTree(rootId: string, target: Node): boolean {
+    for (const [id, entry] of triggerRegistry) {
+      if (id !== rootId && !entry.ancestorIds.includes(rootId)) continue;
+      if (entry.triggerEl?.contains(target) || entry.popupEl?.contains(target)) return true;
+    }
+    return false;
+  }
+
   export type TriggerPosition =
     | 'top'
     | 'tl'
@@ -31,6 +40,7 @@
     defaultPopupVisible?: boolean | undefined;
     position?: TriggerPosition | undefined;
     popupAlign?: TriggerPopupAlign | undefined;
+    popupOffset?: number | undefined;
     mouseEnterDelay?: number | undefined;
     mouseLeaveDelay?: number | undefined;
     autoFitPopupWidth?: boolean | undefined;
@@ -67,11 +77,14 @@
     children?: Snippet | undefined;
     class?: string | undefined;
     popupClass?: string | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Trigger'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Trigger'>> | undefined;
   }
 </script>
 
 <script lang="ts">
-  import { onDestroy, untrack } from 'svelte';
+  import { getContext, onDestroy, setContext, untrack } from 'svelte';
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
   import PopupPortal from './ui/popup-portal.svelte';
   import {
     resolvePositionTryFallbacks,
@@ -130,6 +143,7 @@
     defaultPopupVisible = false,
     position = 'bottom',
     popupAlign,
+    popupOffset,
     mouseEnterDelay = 100,
     mouseLeaveDelay = 100,
     autoFitPopupWidth = false,
@@ -158,6 +172,8 @@
     children,
     class: className = '',
     popupClass = '',
+    classNames,
+    styles,
   }: TriggerProps = $props();
 
   const config = useComponentConfig();
@@ -165,6 +181,11 @@
   const parentOverlayZIndex = useParentOverlayZIndex();
   const disabled = $derived(disabledProp ?? config.componentDisabled);
   const uid = $props.id();
+  const parentTriggerContext = getContext<{ ancestorIds: readonly string[] } | undefined>(Symbol.for('svadmin-trigger-context'));
+  const ancestorIds = [...(parentTriggerContext?.ancestorIds ?? []), uid];
+  setContext(Symbol.for('svadmin-trigger-context'), { ancestorIds });
+  const triggerRegistryEntry = { triggerEl: null as HTMLElement | null, popupEl: null as HTMLElement | null, ancestorIds };
+  triggerRegistry.set(uid, triggerRegistryEntry);
   const safeTriangleGuard = createHoverSafeTriangleController();
 
   let internalVisible = $state(false);
@@ -220,6 +241,12 @@
 
   onDestroy(() => {
     clearTimers();
+    triggerRegistry.delete(uid);
+  });
+
+  $effect(() => {
+    triggerRegistryEntry.triggerEl = triggerRef;
+    triggerRegistryEntry.popupEl = popupRef;
   });
 
   function setOpen(next: boolean): void {
@@ -270,7 +297,7 @@
 
     const updatePosition = async () => {
       const gen = ++positionGen;
-      const gap = showArrow ? 10 : 6;
+      const gap = popupOffset ?? (showArrow ? 10 : 6);
       const middleware = [
         offset(gap),
         ...(autoFitPosition ? [flip({ padding: 8 }), shift({ padding: 8 })] : []),
@@ -318,7 +345,7 @@
       if (!clickOutsideToClose) return;
       const target = event.target as Node | null;
       if (!target) return;
-      if (triggerRef?.contains(target) || popupRef?.contains(target)) return;
+      if (isNodeInsideTriggerTree(uid, target)) return;
       setOpen(false);
     };
     const handleKeydown = (event: KeyboardEvent) => {
@@ -476,17 +503,54 @@
     if (next && (triggerRef?.contains(next) || popupRef?.contains(next))) return;
     setOpen(false);
   }
+
+  const anatomy = $derived(resolveSemanticAnatomy({
+    component: 'Trigger',
+    props: { disabled, open: isOpen, position: resolvedPosition, alignPoint, showArrow },
+    baseClasses: {
+      root: cn('svadmin-trigger-wrapper inline-flex', className),
+      popup: cn(
+        'svadmin-trigger-popup',
+        effectiveTopLayer && 'svadmin-trigger-popup--top-layer',
+        !isOpen && 'svadmin-trigger-popup--hidden',
+        popupClass,
+      ),
+      arrow: 'svadmin-trigger-arrow',
+    },
+    baseStyles: { root: cssAnchor ? `anchor-name:${anchorToken};` : undefined },
+    configClassNames: config.semanticClassNames,
+    configStyles: config.semanticStyles,
+    classNames,
+    styles,
+  }));
+  const popupStyle = $derived.by(() => {
+    const parts = ['position: fixed'];
+    if (cssAnchor) {
+      parts.push(`position-anchor: ${anchorToken}`);
+      parts.push(`position-try-fallbacks: ${resolvePositionTryFallbacks(resolvedPosition, positionTryFallbacks)}`);
+      parts.push(`position-visibility: ${hideOnOverflow ? 'no-overflow' : 'anchors-valid'}`);
+    }
+    parts.push(`top: ${popupCoords.top}px`, `left: ${popupCoords.left}px`);
+    if (popupCoords.width !== undefined) parts.push(`width: ${popupCoords.width}px`);
+    if (popupCoords.minWidth !== undefined) parts.push(`min-width: ${popupCoords.minWidth}px`);
+    parts.push(`z-index: ${effectiveZIndex}`);
+    if (isOpen && !positioned) parts.push('visibility: hidden');
+    const custom = anatomy.styles.popup?.replace(/;+\s*$/u, '');
+    if (custom) parts.push(custom);
+    return parts.join('; ');
+  });
+  const arrowStyleWithSlot = $derived([arrowStyle, anatomy.styles.arrow?.replace(/;+\s*$/u, '')].filter(Boolean).join('; '));
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <span
   bind:this={triggerRef}
-  class={cn('svadmin-trigger-wrapper inline-flex', className)}
+  class={cn(anatomy.classes.root, anatomy.classes.trigger)}
   data-svadmin-component="Trigger"
   data-state={isOpen ? 'open' : 'closed'}
   data-interest-invoker={interestInvoker ? 'true' : undefined}
   data-css-anchor={cssAnchor ? anchorToken : undefined}
-  style={cssAnchor ? `anchor-name:${anchorToken};` : undefined}
+  style={anatomy.styles.root}
   aria-controls={isOpen ? `svadmin-trigger-popup-${uid}` : undefined}
   onmouseenter={handleMouseEnter}
   onmousemove={(e) => { lastPointer = { clientX: e.clientX, clientY: e.clientY }; }}
@@ -531,12 +595,7 @@
         const nextState = (e as Event & { newState?: string }).newState;
         if (nextState === 'closed' && isOpen) setOpen(false);
       }}
-      class={cn(
-        'svadmin-trigger-popup',
-        effectiveTopLayer && 'svadmin-trigger-popup--top-layer',
-        !isOpen && 'svadmin-trigger-popup--hidden',
-        popupClass,
-      )}
+      class={anatomy.classes.popup}
       data-svadmin-popup="Trigger"
       data-top-layer={effectiveTopLayer ? 'true' : undefined}
       data-popover-mode={semanticPopoverMode}
@@ -545,25 +604,16 @@
       data-position-try={cssAnchor ? resolvePositionTryFallbacks(resolvedPosition, positionTryFallbacks) : undefined}
       data-position={resolvedPosition}
       data-state={isOpen ? 'open' : 'closed'}
-      style:position="fixed"
-      style:position-anchor={cssAnchor ? anchorToken : undefined}
-      style:position-try-fallbacks={cssAnchor ? resolvePositionTryFallbacks(resolvedPosition, positionTryFallbacks) : undefined}
-      style:position-visibility={cssAnchor ? (hideOnOverflow ? 'no-overflow' : 'anchors-valid') : undefined}
-      style:top={`${popupCoords.top}px`}
-      style:left={`${popupCoords.left}px`}
-      style:width={popupCoords.width !== undefined ? `${popupCoords.width}px` : undefined}
-      style:min-width={popupCoords.minWidth !== undefined ? `${popupCoords.minWidth}px` : undefined}
-      style:z-index={effectiveZIndex}
-      style:visibility={isOpen && !positioned ? 'hidden' : undefined}
+      style={popupStyle}
       onmouseenter={() => { if (hasTrigger('hover')) { safeTriangleGuard.reset(); clearTimers(); } }}
       onmouseleave={handleMouseLeave}
     >
       {#if showArrow}
         <span
           bind:this={arrowRef}
-          class="svadmin-trigger-arrow"
+          class={anatomy.classes.arrow}
           data-arrow-side={arrowCoords.side ?? arrowSide}
-          style={arrowStyle}
+          style={arrowStyleWithSlot}
           aria-hidden="true"
         ></span>
       {/if}

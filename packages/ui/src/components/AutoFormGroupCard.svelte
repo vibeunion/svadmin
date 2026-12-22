@@ -5,6 +5,7 @@
   import { definedOptions } from '@svadmin/core/options';
   import * as Card from './ui/card/index.js';
   import FieldRenderer from './FieldRenderer.svelte';
+  import FormEditableTableField from './FormEditableTableField.svelte';
   import { gridClassFor, isFullWidthField, spanClass, type FormLayoutGroup } from './auto-form-layout.js';
   import { gridColStyle, gridRowStyle, type ProFormColProps, type ProFormRowProps } from './auto-form-pro-utils.js';
   import type { UploadCancelHandler, UploadHandler } from './file-upload-types.js';
@@ -143,6 +144,14 @@
               })}
             {:else if fieldRenderer}
               {@render fieldRenderer({ field, value: values[field.key], onchange: fieldChange(field.key) })}
+            {:else if (field.type as string) === 'editable-table'}
+              <FormEditableTableField
+                {field}
+                value={values[field.key]}
+                onchange={fieldChange(field.key)}
+                disabled={isReadonly}
+                invalid={!!errors[field.key]}
+              />
             {:else}
               <FieldRenderer
                 {field}

@@ -703,3 +703,361 @@
     animation: svadmin-wave-pulse var(--svadmin-duration-4) var(--svadmin-easing-standard);
   }
 }
+
+/* 7. Horizon-13 Global Flat Control State Machine Closure (no .layout-clean-flat ancestor required)
+      Rest -> Hover -> Active/Focus/Open, plus 3-stage error/warning flat fill transitions. */
+:is(
+  [data-slot="input"],
+  [data-slot="textarea"],
+  [data-slot="input-wrapper"],
+  [data-slot="textarea-wrapper"],
+  .svadmin-input,
+  .svadmin-textarea,
+  .svadmin-input-wrapper,
+  .svadmin-textarea-wrapper,
+  [data-slot="select"],
+  [data-slot="select-trigger"],
+  .svadmin-select,
+  .svadmin-date-picker__trigger,
+  .svadmin-cascader-trigger,
+  .svadmin-tree-select-trigger,
+  .svadmin-rich-select__trigger,
+  .svadmin-tags-input,
+  .svadmin-color-picker__trigger
+):not(
+  [data-variant="outlined"],
+  [data-variant="borderless"],
+  [data-variant="underlined"],
+  [aria-invalid="true"],
+  [data-invalid="true"],
+  [data-input-state="error"],
+  [data-input-state="warning"],
+  [data-status="error"],
+  [data-status="warning"],
+  :has([aria-invalid="true"])
+) {
+  background-color: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted)));
+  border: 1px solid var(--svadmin-input-border-color, transparent);
+  box-shadow: none;
+}
+:is(
+  [data-slot="input"],
+  [data-slot="input-wrapper"],
+  [data-slot="textarea"],
+  [data-slot="textarea-wrapper"],
+  .svadmin-input,
+  .svadmin-input-wrapper,
+  .svadmin-textarea,
+  .svadmin-textarea-wrapper,
+  [data-slot="select"],
+  [data-slot="select-trigger"],
+  .svadmin-select,
+  .svadmin-date-picker__trigger,
+  .svadmin-cascader-trigger,
+  .svadmin-tree-select-trigger,
+  .svadmin-rich-select__trigger,
+  .svadmin-tags-input,
+  .svadmin-color-picker__trigger
+):not(
+  [data-variant="outlined"],
+  [data-variant="borderless"],
+  [data-variant="underlined"],
+  :disabled,
+  [aria-disabled="true"],
+  [data-disabled="true"],
+  [data-input-state="disabled"],
+  [readonly],
+  :has([readonly]:not(:disabled)),
+  [aria-invalid="true"],
+  [data-invalid="true"],
+  [data-input-state="error"],
+  [data-input-state="warning"],
+  [data-status="error"],
+  [data-status="warning"],
+  [data-state="open"],
+  [aria-expanded="true"],
+  [data-open="true"],
+  :focus-visible,
+  :focus-within,
+  :has(:focus-visible),
+  :has(:focus-within),
+  :has([aria-invalid="true"])
+):hover {
+  background-color: var(--svadmin-input-hover-bg, var(--svadmin-fill-3, var(--border)));
+  border-color: var(--svadmin-input-border-color, transparent);
+}
+:is(
+  [data-slot="input"],
+  [data-slot="input-wrapper"],
+  [data-slot="textarea"],
+  [data-slot="textarea-wrapper"],
+  .svadmin-input,
+  .svadmin-input-wrapper,
+  .svadmin-textarea,
+  .svadmin-textarea-wrapper,
+  [data-slot="select"],
+  [data-slot="select-trigger"],
+  .svadmin-select,
+  .svadmin-date-picker__trigger,
+  .svadmin-cascader-trigger,
+  .svadmin-tree-select-trigger,
+  .svadmin-rich-select__trigger,
+  .svadmin-tags-input,
+  .svadmin-color-picker__trigger
+):not(
+  [data-variant="borderless"],
+  [data-variant="underlined"],
+  [aria-invalid="true"],
+  [data-invalid="true"],
+  [data-input-state="error"],
+  [data-input-state="warning"],
+  [data-status="error"],
+  [data-status="warning"],
+  :has([aria-invalid="true"])
+):is(:focus-visible, :focus-within, [data-state="open"], [aria-expanded="true"], [data-open="true"]) {
+  background-color: var(--svadmin-input-focus-bg, var(--card));
+  border-color: var(--svadmin-input-focus-border-color, var(--ring));
+  box-shadow: none;
+}
+
+/* Standalone controls inside a wrapper delegate all visuals to the wrapper. */
+:is(
+  [data-slot="input-wrapper"],
+  [data-slot="textarea-wrapper"],
+  .svadmin-input-wrapper,
+  .svadmin-textarea-wrapper
+) :is([data-slot="input"], [data-slot="textarea"], .svadmin-input, .svadmin-textarea):is(
+  :hover,
+  :focus-visible,
+  :focus-within,
+  [data-state="open"],
+  [aria-expanded="true"],
+  [data-open="true"],
+  [aria-invalid="true"],
+  [data-invalid="true"],
+  [data-input-state="error"],
+  [data-input-state="warning"]
+) {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+/* Global 3-stage error fill transitions (rest / hover / focus-or-open). */
+:is(
+  [data-slot="input"],
+  [data-slot="textarea"],
+  [data-slot="input-wrapper"],
+  [data-slot="textarea-wrapper"],
+  .svadmin-input,
+  .svadmin-textarea,
+  .svadmin-input-wrapper,
+  .svadmin-textarea-wrapper,
+  [data-slot="select"],
+  [data-slot="select-trigger"],
+  .svadmin-select,
+  .svadmin-date-picker__trigger,
+  .svadmin-cascader-trigger,
+  .svadmin-tree-select-trigger,
+  .svadmin-rich-select__trigger,
+  .svadmin-tags-input,
+  .svadmin-color-picker__trigger
+):is(
+  [aria-invalid="true"],
+  [data-invalid="true"],
+  [data-input-state="error"],
+  [data-status="error"],
+  :has([aria-invalid="true"])
+):not([data-variant="outlined"], [data-variant="borderless"], [data-variant="underlined"]) {
+  border-color: transparent;
+  background-color: var(--danger-light-1);
+  box-shadow: none;
+}
+:is(
+  [data-slot="input"],
+  [data-slot="textarea"],
+  [data-slot="input-wrapper"],
+  [data-slot="textarea-wrapper"],
+  .svadmin-input,
+  .svadmin-textarea,
+  .svadmin-input-wrapper,
+  .svadmin-textarea-wrapper,
+  [data-slot="select"],
+  [data-slot="select-trigger"],
+  .svadmin-select,
+  .svadmin-date-picker__trigger,
+  .svadmin-cascader-trigger,
+  .svadmin-tree-select-trigger,
+  .svadmin-rich-select__trigger,
+  .svadmin-tags-input,
+  .svadmin-color-picker__trigger
+):is(
+  [aria-invalid="true"],
+  [data-invalid="true"],
+  [data-input-state="error"],
+  [data-status="error"],
+  :has([aria-invalid="true"])
+):not(
+  [data-variant="outlined"],
+  [data-variant="borderless"],
+  [data-variant="underlined"],
+  :disabled,
+  [aria-disabled="true"],
+  [data-disabled="true"],
+  [data-state="open"],
+  [aria-expanded="true"],
+  [data-open="true"],
+  :focus-visible,
+  :focus-within,
+  :has(:focus-visible),
+  :has(:focus-within)
+):hover {
+  border-color: transparent;
+  background-color: var(--danger-light-2);
+  box-shadow: none;
+}
+:is(
+  [data-slot="input"],
+  [data-slot="textarea"],
+  [data-slot="input-wrapper"],
+  [data-slot="textarea-wrapper"],
+  .svadmin-input,
+  .svadmin-textarea,
+  .svadmin-input-wrapper,
+  .svadmin-textarea-wrapper,
+  [data-slot="select"],
+  [data-slot="select-trigger"],
+  .svadmin-select,
+  .svadmin-date-picker__trigger,
+  .svadmin-cascader-trigger,
+  .svadmin-tree-select-trigger,
+  .svadmin-rich-select__trigger,
+  .svadmin-tags-input,
+  .svadmin-color-picker__trigger
+):is(
+  [aria-invalid="true"],
+  [data-invalid="true"],
+  [data-input-state="error"],
+  [data-status="error"],
+  :has([aria-invalid="true"])
+):not([data-variant="borderless"], [data-variant="underlined"]):is(
+  :focus-visible,
+  :focus-within,
+  [data-state="open"],
+  [aria-expanded="true"],
+  [data-open="true"]
+) {
+  border-color: var(--destructive);
+  background-color: var(--card);
+  box-shadow: none;
+}
+
+/* Global 3-stage warning fill transitions. */
+:is(
+  [data-slot="input"],
+  [data-slot="textarea"],
+  [data-slot="input-wrapper"],
+  [data-slot="textarea-wrapper"],
+  .svadmin-input,
+  .svadmin-textarea,
+  .svadmin-input-wrapper,
+  .svadmin-textarea-wrapper,
+  [data-slot="select"],
+  [data-slot="select-trigger"],
+  .svadmin-select,
+  .svadmin-date-picker__trigger,
+  .svadmin-cascader-trigger,
+  .svadmin-tree-select-trigger,
+  .svadmin-rich-select__trigger,
+  .svadmin-tags-input,
+  .svadmin-color-picker__trigger
+):is([data-input-state="warning"], [data-status="warning"]):not(
+  [data-variant="outlined"],
+  [data-variant="borderless"],
+  [data-variant="underlined"]
+) {
+  border-color: transparent;
+  background-color: var(--warning-light-1);
+  box-shadow: none;
+}
+:is(
+  [data-slot="input"],
+  [data-slot="textarea"],
+  [data-slot="input-wrapper"],
+  [data-slot="textarea-wrapper"],
+  .svadmin-input,
+  .svadmin-textarea,
+  .svadmin-input-wrapper,
+  .svadmin-textarea-wrapper,
+  [data-slot="select"],
+  [data-slot="select-trigger"],
+  .svadmin-select,
+  .svadmin-date-picker__trigger,
+  .svadmin-cascader-trigger,
+  .svadmin-tree-select-trigger,
+  .svadmin-rich-select__trigger,
+  .svadmin-tags-input,
+  .svadmin-color-picker__trigger
+):is([data-input-state="warning"], [data-status="warning"]):not(
+  [data-variant="outlined"],
+  [data-variant="borderless"],
+  [data-variant="underlined"],
+  :disabled,
+  [aria-disabled="true"],
+  [data-disabled="true"],
+  [data-state="open"],
+  [aria-expanded="true"],
+  [data-open="true"],
+  :focus-visible,
+  :focus-within,
+  :has(:focus-visible),
+  :has(:focus-within)
+):hover {
+  border-color: transparent;
+  background-color: var(--warning-light-2);
+  box-shadow: none;
+}
+:is(
+  [data-slot="input"],
+  [data-slot="textarea"],
+  [data-slot="input-wrapper"],
+  [data-slot="textarea-wrapper"],
+  .svadmin-input,
+  .svadmin-textarea,
+  .svadmin-input-wrapper,
+  .svadmin-textarea-wrapper,
+  [data-slot="select"],
+  [data-slot="select-trigger"],
+  .svadmin-select,
+  .svadmin-date-picker__trigger,
+  .svadmin-cascader-trigger,
+  .svadmin-tree-select-trigger,
+  .svadmin-rich-select__trigger,
+  .svadmin-tags-input,
+  .svadmin-color-picker__trigger
+):is([data-input-state="warning"], [data-status="warning"]):not(
+  [data-variant="borderless"],
+  [data-variant="underlined"]
+):is(:focus-visible, :focus-within, [data-state="open"], [aria-expanded="true"], [data-open="true"]) {
+  border-color: var(--warning);
+  background-color: var(--card);
+  box-shadow: none;
+}
+
+/* Unified 0px outer focus ring for flat picker/select triggers; forced-colors/high-contrast stays intact. */
+@media not (forced-colors: active) {
+  :is(
+    [data-slot="select"],
+    [data-slot="select-trigger"],
+    .svadmin-select,
+    .svadmin-date-picker__trigger,
+    .svadmin-cascader-trigger,
+    .svadmin-tree-select-trigger,
+    .svadmin-rich-select__trigger,
+    .svadmin-tags-input,
+    .svadmin-color-picker__trigger
+  ):is(:focus-visible, :focus-within) {
+    outline-width: var(--svadmin-input-focus-ring-width, 0px);
+    box-shadow: none;
+  }
+}

@@ -1,5 +1,4 @@
 // @svadmin/ui — Pre-built admin UI components
-
 export { surfaceDesignContract } from "./design-contract.js";
 export type { AdminPageFamily, AdminPageState, SurfaceDensity, SurfaceTone } from "./design-contract.js";
 export {
@@ -776,6 +775,7 @@ export { exportThemeTokens, exportFullComponentTokensDTCG, parseImportedThemeTok
 export { useAdminFeedback, useAppFeedback, type AdminFeedback } from './admin-feedback.svelte.js';
 
 export * from './wave29-exports.js';
+export * from './horizon13-exports.js';
 
 // Core workspace governance, audit, RBAC, print & task controls
 export * from './core-governance.js';

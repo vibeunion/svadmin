@@ -12,7 +12,7 @@
   import { X, Upload, RotateCw, Ban, Eye, Download, Plus } from '@lucide/svelte';
   import { Button } from './ui/button/index.js';
   import ImagePreview from './ImagePreview.svelte';
-  import FileUploadCropDialog from './FileUploadCropDialog.svelte';
+  import ImageCropModal from './ImageCropModal.svelte';
   import MediaThumbnail from './content/MediaThumbnail.svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import { resolveSizeToken, useComponentConfig } from './component-config.js';
@@ -77,7 +77,7 @@
     allowPaste?: boolean | undefined; pasteToUpload?: boolean | undefined;
     sortable?: boolean | undefined;
     onPreview?: ((item: UploadItem) => void) | undefined;
-    crop?: boolean | { aspectRatio?: number; shape?: 'rect' | 'round' } | undefined;
+    crop?: boolean | { aspectRatio?: number; shape?: 'rect' | 'round'; circular?: boolean; quality?: number } | undefined;
     drag?: boolean | undefined;
     onCrop?: ((file: File) => Promise<File | null> | File | null) | undefined;
     beforeUpload?: BeforeUploadHandler | undefined;
@@ -108,6 +108,10 @@
   const formCtx = useOptionalDeclarativeFormContext();
   const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
   const resolvedSize = $derived(resolveSizeToken(undefined, config, formCtx?.size()));
+  const cropOptions = $derived.by(() => {
+    const raw = typeof crop === 'object' && crop !== null ? crop : {};
+    return { aspectRatio: raw.aspectRatio ?? 1, circular: raw.circular ?? (raw.shape ? raw.shape === 'round' : listType === 'picture-circle'), quality: raw.quality ?? 0.92 };
+  });
   const effectiveUpload = $derived<UploadHandler | undefined>(
     upload ??
       (customRequest
@@ -675,13 +679,7 @@
     </div>
   {/if}
   {#if pendingCrop}
-    <FileUploadCropDialog
-      file={pendingCrop.file}
-      aspectRatio={typeof crop === 'object' ? (crop.aspectRatio ?? 1) : 1}
-      shape={typeof crop === 'object' ? (crop.shape ?? (listType === 'picture-circle' ? 'round' : 'rect')) : (listType === 'picture-circle' ? 'round' : 'rect')}
-      onConfirm={(cropped: File) => { const p = pendingCrop; pendingCrop = null; p?.resolve(cropped); }}
-      onCancel={() => { const p = pendingCrop; pendingCrop = null; p?.resolve(null); }}
-    />
+    <ImageCropModal open={true} file={pendingCrop.file} aspectRatio={cropOptions.aspectRatio} circularCrop={cropOptions.circular} quality={cropOptions.quality} onConfirm={(cropped: File) => { const p = pendingCrop; pendingCrop = null; p?.resolve(cropped); }} onCancel={() => { const p = pendingCrop; pendingCrop = null; p?.resolve(null); }} />
   {/if}
 
   <div role="status" aria-live="polite" class={isPictureTileMode || !showCount ? 'sr-only' : undefined}>

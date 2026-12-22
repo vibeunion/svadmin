@@ -38,6 +38,7 @@ const UNSAFE_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
 
 /** 推导字段在未提供 defaultValue 时的默认初始值。 */
 export function defaultFieldValueForType(field: FieldDefinition): unknown {
+  if ((field.type as string) === 'editable-table') return [];
   switch (field.type) {
     case 'text': case 'textarea': case 'richtext': case 'image': return '';
     case 'number': return 0;

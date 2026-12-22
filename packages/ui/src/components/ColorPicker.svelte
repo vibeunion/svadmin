@@ -464,6 +464,8 @@
             {disabled}
             data-size={size}
             data-variant={variant}
+            aria-expanded={open}
+            data-state={open ? 'open' : 'closed'}
             data-invalid={invalid || undefined}
             aria-label={ariaLabel ?? componentText(i18n, activeLocale, 'colorPicker.placeholder', config.localeMessages)}
             aria-describedby={describedby}

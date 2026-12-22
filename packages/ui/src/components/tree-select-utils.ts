@@ -26,6 +26,8 @@ export interface TreeSelectProps {
   describedby?: string | undefined;
   invalid?: boolean | undefined;
   options?: TreeSelectOption[] | undefined;
+  fallbackLabels?: Readonly<Record<string, string>> | undefined;
+  resolveMissingLabels?: ((missingValues: readonly string[]) => Promise<Readonly<Record<string, string>>> | Readonly<Record<string, string>>) | undefined;
   treeData?: TreeSelectOption[] | undefined;
   data?: TreeSelectOption[] | undefined;
   treeDataSimpleMode?: TreeDataSimpleMode | undefined;

@@ -128,7 +128,7 @@
 }
 
 [data-slot="table-row"]:hover {
-  background-color: color-mix(in oklch, var(--primary) 4%, var(--background));
+  background-color: var(--svadmin-fill-1, var(--background));
 }
 
 [data-slot="skeleton"],
@@ -435,14 +435,14 @@
 .svadmin-input[aria-invalid="true"],
 .svadmin-input[data-input-state="error"]:not([data-input-type="file"]) {
   border-color: transparent;
-  background: var(--danger-light-1, #FFECE8);
+  background: var(--danger-light-1);
   box-shadow: none;
 }
 
 .svadmin-input[aria-invalid="true"]:hover,
 .svadmin-input[data-input-state="error"]:not([data-input-type="file"]):hover {
   border-color: transparent;
-  background: var(--danger-light-2, #FDCDC5);
+  background: var(--danger-light-2);
 }
 
 .svadmin-input[aria-invalid="true"]:focus-visible,
@@ -454,13 +454,13 @@
 
 .svadmin-input[data-input-state="warning"]:not([data-input-type="file"]) {
   border-color: transparent;
-  background: var(--warning-light-1, #FFF7E8);
+  background: var(--warning-light-1);
   box-shadow: none;
 }
 
 .svadmin-input[data-input-state="warning"]:not([data-input-type="file"]):hover {
   border-color: transparent;
-  background: var(--warning-light-2, #FFE4BA);
+  background: var(--warning-light-2);
 }
 
 .svadmin-input[data-input-state="warning"]:not([data-input-type="file"]):focus-visible {
@@ -644,24 +644,24 @@
 .svadmin-input-wrapper:has(.svadmin-input[aria-invalid="true"]),
 .svadmin-input-wrapper[data-input-state="error"] {
   border-color: transparent;
-  background: var(--danger-light-1, #FFECE8);
+  background: var(--danger-light-1);
   box-shadow: none;
 }
 
 .svadmin-input-wrapper:has(.svadmin-input[aria-invalid="true"]):hover,
 .svadmin-input-wrapper[data-input-state="error"]:hover {
   border-color: transparent;
-  background: var(--danger-light-2, #FDCDC5);
+  background: var(--danger-light-2);
 }
 
 .svadmin-input-wrapper[data-input-state="warning"] {
   border-color: transparent;
-  background: var(--warning-light-1, #FFF7E8);
+  background: var(--warning-light-1);
 }
 
 .svadmin-input-wrapper[data-input-state="warning"]:hover {
   border-color: transparent;
-  background: var(--warning-light-2, #FFE4BA);
+  background: var(--warning-light-2);
 }
 
 .svadmin-input-wrapper .svadmin-input[aria-invalid="true"],
@@ -685,9 +685,9 @@
   position: relative;
   display: block;
   width: 100%;
-  border: 1px solid var(--border);
+  border: 1px solid var(--svadmin-input-border-color, transparent);
   border-radius: var(--radius-sm);
-  background: transparent;
+  background: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted)));
   color: var(--foreground);
 }
 
@@ -748,25 +748,25 @@
 .svadmin-textarea-wrapper:has(.svadmin-textarea[aria-invalid="true"]),
 .svadmin-textarea-wrapper[data-input-state="error"] {
   border-color: transparent;
-  background: var(--danger-light-1, #FFECE8);
+  background: var(--danger-light-1);
   box-shadow: none;
 }
 
 .svadmin-textarea-wrapper:has(.svadmin-textarea[aria-invalid="true"]):hover,
 .svadmin-textarea-wrapper[data-input-state="error"]:hover {
   border-color: transparent;
-  background: var(--danger-light-2, #FDCDC5);
+  background: var(--danger-light-2);
 }
 
 .svadmin-textarea-wrapper[data-input-state="warning"] {
   border-color: transparent;
-  background: var(--warning-light-1, #FFF7E8);
+  background: var(--warning-light-1);
   box-shadow: none;
 }
 
 .svadmin-textarea-wrapper[data-input-state="warning"]:hover {
   border-color: transparent;
-  background: var(--warning-light-2, #FFE4BA);
+  background: var(--warning-light-2);
 }
 
 .svadmin-textarea-wrapper .svadmin-textarea[aria-invalid="true"],
@@ -836,11 +836,11 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
   }
 
 .svadmin-card--hoverable {
-  transition: transform var(--svadmin-motion-fast) var(--svadmin-motion-easing), box-shadow var(--svadmin-motion-fast) var(--svadmin-motion-easing);
+  transition: box-shadow var(--svadmin-motion-fast) var(--svadmin-motion-easing), border-color var(--svadmin-motion-fast) var(--svadmin-motion-easing);
   cursor: pointer;
 }
 .svadmin-card--hoverable:hover {
-  transform: translateY(-2px);
+  border-color: var(--ring);
   box-shadow: var(--svadmin-shadow-surface-hover);
 }
 .svadmin-card {

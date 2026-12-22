@@ -5,7 +5,7 @@
   import { QueryClient, setQueryClientContext, useQueryClient } from '@tanstack/svelte-query';
   import { Type } from 'typebox';
   import {
-    captureAdminContext, captureAuthSession, defineResource, downloadData, getContractFormFields, readURLState,
+    captureAdminContext, captureAuthSession, defineResource, getContractFormFields, readURLState,
     useCan, useDeleteMany, useGetIdentity, useNavigation, useParsed, useResourceContract, writeURLState,
     type CrudOperator, type ExportFormat, type FieldDefinition, type ResourceDefinition, type Sort,
   } from '@svadmin/core';
@@ -20,21 +20,23 @@
   import { cn } from '../utils.js';
   import { useComponentConfig } from './component-config.js';
   import { Button } from './ui/button/index.js';
-  import RecordRowActions from './RecordRowActions.svelte';
   import DataState from './content/DataState.svelte';
   import AutoTableHeader from './AutoTableHeader.svelte';
   import AutoTableCreatorBar from './AutoTableCreatorBar.svelte';
   import AutoTableOverlays from './AutoTableOverlays.svelte';
-  import AutoTableDefaultEmpty from './AutoTableDefaultEmpty.svelte';
   import AutoTableToolbar from './AutoTableToolbar.svelte';
   import AutoTableLoadingView from './AutoTableLoadingView.svelte';
   import AutoTableGridAdapter from './AutoTableGridAdapter.svelte';
   import AutoTableCardGrid from './AutoTableCardGrid.svelte';
   import AutoTableDesktopView from './AutoTableDesktopView.svelte';
-  import AutoTableEditableCell from './AutoTableEditableCell.svelte';
-  import AutoTableCellDisplay from './AutoTableCellDisplay.svelte';
   import AutoTablePagination from './AutoTablePagination.svelte';
   import AutoTableMobileList from './AutoTableMobileList.svelte';
+  import AutoTableEditableCellSlot from './AutoTableEditableCellSlot.svelte';
+  import AutoTableDefaultRowActions from './AutoTableDefaultRowActions.svelte';
+  import AutoTableDefaultEmptyState from './AutoTableDefaultEmptyState.svelte';
+  import TableSavedViewsBar from './TableSavedViewsBar.svelte';
+  import { createAutoTableSavedViewsController } from './auto-table-saved-views.js';
+  import { runAutoTableExport } from './auto-table-export-data.js';
   import { createSavedListViews } from './saved-list-views.svelte.js';
   import { captureSavedListViewState, cloneListStateSnapshot, createListState } from './list-state.svelte.js';
   import { createListSelection } from './list-selection.svelte.js';
@@ -53,13 +55,12 @@
   import { bindAutoTableEffects, bindAutoTableScopeEffects, createAutoTableColumnsBridge, createSelectedRowsCache } from './auto-table-bridges.svelte.js';
   import {
     buildLightFilterItems, clonePlainValue, computePaginationPages, copyTableRecordForKey,
-    exportAutoTableRows, observeHorizontalScrollEdges, readLocalPreference, readScopedPreference,
-    resolveCardBorderFlags, resolvePaginationPositions, resolveRowId,
+    observeHorizontalScrollEdges, readLocalPreference, readScopedPreference,
+    resolveCardBorderFlags, resolveDraggableOrderedRows, resolvePaginationPositions, resolveRowId,
     sameScopeExceptIdentity, tableScopesEqual, type AutoTableScopeSnapshot,
   } from './auto-table-helpers.js';
   import { resolveUnifiedTableCapabilities } from '../table-ergonomics.js';
   import { composeTableCellSpanResolvers, createAutoRowSpanResolver } from '../table-row-span-grouping.js';
-  import { downloadTableExportXlsx, serializeTableExportXlsx } from '../table-xlsx-export.js';
   import { scrollAutoTableToTarget } from './auto-table-2d-grid.js';
   import type { AutoTableProps } from './auto-table-types.js';
   import { type BatchSelection, type TableRecord } from './table-contract';
@@ -90,6 +91,7 @@
     editable: editableConfig, revalidateOnFocus = false, tableExtraRender, ghost = false, cardBordered,
     preserveSelectedRowKeys = true, beforeSearchSubmit, columnEmptyText, overflowTooltip: overflowTooltipProp,
     columnVirtualization = false, columnOverscan = 2, cellNavigation = false, cellRangeSelection = false, onCellCopy, classNames, styles,
+    serverSummaryRow, serverSummaryLabel, savedViews: savedViewPresets, savedViewsStorageKey, enableSavedViews = false, onSavedViewsChange,
   }: AutoTableProps = $props();
 
   const editableCtrl = createAutoTableEditableController(
@@ -134,13 +136,9 @@
     customRowOrder = res.order;
     await onRowReorder?.(fromIndex, toIndex, res.next);
   }
-  const displayTableRows = $derived.by(() => {
-    const base = tableModel.tableView.rows;
-    if (!effectiveDraggableRows || !customRowOrder || customRowOrder.length !== base.length) return base;
-    const byId = new Map(base.map((row) => [row.id, row]));
-    const ordered = customRowOrder.map((id) => byId.get(id)).filter((r): r is NonNullable<typeof r> => r !== undefined);
-    return ordered.length === base.length ? ordered : base;
-  });
+  const displayTableRows = $derived.by(() =>
+    resolveDraggableOrderedRows(tableModel.tableView.rows, customRowOrder, effectiveDraggableRows),
+  );
 
   const componentConfig = useComponentConfig();
   const baseDensity = $derived(
@@ -437,6 +435,27 @@
     listState.resetToDefaults();
     if (!externalSorters) sortingAtom.set(listState.sorters.map((sorter) => ({ id: sorter.field, desc: sorter.order === 'desc' })));
   }
+  const savedViewsController = untrack(() => createAutoTableSavedViewsController({
+    presets: savedViewPresets, storageKey: savedViewsStorageKey, onSavedViewsChange: (views) => onSavedViewsChange?.(views),
+    capture: () => {
+      const columns = columnPreferences.captureState();
+      return { filters: activeFilters, sorters, columnOrder: columns.columnOrder, columnVisibility: columns.columnVisibility, columnPinning: columnsBridge.effectiveColumnPinning, density: currentDensity };
+    },
+    apply: (next) => {
+      dataController.triggerManual();
+      for (const [key, value] of Object.entries(next.filterValues)) setFilterValue(key, value);
+      if (next.hasSorting && next.sorters) {
+        listState.sorters = [...next.sorters];
+        sortingAtom.set(next.sorters.map((sorter) => ({ id: sorter.field, desc: sorter.order === 'desc' })));
+      }
+      if (next.hasSorting || Object.keys(next.filterValues).length > 0) listState.pagination = { ...pagination, current: 1 };
+      columnPreferences.applyState({
+        columnVisibility: next.columnVisibility, columnOrder: [...next.columnOrder],
+        ...(next.columnPinning ? { columnPinning: next.columnPinning } : {}),
+      });
+      if (next.density) densityOverride = next.density;
+    },
+  }));
 
   function applyHeaderFilter(fieldKey: string, operator: CrudOperator, value: unknown): void {
     markSavedViewDirty(); listState.applyState(withHeaderFilter(listState.captureState(), fieldKey, operator, value));
@@ -546,19 +565,12 @@
   });
 
   function exportData(format: ExportFormat = exportFormat) {
-    if (!canRead || !canExport || !pageRecords.ok || query.isError || query.isFetching || !pageRecords.data.length) return;
-    try {
-      const exportFields = table_getAllLeafColumns(tbl).flatMap((column) => {
-        const field = visibleFields.find((item) => item.key === column.id);
-        return field && isColumnVisible(field.key) ? [field] : [];
-      });
-      if (!exportFields.length) return;
-      if (format === 'xlsx') {
-        downloadTableExportXlsx(serializeTableExportXlsx({ sheetName: title ?? resource.label ?? resourceName, rows: pageRecords.data, fields: exportFields, columnGroups, cellSpan: effectiveCellSpan, summaryColumns, columnEmptyText }), `${resourceName}_export.xlsx`);
-        return;
-      }
-      downloadData(exportAutoTableRows(pageRecords.data, exportFields, primaryKey, { summaryColumns, columnEmptyText }), resourceName, format);
-    } catch { operationError = i18n.t('common.operationFailed'); }
+    runAutoTableExport({
+      format, canRead, canExport, ok: pageRecords.ok, isError: query.isError, isFetching: query.isFetching,
+      rows: pageRecords.data, tbl, visibleFields, isColumnVisible, title, resource, resourceName, primaryKey,
+      columnGroups, cellSpan: effectiveCellSpan, summaryColumns, columnEmptyText,
+      onError: () => { operationError = i18n.t('common.operationFailed'); },
+    });
   }
   function goToPage(page: number) {
     if (!Number.isSafeInteger(page) || page < 1 || page > Math.max(1, totalPages)) return;
@@ -609,35 +621,15 @@
 </script>
 
 {#snippet cellEditableRenderer(ctx: { field: FieldDefinition; value: unknown; record: Record<string, unknown> })}
-  {@const colField = ctx.field as import('./auto-table-types.js').AutoTableColumnField}
-  {@const rKey = resolveRowId(ctx.record, primaryKey)}
-  {@const colCanEdit = colField.key !== primaryKey && colField.key !== 'id' && (typeof colField.editable === 'function' ? colField.editable(ctx.value, ctx.record, 0) : colField.editable !== false)}
-  {#if editableCtrl.isCellEditing(rKey, colField.key)}
-    {@const cellErr = editableCtrl.getCellError(rKey, colField.key)}
-    <div class="space-y-0.5" onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void editableCtrl.saveCell(rKey, colField.key, ctx.record); } else if (e.key === 'Escape') { e.preventDefault(); editableCtrl.cancelCell(rKey, colField.key, ctx.record); } }} role="none">
-      <AutoTableEditableCell field={colField} {primaryKey} record={editableCtrl.getDraftRow(rKey, ctx.record)} form={editableCtrl.getRowForm(rKey, ctx.record)} error={cellErr} value={editableCtrl.getDraftValue(rKey, colField.key, ctx.value)} onchange={(v: unknown) => editableCtrl.updateDraft(rKey, colField.key, v)} />
-      {#if cellErr}<span class="block text-[11px] text-destructive" role="alert" data-editable-cell-error={colField.key}>{cellErr}</span>{/if}
-    </div>
-  {:else if colCanEdit}
-    <div role="button" tabindex="0" data-svadmin-editable-cell-trigger={colField.key} class="cursor-pointer rounded px-1 py-0.5 hover:bg-muted/50" onclick={() => editableCtrl.startCellEdit(rKey, colField.key, ctx.record)} onkeydown={(e) => { if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); editableCtrl.startCellEdit(rKey, colField.key, ctx.record); } }}>
-      {#if defaultCellRenderer}{@render defaultCellRenderer(ctx)}{:else}<AutoTableCellDisplay field={colField} value={ctx.value} />{/if}
-    </div>
-  {:else if defaultCellRenderer}{@render defaultCellRenderer(ctx)}{:else}<AutoTableCellDisplay field={colField} value={ctx.value} />{/if}
+  <AutoTableEditableCellSlot field={ctx.field} value={ctx.value} record={ctx.record} {primaryKey} {editableCtrl} {defaultCellRenderer} />
 {/snippet}
 
 {#snippet defaultRowActions(id: string | number)}
-  <RecordRowActions {resourceName} {id} {canShow} {canEdit} {canDelete}
-    onShow={() => openDetail(id)} onEdit={() => navigation.edit(resourceName, id)}
-    onQuickEdit={() => quickEditId = id} onDelete={() => confirmDelete(id)} />
+  <AutoTableDefaultRowActions {resourceName} {id} {canShow} {canEdit} {canDelete} onShow={() => openDetail(id)} onEdit={() => navigation.edit(resourceName, id)} onQuickEdit={() => quickEditId = id} onDelete={() => confirmDelete(id)} />
 {/snippet}
 
 {#snippet defaultEmptyState()}
-  <AutoTableDefaultEmpty
-    hasCriteria={Boolean(searchText.trim() || appliedSearchText.trim() || activeFilterCount > 0)}
-    {canCreate}
-    onClearFilters={clearFilters}
-    onCreate={() => navigation.create(resourceName)}
-  />
+  <AutoTableDefaultEmptyState hasCriteria={Boolean(searchText.trim() || appliedSearchText.trim() || activeFilterCount > 0)} {canCreate} onClearFilters={clearFilters} onCreate={() => navigation.create(resourceName)} />
 {/snippet}
 
 <div bind:this={fullscreenRoot} class={cn('space-y-3', tableAnatomy.classes.root)} style={tableAnatomy.styles.root} data-svadmin-component="AutoTable" data-svadmin-resource={resourceName}
@@ -680,6 +672,10 @@
     onSetVisibilityBatch={handleSetVisibilityBatch}
     onMoveOrder={moveColumnOrder} onTogglePin={togglePinColumn} onUnpin={handleUnpinColumn} onResetSizing={handleResetColumnSizing}
     onRefresh={refreshList} onCreate={() => navigation.create(resourceName)} />
+
+  {#if enableSavedViews || (savedViewPresets && savedViewPresets.length > 0)}
+    <TableSavedViewsBar controller={savedViewsController} />
+  {/if}
 
   {#if tableExtraRender}
     <div data-svadmin-table-extra>{@render tableExtraRender({ data: combinedRecordsData.map((r) => copyTableRecordForKey(r, primaryKey)), total: query.data?.total ?? 0, selectedIds: [...selectedIds] })}</div>
@@ -755,7 +751,7 @@
           {primaryKey} {resourceName} {multiSort} {headerFilter} tableSorting={tableModel.tableSorting.current}
           {activeFilters} draggableRows={effectiveDraggableRows} {dragSortKey} {cellSpanMatrix} {treeMetaMap} {expandedTreeKeys}
           {editableConfig} {editableCtrl}
-          {...definedOptions({ dragSortHandlerRender, columnGroups, customColumns, defaultCellRenderer: effectiveDesktopCellRenderer, rowActions, emptyState, expandedRowRender, summary, summaryColumns, summaryFixed, rowClassName, onRowClick, onRowDoubleClick, onCellCopy })}
+          {...definedOptions({ dragSortHandlerRender, columnGroups, customColumns, defaultCellRenderer: effectiveDesktopCellRenderer, rowActions, emptyState, expandedRowRender, summary, summaryColumns, summaryFixed, serverSummaryRow, serverSummaryLabel, rowClassName, onRowClick, onRowDoubleClick, onCellCopy })}
           {defaultRowActions} {defaultEmptyState} {isColumnVisible} {rowIsSelected} {rowIsExpanded} {showExpandAll} allRowsExpanded={tableModel.areAllRowsExpanded()}
           {isRowSelectableRecord} {rowDisabledTooltip}
           onSetColumnOrder={setColumnOrder} onToggleAllRows={toggleAllRowsSelection} onToggleExpandAll={tableModel.toggleAllRowsExpanded}

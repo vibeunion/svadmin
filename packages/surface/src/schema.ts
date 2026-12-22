@@ -66,6 +66,7 @@ export const surfaceVisibilityConditionSchema = Type.Object({
     Type.Literal('in'), Type.Literal('notIn'),
   ]),
   value: Type.Optional(Type.Union([jsonPrimitiveSchema, Type.Array(jsonPrimitiveSchema, { maxItems: 32 })])),
+  expression: Type.Optional(Type.String({ minLength: 1, maxLength: 512 })),
 }, { additionalProperties: false });
 
 export const surfaceWidgetSchema = Type.Object({

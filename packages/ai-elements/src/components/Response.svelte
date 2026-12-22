@@ -29,6 +29,8 @@
     renderCompletedMermaid?: boolean;
     /** 可选宿主渲染桥（例如直接接入 `@svadmin/surface` 的 `createIncrementalOpenUISurfaceStream` + `<SurfaceRenderer>`）。 */
     liveSurfaceSnippet?: Snippet<[LiveOpenUIFenceSnapshot]>;
+    /** 流式文本渐显动画：none | fade | gradient（默认 none）。 */
+    streamingAnimation?: 'none' | 'fade' | 'gradient';
     class?: string;
   };
 </script>
@@ -43,6 +45,7 @@
   } from '../live-openui-fence.js';
   import { getDefaultOpenUISurfaceRenderer } from '../live-openui-registry.js';
   import { createIncrementalMarkdownProcessor } from '../markdown-stream.js';
+  import { stabilizeStreamingMathAndTables } from '../markdown-stream-stabilizer.js';
   import { extractStreamingFenceSkeletons } from '../streaming-fence-skeletons.js';
   import { cn } from '../utils.js';
   import MermaidCanvas from './MermaidCanvas.svelte';
@@ -60,6 +63,7 @@
     renderCompletedOpenUI,
     renderCompletedMermaid = false,
     liveSurfaceSnippet,
+    streamingAnimation = 'none',
     class: className = '',
     baseTheme = 'shadcn',
     skipHtml = true,
@@ -101,8 +105,26 @@
     });
   });
 
+  const stabilizedCommittedMarkdown = $derived(
+    stabilizeStreamingMathAndTables(fenceSplit.committedMarkdown, streaming, { protectCurrency: protectCurrencyMath }),
+  );
+
+  const stabilizedMathSegments = $derived.by(() => {
+    if (!streaming) return null;
+    if (!stabilizedCommittedMarkdown.includes('data-math-pending="true"')) return null;
+    const pattern = /(<div class="svadmin-math-block" data-math-pending="true">[\s\S]*?<\/div>|<span class="svadmin-math-inline" data-math-pending="true">[\s\S]*?<\/span>)/gu;
+    return stabilizedCommittedMarkdown
+      .split(pattern)
+      .filter((part) => part.length > 0)
+      .map((part) =>
+        part.startsWith('<div class="svadmin-math-block"') || part.startsWith('<span class="svadmin-math-inline"')
+          ? { kind: 'math' as const, html: part, text: '' }
+          : { kind: 'markdown' as const, html: '', text: part },
+      );
+  });
+
   const responseText = $derived(
-    markdownProcessor.process(fenceSplit.committedMarkdown, {
+    markdownProcessor.process(stabilizedCommittedMarkdown, {
       streaming,
       escapeHtml: true,
       incremental,
@@ -200,6 +222,7 @@
   {/if}
 {/snippet}
 
+<div class="svadmin-ai__response" data-streaming-animation={streamingAnimation}>
 {#if completedOpenUISegments}
   {#each completedOpenUISegments as seg, idx (idx)}
     {#if seg.kind === 'markdown'}
@@ -243,19 +266,49 @@
   {/each}
 {:else}
   {#if !pendingFence || fenceSplit.committedMarkdown.trim().length > 0}
-    <Streamdown
-      {...rest}
-      {...contextBinding}
-      content={responseText}
-      class={cn('svadmin-ai__markdown', className)}
-      mode={streaming ? 'streaming' : 'static'}
-      isAnimating={streaming && !pendingFence}
-      caret="block"
-      {baseTheme}
-      {skipHtml}
-      {controls}
-      translations={{ copyCode: 'Copy code', copied: 'Copied', ...translations }}
-    />
+    {#if stabilizedMathSegments}
+      {#each stabilizedMathSegments as segment, idx (idx)}
+        {#if segment.kind === 'math'}
+          <!-- Math pending placeholder HTML is generated locally with escaped text -->
+          <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+          {@html segment.html}
+        {:else if segment.text.trim().length > 0}
+          <Streamdown
+            {...rest}
+            {...contextBinding}
+            content={markdownProcessor.process(segment.text, {
+              streaming,
+              escapeHtml: true,
+              incremental,
+              protectCurrencyMath,
+              ...(completeIncompleteSyntax === undefined ? {} : { completeIncompleteSyntax }),
+            })}
+            class={cn('svadmin-ai__markdown', className)}
+            mode={streaming ? 'streaming' : 'static'}
+            isAnimating={streaming && !pendingFence}
+            caret="block"
+            {baseTheme}
+            {skipHtml}
+            {controls}
+            translations={{ copyCode: 'Copy code', copied: 'Copied', ...translations }}
+          />
+        {/if}
+      {/each}
+    {:else}
+      <Streamdown
+        {...rest}
+        {...contextBinding}
+        content={responseText}
+        class={cn('svadmin-ai__markdown', className)}
+        mode={streaming ? 'streaming' : 'static'}
+        isAnimating={streaming && !pendingFence}
+        caret="block"
+        {baseTheme}
+        {skipHtml}
+        {controls}
+        translations={{ copyCode: 'Copy code', copied: 'Copied', ...translations }}
+      />
+    {/if}
   {/if}
 
   {#if pendingFence}
@@ -287,6 +340,7 @@
     </div>
   {/if}
 {/if}
+</div>
 
 <style>
   .svadmin-ai__fence-skeleton { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; padding: 0.75rem 0.875rem; border: 1px dashed var(--border); border-radius: 0.5rem; background: var(--card); }

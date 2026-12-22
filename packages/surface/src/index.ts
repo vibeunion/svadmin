@@ -203,3 +203,71 @@ export type {
   SurfaceSurgicalPatchResult,
   SurfaceCheckpointEntry,
 } from './surgical-patch.js';
+export {
+  parseOpenUIExpressionAst,
+  tryParseOpenUIExpressionAst,
+  evaluateOpenUIExpressionAst,
+  evaluateOpenUICompoundCondition,
+  evaluateCompoundVisibilityCondition,
+  isTruthyOpenUIExpressionValue,
+  collectOpenUIExpressionParamNames,
+  collectOpenUIExpressionCallNames,
+  compileCompoundCondition,
+  setOpenUIExpressionComputedDelegate,
+  isOpenUIExpressionLikeString,
+  isOpenUIExpressionActionTag,
+  type OpenUIExpressionAst,
+  type OpenUIExpressionEvalContext,
+  type OpenUIComputedDelegate,
+  type OpenUICompiledConditionPair,
+} from './openui-bool-ast.js';
+export {
+  normalizeArbitraryRootOpenUIProgram,
+  parseOpenUIArbitraryProgram,
+  expandOpenUIEachWidgetSubtrees,
+  type NormalizeArbitraryRootOptions,
+  type ParseOpenUIArbitraryProgramOptions,
+  type SurfaceWidgetSpec,
+} from './openui-arbitrary-root.js';
+export {
+  serializeOpenUILiveContext,
+  hydrateOpenUILiveContext,
+  buildToAssistantActionPayload,
+  type OpenUILiveContext,
+  type OpenUILiveContextInput,
+  type OpenUIToAssistantPayload,
+  type BuildToAssistantActionPayloadInput,
+} from './openui-context-hydration.js';
+export {
+  validateOpenUIFieldRules,
+  validateOpenUIFormValues,
+  type OpenUIFieldValidationRules,
+  type OpenUIFieldRuleValidationResult,
+  type OpenUIFormValuesValidationResult,
+} from './openui-form-runtime.js';
+export {
+  handleOpenUIChannelActionCallback,
+  type OpenUIChannelPlatform,
+  type OpenUIChannelSessionState,
+  type OpenUIChannelActionCallbackEvent,
+  type HandleOpenUIChannelActionCallbackOptions,
+  type OpenUIChannelActionCallbackResult,
+} from './openui-channel-callbacks.js';
+export {
+  compileOpenUIToEmailHtml,
+  type OpenUIEmailAction,
+  type OpenUIEmailCompileOptions,
+  type CompiledOpenUIEmail,
+} from './openui-email-compiler.js';
+export {
+  compileOpenUIToA2UIMessages,
+  parseA2UIMessagesToOpenUI,
+  translateA2UIUserActionToOpenUI,
+  buildA2UIParamDataModel,
+  type A2UIV1Message,
+  type A2UIV1MessageType,
+  type A2UIV1Component,
+  type CompileOpenUIA2UIOptions,
+  type ParseA2UIOpenUIOptions,
+  type TranslatedA2UIUserAction,
+} from './openui-a2ui-bridge.js';

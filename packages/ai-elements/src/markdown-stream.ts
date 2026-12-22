@@ -305,3 +305,4 @@ export {
   type IncrementalHeadingMarkdownSnapshot,
   type MarkdownIncrementalSection,
 } from './markdown-incremental-engine.js';
+export { stabilizeStreamingMathAndTables, hasPendingStreamingStabilization, type StreamingMarkdownStabilizeOptions } from './markdown-stream-stabilizer.js';

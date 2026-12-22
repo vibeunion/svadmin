@@ -51,6 +51,7 @@ export const SEMANTIC_ANATOMY_SLOT_CATALOG: {
   Steps: ['root', 'item', 'action', 'indicator', 'title', 'description', 'connector'],
   Collapse: ['root', 'item', 'header', 'trigger', 'icon', 'content', 'body'],
   Timeline: ['root', 'item', 'dot', 'content', 'time', 'title', 'description'],
+  Trigger: ['root', 'trigger', 'popup', 'arrow'],
   Tooltip: ['trigger', 'content', 'arrow'],
   Popover: ['trigger', 'content', 'header', 'body', 'arrow'],
   Dropdown: ['trigger', 'content', 'item', 'separator'],

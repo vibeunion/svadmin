@@ -232,7 +232,7 @@
 [data-slot="select"][aria-invalid="true"],
 [data-slot="select-trigger"][aria-invalid="true"] {
   border-color: transparent;
-  background-color: var(--danger-light-1, #FFECE8);
+  background-color: var(--danger-light-1);
   box-shadow: none;
 }
 
@@ -241,7 +241,7 @@
 [data-slot="select"][aria-invalid="true"]:hover,
 [data-slot="select-trigger"][aria-invalid="true"]:hover {
   border-color: transparent;
-  background-color: var(--danger-light-2, #FDCDC5);
+  background-color: var(--danger-light-2);
   box-shadow: none;
 }
 

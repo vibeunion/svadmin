@@ -12,6 +12,7 @@
   import { ChevronDown, ChevronUp, FileText, Quote, X } from '@lucide/svelte';
   import type { CopilotTurnAttachment } from './CopilotTurnItem.svelte';
   import { extractClipboardFiles } from '../copilot-rich-ux.js';
+  import { applyCitationBadgeActiveState, createSourcesAnchorController, findCitationKeyFromEvent } from '../sources-anchor-sync.js';
 
   interface Props {
     open?: boolean;
@@ -22,6 +23,8 @@
     onRemoveReference?: ((id: string) => void) | undefined;
     onRemoveAttachment?: ((id: string) => void) | undefined;
     onIngestFiles?: ((files: File[]) => void) | undefined;
+    activeKey?: string | undefined;
+    onActiveKeyChange?: ((key: string | undefined) => void) | undefined;
   }
 
   let {
@@ -33,7 +36,35 @@
     onRemoveReference,
     onRemoveAttachment,
     onIngestFiles,
+    activeKey = $bindable<string | undefined>(undefined),
+    onActiveKeyChange,
   }: Props = $props();
+
+  const citationController = createSourcesAnchorController({
+    get sources() { return references.map((ref) => ({ id: ref.id, title: ref.title })); },
+    initialActiveKey: activeKey,
+    onActiveKeyChange(nextKey) {
+      activeKey = nextKey;
+      onActiveKeyChange?.(nextKey);
+    },
+  });
+
+  $effect(() => {
+    const propKey = activeKey;
+    if (citationController.getActiveKey() !== propKey) citationController.setActiveKey(propKey, { silent: true });
+    if (typeof document !== 'undefined') applyCitationBadgeActiveState(document, citationController, propKey);
+  });
+
+  function selectReference(id: string): void {
+    citationController.setActiveKey(id);
+  }
+
+  function handleDocumentCitationClick(event: MouseEvent): void {
+    const citationKey = findCitationKeyFromEvent(event);
+    if (!citationKey) return;
+    const resolved = citationController.selectByCitation(citationKey);
+    if (resolved !== undefined) open = true;
+  }
 
   let dropHover = $state(false);
   const totalCount = $derived(
@@ -41,6 +72,8 @@
   );
   const hasVisibleDrawer = $derived(totalCount > 0 || dropHover);
 </script>
+
+<svelte:document onclick={handleDocumentCitationClick} />
 
 {#if hasVisibleDrawer}
   <section
@@ -95,7 +128,7 @@
         {/if}
 
         {#each references as ref (ref.id)}
-          <div class="svadmin-copilot-ref-pill" data-copilot-reference={ref.id} title={ref.snippet}>
+          <div class="svadmin-copilot-ref-pill" class:is-active={activeKey === ref.id} role="button" tabindex="0" data-copilot-reference={ref.id} data-source-key={ref.id} data-source-active={activeKey === ref.id ? 'true' : undefined} title={ref.snippet} onmouseenter={() => selectReference(ref.id)} onfocusin={() => selectReference(ref.id)} onclick={() => selectReference(ref.id)} onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectReference(ref.id); } }}>
             <Quote size={11} aria-hidden="true" />
             <span class="svadmin-copilot-ref-pill__title">{ref.title}</span>
             {#if ref.closable !== false && onRemoveReference}
@@ -188,6 +221,7 @@
     background: var(--muted);
     color: var(--foreground);
   }
+  .svadmin-copilot-ref-pill.is-active { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, transparent); }
   .svadmin-copilot-ref-pill__title {
     overflow: hidden;
     text-overflow: ellipsis;

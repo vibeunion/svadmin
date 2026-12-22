@@ -468,6 +468,8 @@
           <div
             class={slots.trigger}
             style={anatomy.styles.trigger}
+            aria-expanded={open}
+            data-state={open ? 'open' : 'closed'}
             data-size={size !== 'default' ? size : undefined}
             data-variant={variant}
             data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
@@ -515,6 +517,8 @@
             role="button"
             tabindex={disabled ? -1 : 0}
             aria-disabled={disabled || undefined}
+            aria-expanded={open}
+            data-state={open ? 'open' : 'closed'}
             aria-describedby={nativeProps.describedby}
             aria-label={nativeProps.ariaLabel ?? resolvedPlaceholder}
             class={slots.trigger}
@@ -586,6 +590,8 @@
             aria-describedby={nativeProps.describedby}
             class={slots.trigger}
             style={anatomy.styles.trigger}
+            aria-expanded={open}
+            data-state={open ? 'open' : 'closed'}
             data-size={size !== 'default' ? size : undefined}
             data-variant={variant}
             data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}

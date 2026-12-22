@@ -35,7 +35,7 @@
   import * as TableUI from './ui/table/index.js';
   import DraggableHeader from './DraggableHeader.svelte';
   import AutoTableColumnHead from './AutoTableColumnHead.svelte';
-  import AutoTableSummaryRow from './AutoTableSummaryRow.svelte';
+  import TableDualSummaryFooter from './TableDualSummaryFooter.svelte';
   import AutoTableCellRenderer from './AutoTableCellRenderer.svelte';
   import AutoTableRowContextMenu from './AutoTableRowContextMenu.svelte';
   import { componentText } from './component-messages.js';
@@ -122,6 +122,8 @@
     summary?: Snippet<[{ data: BaseRecord[]; total: number; visibleColumnsCount: number }]>;
     summaryColumns?: readonly AutoTableSummaryColumn[];
     summaryFixed?: boolean | 'top' | 'bottom' | undefined;
+    serverSummaryRow?: Readonly<Record<string, string | number>> | undefined;
+    serverSummaryLabel?: string | undefined;
     columnEmptyText?: string | false | undefined;
     columnVirtualization?: boolean | undefined;
     columnOverscan?: number | undefined;
@@ -155,7 +157,7 @@
   }
 
   let {
-    desktopTableEl = $bindable(undefined), tbl, headerGroups, displayTableRows, pageRecordsData, total,
+    desktopTableEl = $bindable(undefined), tbl, headerGroups, displayTableRows, pageRecordsData,
     visibleFields, visibleLeafColumnIds, firstDataColumnId, writableFields, columnGroups, stickyHeader,
     bordered, tableSize, stripe = false, scrollStartEdge, scrollEndEdge, virtual, virtualViewportHeight,
     virtualWindow, currentDensity, resizableColumns, stickyEdgeIds, selectionMode, hasBatchSelectionHandler,
@@ -163,7 +165,7 @@
     primaryKey, resourceName, multiSort, headerFilter, tableSorting, activeFilters, draggableRows, dragSortKey,
     dragSortHandlerRender, cellSpanMatrix, treeMetaMap, expandedTreeKeys, editableConfig, editableCtrl,
     currentPage = 1, pageSize = 10, customColumns, defaultCellRenderer, rowActions, defaultRowActions,
-    emptyState, defaultEmptyState, expandedRowRender, showExpandAll = false, allRowsExpanded = false, onToggleExpandAll, summary, summaryColumns, summaryFixed, rowClassName, onRowClick,
+    emptyState, defaultEmptyState, expandedRowRender, showExpandAll = false, allRowsExpanded = false, onToggleExpandAll, summary, summaryColumns, summaryFixed, serverSummaryRow, serverSummaryLabel, rowClassName, onRowClick,
     onRowDoubleClick, isColumnVisible, rowIsSelected, rowIsExpanded, isRowSelectableRecord, rowDisabledTooltip,
     onSetColumnOrder, onToggleAllRows, onToggleRowSelection, onToggleRowExpanded, onToggleTreeRow,
     onToggleColumnSort, onApplyHeaderFilter, columnEmptyText, columnVirtualization = false, columnOverscan = 2,
@@ -707,20 +709,21 @@
         </TableUI.Row>
       {/if}
     </TableUI.Body>
-    {#if summary}
-      <TableUI.Footer class={cn('bg-muted/30 font-medium', tableAnatomy?.classes.footer)} style={tableAnatomy?.styles.footer}>
-        {@render summary({ data: pageRecordsData.map((r) => copyTableRecordForKey(r, primaryKey)), total, visibleColumnsCount: visibleLeafColumnIds.length })}
-      </TableUI.Footer>
-    {:else if summaryColumns && summaryColumns.length > 0}
-      <AutoTableSummaryRow
+    {#if summary || (summaryColumns && summaryColumns.length > 0) || serverSummaryRow}
+      <TableDualSummaryFooter
         columnIds={visibleLeafColumnIds}
         leafColumns={table_getAllLeafColumns(tbl).filter((col) => isColumnVisible(col.id))}
         {stickyEdgeIds}
         {resizableColumns}
         hasColumnGroups={Boolean(columnGroups?.length)}
         {summaryColumns}
-        fixed={summaryFixed}
         rows={pageRecordsData.map((r) => copyTableRecordForKey(r, primaryKey))}
+        pageSummaryRow={summary}
+        fixed={summaryFixed}
+        {serverSummaryRow}
+        {serverSummaryLabel}
+        footerClass={tableAnatomy?.classes.footer}
+        footerStyle={tableAnatomy?.styles.footer}
       />
     {/if}
   </TableUI.Root>

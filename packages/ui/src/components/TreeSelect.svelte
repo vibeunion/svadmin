@@ -71,6 +71,8 @@
     filterTreeNode?: boolean | ((inputValue: string, treeNode: SelectOption) => boolean) | undefined;
     loading?: boolean | undefined;
     checkedStrategy?: 'all' | 'parent' | 'child' | undefined;
+    fallbackLabels?: Readonly<Record<string, string>> | undefined;
+    resolveMissingLabels?: ((missingValues: readonly string[]) => Promise<Readonly<Record<string, string>>> | Readonly<Record<string, string>>) | undefined;
     classNames?: SemanticSlotResolver<SemanticSlotsFor<'TreeSelect'>> | undefined;
     styles?: SemanticSlotResolver<SemanticSlotsFor<'TreeSelect'>> | undefined;
     style?: string | undefined;
@@ -90,6 +92,7 @@
     defaultExpandAll = false, expandedKeys = $bindable(undefined), defaultExpandedKeys, onTreeExpand,
     filterTreeNode, loading = false,
     loadChildren, loadMore, virtualized = true, itemHeight = 36, viewportHeight = 280,
+    fallbackLabels, resolveMissingLabels,
     classNames, styles, style,
     class: className, onchange, onChange,
   }: LocalProps = $props();
@@ -171,8 +174,10 @@
   const selectionErrors = new SvelteSet<string | number>();
   const capabilityErrors = new SvelteSet<string | number>();
   let treeEpoch = 0;
+  let treeLabelMounted = true;
   onDestroy(() => {
     mounted = false;
+    treeLabelMounted = false;
     loads.clear();
     if (searchDebounceTimer !== undefined) {
       clearTimeout(searchDebounceTimer);
@@ -181,11 +186,66 @@
   });
 
   const optionMap = $derived(buildTreeOptionMap(effectiveOptions));
+  let treeLabelCache = new Map<string | number, string>();
+  let treeLabelCacheVersion = $state(0);
+  let resolvedTreeLabelOverrides = $state<Record<string, string>>({});
+  const requestedTreeLabels = new Set<string>();
+  let observedTreeResolver = untrack(() => resolveMissingLabels);
+  $effect(() => {
+    const map = optionMap;
+    let changed = false;
+    for (const [key, option] of map) {
+      const label = option.label ?? option.title;
+      if (typeof label === 'string' && treeLabelCache.get(key) !== label) {
+        treeLabelCache.set(key, label);
+        changed = true;
+      }
+    }
+    if (changed) treeLabelCacheVersion += 1;
+  });
+  const resolvedTreeLabelMap = $derived.by(() => {
+    void treeLabelCacheVersion;
+    const map = new Map<string | number, string>();
+    for (const [key, label] of Object.entries(fallbackLabels ?? {})) {
+      map.set(key, label);
+      if (/^-?\d+$/u.test(key)) map.set(Number(key), label);
+    }
+    for (const [key, label] of treeLabelCache) map.set(key, label);
+    for (const [key, option] of optionMap) {
+      if (typeof (option.label ?? option.title) === 'string') map.set(key, (option.label ?? option.title) as string);
+    }
+    for (const [key, label] of Object.entries(resolvedTreeLabelOverrides)) {
+      map.set(key, label);
+      if (/^-?\d+$/u.test(key)) map.set(Number(key), label);
+    }
+    return map;
+  });
   // 禁用状态沿完整数据树传播，搜索裁剪不能重新启用后代。
   const disabledValues = $derived(collectDisabledTreeValues(effectiveOptions));
   const labeledCache = $derived(buildTreeLabeledCache(value));
   const selectedValues = $derived(resolveTreeSelectedValues(value));
-  const selectedLabels = $derived(selectedValues.map((v) => optionMap.get(v)?.label ?? labeledCache.get(v) ?? String(v)));
+  const selectedLabels = $derived(selectedValues.map((v) => optionMap.get(v)?.label ?? resolvedTreeLabelMap.get(v) ?? labeledCache.get(v) ?? String(v)));
+  $effect(() => {
+    const resolver = resolveMissingLabels;
+    if (resolver !== observedTreeResolver) {
+      observedTreeResolver = resolver;
+      requestedTreeLabels.clear();
+      resolvedTreeLabelOverrides = {};
+    }
+    if (!resolver) return;
+    const map = resolvedTreeLabelMap;
+    const missing = selectedValues
+      .map((value) => String(value))
+      .filter((value) => !map.has(value) && !map.has(Number(value)) && !requestedTreeLabels.has(value));
+    if (missing.length === 0) return;
+    for (const value of missing) requestedTreeLabels.add(value);
+    void Promise.resolve(resolver(missing)).then((resolved) => {
+      if (!treeLabelMounted || !resolved || typeof resolved !== 'object') return;
+      resolvedTreeLabelOverrides = { ...resolvedTreeLabelOverrides, ...resolved };
+    }).catch(() => {
+      // 标签补全失败时保留原始值回退，不阻断树节点展开。
+    });
+  });
   let treeDisplayWidthPx = $state(0);
   const effectiveMaxTagCount = $derived(
     maxTagCount === 'responsive'
@@ -522,6 +582,8 @@
     <Popover.Trigger id={triggerId} {disabled} class="w-full">
       {#snippet child({ props })}
         <div bind:this={controlElement}
+          aria-expanded={open}
+          data-state={open ? 'open' : 'closed'}
           data-disabled={disabled || undefined}
           data-invalid={invalid || status === 'error' || undefined}
           data-status={status !== 'normal' ? status : undefined}
@@ -552,8 +614,10 @@
             type="button"
             bind:this={triggerElement}
             aria-label={ariaLabel?.trim() ? ariaLabel : undefined}
+            aria-expanded={open}
             aria-controls={open ? panelId : undefined}
             aria-describedby={describedby}
+            data-state={open ? 'open' : 'closed'}
             data-invalid={invalid || status === 'error' || undefined}
             {disabled}
             class="tree-select-trigger"
@@ -574,7 +638,7 @@
             {:else if effectiveMultiple}
               {#each (effectiveMaxTagCount !== undefined ? selectedValues.slice(0, effectiveMaxTagCount) : selectedValues) as val (val)}
                 {@const opt = optionMap.get(val)}
-                {@const lbl = opt?.label ?? labeledCache.get(val) ?? String(val)}
+                {@const lbl = opt?.label ?? resolvedTreeLabelMap.get(val) ?? labeledCache.get(val) ?? String(val)}
                 {#if tagRender}
                   {@render tagRender({ value: val, label: lbl, closable: !disabled, onClose: () => removeSingle(val) })}
                 {:else}

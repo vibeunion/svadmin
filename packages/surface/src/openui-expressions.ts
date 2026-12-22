@@ -10,6 +10,13 @@ import { isJsonValue } from './json.js';
 import type { SurfaceMutationBinding } from './mutations.js';
 import { BUILTIN_ANALYTICS_FUNCTIONS } from './openui-analytics-functions.js';
 import {
+  evaluateOpenUIExpressionAst,
+  isOpenUIExpressionLikeString,
+  setOpenUIExpressionComputedDelegate,
+  tryParseOpenUIExpressionAst,
+  type OpenUIExpressionEvalContext,
+} from './openui-bool-ast.js';
+import {
   createCompactOpenUISignatureManifest,
   parseReactiveOpenUISurface,
   type OpenUIActionInvocation,
@@ -91,6 +98,11 @@ export interface OpenUIExpressionContext {
   readonly onDiagnostic?: (diagnostic: OpenUIComputedDiagnosticEvent) => void;
 }
 const EXTENDED_DEFAULT_REGISTRY = DEFAULT_OPENUI_FUNCTION_REGISTRY.extend(BUILTIN_ANALYTICS_FUNCTIONS);
+
+// Late-bind the AST evaluator to the real computed-function implementation (zero module cycle).
+setOpenUIExpressionComputedDelegate((fn, args, ctx) =>
+  evaluateOpenUIComputed(fn, args, ctx as unknown as OpenUIExpressionContext),
+);
 export function isOpenUIComputedFunctionName(
   name: string,
   registry: OpenUIFunctionRegistry = EXTENDED_DEFAULT_REGISTRY,
@@ -263,6 +275,10 @@ export function evaluateOpenUIValue(
     return evaluateOpenUIComputed(expr.fn, expr.args, context);
   }
   if (typeof expr === 'string') {
+    if (isOpenUIExpressionLikeString(expr)) {
+      const ast = tryParseOpenUIExpressionAst(expr);
+      if (ast) return evaluateOpenUIExpressionAst(ast, context as unknown as OpenUIExpressionEvalContext);
+    }
     if (expr.startsWith('$') && expr.length > 1) {
       const resolved = resolveOpenUIDataPath(expr, context);
       return isJsonValue(resolved) ? resolved : null;
