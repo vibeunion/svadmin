@@ -69,7 +69,7 @@
     searchTerm?: string | undefined;
     fieldNames?: TreeFieldNames | undefined;
     loadChildren?: ((node: OptionItem) => Promise<OptionItem[]>) | undefined;
-    loadData?: ((selectedOptions: OptionItem[]) => Promise<OptionItem[] | void>) | undefined;
+    loadData?: ((selectedOptions: OptionItem[]) => Promise<OptionItem[] | undefined>) | undefined;
     loadedChildren?: SvelteMap<string, LoadedChildren> | undefined;
     panelRef?: HTMLDivElement | null | undefined;
     /** 大数据列开启虚拟滚动（默认单列达到 virtualThreshold 自动开启，传 false 可强制关闭） */
@@ -323,7 +323,9 @@
         const pathChain = getOptionsForPath(path);
         const rawResult = loadChildren
           ? await loadChildren(request.node)
-          : await loadData!(pathChain.length > 0 ? pathChain : [request.node]);
+          : loadData
+            ? await loadData(pathChain.length > 0 ? pathChain : [request.node])
+            : [];
         const children = Array.isArray(rawResult)
           ? (remapTreeFieldNames(rawResult as Record<string, unknown>[], fieldNames) as OptionItem[])
           : (Array.isArray(request.node.children)

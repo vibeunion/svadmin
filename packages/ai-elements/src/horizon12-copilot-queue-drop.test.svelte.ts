@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/sv
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import CopilotConversationsDrawer from './components/CopilotConversationsDrawer.svelte';
 import { PromptInput } from './components/prompt-input/index.js';
+import type { ChatMessage } from '@svadmin/core';
 import {
   createQueuedChatController,
   groupCopilotConversations,
@@ -82,10 +83,19 @@ describe('Horizon-12 P2 (h12-8 & h12-9): Collapsible conversation groups, queueR
       releaseFirst = resolve;
     });
 
+    const msg = (text: string): ChatMessage => ({
+      id: text,
+      role: 'user',
+      parts: [{ type: 'text', text }],
+      status: 'complete',
+      createdAt: Date.now(),
+    });
+
     const controller = createQueuedChatController({
       provider: {
         async *sendMessage(messages, opts) {
-          const text = String((messages[0] as unknown as { content: string }).content);
+          const part = messages[0]?.parts[0];
+          const text = part?.type === 'text' ? part.text : '';
           executionOrder.push(`start:${text}`);
           if (text === 'req-1') {
             await Promise.race([
@@ -104,9 +114,9 @@ describe('Horizon-12 P2 (h12-8 & h12-9): Collapsible conversation groups, queueR
       },
     });
 
-    const h1 = controller.queueRequest([{ role: 'user', content: 'req-1' }], { label: 'First slow stream' });
-    const h2 = controller.queueRequest([{ role: 'user', content: 'req-2' }], { label: 'Second withdrawn' });
-    const h3 = controller.queueRequest([{ role: 'user', content: 'req-3' }], { label: 'Third promoted' });
+    const h1 = controller.queueRequest([msg('req-1')], { label: 'First slow stream' });
+    const h2 = controller.queueRequest([msg('req-2')], { label: 'Second withdrawn' });
+    const h3 = controller.queueRequest([msg('req-3')], { label: 'Third promoted' });
 
     expect(controller.getSnapshot().status).toBe('draining');
     expect(controller.getSnapshot().queuedItems.map((i) => i.label)).toEqual([

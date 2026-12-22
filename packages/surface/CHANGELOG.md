@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.31.0](https://github.com/vibeunion/svadmin/compare/surface-v0.30.0...surface-v0.31.0) (2026-12-22)
+
+
+### 🚀 Features
+
+* **horizon12:** flat visual defaults, OpenUI 1.1 protocol, B2B & Copilot queue ([#1043](https://github.com/vibeunion/svadmin/issues/1043)) ([ee83697](https://github.com/vibeunion/svadmin/commit/ee83697ae9d41b244ff444ccdd9692c9e070c2d9))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/ui bumped from >=0.127.0 <0.155.0 to >=0.127.0 <0.156.0
+
 ## [0.30.0](https://github.com/vibeunion/svadmin/compare/surface-v0.29.0...surface-v0.30.0) (2026-12-22)
 
 

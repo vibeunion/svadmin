@@ -69,12 +69,12 @@ function convertSingleQuotedStrings(input: string): { text: string; changed: boo
   let changed = false;
 
   for (let i = 0; i < input.length; i += 1) {
-    const ch = input[i]!;
+    const ch = input.charAt(i);
     if (inDouble) {
       out += ch;
       if (ch === '\\' && i + 1 < input.length) {
         i += 1;
-        out += input[i]!;
+        out += input.charAt(i);
       } else if (ch === '"') {
         inDouble = false;
       }
@@ -82,7 +82,7 @@ function convertSingleQuotedStrings(input: string): { text: string; changed: boo
     }
     if (inSingle) {
       if (ch === '\\' && i + 1 < input.length) {
-        const next = input[i + 1]!;
+        const next = input.charAt(i + 1);
         if (next === "'") {
           out += "'";
           i += 1;
@@ -127,7 +127,7 @@ function transformOutsideStrings(
   let inDouble = false;
 
   for (let i = 0; i < input.length; i += 1) {
-    const ch = input[i]!;
+    const ch = input.charAt(i);
     if (inDouble) {
       if (ch === '\\') {
         i += 1;
@@ -152,7 +152,7 @@ function closeUnbalancedDelimiters(input: string): { text: string; changed: bool
   const stack: string[] = [];
 
   for (let i = 0; i < out.length; i += 1) {
-    const ch = out[i]!;
+    const ch = out.charAt(i);
     if (inDouble) {
       if (ch === '\\') {
         i += 1;
@@ -176,7 +176,7 @@ function closeUnbalancedDelimiters(input: string): { text: string; changed: bool
     changed = true;
   }
   while (stack.length > 0) {
-    out += stack.pop()!;
+    out += stack.pop() ?? '';
     changed = true;
   }
   return { text: out, changed };
@@ -200,7 +200,7 @@ export function sanitizeOpenUIInFlightLines(
   const repairs: OpenUIInFlightLineRepair[] = [];
 
   for (let idx = 0; idx < lines.length; idx += 1) {
-    const rawLine = lines[idx]!;
+    const rawLine = lines[idx] ?? '';
     const trimmed = rawLine.trim();
     const isLastLine = idx === lines.length - 1;
 

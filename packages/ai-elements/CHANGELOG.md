@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.22.0...ai-elements-v0.23.0) (2026-12-22)
+
+
+### 🚀 Features
+
+* **horizon12:** flat visual defaults, OpenUI 1.1 protocol, B2B & Copilot queue ([#1043](https://github.com/vibeunion/svadmin/issues/1043)) ([ee83697](https://github.com/vibeunion/svadmin/commit/ee83697ae9d41b244ff444ccdd9692c9e070c2d9))
+
 ## [0.22.0](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.21.0...ai-elements-v0.22.0) (2026-12-22)
 
 

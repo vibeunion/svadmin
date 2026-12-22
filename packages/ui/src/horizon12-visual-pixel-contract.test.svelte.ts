@@ -54,7 +54,7 @@ describe('Horizon-12 P0 & P2 (h12-1, h12-2, h12-9, h12-10): Official flat visual
     expect(fullResolvedCss).toContain('--color-neutral-4: #5F5F60;');
     expect(fullResolvedCss).toContain('--popover: #373739;');
     expect(fullResolvedCss).toContain('background: var(--color-neutral-2, var(--svadmin-fill-2, var(--muted)));');
-    expect(fullResolvedCss).toContain('background: var(--color-bg-3, #2A2A2B);');
+    expect(fullResolvedCss).toContain('background: var(--color-bg-3, var(--muted));');
     expect(fullResolvedCss).toContain('height: 28px;\n  padding: 2px 16px;\n  font-size: 12px;');
     expect(fullResolvedCss).toContain('height: 34px;\n  padding: 5px 16px;');
   });
