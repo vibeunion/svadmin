@@ -2,7 +2,6 @@
   import { onMount, untrack } from 'svelte';
   import {
     observeChartWidth,
-    smoothLinePath,
     type MarkAreaSpec,
     type MarkLineSpec,
     type MarkPointSpec,
@@ -33,6 +32,7 @@
     resolveLabelRotationAngle,
     type LabelRotationOption,
   } from './cartesian-chart-helpers.js';
+  import { buildGappedLinePath, getChartSyncGroup } from './chart-sync.svelte.js';
   import ChartInteractiveOverlay from './ChartInteractiveOverlay.svelte';
   import ChartLegendContent from './ChartLegendContent.svelte';
   import ChartStatusState from './ChartStatusState.svelte';
@@ -42,12 +42,12 @@
 
   interface DataPoint {
     label: string;
-    value: number;
+    value: number | null;
   }
 
   export interface LineSeriesItem {
     name: string;
-    data: number[];
+    data: Array<number | null>;
     color?: string;
   }
 
@@ -78,6 +78,8 @@
     brush?: boolean | undefined;
     brushRange?: [number, number] | null | undefined;
     onBrushChange?: ((range: [number, number] | null) => void) | undefined;
+    syncId?: string | undefined;
+    connectNulls?: boolean | undefined;
     yDomain?: readonly [number, number] | undefined;
     xAxisType?: XAxisType | undefined;
     yScaleType?: YScaleType | undefined;
@@ -117,6 +119,8 @@
     brush = false,
     brushRange: brushRangeProp,
     onBrushChange,
+    syncId,
+    connectNulls = true,
     yDomain: yDomainProp,
     xAxisType = 'category',
     yScaleType = 'linear',
@@ -139,6 +143,8 @@
   const config = $derived(configProp ?? readContextConfig());
   const msg = $derived(chartMessages(locale));
   const brushCtx = getChartBrushContext();
+  const chartInstanceId = $props.id();
+  const syncGroup = $derived(getChartSyncGroup(syncId));
   let containerEl = $state<HTMLDivElement | null>(null);
   let canvasEl = $state<HTMLCanvasElement | null>(null);
   let svgEl = $state<SVGSVGElement | null>(null);
@@ -146,17 +152,32 @@
   let measuredWidth = $state(0);
   let isRtl = $state(false);
   let hiddenSeries = $state<Set<string>>(new Set());
-  let hoveredIndex = $state<number | null>(null);
+  let localHoveredIndex = $state<number | null>(null);
   let pointerY = $state(16);
   let brushStartIdx = $state<number | null>(null);
   let brushEndIdx = $state<number | null>(null);
   let didBrush = $state(false);
 
   const rawLabels = $derived(categories.length > 0 ? categories : data.map((d) => d.label));
-  const rawSeries = $derived<LineSeriesItem[]>(
+  const rawNullableSeries = $derived<Array<{ name: string; nullableData: Array<number | null>; color?: string }>>(
     series && series.length > 0
-      ? series.map((s) => ({ ...s, data: sanitizeFiniteSeries(s.data) }))
-      : [{ name: msg.value, data: sanitizeFiniteSeries(data.map((d) => d.value)), color }],
+      ? series.map((s) => ({
+          name: s.name,
+          nullableData: s.data.map((v) => (typeof v === 'number' && Number.isFinite(v) ? v : null)),
+          ...(s.color ? { color: s.color } : {}),
+        }))
+      : [{
+          name: msg.value,
+          nullableData: data.map((d) => (typeof d.value === 'number' && Number.isFinite(d.value) ? d.value : null)),
+          color,
+        }],
+  );
+  const rawSeries = $derived<Array<{ name: string; data: number[]; color?: string }>>(
+    rawNullableSeries.map((s) => ({
+      name: s.name,
+      data: sanitizeFiniteSeries(s.nullableData.map((v) => v ?? 0)),
+      ...(s.color ? { color: s.color } : {}),
+    })),
   );
   const showSlider = $derived(slider ?? rawLabels.length > 10);
 
@@ -194,8 +215,17 @@
     }
   });
 
+  const syncedBrushRange = $derived.by<[number, number] | null>(() => {
+    const remote = syncGroup?.current.brush;
+    if (!remote || remote.sourceId === chartInstanceId) return null;
+    if (remote.range === null) return null;
+    return rawLabels.length > 0
+      ? clampBrushRange([remote.range[0], remote.range[1]], rawLabels.length)
+      : [remote.range[0], remote.range[1]];
+  });
+
   const zoomRange = $derived<[number, number]>(
-    brushRangeProp ?? userZoomRange ?? ctxBrushRange ?? [0, Math.max(0, rawLabels.length - 1)],
+    brushRangeProp ?? userZoomRange ?? syncedBrushRange ?? ctxBrushRange ?? [0, Math.max(0, rawLabels.length - 1)],
   );
 
   function setZoomRange(next: [number, number] | null): void {
@@ -203,6 +233,18 @@
     userZoomRange = normalized;
     onBrushChange?.(normalized);
     brushCtx?.onBrushChange?.(normalized);
+    if (syncGroup) {
+      if (normalized) {
+        syncGroup.publishBrush({
+          sourceId: chartInstanceId,
+          range: normalized,
+          startLabel: rawLabels[normalized[0]] ?? null,
+          endLabel: rawLabels[normalized[1]] ?? null,
+        });
+      } else {
+        syncGroup.resetBrush(chartInstanceId);
+      }
+    }
   }
 
   onMount(() => {
@@ -239,14 +281,27 @@
 
   const slicedIndices = $derived(decimatedMulti.sharedIndices);
   const labels = $derived(slicedIndices.map((idx) => rawLabels[idx] ?? String(idx)));
+  const hoveredIndex = $derived.by<number | null>(() => {
+    if (localHoveredIndex !== null) return localHoveredIndex;
+    const remote = syncGroup?.current.hover;
+    if (!remote || remote.sourceId === chartInstanceId) return null;
+    if (remote.activeLabel) {
+      const byLabel = labels.indexOf(remote.activeLabel);
+      if (byLabel >= 0) return byLabel;
+    }
+    return remote.activeIndex >= 0 && remote.activeIndex < labels.length ? remote.activeIndex : null;
+  });
+
   const resolvedSeries = $derived(
     rawSeries.map((s, sIdx) => {
       const meta = resolveSeriesMeta(config, s.name, sIdx, s.color);
+      const nullableSource = rawNullableSeries[sIdx]?.nullableData ?? [];
       return {
         ...s,
         displayLabel: meta.label,
         resolvedColor: meta.color,
         data: slicedIndices.map((idx) => s.data[idx] ?? 0),
+        nullableSlice: slicedIndices.map((idx) => nullableSource[idx] ?? null),
         decimatedIndices: decimatedMulti.perSeriesIndices[sIdx] ?? slicedIndices,
       };
     }),
@@ -323,6 +378,20 @@
     return Math.round(ratio * (labels.length - 1));
   }
 
+  function setLocalHover(idx: number | null): void {
+    localHoveredIndex = idx;
+    if (!syncGroup) return;
+    if (idx === null) {
+      syncGroup.clearHover(chartInstanceId);
+    } else {
+      syncGroup.publishHover({
+        sourceId: chartInstanceId,
+        activeIndex: idx,
+        ...(labels[idx] !== undefined ? { activeLabel: labels[idx] } : {}),
+      });
+    }
+  }
+
   function handlePointerMove(event: PointerEvent): void {
     if (svgEl) {
       const rect = svgEl.getBoundingClientRect();
@@ -330,7 +399,7 @@
     }
     const idx = pointerToIndex(event.clientX);
     if (idx === null) return;
-    hoveredIndex = idx;
+    setLocalHover(idx);
     if (brush && brushStartIdx !== null) {
       brushEndIdx = idx;
     }
@@ -388,18 +457,23 @@
     if (labels.length === 0) return;
     const nextKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
     const prevKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
+    if (event.key === 'Escape' && (userZoomRange !== null || syncedBrushRange !== null)) {
+      event.preventDefault();
+      setZoomRange(null);
+      return;
+    }
     if (event.key === nextKey) {
       event.preventDefault();
-      hoveredIndex = hoveredIndex === null ? 0 : Math.min(labels.length - 1, hoveredIndex + 1);
+      setLocalHover(hoveredIndex === null ? 0 : Math.min(labels.length - 1, hoveredIndex + 1));
     } else if (event.key === prevKey) {
       event.preventDefault();
-      hoveredIndex = hoveredIndex === null ? labels.length - 1 : Math.max(0, hoveredIndex - 1);
+      setLocalHover(hoveredIndex === null ? labels.length - 1 : Math.max(0, hoveredIndex - 1));
     } else if (event.key === 'Home') {
       event.preventDefault();
-      hoveredIndex = 0;
+      setLocalHover(0);
     } else if (event.key === 'End') {
       event.preventDefault();
-      hoveredIndex = labels.length - 1;
+      setLocalHover(labels.length - 1);
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       triggerSelect(hoveredIndex ?? 0);
@@ -425,12 +499,15 @@
   const hoveredItems = $derived.by(() => {
     if (!showTooltip || hoveredIndex === null) return [];
     const activeIndex = hoveredIndex;
-    return visibleSeries.map((s) => ({
-      name: s.displayLabel,
-      dataKey: s.name,
-      value: s.data[activeIndex] ?? 0,
-      color: s.resolvedColor,
-    }));
+    return visibleSeries.map((s) => {
+      const rawNullVal = s.nullableSlice[activeIndex];
+      return {
+        name: s.displayLabel,
+        dataKey: s.name,
+        value: !connectNulls && rawNullVal === null ? '—' : (s.data[activeIndex] ?? 0),
+        color: s.resolvedColor,
+      };
+    });
   });
 
   const legendItems = $derived(
@@ -452,6 +529,7 @@
   class="relative w-full space-y-2 {className}"
   data-svadmin-component="LineChart"
   data-smooth={smooth ? 'true' : undefined}
+  data-sync-id={syncId || undefined}
   data-canvas-fast-path={useCanvas ? 'true' : undefined}
   data-rtl={isRtl ? 'true' : undefined}
   {dir}
@@ -497,8 +575,9 @@
         onpointermove={handlePointerMove}
         onpointerdown={handlePointerDown}
         onpointerup={handlePointerUp}
+        ondblclick={() => { if (brush || syncGroup) setZoomRange(null); }}
         onwheel={handleWheel}
-        onpointerleave={() => { hoveredIndex = null; brushStartIdx = null; brushEndIdx = null; }}
+        onpointerleave={() => { setLocalHover(null); brushStartIdx = null; brushEndIdx = null; }}
         onclick={() => { if (hoveredIndex !== null) triggerSelect(hoveredIndex); }}
         onkeydown={handleKeydown}
       >
@@ -556,34 +635,40 @@
           {/if}
         {/each}
         {#if hoveredIndex !== null && hoveredIndex < labels.length}
-          <line x1={getX(hoveredIndex)} y1={padTop} x2={getX(hoveredIndex)} y2={padTop + chartHeight} stroke="var(--muted-foreground)" stroke-width="1" stroke-dasharray="2 2" opacity="0.7" />
+          <line data-chart-crosshair x1={getX(hoveredIndex)} y1={padTop} x2={getX(hoveredIndex)} y2={padTop + chartHeight} stroke="var(--muted-foreground)" stroke-width="1" stroke-dasharray="2 2" opacity="0.7" />
         {/if}
         {#if !useCanvas}
           {#each visibleSeries as s, sIdx (s.name + '-' + sIdx)}
             {@const stroke = s.resolvedColor}
-            {@const pts = s.data.map((v, i) => ({ x: getX(i), y: getY(v), v, label: labels[i] ?? String(i) }))}
-            {@const linePath = smooth ? smoothLinePath(pts) : pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ')}
-            {#if fill && pts.length > 1 && visibleSeries.length === 1}
-              {@const lastPt = pts[pts.length - 1]}
-              {@const firstPt = pts[0]}
-              {#if lastPt && firstPt}
-                <path d={`${linePath} L ${lastPt.x} ${yZero} L ${firstPt.x} ${yZero} Z`} fill={stroke} opacity="0.08" />
-              {/if}
+            {@const pts = s.data.map((v, i) => ({
+              x: getX(i),
+              y: getY(v),
+              v,
+              valid: connectNulls ? true : s.nullableSlice[i] !== null,
+              label: labels[i] ?? String(i),
+            }))}
+            {@const gapped = buildGappedLinePath(pts, smooth)}
+            {#if fill && gapped.areaPaths.length > 0 && visibleSeries.length === 1}
+              {#each gapped.areaPaths as seg, segIdx (segIdx)}
+                <path d={`${seg.path} L ${seg.lastX} ${yZero} L ${seg.firstX} ${yZero} Z`} fill={stroke} opacity="0.08" />
+              {/each}
             {/if}
-            {#if pts.length > 1}
-              <path d={linePath} fill="none" {stroke} stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            {#if gapped.linePath}
+              <path d={gapped.linePath} fill="none" {stroke} stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-null-gaps={!connectNulls ? 'true' : undefined} />
             {/if}
             {#if showDots}
               {#each pts as p, pIdx (pIdx)}
-                <circle
-                  role="presentation"
-                  cx={p.x}
-                  cy={p.y}
-                  r={hoveredIndex === pIdx ? '5' : '3.5'}
-                  fill={stroke}
-                  onmouseenter={() => { hoveredIndex = pIdx; }}
-                  onclick={(e) => { e.stopPropagation(); triggerSelect(pIdx); }}
-                ><title>{p.label} · {s.displayLabel}: {p.v}</title></circle>
+                {#if p.valid}
+                  <circle
+                    role="presentation"
+                    cx={p.x}
+                    cy={p.y}
+                    r={hoveredIndex === pIdx ? '5' : '3.5'}
+                    fill={stroke}
+                    onmouseenter={() => { setLocalHover(pIdx); }}
+                    onclick={(e) => { e.stopPropagation(); triggerSelect(pIdx); }}
+                  ><title>{p.label} · {s.displayLabel}: {p.v}</title></circle>
+                {/if}
               {/each}
             {/if}
           {/each}

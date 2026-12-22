@@ -9,6 +9,17 @@
     readonly message: string;
   }
 
+  const GLOBAL_CLEANUP_THROW_SET = new WeakSet<object>();
+
+  /**
+   * Marks an exception thrown during a destroyed child widget's `$effect` cleanup so
+   * `<SurfaceWidgetBoundary>` resets cleanly on microtask instead of blaming the incoming widget.
+   */
+  export function markDestroyedWidgetCleanupError<T extends object>(err: T): T {
+    GLOBAL_CLEANUP_THROW_SET.add(err);
+    return err;
+  }
+
   interface Props {
     widgetId: string;
     widgetType: string;
@@ -30,9 +41,22 @@
   let retryEpoch = $state(0);
   let lastErrorMessage = $state<string | null>(null);
   let resetBoundaryRef: (() => void) | null = null;
-  const cleanupThrowRegistry = new WeakSet<object>();
+  let prevStreaming = untrack(() => isStreaming);
 
   const minHeightPx = $derived(reserveMinHeight ? resolveIntrinsicWidgetMinHeight(widgetType) : 0);
+
+  // Automatically recover transient mid-stream render errors when streaming finishes
+  $effect(() => {
+    const activeStream = isStreaming;
+    if (prevStreaming && !activeStream && lastErrorMessage !== null) {
+      untrack(() => {
+        lastErrorMessage = null;
+        retryEpoch += 1;
+        resetBoundaryRef?.();
+      });
+    }
+    prevStreaming = activeStream;
+  });
 
   function formatErrorMessage(error: unknown): string {
     if (error instanceof Error && error.message.trim()) {
@@ -45,7 +69,7 @@
 
   function handleBoundaryError(error: unknown, reset: () => void): void {
     resetBoundaryRef = reset;
-    if (error && typeof error === 'object' && cleanupThrowRegistry.has(error)) {
+    if (error && typeof error === 'object' && GLOBAL_CLEANUP_THROW_SET.has(error)) {
       queueMicrotask(() => reset());
       return;
     }

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, untrack } from 'svelte';
+  import { onMount, tick, untrack, type Snippet } from 'svelte';
   import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
   import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
   import { hasComponentConfig, isRtlDirection, resolveSizeToken, useComponentConfig } from './component-config.js';
@@ -17,10 +17,13 @@
     readonly?: boolean;
     error?: boolean;
     status?: 'error' | 'warning' | 'normal';
+    resetOnError?: boolean | undefined;
     variant?: 'outlined' | 'filled' | 'borderless' | 'underlined';
     autoFocus?: boolean;
     size?: 'mini' | 'small' | 'default' | 'large' | 'sm' | 'md' | 'lg';
-    separator?: string | ((index: number) => string);
+    separator?: string | ((index: number, character: string) => string | undefined);
+    separatorInterval?: number | undefined;
+    separatorRender?: Snippet<[{ index: number; character: string }]> | undefined;
     formatter?: (char: string) => string;
     classNames?: SemanticSlotResolver<SemanticSlotsFor<'OtpInput'>> | undefined;
     styles?: SemanticSlotResolver<SemanticSlotsFor<'OtpInput'>> | undefined;
@@ -28,8 +31,8 @@
     class?: string;
     'aria-label'?: string;
     onchange?: (value: string) => void;
-    oncomplete?: (value: string) => void;
-    onFinish?: (value: string) => void;
+    oncomplete?: (value: string) => void | Promise<void>;
+    onFinish?: (value: string) => void | Promise<void>;
   }
 
   let {
@@ -42,10 +45,13 @@
     readonly = false,
     error = false,
     status = 'normal',
+    resetOnError = false,
     variant: variantProp,
     autoFocus = false,
     size: sizeProp,
     separator,
+    separatorInterval,
+    separatorRender,
     formatter,
     classNames,
     styles,
@@ -95,6 +101,13 @@
   const isWarning = $derived(!isError && status === 'warning');
   const customMaskChar = $derived(typeof mask === 'string' && mask.length > 0 ? mask : undefined);
   const usePasswordMask = $derived(mask === true);
+  const effectiveSeparatorInterval = $derived(
+    separatorInterval && separatorInterval > 0
+      ? Math.floor(separatorInterval)
+      : length === 4
+        ? 2
+        : 3,
+  );
   const normalizedSize = $derived.by((): 'sm' | 'md' | 'lg' => {
     const raw: string | undefined = sizeProp ?? formCtx?.size();
     if (raw === 'mini' || raw === 'small' || raw === 'sm' || raw === 'compact') return 'sm';
@@ -110,6 +123,9 @@
   const effectiveValue = $derived(value !== undefined ? value : internalValue);
 
   let digits = $state<string[]>([]);
+  let finishInFlight = $state(false);
+  let lastFinishedCode = '';
+  let observedErrorState = untrack(() => isError);
   const inputRefs: (HTMLInputElement | null)[] = [];
 
   function registerInput(node: HTMLInputElement, index: number) {
@@ -122,6 +138,40 @@
       },
     };
   }
+
+  function clearAndFocusFirst(): void {
+    const cleared = Array.from({ length }, () => '');
+    digits = cleared;
+    lastFinishedCode = '';
+    if (value !== undefined) {
+      value = Array.isArray(value) ? [...cleared] : '';
+    } else {
+      internalValue = Array.isArray(internalValue) ? [...cleared] : '';
+    }
+    for (const ref of inputRefs) {
+      if (ref) ref.value = '';
+    }
+    onchange?.('');
+    void tick().then(() => {
+      inputRefs[0]?.focus();
+    });
+  }
+
+  $effect(() => {
+    const nowError = isError;
+    if (resetOnError && nowError && !observedErrorState) {
+      observedErrorState = nowError;
+      untrack(() => {
+        if (digits.some((d) => d !== '')) {
+          clearAndFocusFirst();
+        } else {
+          void tick().then(() => inputRefs[0]?.focus());
+        }
+      });
+      return;
+    }
+    observedErrorState = nowError;
+  });
 
   function isValidChar(char: string): boolean {
     if (type === 'number') {
@@ -148,6 +198,39 @@
       return ch && formatter ? formatter(ch) : ch;
     });
     digits = newDigits;
+    if (newDigits.some((d) => d === '')) {
+      lastFinishedCode = '';
+    }
+  }
+
+  function isPromiseLike(val: unknown): val is Promise<unknown> {
+    return Boolean(val) && (typeof val === 'object' || typeof val === 'function') && typeof (val as { then?: unknown }).then === 'function';
+  }
+
+  function triggerFinishOnce(combined: string): void {
+    if (finishInFlight || combined === lastFinishedCode) return;
+    lastFinishedCode = combined;
+    const tasks: Promise<unknown>[] = [];
+    try {
+      const resComplete = oncomplete?.(combined);
+      if (isPromiseLike(resComplete)) tasks.push(resComplete);
+      const resFinish = onFinish?.(combined);
+      if (isPromiseLike(resFinish)) tasks.push(resFinish);
+    } catch {
+      if (resetOnError) clearAndFocusFirst();
+      return;
+    }
+    if (tasks.length > 0) {
+      finishInFlight = true;
+      void Promise.all(tasks)
+        .catch(() => {
+          finishInFlight = false;
+          if (resetOnError) clearAndFocusFirst();
+        })
+        .finally(() => {
+          finishInFlight = false;
+        });
+    }
   }
 
   function notifyChange() {
@@ -167,13 +250,14 @@
     }
     onchange?.(combined);
     if (combined.length === length && digits.every((d) => d !== '')) {
-      oncomplete?.(combined);
-      onFinish?.(combined);
+      triggerFinishOnce(combined);
+    } else {
+      lastFinishedCode = '';
     }
   }
 
   function handleInput(e: Event, index: number) {
-    if (disabled || readonly) return;
+    if (disabled || readonly || finishInFlight) return;
     const input = e.target as HTMLInputElement;
     let rawVal = input.value;
     if (customMaskChar && digits[index] && rawVal.length > customMaskChar.length) {
@@ -202,7 +286,7 @@
   }
 
   function handleKeyDown(e: KeyboardEvent, index: number) {
-    if (disabled || readonly) return;
+    if (disabled || readonly || finishInFlight) return;
     if (e.key === 'Backspace') {
       if (digits[index] !== '') {
         digits[index] = '';
@@ -225,7 +309,7 @@
   }
 
   function handlePaste(e: ClipboardEvent) {
-    if (disabled || readonly) return;
+    if (disabled || readonly || finishInFlight) return;
     e.preventDefault();
     const pastedText = e.clipboardData?.getData('text') || '';
     if (!pastedText) return;
@@ -290,14 +374,15 @@
   class={cn('inline-flex items-center gap-2', slotMap.classes.root, className)}
   style={slotMap.styles.root}
   data-svadmin-component="OtpInput"
+  data-submitting={finishInFlight ? 'true' : undefined}
   role="group"
   aria-label={resolvedGroupAriaLabel}
 >
   {#each digits as digit, index (index)}
     {@const sepText =
       typeof separator === 'function'
-        ? (index < length - 1 ? separator(index) : '')
-        : (separator && (index + 1) % 3 === 0 && index < length - 1 ? separator : '')}
+        ? (index < length - 1 ? (separator(index, digit) ?? '') : '')
+        : (separator && (index + 1) % effectiveSeparatorInterval === 0 && index < length - 1 ? separator : '')}
     <input
       use:registerInput={index}
       type={usePasswordMask ? 'password' : 'text'}
@@ -306,7 +391,7 @@
       pattern={type === 'number' ? '[0-9]*' : undefined}
       maxlength={customMaskChar ? Math.max(2, customMaskChar.length + 1) : 1}
       value={digit ? (customMaskChar ?? (formatter ? formatter(digit) : digit)) : ''}
-      {disabled}
+      disabled={disabled || finishInFlight}
       {readonly}
       aria-label={otpText('otpInput.digitLabel', 'Digit {index} of {total}', '第 {index} 位（共 {total} 位）', { index: index + 1, total: length })}
       aria-invalid={isError ? 'true' : undefined}
@@ -329,7 +414,7 @@
           : isWarning
             ? 'border-warning text-warning focus:border-warning focus:ring-warning/20'
             : undefined,
-        disabled ? 'cursor-not-allowed bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] border-border' : 'cursor-text',
+        disabled || finishInFlight ? 'cursor-not-allowed bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] border-border' : 'cursor-text',
         slotMap.classes.cell,
       )}
       oninput={(e) => handleInput(e, index)}
@@ -337,7 +422,9 @@
       onpaste={handlePaste}
       onfocus={(e) => (e.target as HTMLInputElement).select()}
     />
-    {#if sepText}
+    {#if separatorRender && index < length - 1}
+      {@render separatorRender({ index, character: digit })}
+    {:else if sepText}
       <span class={cn("svadmin-otp-separator text-muted-foreground font-mono select-none", slotMap.classes.separator)} style={slotMap.styles.separator} aria-hidden="true">{sepText}</span>
     {/if}
   {/each}

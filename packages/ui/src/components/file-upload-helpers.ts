@@ -200,19 +200,89 @@ export function revokePreviewUrl(url: string | undefined): void {
   }
 }
 
+const STRICT_DANGEROUS_EXTENSIONS = new Set([
+  '.exe', '.bat', '.cmd', '.com', '.msi', '.scr', '.vbs', '.ps1', '.sh', '.dll', '.jar', '.hta',
+]);
 
+const MIME_EXTENSION_WHITELIST: Readonly<Record<string, readonly string[]>> = {
+  'image/*': ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.svg', '.bmp', '.ico', '.tif', '.tiff', '.heic'],
+  'image/png': ['.png'],
+  'image/jpeg': ['.jpg', '.jpeg'],
+  'image/gif': ['.gif'],
+  'image/webp': ['.webp'],
+  'image/avif': ['.avif'],
+  'image/svg+xml': ['.svg'],
+  'audio/*': ['.mp3', '.wav', '.ogg', '.m4a', '.aac', '.flac', '.webm'],
+  'video/*': ['.mp4', '.webm', '.mov', '.mkv', '.avi', '.m4v'],
+  'text/*': ['.txt', '.csv', '.md', '.log', '.tsv'],
+  'text/plain': ['.txt', '.log'],
+  'text/csv': ['.csv'],
+  'text/markdown': ['.md'],
+  'application/pdf': ['.pdf'],
+  'application/json': ['.json'],
+  'application/zip': ['.zip'],
+  'application/msword': ['.doc'],
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
+  'application/vnd.ms-excel': ['.xls'],
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+  'application/vnd.ms-powerpoint': ['.ppt'],
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': ['.pptx'],
+};
 
-export function acceptsUploadFile(file: File, accept: string): boolean {
-  if (!accept.trim()) return true;
-  return accept.split(',').map((token) => token.trim().toLowerCase()).some((token) =>
-    token === file.type.toLowerCase()
-    || (token.endsWith('/*') && file.type.toLowerCase().startsWith(token.slice(0, -1)))
+function extractFileExtension(fileName: string): string {
+  const clean = fileName.trim().toLowerCase();
+  const dot = clean.lastIndexOf('.');
+  if (dot <= 0 || dot === clean.length - 1) return '';
+  return clean.slice(dot);
+}
+
+export function acceptsUploadFile(file: File, accept: string, strictAccept = false): boolean {
+  const trimmed = accept.trim();
+  const ext = extractFileExtension(file.name);
+  const tokens = trimmed
+    ? trimmed.split(',').map((token) => token.trim().toLowerCase()).filter(Boolean)
+    : [];
+
+  if (strictAccept) {
+    const explicitlyAllowedExts = new Set<string>();
+    for (const token of tokens) {
+      if (token.startsWith('.')) {
+        explicitlyAllowedExts.add(token);
+      } else {
+        const mapped = MIME_EXTENSION_WHITELIST[token];
+        if (mapped) {
+          for (const item of mapped) explicitlyAllowedExts.add(item);
+        }
+      }
+    }
+    if (ext && STRICT_DANGEROUS_EXTENSIONS.has(ext) && !explicitlyAllowedExts.has(ext)) {
+      return false;
+    }
+    if (tokens.length > 0) {
+      if (!ext) return false;
+      if (explicitlyAllowedExts.size > 0 && !explicitlyAllowedExts.has(ext)) {
+        return false;
+      }
+    }
+  }
+
+  if (tokens.length === 0) return true;
+  const mime = file.type.toLowerCase();
+  return tokens.some((token) =>
+    token === '*/*'
+    || (mime !== '' && token === mime)
+    || (mime !== '' && token.endsWith('/*') && mime.startsWith(token.slice(0, -1)))
     || (token.startsWith('.') && file.name.toLowerCase().endsWith(token)),
   );
 }
 
-export function validateUploadFile(file: File, accept: string, maxSize?: number): string | undefined {
-  if (!acceptsUploadFile(file, accept)) return 'File type is not accepted.';
+export function validateUploadFile(
+  file: File,
+  accept: string,
+  maxSize?: number,
+  strictAccept = false,
+): string | undefined {
+  if (!acceptsUploadFile(file, accept, strictAccept)) return 'File type is not accepted.';
   if (maxSize !== undefined && (!Number.isSafeInteger(maxSize) || maxSize < 0 || file.size > maxSize)) {
     return 'File is too large.';
   }

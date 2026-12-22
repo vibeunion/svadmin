@@ -33,9 +33,9 @@ export const DEFAULT_OPENUI_COMPONENT_GROUPS: readonly OpenUIComponentGroupSpec[
   {
     id: 'kpi-narrative',
     name: 'KPI, Progress & Audit Narrative',
-    widgetTypes: ['metric', 'callout', 'steps-progress', 'audit-timeline', 'activity-feed', 'resource-detail'],
+    widgetTypes: ['metric', 'sparkline-metric', 'callout', 'steps-progress', 'audit-timeline', 'activity-feed', 'resource-detail'],
     notes: 'Ground all KPI numbers in Query/Source pointers or @Sum/@Avg/@Count computed expressions.',
-    intentKeywords: ['kpi', 'metric', 'summary', 'step', 'workflow', 'approval', 'timeline', 'audit', 'history', '指标', '汇总', '步骤', '审批', '时间轴', '审计'],
+    intentKeywords: ['kpi', 'metric', 'sparkline', 'summary', 'step', 'workflow', 'approval', 'timeline', 'audit', 'history', '指标', '汇总', '迷你图', '步骤', '审批', '时间轴', '审计'],
   },
   {
     id: 'tables-editing',
@@ -47,16 +47,16 @@ export const DEFAULT_OPENUI_COMPONENT_GROUPS: readonly OpenUIComponentGroupSpec[
   {
     id: 'trend-comparison-charts',
     name: 'Trend & Comparison Charts',
-    widgetTypes: ['bar-chart', 'line-chart', 'area-chart', 'stacked-bar-chart', 'dual-axes-chart'],
-    notes: 'Bind chart widgets to resource-list sources; avoid rendering > 3 charts on a single screen unless grouped in Tabs.',
-    intentKeywords: ['chart', 'trend', 'growth', 'bar', 'line', 'area', 'stack', 'revenue', 'daily', 'monthly', '图表', '趋势', '柱状图', '折线', '面积', '堆叠', '对比'],
+    widgetTypes: ['bar-chart', 'line-chart', 'synced-line-chart', 'area-chart', 'stacked-bar-chart', 'dual-axes-chart', 'waterfall-chart'],
+    notes: 'Bind chart widgets to resource-list sources; use SyncedLineChart(syncId) for correlated time-series crosshairs and Brush zoom.',
+    intentKeywords: ['chart', 'trend', 'growth', 'bar', 'line', 'sync', 'brush', 'waterfall', 'area', 'stack', 'revenue', 'daily', 'monthly', '图表', '趋势', '柱状图', '折线', '联动', '瀑布图', '面积', '堆叠', '对比'],
   },
   {
     id: 'distribution-correlation-charts',
     name: 'Distribution, Funnel & Correlation Charts',
-    widgetTypes: ['pie-chart', 'funnel-chart', 'gauge-chart', 'radar-chart', 'scatter-chart'],
-    notes: 'Use ScatterChart with domainPaddingRatio >= 0.08 for XY correlation; use PieChart/FunnelChart for share & conversion.',
-    intentKeywords: ['pie', 'share', 'ratio', 'funnel', 'conversion', 'gauge', 'radar', 'scatter', 'correlation', 'anomaly', '占比', '饼图', '漏斗', '转化', '散点', '相关性', '异常'],
+    widgetTypes: ['pie-chart', 'funnel-chart', 'gauge-chart', 'radar-chart', 'scatter-chart', 'heatmap-chart', 'treemap-chart', 'sankey-chart'],
+    notes: 'Use ScatterChart with domainPaddingRatio >= 0.08 for XY correlation; use HeatmapChart/TreemapChart/SankeyChart for cohort density, hierarchy, and flow.',
+    intentKeywords: ['pie', 'share', 'ratio', 'funnel', 'conversion', 'gauge', 'radar', 'scatter', 'heatmap', 'cohort', 'treemap', 'sankey', 'flow', 'correlation', 'anomaly', '占比', '饼图', '漏斗', '转化', '散点', '热力图', '留存', '矩形树图', '桑基图', '流向', '相关性', '异常'],
   },
   {
     id: 'forms-filters',

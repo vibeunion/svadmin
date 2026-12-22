@@ -7,6 +7,11 @@
   export type CopilotAttachmentItem = CopilotTurnAttachment;
   export type CopilotFeedbackRating = TurnFeedbackRating;
   export type { CopilotPanelSlot, CopilotSemanticResolver } from '../copilot-panel-helpers.js';
+  import type { CopilotPromptGroup as _CopilotPromptGroup, CopilotPromptPlaybookItem as _CopilotPromptPlaybookItem } from './CopilotPromptPlaybook.svelte';
+  import type { CopilotReferenceItem as _CopilotReferenceItem } from './CopilotReferenceDrawer.svelte';
+  export type CopilotPromptGroup = _CopilotPromptGroup;
+  export type CopilotPromptPlaybookItem = _CopilotPromptPlaybookItem;
+  export type CopilotReferenceItem = _CopilotReferenceItem;
 </script>
 
 <script lang="ts">
@@ -64,6 +69,8 @@
     type PromptSlotValues,
   } from '../prompt-slots.js';
   import CopilotConversationsDrawer from './CopilotConversationsDrawer.svelte';
+  import CopilotPromptPlaybook, { type CopilotPromptGroup as PromptGroup } from './CopilotPromptPlaybook.svelte';
+  import CopilotReferenceDrawer, { type CopilotReferenceItem as ReferenceItem } from './CopilotReferenceDrawer.svelte';
   import CopilotSkillBar from './CopilotSkillBar.svelte';
   import CopilotSuggestionMenu from './CopilotSuggestionMenu.svelte';
   import type { CopilotSpeechConfig } from '../structured-slot-composer.js';
@@ -98,10 +105,15 @@
     toolRenderers?: ThoughtToolRendererRegistry;
     enableStructuredToolCards?: boolean;
     virtualizeThreshold?: number;
-    /** Optional context window token budget limit (displays live utilization badge in composer). */
     maxContextTokens?: number;
     fallbackProviders?: readonly ChatProvider[];
     suggestions?: readonly string[];
+    /** 层级化业务场景 Prompts 剧本组 */
+    promptGroups?: readonly PromptGroup[];
+    /** 输入器顶部可折叠上下文引用抽屉项 */
+    references?: readonly ReferenceItem[];
+    referenceDrawerOpen?: boolean;
+    onRemoveReference?: (id: string) => void;
     pendingApprovals?: readonly PendingGenerativeApproval[];
     onResolveApproval?: (approvalId: string, approved: boolean) => void;
     onFeedback?: (turnId: string, rating: CopilotFeedbackRating, prompt: string, responseText: string) => void;
@@ -132,6 +144,10 @@
     maxContextTokens = 128_000,
     fallbackProviders = [],
     suggestions,
+    promptGroups = [],
+    references = [],
+    referenceDrawerOpen = $bindable(true),
+    onRemoveReference,
     pendingApprovals = [],
     onResolveApproval,
     onFeedback,
@@ -365,7 +381,11 @@
     const compiled = compilePromptFromSlots(slotPack.slots, slotValues, candidate);
     if (!compiled.prompt && draftAttachments.length === 0) return;
     const basePrompt = compiled.prompt || 'Inspect attached files';
-    const decoratedPrompt = decoratePromptWithSkillAndSwitches(basePrompt, {
+    const refContextBlock =
+      references.length > 0
+        ? `\n[Referenced Context]\n${references.map((r) => `- ${r.title}${r.snippet ? `: ${r.snippet}` : ''}`).join('\n')}\n`
+        : '';
+    const decoratedPrompt = decoratePromptWithSkillAndSwitches(`${basePrompt}${refContextBlock}`, {
       activeSkill: skills.find((s) => s.id === activeSkillId) ?? null,
       switches,
       switchValues,
@@ -588,7 +608,9 @@
         </button>
       </div>
 
-      {#if provider && effectiveSuggestions.length > 0}
+      {#if provider && promptGroups.length > 0}
+        <CopilotPromptPlaybook groups={promptGroups} onSelectPrompt={(item) => submitDraft(item.prompt)} />
+      {:else if provider && effectiveSuggestions.length > 0}
         <div class="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Suggested prompts" data-testid="copilot-suggestions">
           {#each effectiveSuggestions as suggestion (suggestion)}
             <button type="button" class="svadmin-copilot-chip" data-copilot-suggestion={suggestion} onclick={() => submitDraft(suggestion)}>{suggestion}</button>
@@ -641,6 +663,16 @@
 
     {#if provider}
       <form class={cn('svadmin-copilot-composer border-t border-border p-4', slotMap.classes.composer)} style={slotMap.styles.composer} data-slot="copilot-panel-composer" onsubmit={(e) => { e.preventDefault(); submitDraft(); }}>
+        <CopilotReferenceDrawer
+          bind:open={referenceDrawerOpen}
+          {references}
+          attachments={draftAttachments}
+          currentResource={chatContext.currentResource}
+          selectedRecordId={chatContext.selectedRecordId}
+          {onRemoveReference}
+          onRemoveAttachment={(attId) => { draftAttachments = draftAttachments.filter((i) => i.id !== attId); }}
+          onIngestFiles={(files) => { void ingestFiles(files); }}
+        />
         <CopilotSkillBar
           {skills}
           {activeSkillId}

@@ -1,13 +1,15 @@
 /**
  * Universal Enterprise Streaming Transport Controller (`createStreamRequest`)
- * (`@svadmin/ai-elements` — Horizon-7 `h7-9`).
+ * (`@svadmin/ai-elements` — Horizon-7 `h7-9` + Horizon-9 `h9-9` TTFT/TPS & W3C Traceparent Telemetry).
  *
  * Hardens SSE / NDJSON / custom-transform LLM streaming against production edge failures:
  * 1. `connectTimeoutMs`: aborts stalled initial HTTP response handshakes;
  * 2. `streamIdleTimeoutMs`: per-chunk watchdog timer detecting silent mid-stream TCP stalls;
  * 3. `retryTimes` + `retryIntervalMs` exponential backoff with automatic `Last-Event-ID` header resume;
  * 4. Factory-only `createTransformStream: () => TransformStream` enforcement preventing locked
- *    `ReadableStream`/`WritableStream` crashes across reconnect attempts.
+ *    `ReadableStream`/`WritableStream` crashes across reconnect attempts;
+ * 5. W3C `traceparent` (`00-<traceId>-<spanId>-01`) injection + TTFT (`ttftMs`) & throughput (`tokensPerSec`)
+ *    live telemetry middleware (`onTelemetry` / `getTelemetry()`).
  */
 
 export type StreamRequestTimeoutPhase = 'connect-timeout' | 'stream-idle-timeout';
@@ -30,6 +32,96 @@ export interface StreamSseFrame {
   readonly data: string;
 }
 
+export type StreamTelemetryStatus = 'streaming' | 'completed' | 'error' | 'aborted';
+
+export interface StreamRequestTelemetryMetrics {
+  readonly traceparent: string;
+  readonly traceId: string;
+  readonly spanId: string;
+  readonly startedAtMs: number;
+  readonly firstByteAtMs?: number | undefined;
+  readonly completedAtMs?: number | undefined;
+  /** Time-To-First-Token / First-Chunk latency in milliseconds */
+  readonly ttftMs?: number | undefined;
+  readonly durationMs: number;
+  readonly chunkCount: number;
+  readonly estimatedTokens: number;
+  /** Throughput in tokens/second calculated over the active streaming window */
+  readonly tokensPerSec: number;
+  readonly attemptCount: number;
+  readonly status: StreamTelemetryStatus;
+}
+
+const TRACEPARENT_RE = /^00-([0-9a-f]{32})-([0-9a-f]{16})-[0-9a-f]{2}$/iu;
+
+function randomHexBytes(byteLen: number): string {
+  const bytes = new Uint8Array(byteLen);
+  if (typeof globalThis.crypto?.getRandomValues === 'function') {
+    globalThis.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < byteLen; i += 1) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  if (bytes.every((b) => b === 0)) bytes[byteLen - 1] = 1;
+  let out = '';
+  for (const b of bytes) out += b.toString(16).padStart(2, '0');
+  return out;
+}
+
+export function resolveStreamTraceContext(explicit?: string | boolean): {
+  readonly traceparent: string;
+  readonly traceId: string;
+  readonly spanId: string;
+  readonly shouldAttachHeader: boolean;
+} {
+  if (typeof explicit === 'string' && explicit.trim()) {
+    const matched = TRACEPARENT_RE.exec(explicit.trim());
+    if (matched?.[1] && matched[2]) {
+      return {
+        traceparent: explicit.trim().toLowerCase(),
+        traceId: matched[1].toLowerCase(),
+        spanId: matched[2].toLowerCase(),
+        shouldAttachHeader: true,
+      };
+    }
+  }
+  const traceId = randomHexBytes(16);
+  const spanId = randomHexBytes(8);
+  return {
+    traceparent: `00-${traceId}-${spanId}-01`,
+    traceId,
+    spanId,
+    shouldAttachHeader: explicit !== false,
+  };
+}
+
+function defaultEstimateChunkTokens(chunk: unknown): number {
+  let raw = '';
+  if (typeof chunk === 'string') {
+    raw = chunk;
+  } else if (chunk && typeof chunk === 'object') {
+    const rec = chunk as Record<string, unknown>;
+    if (typeof rec['data'] === 'string') raw = rec['data'];
+    else if (typeof rec['text'] === 'string') raw = rec['text'];
+    else {
+      try {
+        raw = JSON.stringify(chunk);
+      } catch {
+        raw = '';
+      }
+    }
+  }
+  if (!raw) return 0;
+  // ASCII ~4 chars/token, CJK ~1.5 chars/token
+  let cjkCount = 0;
+  for (let i = 0; i < raw.length; i += 1) {
+    if (raw.charCodeAt(i) > 0x02ff) cjkCount += 1;
+  }
+  const asciiCount = raw.length - cjkCount;
+  return Math.max(1, Math.ceil(asciiCount / 4 + cjkCount * 0.7));
+}
+
 export interface CreateStreamRequestOptions<TChunk = StreamSseFrame> {
   readonly url: string;
   readonly method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | undefined;
@@ -47,6 +139,19 @@ export interface CreateStreamRequestOptions<TChunk = StreamSseFrame> {
   /** Initial `Last-Event-ID` cursor; automatically updated as SSE `id:` frames arrive. */
   readonly initialLastEventId?: string | undefined;
   /**
+   * W3C `traceparent` propagation:
+   * - string: forward/parse existing `00-<traceId>-<spanId>-<flags>`
+   * - `true` (or omitted when `onTelemetry` is set): generate & attach W3C `traceparent` header
+   * - `false`: disable automatic `traceparent` header injection
+   */
+  readonly traceparent?: string | boolean | undefined;
+  /** Optional clock provider for deterministic TTFT/TPS unit testing. */
+  readonly now?: (() => number) | undefined;
+  /** Optional custom token counter per received stream chunk. */
+  readonly estimateChunkTokens?: ((chunk: TChunk) => number) | undefined;
+  /** Live telemetry callback invoked on first chunk (TTFT) and terminal settle (TPS & total duration). */
+  readonly onTelemetry?: ((metrics: StreamRequestTelemetryMetrics) => void) | undefined;
+  /**
    * Factory creating a fresh `TransformStream<Uint8Array, TChunk>` per attempt.
    * Passing a fresh factory avoids reusing a locked `TransformStream` on retry.
    */
@@ -61,6 +166,7 @@ export interface StreamRequestHandle<TChunk = StreamSseFrame> {
   abort(): void;
   getLastEventId(): string | undefined;
   getAttemptCount(): number;
+  getTelemetry(): StreamRequestTelemetryMetrics;
 }
 
 /**
@@ -130,15 +236,60 @@ export function createStreamRequest<TChunk = StreamSseFrame>(
     );
   }
 
+  const nowFn = options.now ?? (() => Date.now());
+  const tokenEstimator = options.estimateChunkTokens ?? defaultEstimateChunkTokens;
   const connectTimeoutMs = Math.max(10, options.connectTimeoutMs ?? 15_000);
   const streamIdleTimeoutMs = Math.max(10, options.streamIdleTimeoutMs ?? 30_000);
   const maxRetries = Math.max(0, options.retryTimes ?? 0);
   const retryIntervalMs = Math.max(1, options.retryIntervalMs ?? 300);
 
+  const existingHeaderTrace =
+    options.headers?.['traceparent'] ?? options.headers?.['Traceparent'];
+  const traceCtx = resolveStreamTraceContext(
+    options.traceparent ?? (existingHeaderTrace || (options.onTelemetry ? true : false)),
+  );
+
+  const startedAtMs = nowFn();
+  let firstByteAtMs: number | undefined;
+  let completedAtMs: number | undefined;
+  let totalChunkCount = 0;
+  let totalEstimatedTokens = 0;
+  let telemetryStatus: StreamTelemetryStatus = 'streaming';
+
   let userAborted = false;
   let activeAttemptController: AbortController | null = null;
   let lastEventId = options.initialLastEventId;
   let attemptCount = 0;
+
+  function buildTelemetrySnapshot(): StreamRequestTelemetryMetrics {
+    const endRef = completedAtMs ?? nowFn();
+    const durationMs = Math.max(0, endRef - startedAtMs);
+    const ttftMs = firstByteAtMs !== undefined ? Math.max(0, firstByteAtMs - startedAtMs) : undefined;
+    // Generation window: from first token arrival to end (or total duration if single burst)
+    const genWindowMs =
+      firstByteAtMs !== undefined && endRef > firstByteAtMs
+        ? endRef - firstByteAtMs
+        : Math.max(1, durationMs);
+    const tokensPerSec =
+      totalEstimatedTokens > 0
+        ? Number(((totalEstimatedTokens / Math.max(1, genWindowMs)) * 1000).toFixed(2))
+        : 0;
+    return {
+      traceparent: traceCtx.traceparent,
+      traceId: traceCtx.traceId,
+      spanId: traceCtx.spanId,
+      startedAtMs,
+      ...(firstByteAtMs !== undefined ? { firstByteAtMs } : {}),
+      ...(completedAtMs !== undefined ? { completedAtMs } : {}),
+      ...(ttftMs !== undefined ? { ttftMs } : {}),
+      durationMs,
+      chunkCount: totalChunkCount,
+      estimatedTokens: totalEstimatedTokens,
+      tokensPerSec,
+      attemptCount,
+      status: telemetryStatus,
+    };
+  }
 
   if (options.signal) {
     if (options.signal.aborted) userAborted = true;
@@ -195,6 +346,9 @@ export function createStreamRequest<TChunk = StreamSseFrame>(
       if (lastEventId) {
         reqHeaders['Last-Event-ID'] = lastEventId;
       }
+      if (traceCtx.shouldAttachHeader && !reqHeaders['traceparent'] && !reqHeaders['Traceparent']) {
+        reqHeaders['traceparent'] = traceCtx.traceparent;
+      }
 
       const response = await fetchFn(options.url, {
         method: options.method ?? (options.body ? 'POST' : 'GET'),
@@ -241,6 +395,15 @@ export function createStreamRequest<TChunk = StreamSseFrame>(
         const { done, value } = await reader.read();
         if (done) break;
         resetIdleWatchdog();
+        const isFirstChunkEver = firstByteAtMs === undefined;
+        if (isFirstChunkEver) {
+          firstByteAtMs = nowFn();
+        }
+        totalChunkCount += 1;
+        totalEstimatedTokens += Math.max(0, tokenEstimator(value));
+        if (isFirstChunkEver) {
+          options.onTelemetry?.(buildTelemetrySnapshot());
+        }
         if (
           value &&
           typeof value === 'object' &&
@@ -270,17 +433,29 @@ export function createStreamRequest<TChunk = StreamSseFrame>(
 
     while (true) {
       if (userAborted) {
+        telemetryStatus = 'aborted';
+        completedAtMs = nowFn();
+        options.onTelemetry?.(buildTelemetrySnapshot());
         throw new DOMException('Stream request aborted by caller', 'AbortError');
       }
       try {
         const batch = await executeSingleAttempt();
         allChunks.push(...batch);
+        telemetryStatus = 'completed';
+        completedAtMs = nowFn();
+        options.onTelemetry?.(buildTelemetrySnapshot());
         return allChunks;
       } catch (err) {
         if (userAborted || err instanceof TypeError) {
+          telemetryStatus = userAborted ? 'aborted' : 'error';
+          completedAtMs = nowFn();
+          options.onTelemetry?.(buildTelemetrySnapshot());
           throw err;
         }
         if (retriesUsed >= maxRetries) {
+          telemetryStatus = 'error';
+          completedAtMs = nowFn();
+          options.onTelemetry?.(buildTelemetrySnapshot());
           throw err;
         }
         const delay = retryIntervalMs * 2 ** retriesUsed;
@@ -299,5 +474,6 @@ export function createStreamRequest<TChunk = StreamSseFrame>(
     },
     getLastEventId: () => lastEventId,
     getAttemptCount: () => attemptCount,
+    getTelemetry: buildTelemetrySnapshot,
   };
 }

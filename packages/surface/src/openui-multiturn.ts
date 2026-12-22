@@ -101,11 +101,20 @@ function extractStatementLhs(stmtText: string): { lhs: string; callee: string } 
 }
 
 function extractReferencedIdentifiers(stmtText: string, selfLhs: string): readonly string[] {
-  const stripped = stmtText.replace(/"(?:\\.|[^"\\])*"/gu, '""');
-  const eqIdx = stripped.indexOf('=');
-  const rhs = eqIdx >= 0 ? stripped.slice(eqIdx + 1) : stripped;
+  const eqIdx = stmtText.indexOf('=');
+  const rawRhs = eqIdx >= 0 ? stmtText.slice(eqIdx + 1) : stmtText;
   const refs = new Set<string>();
-  for (const m of rhs.matchAll(/\$?[A-Za-z_][A-Za-z0-9_]{0,63}/gu)) {
+  // Capture single-identifier quoted tokens (e.g. $tab = "w_detail", BindFilter("s1", ...), Param("string", "s_default"))
+  // so statements referenced by $state defaults or binding targets are NEVER garbage-collected.
+  for (const qm of rawRhs.matchAll(/"(\$?[A-Za-z_][A-Za-z0-9_]{0,63})"/gu)) {
+    const qTok = qm[1];
+    if (qTok && qTok !== selfLhs && qTok !== 'true' && qTok !== 'false' && qTok !== 'null') {
+      refs.add(qTok);
+      if (!qTok.startsWith('$')) refs.add(`$${qTok}`);
+    }
+  }
+  const stripped = rawRhs.replace(/"(?:\\.|[^"\\])*"/gu, '""');
+  for (const m of stripped.matchAll(/\$?[A-Za-z_][A-Za-z0-9_]{0,63}/gu)) {
     const token = m[0];
     if (token && token !== selfLhs && token !== 'true' && token !== 'false' && token !== 'null') {
       refs.add(token);

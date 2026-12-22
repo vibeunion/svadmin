@@ -462,6 +462,15 @@ const CHART_WIDGET_TYPES = new Set([
   'funnel-chart',
   'gauge-chart',
   'radar-chart',
+  'area-chart',
+  'stacked-bar-chart',
+  'scatter-chart',
+  'heatmap-chart',
+  'treemap-chart',
+  'sankey-chart',
+  'waterfall-chart',
+  'sparkline-metric',
+  'synced-line-chart',
 ]);
 
 /**

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { styledSurfaceCatalog, type SurfaceRenderCatalog } from '../catalog.js';
   import {
     compileOpenUIProgramToSvelte,
@@ -7,13 +7,18 @@
   } from '../openui-expressions.js';
   import { sanitizeOpenUIProgramLines } from '../openui-reliability.js';
   import { parseStreamingOpenUISurface } from '../openui-streaming.js';
+  import {
+    getSurfaceTelemetryBus,
+    updateOpenUIWidgetPropInSource,
+    type SurfaceTelemetrySpanEvent,
+  } from '../openui-telemetry-canvas.js';
   import type { SurfaceParamValues } from '../reactive-params.js';
-  import type { JsonObject, JsonPrimitive, SurfaceDataProvider, SurfacePolicy } from '../types.js';
+  import type { JsonObject, JsonPrimitive, SurfaceDataProvider, SurfaceGridSpan, SurfacePolicy } from '../types.js';
   import LiveOpenUISurfaceBridge from './LiveOpenUISurfaceBridge.svelte';
 
   const DEFAULT_CATALOG = styledSurfaceCatalog;
 
-  export type OpenUIDevtoolsTab = 'replay' | 'ast-diff' | 'params' | 'tools' | 'eject';
+  export type OpenUIDevtoolsTab = 'replay' | 'live-edit' | 'ast-diff' | 'params' | 'tools' | 'telemetry' | 'eject';
 
   export interface OpenUIDevtoolsMutationEvent {
     readonly id: string;
@@ -38,6 +43,7 @@
     /** 沙箱写回操作默认审批策略（默认 `'approve'`） */
     readonly mockMutationDecision?: 'approve' | 'reject' | undefined;
     readonly initialTab?: OpenUIDevtoolsTab | undefined;
+    readonly onSourceChange?: ((updatedDsl: string) => void) | undefined;
     readonly class?: string | undefined;
   }
 
@@ -50,29 +56,44 @@
     mockDatasets = {},
     mockMutationDecision: initialDecision = 'approve',
     initialTab = 'replay',
+    onSourceChange,
     class: className = '',
   }: OpenUIDevtoolsProps = $props();
 
   let activeTab = $state<OpenUIDevtoolsTab>(untrack(() => initialTab));
   let mode = $state<'line' | 'char'>(untrack(() => initialChunkMode));
   let stepCursor = $state<number | null>(null);
+  let editableDsl = $derived(dsl);
+  let selectedEditWidgetId = $state<string>('');
   let paramOverrides = $state<Record<string, JsonPrimitive>>({});
   let localDatasets = $state<Record<string, readonly JsonObject[]>>(untrack(() => ({ ...mockDatasets })));
   let datasetJsonDraft = $state('');
   let selectedMockResource = $state('');
   let mutationDecision = $state<'approve' | 'reject'>(untrack(() => initialDecision));
   let mutationEvents = $state<OpenUIDevtoolsMutationEvent[]>([]);
+  let telemetrySpans = $state<readonly SurfaceTelemetrySpanEvent[]>(
+    untrack(() => getSurfaceTelemetryBus().getRecentSpans()),
+  );
   let eventSeq = 0;
 
+
+  onMount(() => {
+    const bus = getSurfaceTelemetryBus();
+    telemetrySpans = bus.getRecentSpans();
+    return bus.subscribe(() => {
+      telemetrySpans = bus.getRecentSpans();
+    });
+  });
+
   const chunks = $derived.by<string[]>(() => {
-    if (!dsl) return [];
+    if (!editableDsl) return [];
     if (mode === 'char') {
       const size = Math.max(4, Math.floor(chunkSize));
       const list: string[] = [];
-      for (let i = 0; i < dsl.length; i += size) list.push(dsl.slice(i, i + size));
+      for (let i = 0; i < editableDsl.length; i += size) list.push(editableDsl.slice(i, i + size));
       return list;
     }
-    const lines = dsl.split('\n');
+    const lines = editableDsl.split('\n');
     return lines.map((line, i) => (i < lines.length - 1 ? `${line}\n` : line)).filter((s) => s.length > 0);
   });
 
@@ -80,10 +101,10 @@
   const activePrefix = $derived(chunks.slice(0, currentStep).join(''));
   const isReplayingStream = $derived(currentStep < chunks.length);
 
-  const sanitizedReport = $derived.by(() => sanitizeOpenUIProgramLines(dsl, { catalog }));
+  const sanitizedReport = $derived.by(() => sanitizeOpenUIProgramLines(editableDsl, { catalog }));
 
   const lineDiff = $derived.by(() => {
-    const rawLines = dsl ? dsl.replace(/\r\n/g, '\n').split('\n') : [];
+    const rawLines = editableDsl ? editableDsl.replace(/\r\n/g, '\n').split('\n') : [];
     const fixedLines = sanitizedReport.program ? sanitizedReport.program.replace(/\r\n/g, '\n').split('\n') : [];
     const maxLen = Math.max(rawLines.length, fixedLines.length);
     const items: Array<{ kind: 'same' | 'removed' | 'added'; line: number; text: string }> = [];
@@ -103,15 +124,28 @@
   const parsedAst = $derived.by(() => {
     if (!activePrefix.trim()) return null;
     try {
-      return parseStreamingOpenUISurface(activePrefix, { catalog, policy }, false);
+      return parseStreamingOpenUISurface(activePrefix, { catalog, policy, emitTelemetry: false }, false);
     } catch {
       try {
-        return parseStreamingOpenUISurface(sanitizedReport.program, { catalog, policy }, false);
+        return parseStreamingOpenUISurface(sanitizedReport.program, { catalog, policy, emitTelemetry: false }, false);
       } catch {
         return null;
       }
     }
   });
+
+  function applyCanvasSpanPatch(widgetId: string, nextSpan: SurfaceGridSpan): void {
+    const patched = updateOpenUIWidgetPropInSource({
+      programSource: editableDsl,
+      widgetId,
+      catalog,
+      columnSpan: nextSpan,
+    });
+    if (patched.ok) {
+      editableDsl = patched.updatedSource;
+      onSourceChange?.(patched.updatedSource);
+    }
+  }
 
   const knownResources = $derived.by(() => {
     const keys = new Set<string>([
@@ -216,9 +250,11 @@
     <nav class="svadmin-openui-devtools__tabs" aria-label="OpenUI DevTools Tabs">
       {#each [
         { id: 'replay', label: 'Stream Replay' },
+        { id: 'live-edit', label: 'Code ↔ Canvas' },
         { id: 'ast-diff', label: 'AST & Diff' },
         { id: 'params', label: '$params State' },
         { id: 'tools', label: `Mock Tools (${mutationEvents.length})` },
+        { id: 'telemetry', label: `OTel Spans (${telemetrySpans.length})` },
         { id: 'eject', label: 'Eject .svelte' },
       ] as tab (tab.id)}
         <button
@@ -332,6 +368,64 @@
           />
         </div>
       </div>
+    {:else if activeTab === 'live-edit'}
+      <div class="svadmin-openui-devtools__split" data-testid="openui-devtools-live-edit">
+        <div class="svadmin-openui-devtools__pane">
+          <div class="svadmin-openui-devtools__pane-title">
+            <span>Bidirectional OpenUI Source (Query/Comments Preserved)</span>
+            {#if (parsedAst?.spec?.widgets.length ?? 0) > 0}
+              <select
+                aria-label="Inspect Widget Span"
+                class="svadmin-openui-devtools__select"
+                bind:value={selectedEditWidgetId}
+              >
+                <option value="">Select widget…</option>
+                {#each parsedAst?.spec?.widgets ?? [] as w (w.id)}
+                  <option value={w.id}>{w.id} (span {w.placement?.columnSpan ?? 12})</option>
+                {/each}
+              </select>
+            {/if}
+          </div>
+          {#if selectedEditWidgetId}
+            <div class="svadmin-openui-devtools__span-bar">
+              <span>Column Span for <code>{selectedEditWidgetId}</code>:</span>
+              {#each [4, 6, 8, 12] as const as sp (sp)}
+                <button
+                  type="button"
+                  class="svadmin-openui-devtools__btn"
+                  data-testid="openui-devtools-set-span-{sp}"
+                  onclick={() => applyCanvasSpanPatch(selectedEditWidgetId, sp)}
+                >
+                  {sp}/12
+                </button>
+              {/each}
+            </div>
+          {/if}
+          <textarea
+            rows={10}
+            aria-label="Live OpenUI Lang Editor"
+            data-testid="openui-devtools-live-textarea"
+            class="svadmin-openui-devtools__textarea"
+            value={editableDsl}
+            oninput={(e) => {
+              editableDsl = (e.currentTarget as HTMLTextAreaElement).value;
+              onSourceChange?.(editableDsl);
+            }}
+          ></textarea>
+        </div>
+        <div class="svadmin-openui-devtools__pane">
+          <div class="svadmin-openui-devtools__pane-title">Synced Live Surface Preview</div>
+          <LiveOpenUISurfaceBridge
+            dsl={editableDsl}
+            streaming={false}
+            {policy}
+            {catalog}
+            dataProvider={mockDataProvider}
+            paramValues={paramOverrides}
+            onParamChange={(next: SurfaceParamValues) => { paramOverrides = { ...next }; }}
+          />
+        </div>
+      </div>
     {:else if activeTab === 'ast-diff'}
       <div class="svadmin-openui-devtools__split">
         <div class="svadmin-openui-devtools__pane">
@@ -350,6 +444,7 @@
           <pre class="svadmin-openui-devtools__code" data-testid="openui-devtools-ast"><code>{JSON.stringify(
             {
               complete: parsedAst?.complete ?? false,
+              recoveredStatements: parsedAst?.recoveredStatements ?? 0,
               unresolvedRefs: parsedAst?.unresolvedRefs ?? [],
               widgets: parsedAst?.spec?.widgets.map((w) => ({ id: w.id, type: w.type, span: w.placement?.columnSpan })) ?? [],
               dataSources: parsedAst?.spec?.dataSources ?? [],
@@ -451,6 +546,31 @@
           {/if}
         </div>
       </div>
+    {:else if activeTab === 'telemetry'}
+      <div class="svadmin-openui-devtools__pane" data-testid="openui-devtools-telemetry">
+        <div class="svadmin-openui-devtools__pane-title">
+          <span>W3C Traceparent & OpenTelemetry Spans ({telemetrySpans.length})</span>
+          <button
+            type="button"
+            class="svadmin-openui-devtools__btn"
+            onclick={() => {
+              getSurfaceTelemetryBus().clear();
+              telemetrySpans = [];
+            }}
+          >Clear Spans</button>
+        </div>
+        {#if telemetrySpans.length === 0}
+          <p class="svadmin-openui-devtools__empty">No telemetry spans captured yet.</p>
+        {:else}
+          <ul class="svadmin-openui-devtools__log">
+            {#each telemetrySpans.slice(-25).reverse() as sp (`${sp.spanId}:${sp.startTimeMs}`)}
+              <li>
+                <strong>[{sp.kind}]</strong> {sp.durationMs} ms · <code>{sp.traceparent}</code> · <code>{JSON.stringify(sp.attributes)}</code>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </div>
     {:else if activeTab === 'eject'}
       <div class="svadmin-openui-devtools__split" data-testid="openui-devtools-eject">
         <div class="svadmin-openui-devtools__pane">
@@ -531,6 +651,12 @@
     gap: 0.5rem;
     padding: 0.375rem 0.75rem;
     border-bottom: 1px solid var(--border);
+  }
+  .svadmin-openui-devtools__span-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
   }
   .svadmin-openui-devtools__slider {
     flex: 1;

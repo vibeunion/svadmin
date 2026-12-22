@@ -57,6 +57,15 @@ const ENTRYPOINT_CASES: readonly EntrypointBudgetCase[] = [
     forbiddenSubstrings: ['echarts', 'codemirror', 'mermaid', 'katex'],
   },
   {
+    id: '@svadmin/ai-elements/thought-chain (DAG groupThoughtChainTopology + createThoughtChain)',
+    source: `
+      import { createThoughtChain, groupThoughtChainTopology } from '@svadmin/ai-elements/thought-chain';
+      export { createThoughtChain, groupThoughtChainTopology };
+    `,
+    maxGzipBytes: 6_000,
+    forbiddenSubstrings: ['echarts', 'codemirror', 'mermaid', 'katex', 'dompurify'],
+  },
+  {
     id: '@svadmin/ui headless subpaths (./semantic-anatomy + ./virtual-window)',
     source: `
       import { resolveSemanticAnatomy, mergeSemanticClassNamesConfig } from '@svadmin/ui/semantic-anatomy';
@@ -65,6 +74,25 @@ const ENTRYPOINT_CASES: readonly EntrypointBudgetCase[] = [
     `,
     maxGzipBytes: 14_000,
     forbiddenSubstrings: ['echarts', 'codemirror', 'mermaid', 'vidstack', '@tanstack/table-core'],
+  },
+  {
+    id: '@svadmin/ui single-module primitives (split-group-math + treeDataSimpleMode)',
+    source: `
+      import { normalizeSplitRatios, dragSplitSeparator } from '@svadmin/ui/components/split-group-math.js';
+      import { buildTreeFromSimpleMode, collectMatchedTreeAncestorKeys } from '@svadmin/ui/components/tree-utils.js';
+      export { normalizeSplitRatios, dragSplitSeparator, buildTreeFromSimpleMode, collectMatchedTreeAncestorKeys };
+    `,
+    maxGzipBytes: 8_000,
+    forbiddenSubstrings: ['echarts', 'codemirror', 'mermaid', 'vidstack', '@tanstack/table-core', 'prosemirror'],
+  },
+  {
+    id: '@svadmin/charts/chart-sync (createChartSyncGroup + buildGappedLinePath)',
+    source: `
+      import { createChartSyncGroup, getOrCreateChartSyncGroup, buildGappedLinePath } from '@svadmin/charts/chart-sync';
+      export { createChartSyncGroup, getOrCreateChartSyncGroup, buildGappedLinePath };
+    `,
+    maxGzipBytes: 6_000,
+    forbiddenSubstrings: ['echarts', 'codemirror', 'mermaid', 'vidstack', 'layerchart'],
   },
 ];
 

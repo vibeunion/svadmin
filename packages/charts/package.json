@@ -29,6 +29,11 @@
       "default": "./dist/components/*.svelte"
     },
     "./components/*": "./dist/components/*",
+    "./chart-sync": {
+      "types": "./dist/components/chart-sync.svelte.d.ts",
+      "svelte": "./dist/components/chart-sync.svelte.js",
+      "default": "./dist/components/chart-sync.svelte.js"
+    },
     "./layerchart": {
       "types": "./dist/layerchart/index.d.ts",
       "svelte": "./dist/layerchart/index.js",

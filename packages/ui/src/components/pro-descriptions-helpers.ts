@@ -26,6 +26,9 @@ export type ProDescriptionFieldType =
 
 export interface ProDescriptionsEditableConfig {
   editableKeys?: readonly string[] | undefined;
+  /** 单行互斥编辑锁：开启后同一时刻仅允许激活一个字段编辑器 */
+  onlyOneLineEditor?: boolean | undefined;
+  onMutexBlocked?: ((attemptedKey: string, activeKey: string) => void) | undefined;
   onChange?: ((editableKeys: string[], editableRows: Record<string, unknown>) => void) | undefined;
   onSave?: ((key: string, record: Record<string, unknown>, originRow: Record<string, unknown>, value: unknown) => unknown | Promise<unknown>) | undefined;
   onCancel?: ((key: string, record: Record<string, unknown>, originRow: Record<string, unknown>) => void | Promise<void>) | undefined;

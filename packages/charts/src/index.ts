@@ -59,6 +59,19 @@ export {
   type ChartDir,
 } from './components/chart-core-helpers.js';
 export {
+  CHART_SYNC_REGISTRY_CONTEXT_KEY,
+  buildGappedLinePath,
+  createChartSyncRegistry,
+  getChartSyncGroup,
+  setChartSyncRegistryContext,
+  type ChartSyncBrushPayload,
+  type ChartSyncGroupController,
+  type ChartSyncGroupSnapshot,
+  type ChartSyncHoverPayload,
+  type ChartSyncRegistry,
+  type GappedPlotPoint,
+} from './components/chart-sync.svelte.js';
+export {
   computeLinearDomain,
   createLinearAxisScale,
   generateTimeTicks,

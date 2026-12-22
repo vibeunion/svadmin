@@ -145,11 +145,28 @@ export {
   StreamRequestTimeoutError,
   createDefaultSseTransformStream,
   createStreamRequest,
+  resolveStreamTraceContext,
   type CreateStreamRequestOptions,
   type StreamRequestHandle,
+  type StreamRequestTelemetryMetrics,
   type StreamRequestTimeoutPhase,
   type StreamSseFrame,
+  type StreamTelemetryStatus,
 } from './stream-request.js';
+export {
+  groupThoughtChainTopology,
+  type StartThoughtStepMeta,
+  type ThoughtChainTopologyStage,
+} from './thought-chain.js';
+export {
+  default as CopilotReferenceDrawer,
+  type CopilotReferenceItem,
+} from './components/CopilotReferenceDrawer.svelte';
+export {
+  default as CopilotPromptPlaybook,
+  type CopilotPromptGroup,
+  type CopilotPromptPlaybookItem,
+} from './components/CopilotPromptPlaybook.svelte';
 export {
   createConversationVirtualWindow,
   estimateContextTokenBudget,

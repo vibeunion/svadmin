@@ -22,6 +22,8 @@
     applyUploadItemUpdate,
     createCustomRequestUploadHandler,
     createPreviewUrl,
+    extractClipboardFiles,
+    extractDropFiles,
     isImageFile,
     mapUploadRejectionKey,
     reorderList,
@@ -32,7 +34,6 @@
     type CustomRequestHandler,
     type UploadItemUpdate,
   } from './file-upload-helpers.js';
-  import { extractClipboardUploadFiles, extractDroppedDirectoryFiles } from '../file-upload-advanced.js';
   import { createXhrUploadHandler } from './file-upload-xhr.js';
   import { cn } from '../utils.js';
   import { joinInlineStyles, resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
@@ -47,8 +48,16 @@
   };
 
   interface Props {
-    id?: string | undefined; name?: string | undefined; accept?: string | undefined; multiple?: boolean | undefined;
-    maxFiles?: number | undefined; limit?: number | undefined; showUploadList?: ShowUploadListConfig | undefined; maxSize?: number | undefined;
+    id?: string | undefined; name?: string | undefined; accept?: string | undefined;
+    /** 严格扩展名白名单校验：开启后拦截系统对话框“所有文件(*.*)”绕过及伪造 MIME 的危险扩展名 */
+    strictAccept?: boolean | undefined;
+    multiple?: boolean | undefined;
+    maxFiles?: number | undefined; limit?: number | undefined;
+    /** 达到最大文件数上限后自动隐藏上传触发器（照片墙模式默认 true，按钮/拖拽区可显式设为 true） */
+    hideOnExceedLimit?: boolean | undefined;
+    /** 文件级最大并发上传数（例如批量拖入 50 个文件时按并发池排队调度） */
+    maxConcurrentUploads?: number | undefined;
+    showUploadList?: ShowUploadListConfig | undefined; maxSize?: number | undefined;
     disabled?: boolean | undefined; required?: boolean | undefined; ariaLabel?: string | undefined; invalid?: boolean | undefined;
     describedby?: string | undefined; fileList?: UploadItem[] | undefined; defaultFileList?: UploadItem[] | undefined;
     autoUpload?: boolean | undefined; action?: string | undefined;
@@ -83,7 +92,9 @@
   }
 
   let {
-    id, name, accept = '', multiple = false, maxFiles, limit, showUploadList = true, maxSize,
+    id, name, accept = '', strictAccept = false, multiple = false, maxFiles, limit,
+    hideOnExceedLimit, maxConcurrentUploads,
+    showUploadList = true, maxSize,
     disabled: disabledProp, required = false, ariaLabel, invalid = false, describedby,
     fileList = $bindable(), defaultFileList, autoUpload = true, action, headers, data,
     withCredentials = false, upload, customRequest, cancelUpload, onchange, onChange,
@@ -120,6 +131,7 @@
   let dragSourceIndex = $state<number | null>(null);
   let rejected = $state<{ name: string; reason: string }[]>([]);
   let sequence = 0;
+  let manualBatchActive = false;
   const controllers = new Map<string, AbortController>();
   interface UploadAttempt {
     controller: AbortController;
@@ -144,6 +156,26 @@
   let observedUpload = untrack(() => effectiveUpload);
   let destroyed = false;
   let pendingNativeReset: { event: Event; form: HTMLFormElement } | undefined;
+
+  const resolvedConcurrencyCap = $derived(
+    typeof maxConcurrentUploads === 'number' && Number.isSafeInteger(maxConcurrentUploads) && maxConcurrentUploads >= 1
+      ? maxConcurrentUploads
+      : Number.POSITIVE_INFINITY,
+  );
+
+  function scheduleQueuedUploads(): void {
+    if (destroyed || disabled || !effectiveUpload) return;
+    while (controllers.size < resolvedConcurrencyCap) {
+      const nextQueued = items.find(
+        (candidate) => candidate.status === 'queued' && !controllers.has(candidate.id),
+      );
+      if (!nextQueued) {
+        if (controllers.size === 0) manualBatchActive = false;
+        break;
+      }
+      void process(nextQueued);
+    }
+  }
 
   $effect(() => {
     const form = input?.form;
@@ -176,6 +208,7 @@
     if (effectiveUpload === observedUpload) return;
     observedUpload = effectiveUpload;
     scopeEpoch += 1;
+    manualBatchActive = false;
     untrack(() => {
       // 已失败的尝试没有 controller，但仍持有临时会话，作用域替换时一并回收。
       for (const id of [...pendingCleanup.keys()]) retire(id, 'scope-change');
@@ -229,6 +262,7 @@
 
   onDestroy(() => {
     destroyed = true;
+    manualBatchActive = false;
     for (const id of [...new Set([...controllers.keys(), ...pendingCleanup.keys()])]) retire(id, 'unmount');
     for (const url of Object.values(previewUrls)) revokePreviewUrl(url);
     latestAttempts.clear();
@@ -246,14 +280,12 @@
 
   export function submit(): void {
     if (destroyed || disabled || !effectiveUpload) return;
-    for (const item of items) {
-      if (item.status === 'queued') {
-        void process(item);
-      }
-    }
+    manualBatchActive = true;
+    scheduleQueuedUploads();
   }
 
   export function clearFiles(): void {
+    manualBatchActive = false;
     for (const id of [...controllers.keys()]) retire(id, 'remove');
     items = [];
     emitChange();
@@ -264,7 +296,9 @@
     return `upload-${sequence}`;
   }
 
-  function validate(file: File): string | undefined { return validateUploadFile(file, accept, maxSize); }
+  function validate(file: File): string | undefined {
+    return validateUploadFile(file, accept, maxSize, strictAccept);
+  }
   function rejectionLabel(reason: string): string { return i18n.t(mapUploadRejectionKey(reason)); }
 
   const resolvedMaxFiles = $derived(limit ?? maxFiles);
@@ -367,6 +401,9 @@
           pendingCleanup.set(item.id, attempt);
         }
       }
+      if (!destroyed && (autoUpload || manualBatchActive)) {
+        scheduleQueuedUploads();
+      }
     }
   }
 
@@ -410,7 +447,7 @@
     }
     items = multiple ? [...items, item] : [item];
     emitChange();
-    if (autoUpload) void process(item);
+    if (autoUpload) scheduleQueuedUploads();
   }
   function addFiles(selected: File[]): void {
     flushNativeReset();
@@ -448,6 +485,7 @@
     items = items.filter(entry => entry.id !== id);
     if (input && effectiveUpload) input.value = '';
     emitChange();
+    if (autoUpload || manualBatchActive) scheduleQueuedUploads();
   }
 
   function itemPreviewSrc(item: UploadItem): string | undefined {
@@ -479,7 +517,7 @@
   const effectiveAllowPaste = $derived(allowPaste || pasteToUpload);
   function handlePaste(event: ClipboardEvent): void {
     if (!effectiveAllowPaste || disabled) return;
-    const pasted = extractClipboardUploadFiles(event.clipboardData);
+    const pasted = extractClipboardFiles(event.clipboardData);
     if (pasted.length > 0) {
       event.preventDefault();
       addFiles(pasted);
@@ -501,10 +539,16 @@
     if (!controller) return;
     retire(id, 'cancel');
     updateItem(id, { status: 'cancelled', error: 'Upload cancelled.' });
+    if (autoUpload || manualBatchActive) scheduleQueuedUploads();
   }
 
   function retry(item: UploadItem): void {
-    if (item.status === 'error' || item.status === 'cancelled' || item.status === 'queued') void process(item);
+    if (item.status === 'error' || item.status === 'cancelled') {
+      updateItem(item.id, { status: 'queued', error: undefined });
+      scheduleQueuedUploads();
+    } else if (item.status === 'queued') {
+      scheduleQueuedUploads();
+    }
   }
 
   function handleDownload(item: UploadItem): void {
@@ -525,7 +569,11 @@
   const showRemoveIcon = $derived(typeof showUploadList === 'object' ? (showUploadList.showRemoveIcon ?? true) : true);
   const showDownloadIcon = $derived(typeof showUploadList === 'object' ? (showUploadList.showDownloadIcon ?? true) : true);
   const isPictureTileMode = $derived(listType === 'picture-card' || listType === 'picture-circle');
-  const showPictureCardTile = $derived(isPictureTileMode && !children && items.length < normalizedMaxFiles);
+  const limitReached = $derived(items.length >= normalizedMaxFiles);
+  const hideNonPictureTrigger = $derived(Boolean(hideOnExceedLimit) && limitReached);
+  const showPictureCardTile = $derived(
+    isPictureTileMode && !children && ((hideOnExceedLimit ?? true) ? !limitReached : true),
+  );
   const anatomy = $derived(resolveSemanticAnatomy({
     component: 'Upload',
     props: { listType, multiple, drag, disabled, size: resolvedSize, allowPaste: effectiveAllowPaste },
@@ -554,8 +602,8 @@
     dragOver = false;
     if (disabled) return;
     if (directory) {
-      void extractDroppedDirectoryFiles(event.dataTransfer).then((entries) => {
-        if (entries.length > 0) addFiles(entries.map((entry) => entry.file));
+      void extractDropFiles(event.dataTransfer, true).then((files) => {
+        if (files.length > 0) addFiles(files);
       });
       return;
     }
@@ -578,42 +626,46 @@
 </script>
 
 {#snippet pictureCardTile()}
-  <button type="button" class={`svadmin-file-upload-picture-card-btn inline-flex h-20 w-20 flex-col items-center justify-center gap-1 border border-dashed border-border bg-muted/40 text-xs text-muted-foreground hover:border-primary hover:text-primary cursor-pointer ${listType === 'picture-circle' ? 'rounded-full' : 'rounded-sm'}`}
-    data-svadmin-upload-picture-trigger data-drag-over={dragOver ? 'true' : undefined} aria-label={ariaLabel ?? i18n.t('upload.selectOrDrop')} aria-describedby={describedby} {disabled}
-    onclick={() => { if (!disabled) input?.click(); }} ondragenter={handleDragEnter} ondragover={handleDragOver} ondragleave={handleDragLeave} ondrop={handleDrop}>
+  <button type="button" class={`svadmin-file-upload-picture-card-btn inline-flex h-20 w-20 flex-col items-center justify-center gap-1 border border-dashed border-border bg-muted/40 text-xs text-muted-foreground hover:border-primary hover:text-primary cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${listType === 'picture-circle' ? 'rounded-full' : 'rounded-sm'}`}
+    data-svadmin-upload-picture-trigger data-drag-over={dragOver ? 'true' : undefined} aria-label={ariaLabel ?? i18n.t('upload.selectOrDrop')} aria-describedby={describedby} disabled={disabled || limitReached}
+    onclick={() => { if (!disabled && !limitReached) input?.click(); }} ondragenter={handleDragEnter} ondragover={handleDragOver} ondragleave={handleDragLeave} ondrop={handleDrop}>
     <Plus class="size-5" aria-hidden="true" />
     <span>{i18n.t('common.upload', undefined) || '+'}</span>
   </button>
 {/snippet}
 
-<div class={cn(anatomy.classes.root, className)} style={joinInlineStyles(styleProp, anatomy.styles.root)} data-list-type={listType} data-size={resolvedSize} data-paste-enabled={effectiveAllowPaste ? "true" : undefined} onpaste={handlePaste}>
+<div class={cn(anatomy.classes.root, className)} style={joinInlineStyles(styleProp, anatomy.styles.root)} data-list-type={listType} data-size={resolvedSize} data-paste-enabled={effectiveAllowPaste ? "true" : undefined} data-limit-reached={limitReached ? "true" : undefined} onpaste={handlePaste}>
   <input bind:this={input} type="file" {id} name={effectiveUpload ? undefined : name} {accept} {multiple}
     webkitdirectory={directory ? true : undefined} disabled={disabled} required={effectiveUpload ? false : required}
     aria-label={ariaLabel} aria-invalid={invalid || undefined} aria-describedby={describedby}
     class="svadmin-file-upload-input" onchange={handleInput} />
   {#if children}
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div
-      bind:this={triggerWrapEl}
-      use:uploadTriggerA11yAction={disabled}
-      class="svadmin-file-upload-trigger inline-flex"
-      onclick={() => { if (!disabled) input?.click(); }}
-      onkeydown={handleTriggerKeydown}
-      ondragenter={drag ? handleDragEnter : undefined}
-      ondragover={drag ? handleDragOver : undefined}
-      ondragleave={drag ? handleDragLeave : undefined}
-      ondrop={drag ? handleDrop : undefined}
-    >
-      {@render children()}
-    </div>
+    {#if !hideNonPictureTrigger}
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div
+        bind:this={triggerWrapEl}
+        use:uploadTriggerA11yAction={disabled}
+        class="svadmin-file-upload-trigger inline-flex"
+        onclick={() => { if (!disabled) input?.click(); }}
+        onkeydown={handleTriggerKeydown}
+        ondragenter={drag ? handleDragEnter : undefined}
+        ondragover={drag ? handleDragOver : undefined}
+        ondragleave={drag ? handleDragLeave : undefined}
+        ondrop={drag ? handleDrop : undefined}
+      >
+        {@render children()}
+      </div>
+    {/if}
   {:else if isPictureTileMode}
     {#if !listVisible && showPictureCardTile}{@render pictureCardTile()}{/if}
   {:else if !drag}
-    <Button type="button" variant="outline" size="sm" data-svadmin-upload-button-trigger {disabled} onclick={() => { if (!disabled) input?.click(); }}>
-      <Upload class="size-3.5 me-1" aria-hidden="true" />
-      <span>{i18n.t('common.upload', undefined) || 'Upload'}</span>
-    </Button>
-  {:else}
+    {#if !hideNonPictureTrigger}
+      <Button type="button" variant="outline" size="sm" data-svadmin-upload-button-trigger {disabled} onclick={() => { if (!disabled) input?.click(); }}>
+        <Upload class="size-3.5 me-1" aria-hidden="true" />
+        <span>{i18n.t('common.upload', undefined) || 'Upload'}</span>
+      </Button>
+    {/if}
+  {:else if !hideNonPictureTrigger}
     <div class={anatomy.classes.dropzone} style={anatomy.styles.dropzone} role="button" tabindex={disabled ? -1 : 0} aria-disabled={disabled}
       aria-label={ariaLabel} aria-describedby={describedby} data-invalid={invalid || undefined} data-drag-over={dragOver ? 'true' : undefined}
       onclick={() => { if (!disabled) input?.click(); }} onkeydown={handleKeydown}
@@ -656,6 +708,7 @@
           style={anatomy.styles.item}
           draggable={sortable && !disabled ? true : undefined}
           data-upload-item-id={item.id}
+          data-upload-status={item.status}
           ondragstart={() => { if (sortable && !disabled) dragSourceIndex = idx; }}
           ondragover={(event) => { if (sortable && !disabled) event.preventDefault(); }}
           ondrop={(event) => { if (sortable && !disabled) { event.preventDefault(); handleSortDrop(idx); } }}

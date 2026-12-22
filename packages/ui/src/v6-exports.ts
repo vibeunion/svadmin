@@ -393,3 +393,4 @@ export {
   type A11yContractRuleId,
   type A11yContractViolation,
 } from './a11y-rtl-contract-audit.js';
+export * from './horizon9-exports.js';

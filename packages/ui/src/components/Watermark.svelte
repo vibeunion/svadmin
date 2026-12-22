@@ -1,3 +1,22 @@
+<script module lang="ts">
+  export interface WatermarkFont {
+    color?: string;
+    darkColor?: string;
+    fontSize?: number;
+    fontWeight?: 'normal' | 'light' | 'weight' | 'bold' | number;
+    fontFamily?: string;
+    fontStyle?: 'none' | 'normal' | 'italic' | 'oblique';
+  }
+
+  export type WatermarkLineStyle = Partial<WatermarkFont>;
+
+  export interface WatermarkTamperDetail {
+    kind: 'removed' | 'attribute-modified';
+    attributeName?: string | undefined;
+    timestamp: number;
+  }
+</script>
+
 <script lang="ts">
   import { onMount, onDestroy, type Snippet } from 'svelte';
   import { cn } from '../utils.js';
@@ -10,15 +29,6 @@
     type SemanticSlotsFor,
   } from '../semantic-anatomy.js';
 
-  interface WatermarkFont {
-    color?: string;
-    darkColor?: string;
-    fontSize?: number;
-    fontWeight?: 'normal' | 'light' | 'weight' | 'bold' | number;
-    fontFamily?: string;
-    fontStyle?: 'none' | 'normal' | 'italic' | 'oblique';
-  }
-
   interface Props {
     content?: string | string[];
     image?: string;
@@ -30,11 +40,15 @@
     offset?: [number, number];
     opacity?: number;
     font?: WatermarkFont;
+    /** 多行水印的逐行字体与颜色覆盖（按行索引与 content 数组对齐） */
+    lineStyles?: readonly WatermarkLineStyle[] | undefined;
     fontSize?: number;
     fontColor?: string;
     /** Optional high-contrast ink used automatically when dark theme is active. */
     darkColor?: string;
     antiTamper?: boolean;
+    /** 防篡改自愈触发时的安全审计回调（用于记录 DOM 移除或样式篡改事件） */
+    onTamper?: ((detail: WatermarkTamperDetail) => void) | undefined;
     inherit?: boolean;
     /** 可选组件标识（供兼容包装如 WatermarkContainer 保留 data-svadmin-component） */
     componentName?: string;
@@ -56,10 +70,12 @@
     offset = [gap[0] / 2, gap[1] / 2],
     opacity = 0.12,
     font = {},
+    lineStyles,
     fontSize: explicitFontSize,
     fontColor: explicitFontColor,
     darkColor: explicitDarkColor,
     antiTamper = true,
+    onTamper,
     inherit = true,
     componentName,
     classNames,
@@ -228,33 +244,47 @@
         img.src = image;
       } else {
         renderToken += 1;
-        const {
-          fontSize = 14,
-          fontFamily = 'sans-serif',
-          fontWeight = 'normal',
-          fontStyle = 'normal',
-          color = 'currentColor',
-          darkColor,
-        } = effectiveFont;
+        const baseFontSize = effectiveFont.fontSize ?? 14;
+        const baseFontFamily = effectiveFont.fontFamily ?? 'sans-serif';
+        const baseFontWeight = effectiveFont.fontWeight ?? 'normal';
+        const baseFontStyle = effectiveFont.fontStyle ?? 'normal';
+        const baseColor = effectiveFont.color ?? 'currentColor';
+        const baseDarkColor = effectiveFont.darkColor;
 
-        ctx.font = `${fontStyle} ${fontWeight} ${fontSize}px ${fontFamily}`;
-        ctx.fillStyle = resolveStampFillColor(color, darkColor);
         ctx.globalAlpha = opacity;
         ctx.textBaseline = 'middle';
         ctx.textAlign = 'center';
 
         const contents = Array.isArray(content) ? content : [content];
-        const lineHeight = fontSize + 4;
-        const totalHeight = contents.length * lineHeight;
-        const startY = -(totalHeight / 2) + lineHeight / 2;
+        const resolvedLines = contents.map((text, idx) => {
+          const override = lineStyles?.[idx];
+          const fs = override?.fontSize ?? baseFontSize;
+          const fw = override?.fontWeight ?? baseFontWeight;
+          const fst = override?.fontStyle ?? baseFontStyle;
+          const ff = override?.fontFamily ?? baseFontFamily;
+          const col = override?.color ?? baseColor;
+          const dcol = override?.darkColor ?? baseDarkColor;
+          return {
+            text,
+            fontSpec: `${fst === 'none' ? 'normal' : fst} ${fw} ${fs}px ${ff}`,
+            fillStyle: resolveStampFillColor(col, dcol),
+            lineHeight: fs + 4,
+          };
+        });
+        const totalHeight = resolvedLines.reduce((sum, item) => sum + item.lineHeight, 0);
 
         for (const [cx, cy] of stampPositions) {
           ctx.save();
           ctx.translate(cx, cy);
           ctx.rotate((rotate * Math.PI) / 180);
-          contents.forEach((text, i) => {
-            ctx.fillText(text, 0, startY + i * lineHeight);
-          });
+          let cursorY = -(totalHeight / 2);
+          for (const line of resolvedLines) {
+            const centerY = cursorY + line.lineHeight / 2;
+            ctx.font = line.fontSpec;
+            ctx.fillStyle = line.fillStyle;
+            ctx.fillText(line.text, 0, centerY);
+            cursorY += line.lineHeight;
+          }
           ctx.restore();
         }
 
@@ -276,6 +306,7 @@
       offset,
       opacity,
       font,
+      lineStyles,
       explicitFontSize,
       explicitFontColor,
       explicitDarkColor,
@@ -310,9 +341,12 @@
       observer = new MutationObserver((mutations) => {
         if (isCleaningUp || !containerEl || !overlayEl) return;
         let needRestore = false;
+        let tamperKind: WatermarkTamperDetail['kind'] = 'attribute-modified';
+        let tamperedAttr: string | undefined;
         for (const mutation of mutations) {
           if (mutation.type === 'childList' && !containerEl.contains(overlayEl)) {
             needRestore = true;
+            tamperKind = 'removed';
             break;
           }
           if (mutation.type === 'attributes' && mutation.target === overlayEl) {
@@ -334,6 +368,8 @@
               bgTampered
             ) {
               needRestore = true;
+              tamperKind = 'attribute-modified';
+              tamperedAttr = mutation.attributeName ?? undefined;
               break;
             }
           }
@@ -347,6 +383,11 @@
           }
           applyOverlayStyle();
           observeDom();
+          onTamper?.({
+            kind: tamperKind,
+            ...(tamperedAttr ? { attributeName: tamperedAttr } : {}),
+            timestamp: Date.now(),
+          });
         }
       });
 

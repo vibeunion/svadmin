@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-22T02:54:21.707Z",
+  "timestamp": "2026-12-22T09:22:50.532Z",
   "totalComponents": 652,
   "adaptedCount": 265,
   "fallbackCount": 330,
@@ -5270,7 +5270,7 @@
       "uiComponent": "ThemeDesignLabPanel.svelte",
       "category": "advanced",
       "status": "spa_only",
-      "strategy": "免适配 (客户端主题设计实验室：五态矩阵、语义令牌导入预览与浏览器主题包导出)"
+      "strategy": "免适配 (客户端五态主题矩阵预览、令牌包打包与双模式变量导入导出工作台)"
     },
     {
       "name": "NativeCustomizableSelect",

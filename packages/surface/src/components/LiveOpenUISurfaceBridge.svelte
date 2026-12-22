@@ -341,6 +341,7 @@
       {...(dataProvider ? { dataProvider } : {})}
       pendingWidgets={streaming ? streamSnapshot.pendingWidgets : []}
       partialWidget={streaming ? streamSnapshot.partialWidget : null}
+      pendingPropSlots={streaming ? (streamSnapshot.pendingPropSlots ?? null) : null}
       paramBindings={streamSnapshot.paramBindings}
       paramValues={activeParams}
       onParamChange={handleParamChange}

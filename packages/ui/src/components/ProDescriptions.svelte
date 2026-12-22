@@ -47,7 +47,6 @@
   } from './pro-descriptions-helpers.js';
   import { cn } from '../utils';
   import { joinInlineStyles, resolveSemanticAnatomy } from '../semantic-anatomy.js';
-
   let {
     title,
     resource,
@@ -78,7 +77,6 @@
     classNames,
     styles: slotStyles,
   }: ProDescriptionsProps & { debounceTime?: number | undefined } = $props();
-
   const i18n = useTranslation();
   const componentConfig = useComponentConfig();
   const configActive = hasComponentConfig();
@@ -118,7 +116,6 @@
         },
       })
     : undefined;
-
   let requestItems = $state<ProDescriptionItem[] | undefined>(undefined);
   let requestRecord = $state<Record<string, unknown> | undefined>(undefined);
   let requestLoading = $state(false);
@@ -127,7 +124,6 @@
   let requestEpoch = 0;
   let hasInitialRequestRun = false;
   let declarativeEntries = $state<Array<{ token: symbol; order: number; item: ProDescriptionItemWithRules }>>([]);
-
   setContext<ProDescriptionsContextValue>(PRO_DESCRIPTIONS_CTX, {
     registerItem(token, order, item) {
       untrack(() => {
@@ -147,7 +143,6 @@
       });
     },
   });
-
   async function runRequestReload(): Promise<void> {
     if (!request) {
       await oneQuery?.refetch?.();
@@ -175,11 +170,9 @@
       if (epoch === requestEpoch) requestLoading = false;
     }
   }
-
   $effect(() => {
     if (actionRef) actionRef({ reload: runRequestReload });
   });
-
   const paramsSignature = $derived(params ? JSON.stringify(params) : '');
   let lastReloadTick = untrack(() => reloadTick);
   $effect(() => {
@@ -196,7 +189,6 @@
     }
     void runRequestReload();
   });
-
   const columnsAsItems = $derived(Array.isArray(columns) ? columns : undefined);
   const rawColumnSpec = $derived(column ?? (Array.isArray(columns) ? undefined : columns));
   const responsiveColumns = $derived<ProDescriptionsBreakpoints | undefined>(
@@ -208,24 +200,19 @@
   const responsiveGridStyle = $derived(
     responsiveColumns ? buildResponsiveGridVarsStyle(responsiveColumns) : `--svadmin-desc-cols: ${effectiveColumns}`,
   );
-
   const activeRecord = $derived.by((): Record<string, unknown> => {
     const oneResult = oneQuery?.data as { data?: Record<string, unknown> } | undefined;
     return requestRecord ?? recordProp ?? dataSource ?? oneResult?.data ?? {};
   });
-
   const editableCfg = $derived(editable && typeof editable === 'object' ? editable : undefined);
   const globalEditable = $derived(editable === true || Boolean(editableCfg));
   let localSavedOverrides = $state<Record<string, unknown>>({});
-
   $effect(() => {
     void resource;
     void id;
     localSavedOverrides = {};
   });
-
   const declarativeItems = $derived(declarativeEntries.map((entry) => entry.item));
-
   const effectiveItems = $derived.by((): ProDescriptionItemWithRules[] => {
     const normalizeList = (list: ProDescriptionItemWithRules[]) =>
       list.map((item) => {
@@ -266,7 +253,6 @@
     }
     return [];
   });
-
   const itemSpans = $derived(computeDescriptionItemSpans(effectiveItems, effectiveColumns));
   const anatomy = $derived(
     resolveSemanticAnatomy({
@@ -278,7 +264,6 @@
       styles: slotStyles,
     }),
   );
-
   function formatItemValue(item: ProDescriptionItem): string {
     return formatProDescriptionItemValue(
       item,
@@ -289,7 +274,6 @@
       i18n.t('common.no'),
     );
   }
-
   function unwrapRichSelectScalar(val: unknown): string | number {
     if (val === undefined || val === null) return '';
     if (typeof val === 'object' && !Array.isArray(val) && 'value' in val) {
@@ -297,17 +281,16 @@
     }
     return typeof val === 'string' || typeof val === 'number' ? val : String(val);
   }
-
   let editingKey = $state<string | null>(null);
   let editDrafts = $state<Record<string, unknown>>({});
   let editValue = $state<unknown>('');
   let editError = $state<string | null>(null);
   let isSaving = $state(false);
+  let editComposing = $state(false);
   const controlledEditableKeys = $derived(editableCfg?.editableKeys);
   const activeEditingKeys = $derived<readonly string[]>(
     controlledEditableKeys !== undefined ? controlledEditableKeys : editingKey ? [editingKey] : [],
   );
-
   $effect.pre(() => {
     const keys = controlledEditableKeys;
     const itemsList = effectiveItems;
@@ -329,18 +312,23 @@
       }
     });
   });
-
   function getDraftValue(item: ProDescriptionItem): unknown {
     if (Object.prototype.hasOwnProperty.call(editDrafts, item.key)) return editDrafts[item.key];
     return editingKey === item.key ? editValue : (item.value ?? '');
   }
-
   function setDraftValue(key: string, next: unknown): void {
     editDrafts = { ...editDrafts, [key]: next };
     if (editingKey === key) editValue = next;
   }
-
   function startEdit(item: ProDescriptionItem) {
+    if (
+      editableCfg?.onlyOneLineEditor &&
+      activeEditingKeys.length > 0 &&
+      !activeEditingKeys.includes(item.key)
+    ) {
+      if (activeEditingKeys[0] !== undefined) editableCfg.onMutexBlocked?.(item.key, activeEditingKeys[0]);
+      return;
+    }
     editingKey = item.key;
     editValue = item.value ?? '';
     editDrafts = { ...editDrafts, [item.key]: item.value ?? '' };
@@ -350,7 +338,6 @@
       editableCfg.onChange(nextKeys, { ...activeRecord, ...editDrafts });
     }
   }
-
   function cancelEdit(item?: ProDescriptionItem) {
     const targetKey = item?.key ?? editingKey;
     if (targetKey) {
@@ -365,7 +352,6 @@
     }
     editError = null;
   }
-
   async function saveEdit(key: string, item?: ProDescriptionItemWithRules) {
     const fallbackValue = item ? (item.value ?? '') : editValue;
     const nextVal = Object.prototype.hasOwnProperty.call(editDrafts, key)
@@ -420,25 +406,14 @@
       isSaving = false;
     }
   }
-
-  let gridColsClass = $derived.by(() => {
-    switch (effectiveColumns) {
-      case 1:
-        return 'grid-cols-1';
-      case 2:
-        return 'grid-cols-1 md:grid-cols-2';
-      case 3:
-        return 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3';
-      case 4:
-        return 'grid-cols-1 sm:grid-cols-2 md:grid-cols-4';
-      default:
-        return 'svadmin-descriptions-grid-custom';
-    }
-  });
+  let gridColsClass = $derived(
+    effectiveColumns === 1 ? 'grid-cols-1' : 'svadmin-descriptions-grid-custom',
+  );
 </script>
 
 <div
   data-svadmin-component="ProDescriptions"
+  data-cq-container="svadmin-descriptions"
   class={cn(
     'svadmin-pro-descriptions rounded-[4px] bg-card text-card-foreground',
     anatomy.classes.root,
@@ -490,13 +465,14 @@
         {@const span = itemSpans[itemIdx] ?? 1}
         {@const isItemEditable = globalEditable || item.editable}
         {@const isEditing = activeEditingKeys.includes(item.key)}
+        {@const mutexLocked = Boolean(editableCfg?.onlyOneLineEditor && activeEditingKeys.length > 0 && !isEditing)}
         <div
           data-span={span}
           style={joinInlineStyles(`--svadmin-item-span: ${span}`, anatomy.styles.row)}
           class={cn(
             'svadmin-descriptions-item flex flex-col border-border',
             bordered && 'border-b border-e',
-            layout === 'horizontal' ? 'sm:flex-row' : 'flex-col',
+            layout === 'horizontal' && 'svadmin-descriptions-item--horizontal',
             anatomy.classes.row
           )}
         >
@@ -504,12 +480,12 @@
           <div
             data-slot="descriptions-label"
             class={cn(
-              'font-medium text-muted-foreground select-none inline-flex items-center gap-1',
+              'svadmin-descriptions-label font-medium text-muted-foreground select-none inline-flex items-center gap-1',
               getDescriptionPaddingClass(size),
               bordered
                 ? 'bg-muted/40 border-border'
                 : 'bg-transparent text-muted-foreground',
-              layout === 'horizontal' ? 'sm:w-36 shrink-0 sm:border-e' : 'border-b',
+              layout === 'horizontal' ? 'svadmin-descriptions-label--horizontal' : 'border-b',
               anatomy.classes.label
             )}
             style={anatomy.styles.label}
@@ -581,10 +557,12 @@
                     size="sm"
                     value={String(currentDraft ?? '')}
                     oninput={(e) => { setDraftValue(item.key, (e.currentTarget as HTMLInputElement).value); }}
+                    oncompositionstart={() => { editComposing = true; }}
+                    oncompositionend={() => { editComposing = false; }}
                     class="h-7 flex-1 text-xs"
                     disabled={isSaving}
                     onkeydown={(e) => {
-                      if (e.key === 'Enter') void saveEdit(item.key, item);
+                      if (e.key === 'Enter' && !editComposing && !e.isComposing && e.keyCode !== 229) void saveEdit(item.key, item);
                       if (e.key === 'Escape') cancelEdit(item);
                     }}
                   />
@@ -697,7 +675,17 @@
               </div>
 
               {#if isItemEditable}
-                <button type="button" aria-label={`${i18n.t('common.edit')} ${item.label}`} class="opacity-0 transition-opacity group-hover/cell:opacity-100 p-1 text-muted-foreground hover:text-primary" onclick={() => startEdit(item)}>
+                <button
+                  type="button"
+                  aria-label={`${i18n.t('common.edit')} ${item.label}`}
+                  aria-disabled={mutexLocked ? 'true' : undefined}
+                  data-edit-mutex-locked={mutexLocked ? 'true' : undefined}
+                  class={cn(
+                    'opacity-0 transition-opacity group-hover/cell:opacity-100 p-1 text-muted-foreground hover:text-primary',
+                    mutexLocked && 'cursor-not-allowed opacity-30 hover:text-muted-foreground',
+                  )}
+                  onclick={() => startEdit(item)}
+                >
                   <Pencil class="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               {/if}
@@ -719,19 +707,74 @@
 </div>
 
 <style>
-  .svadmin-descriptions-grid { grid-template-columns: repeat(var(--responsive-columns, var(--svadmin-desc-cols-xs, 1)), minmax(0, 1fr)); }
-  .svadmin-descriptions-grid-custom { grid-template-columns: minmax(0, 1fr); }
-  @media (min-width: 640px) {
-    .svadmin-descriptions-grid { grid-template-columns: repeat(var(--responsive-columns, var(--svadmin-desc-cols-sm, var(--svadmin-desc-cols-xs, 1))), minmax(0, 1fr)); }
-    .svadmin-descriptions-grid-custom { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .svadmin-pro-descriptions {
+    container-type: inline-size;
+    container-name: svadmin-descriptions;
   }
-  @media (min-width: 768px) {
-    .svadmin-descriptions-grid { grid-template-columns: repeat(var(--responsive-columns, var(--svadmin-desc-cols-md, var(--svadmin-desc-cols-sm, 2))), minmax(0, 1fr)); }
-    .svadmin-descriptions-grid-custom { grid-template-columns: repeat(var(--svadmin-desc-cols, 3), minmax(0, 1fr)); }
+  .svadmin-descriptions-grid {
+    grid-template-columns: repeat(var(--responsive-columns, var(--svadmin-desc-cols-xs, 1)), minmax(0, 1fr));
+  }
+  .svadmin-descriptions-grid-custom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .svadmin-descriptions-label--horizontal {
+    border-bottom: 1px solid var(--border);
+  }
+  @container svadmin-descriptions (min-width: 420px) {
+    .svadmin-descriptions-item--horizontal {
+      flex-direction: row;
+    }
+    .svadmin-descriptions-label--horizontal {
+      width: 9rem;
+      flex-shrink: 0;
+      border-bottom: 0;
+      border-inline-end: 1px solid var(--border);
+    }
+  }
+  @container svadmin-descriptions (min-width: 520px) {
+    .svadmin-descriptions-grid {
+      grid-template-columns: repeat(var(--responsive-columns, var(--svadmin-desc-cols-sm, var(--svadmin-desc-cols-xs, 1))), minmax(0, 1fr));
+    }
+    .svadmin-descriptions-grid-custom {
+      grid-template-columns: repeat(min(2, var(--svadmin-desc-cols, 3)), minmax(0, 1fr));
+    }
+  }
+  @container svadmin-descriptions (min-width: 720px) {
+    .svadmin-descriptions-grid {
+      grid-template-columns: repeat(var(--responsive-columns, var(--svadmin-desc-cols-md, var(--svadmin-desc-cols-sm, 2))), minmax(0, 1fr));
+    }
+    .svadmin-descriptions-grid-custom {
+      grid-template-columns: repeat(var(--svadmin-desc-cols, 3), minmax(0, 1fr));
+    }
     .svadmin-descriptions-item[data-span]:not([data-span='1']) {
       grid-column: span var(--svadmin-item-span, 1) / span var(--svadmin-item-span, 1);
     }
   }
-  @media (min-width: 1024px) { .svadmin-descriptions-grid { grid-template-columns: repeat(var(--responsive-columns, var(--svadmin-desc-cols-lg, var(--svadmin-desc-cols-md, 3))), minmax(0, 1fr)); } }
-  @media (min-width: 1280px) { .svadmin-descriptions-grid { grid-template-columns: repeat(var(--responsive-columns, var(--svadmin-desc-cols-xl, var(--svadmin-desc-cols-lg, 3))), minmax(0, 1fr)); } }
+  @container svadmin-descriptions (min-width: 960px) {
+    .svadmin-descriptions-grid {
+      grid-template-columns: repeat(var(--responsive-columns, var(--svadmin-desc-cols-lg, var(--svadmin-desc-cols-md, 3))), minmax(0, 1fr));
+    }
+  }
+  @container svadmin-descriptions (min-width: 1200px) {
+    .svadmin-descriptions-grid {
+      grid-template-columns: repeat(var(--responsive-columns, var(--svadmin-desc-cols-xl, var(--svadmin-desc-cols-lg, 3))), minmax(0, 1fr));
+    }
+  }
+  @supports not (container-type: inline-size) {
+    @media (min-width: 640px) {
+      .svadmin-descriptions-item--horizontal { flex-direction: row; }
+      .svadmin-descriptions-label--horizontal { width: 9rem; flex-shrink: 0; border-bottom: 0; border-inline-end: 1px solid var(--border); }
+      .svadmin-descriptions-grid { grid-template-columns: repeat(var(--responsive-columns, var(--svadmin-desc-cols-sm, var(--svadmin-desc-cols-xs, 1))), minmax(0, 1fr)); }
+      .svadmin-descriptions-grid-custom { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 768px) {
+      .svadmin-descriptions-grid { grid-template-columns: repeat(var(--responsive-columns, var(--svadmin-desc-cols-md, var(--svadmin-desc-cols-sm, 2))), minmax(0, 1fr)); }
+      .svadmin-descriptions-grid-custom { grid-template-columns: repeat(var(--svadmin-desc-cols, 3), minmax(0, 1fr)); }
+      .svadmin-descriptions-item[data-span]:not([data-span='1']) {
+        grid-column: span var(--svadmin-item-span, 1) / span var(--svadmin-item-span, 1);
+      }
+    }
+    @media (min-width: 1024px) { .svadmin-descriptions-grid { grid-template-columns: repeat(var(--responsive-columns, var(--svadmin-desc-cols-lg, var(--svadmin-desc-cols-md, 3))), minmax(0, 1fr)); } }
+    @media (min-width: 1280px) { .svadmin-descriptions-grid { grid-template-columns: repeat(var(--responsive-columns, var(--svadmin-desc-cols-xl, var(--svadmin-desc-cols-lg, 3))), minmax(0, 1fr)); } }
+  }
 </style>

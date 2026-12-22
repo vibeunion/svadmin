@@ -111,6 +111,34 @@ export const surfaceFormFieldOptionSchema = Type.Object(
   { additionalProperties: false },
 );
 
+export const surfaceFormFieldConditionSchema = Type.Object(
+  {
+    field: Type.String({ minLength: 1, maxLength: 65, pattern: '^\\$?[A-Za-z_][A-Za-z0-9_-]*$' }),
+    operator: Type.Union([
+      Type.Literal('eq'),
+      Type.Literal('neq'),
+      Type.Literal('gt'),
+      Type.Literal('gte'),
+      Type.Literal('lt'),
+      Type.Literal('lte'),
+      Type.Literal('in'),
+      Type.Literal('notIn'),
+      Type.Literal('truthy'),
+      Type.Literal('falsy'),
+    ]),
+    value: Type.Optional(
+      Type.Union([
+        Type.String({ maxLength: 120 }),
+        Type.Number(),
+        Type.Boolean(),
+        Type.Null(),
+        Type.Array(Type.Union([Type.String({ maxLength: 120 }), Type.Number(), Type.Boolean()]), { maxItems: 24 }),
+      ]),
+    ),
+  },
+  { additionalProperties: false },
+);
+
 export const surfaceFormFieldSchema = Type.Object(
   {
     name: fieldKeySchema,
@@ -122,12 +150,24 @@ export const surfaceFormFieldSchema = Type.Object(
       Type.Literal('select'),
       Type.Literal('textarea'),
       Type.Literal('date'),
+      Type.Literal('date-range'),
+      Type.Literal('file'),
       Type.Literal('segmented'),
       Type.Literal('slider'),
     ]),
     required: Type.Optional(Type.Boolean()),
+    requiredWhen: Type.Optional(surfaceFormFieldConditionSchema),
+    visibleWhen: Type.Optional(surfaceFormFieldConditionSchema),
     min: Type.Optional(Type.Number()),
     max: Type.Optional(Type.Number()),
+    minField: Type.Optional(fieldKeySchema),
+    maxField: Type.Optional(fieldKeySchema),
+    pattern: Type.Optional(Type.String({ maxLength: 240 })),
+    accept: Type.Optional(Type.String({ maxLength: 160 })),
+    maxSizeBytes: Type.Optional(Type.Number({ minimum: 1 })),
+    stepIndex: Type.Optional(Type.Integer({ minimum: 0, maximum: 12 })),
+    startParam: Type.Optional(Type.String({ minLength: 1, maxLength: 65 })),
+    endParam: Type.Optional(Type.String({ minLength: 1, maxLength: 65 })),
     step: Type.Optional(Type.Number()),
     placeholder: Type.Optional(Type.String({ maxLength: 80 })),
     defaultValue: Type.Optional(
@@ -135,6 +175,7 @@ export const surfaceFormFieldSchema = Type.Object(
         Type.String({ maxLength: 120 }),
         Type.Number(),
         Type.Boolean(),
+        Type.Array(Type.String({ maxLength: 40 }), { minItems: 2, maxItems: 2 }),
       ]),
     ),
     options: Type.Optional(Type.Array(surfaceFormFieldOptionSchema, { minItems: 1, maxItems: 24 })),
@@ -149,7 +190,8 @@ export const surfaceFormPropsSchema = Type.Object(
     submitLabel: Type.Optional(Type.String({ minLength: 1, maxLength: 40 })),
     resetLabel: Type.Optional(Type.String({ minLength: 1, maxLength: 40 })),
     liveSubmit: Type.Optional(Type.Boolean()),
-    fields: Type.Array(surfaceFormFieldSchema, { minItems: 1, maxItems: 10 }),
+    wizardSteps: Type.Optional(Type.Array(Type.String({ minLength: 1, maxLength: 48 }), { minItems: 2, maxItems: 8 })),
+    fields: Type.Array(surfaceFormFieldSchema, { minItems: 1, maxItems: 16 }),
   },
   { additionalProperties: false },
 );
@@ -233,7 +275,7 @@ export const richSurfaceWidgetDefinitions: readonly SurfaceWidgetDefinition[] = 
     type: 'surface-form',
     dataKind: 'none',
     propsSchema: surfaceFormPropsSchema,
-    description: 'Controlled parameter and filter submission form; emits validated scalar values without direct database writes.',
+    description: 'Scoped parameter, multi-step wizard, date-range, file-handle, and conditional submission form; emits validated form-scoped values without cross-form state leaks.',
     examples: [{
       title: 'Scenario Filter',
       submitLabel: 'Apply',
