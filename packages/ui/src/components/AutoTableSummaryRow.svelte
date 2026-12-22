@@ -15,6 +15,7 @@
     hasColumnGroups = false,
     summaryColumns,
     rows,
+    fixed,
   }: {
     columnIds: readonly string[];
     leafColumns?: readonly Column<TableFeatures, TableRecord, unknown>[];
@@ -23,7 +24,9 @@
     hasColumnGroups?: boolean;
     summaryColumns: readonly AutoTableSummaryColumn[];
     rows: Record<string, unknown>[];
+    fixed?: boolean | 'top' | 'bottom' | undefined;
   } = $props();
+  const resolvedFixed = $derived(fixed === true ? 'bottom' : fixed || undefined);
 
   const i18n = useTranslation();
   const totalLabel = $derived.by(() => {
@@ -94,7 +97,11 @@
   });
 </script>
 
-<Table.Footer class="bg-muted/30 font-medium" data-svadmin-summary-columns>
+<Table.Footer
+  class={['bg-muted/30 font-medium', resolvedFixed === 'bottom' ? 'sticky bottom-0 z-20 bg-muted shadow-2xs' : resolvedFixed === 'top' ? 'sticky top-0 z-19 bg-muted shadow-2xs' : ''].filter(Boolean).join(' ')}
+  data-svadmin-summary-columns
+  data-summary-fixed={resolvedFixed}
+>
   <Table.Row>
     {#each cells as cell (cell.key)}
       <Table.Cell
