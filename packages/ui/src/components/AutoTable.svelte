@@ -660,7 +660,7 @@
     searchCardBordered={cardBorderFlags.searchBordered} activeToolbarConfigTab={internalToolbarConfigTab}
     onReorderColumns={handleReorderColumns} onResetColumns={handleResetColumns}
     {exportFormat} {activeFilters} {sorters} {searchableFields} {filterableFields} {searchText} {appliedSearchText}
-    {filterValues} {activeFilterCount} {activeFilterItems} {lightFilterItems} isFetching={query.isFetching}
+    {filterValues} {activeFilterCount} {activeFilterItems} {lightFilterItems} pollingIntervalMs={typeof polling === 'function' ? polling(combinedRecordsData) : (polling ?? pollingInterval)} isFetching={query.isFetching}
     dataLeafColumns={table_getAllLeafColumns(tbl).filter((column) => !column.id.startsWith('_'))}
     {visibleFields} columnVisibility={tableColumnVisibility.current} {resizableColumns}
     hasColumnSizing={Object.keys(tableColumnSizing.current).length > 0} savedViews={savedViewModel}

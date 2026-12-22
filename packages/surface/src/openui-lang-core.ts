@@ -116,8 +116,20 @@ export {
   type CompilePromptFromStaticSpecOptions,
   type ExtendSurfaceCatalogOptions,
   type ExtendedSurfaceCatalog,
+  type OpenUIExtendedActionSpec,
+  type OpenUIExtendedFunctionDescriptor,
   type OpenUIStaticSpecDocument,
+  type OpenUIV1LibraryHeader,
   type OpenUIV1PersistedContext,
+  type OpenUIV1PersistedDiagnostic,
   type ParseOpenUIV1MessageOptions,
   type ParsedOpenUIV1Message,
+  type StripOpenUIV1MessagesOptions,
 } from './openui-v1-envelope.js';
+export {
+  sanitizeOpenUIInFlightLines,
+  type OpenUIInFlightLineRepair,
+  type OpenUIInFlightRepairRule,
+  type SanitizeOpenUIInFlightOptions,
+  type SanitizeOpenUIInFlightResult,
+} from './openui-line-sanitizer.js';

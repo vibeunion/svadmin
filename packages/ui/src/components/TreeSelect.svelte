@@ -529,13 +529,20 @@
           class={cn(
             'tree-select-control',
             'svadmin-tree-select-trigger',
-            'flex min-h-8 w-full items-center justify-between rounded-[2px] border border-input bg-card px-2.5 py-1 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed text-start',
+            'flex min-h-8 w-full items-center justify-between rounded-[2px] border px-2.5 py-1 text-sm placeholder:text-muted-foreground focus-within:border-[var(--ring)] focus-within:bg-card disabled:cursor-not-allowed text-start',
+            variant === 'outlined'
+              ? 'border-input bg-card'
+              : variant === 'borderless'
+                ? 'border-transparent bg-transparent'
+                : variant === 'underlined'
+                  ? 'rounded-none border-0 border-b border-input bg-transparent px-0'
+                  : 'border-transparent bg-[var(--svadmin-fill-2)] hover:bg-[var(--svadmin-fill-3)]',
             resolvedControlSize === 'mini' && 'min-h-6 h-6 px-2 text-xs',
             resolvedControlSize === 'small' && 'min-h-7 h-7 px-2.5 text-xs',
             resolvedControlSize === 'large' && 'min-h-9 h-9 px-3.5 text-sm',
             status === 'error' && 'border-destructive',
             status === 'warning' && 'border-warning',
-            open && 'ring-2 ring-ring ring-offset-2',
+            open && 'border-[var(--ring)] bg-card',
             slotMap.classes.trigger,
           )}
           style={slotMap.styles.trigger}
@@ -683,7 +690,7 @@
     position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%;
     border: 0; border-radius: inherit; background: transparent; cursor: pointer;
   }
-  .tree-select-trigger:focus-visible,
+  .tree-select-trigger:focus-visible { outline: var(--svadmin-input-focus-ring-width, 0px) solid var(--ring); }
   .tree-select-action:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
   .tree-select-control[data-variant='filled'] { background: var(--svadmin-fill-2, var(--muted)); border-color: transparent; }
   .tree-select-control[data-variant='borderless'] { background: transparent; border-color: transparent; }

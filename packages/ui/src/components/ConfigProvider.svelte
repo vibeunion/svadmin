@@ -113,6 +113,7 @@
     themeConfig: themeConfigProp = undefined,
     density: densityProp = undefined,
     motion: motionProp = undefined,
+    wave: waveProp = undefined,
     direction: directionProp = undefined,
     locale: localeProp = undefined,
     componentSize: componentSizeProp = undefined,
@@ -219,6 +220,7 @@
   );
 
   const motion = $derived(motionProp ?? (hasParentConfig ? parentConfig.motion : true));
+  const wave = $derived(waveProp ?? (hasParentConfig ? parentConfig.wave : false));
 
   const density = $derived(
     densityProp !== undefined
@@ -362,6 +364,7 @@
     get themeConfig() { return themeConfig; },
     get density() { return density; },
     get motion() { return motion; },
+    get wave() { return wave; },
     get direction() { return direction; },
     get locale() { return locale; },
     get componentSize() { return effectiveComponentSize; },

@@ -1,6 +1,11 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { X, Pin, RefreshCw, XCircle } from '@lucide/svelte';
+  import {
+    reorderWorkspaceTabs,
+    type MultiTabRouteSnapshotRegistry,
+    type MultiTabRouteStateSnapshot,
+  } from './multi-tab-route-registry.js';
   import { Button } from './ui/button/index.js';
   import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
   import { useComponentConfig } from './component-config.js';
@@ -67,7 +72,15 @@
      */
     onbeforeclose?: ((tab: WorkspaceTab) => boolean | Promise<boolean>) | undefined;
     oncloseothers?: ((tabId: string) => void) | undefined;
+    oncloseright?: ((tabId: string) => void) | undefined;
     oncloseall?: (() => void) | undefined;
+    onpinchange?: ((tabId: string, pinned: boolean) => void) | undefined;
+    onreorder?: ((tabs: WorkspaceTab[], fromIndex: number, toIndex: number) => void) | undefined;
+    draggableReorder?: boolean | undefined;
+    /** Optional LRU route state snapshot registry for AutoTable filters/scroll & Form drafts. */
+    routeSnapshotRegistry?: MultiTabRouteSnapshotRegistry | undefined;
+    onCaptureRouteState?: ((tab: WorkspaceTab) => { tableState?: MultiTabRouteStateSnapshot['tableState']; formDrafts?: MultiTabRouteStateSnapshot['formDrafts']; dirty?: boolean } | undefined) | undefined;
+    onRestoreRouteState?: ((tab: WorkspaceTab, snapshot: MultiTabRouteStateSnapshot) => void) | undefined;
     onrefresh?: ((tab: WorkspaceTab) => void) | undefined;
     /** 打开准入失败且未改动 tabs 时报告，由宿主决定提示或拒绝。 */
     onTabLimitReached?: ((detail: WorkspaceTabLimitReachedDetail) => void) | undefined;
@@ -85,7 +98,14 @@
     onclose,
     onbeforeclose,
     oncloseothers,
+    oncloseright,
     oncloseall,
+    onpinchange,
+    onreorder,
+    draggableReorder = true,
+    routeSnapshotRegistry,
+    onCaptureRouteState,
+    onRestoreRouteState,
     onrefresh,
     onTabLimitReached,
     classNames,
@@ -93,13 +113,76 @@
     style,
     class: className = '',
   }: Props = $props();
+  let dragFromIndex = $state<number | null>(null);
   const config = useComponentConfig();
   const slotMap = $derived(resolveSemanticAnatomy({ component: 'MultiTab', props: { activeTabId, count: tabs.length, maxTabs }, baseStyles: { root: style }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }));
 
+  function captureOutgoingStateIfNeeded(nextTabId: string): void {
+    if (!routeSnapshotRegistry || !activeTabId || activeTabId === nextTabId) return;
+    const outgoing = tabs.find((t) => t.id === activeTabId);
+    if (!outgoing) return;
+    const patch = onCaptureRouteState?.(outgoing);
+    if (patch) routeSnapshotRegistry.capture(outgoing, patch);
+  }
+
+  function restoreIncomingStateIfNeeded(incoming: WorkspaceTab): void {
+    if (!routeSnapshotRegistry) return;
+    const restored = routeSnapshotRegistry.restore(incoming);
+    if (restored) onRestoreRouteState?.(incoming, restored);
+  }
+
   function handleSelect(tab: WorkspaceTab) {
+    captureOutgoingStateIfNeeded(tab.id);
     touchTab(tab);
     activeTabId = tab.id;
+    restoreIncomingStateIfNeeded(tab);
     onselect?.(tab);
+  }
+
+  export function togglePin(tabId: string): boolean {
+    const idx = tabs.findIndex((t) => t.id === tabId);
+    const target = tabs[idx];
+    if (!target) return false;
+    const nextPinned = !target.pinned;
+    const updated = tabs.map((t) => (t.id === tabId ? { ...t, pinned: nextPinned } : t));
+    tabs = [...updated.filter((t) => t.pinned === true), ...updated.filter((t) => t.pinned !== true)];
+    routeSnapshotRegistry?.setPinned(tabId, nextPinned);
+    onpinchange?.(tabId, nextPinned);
+    return nextPinned;
+  }
+
+  export async function closeRight(tabId: string): Promise<boolean> {
+    if (closeOperationInFlight) return false;
+    const anchorIdx = tabs.findIndex((t) => t.id === tabId);
+    if (anchorIdx < 0) return false;
+    closeOperationInFlight = true;
+    try {
+      const anchor = tabs[anchorIdx];
+      if (!anchor) return false;
+      const allowed: WorkspaceTab[] = [];
+      for (const tab of tabs.slice(anchorIdx + 1)) {
+        if (disposed || !findCurrent(anchor)) return false;
+        if (!isClosable(tab)) continue;
+        if (!(await confirmClose(tab))) continue;
+        if (disposed || !findCurrent(anchor)) return false;
+        const current = findCurrent(tab);
+        if (current && isClosable(current.tab)) allowed.push(tab);
+      }
+      if (disposed || !findCurrent(anchor)) return false;
+      const activeIndex = tabs.findIndex((t) => t.id === activeTabId);
+      const changed = removeAllowed(allowed, activeIndex);
+      if (changed) oncloseright?.(tabId);
+      return changed;
+    } finally {
+      closeOperationInFlight = false;
+    }
+  }
+
+  export function reorderTabs(fromIndex: number, toIndex: number): WorkspaceTab[] {
+    const reordered = reorderWorkspaceTabs(tabs, fromIndex, toIndex);
+    tabs = reordered;
+    if (fromIndex !== toIndex) onreorder?.(reordered, fromIndex, toIndex);
+    return reordered;
   }
 
   function handleRefresh(tab: WorkspaceTab) {
@@ -266,6 +349,7 @@
     const removeSet = new Set(removable);
     const activeRemoved = removable.some((tab) => tab.id === activeTabId);
     tabs = tabs.filter((candidate) => !removeSet.has(candidate));
+    routeSnapshotRegistry?.clearMany(removable.map((t) => t.id));
     removable.forEach((tab) => onclose?.(tab.id));
     if (activeRemoved) activateFallback(activeIndex);
     return true;
@@ -285,6 +369,7 @@
       if (!current || !isClosable(current.tab)) return;
 
       tabs = tabs.filter((candidate) => candidate !== tab);
+      routeSnapshotRegistry?.clear(tab.id);
       onclose?.(tab.id);
       if (activeTabId === tab.id) activateFallback(current.index);
     } finally {
@@ -523,9 +608,12 @@
       }
 
       const removeSet = new Set(candidates);
+      captureOutgoingStateIfNeeded(tab.id);
       tabs = [...sourceTabs.filter((candidate) => !removeSet.has(candidate)), tab];
+      routeSnapshotRegistry?.clearMany(candidates.map((c) => c.id));
       touchTab(tab);
       activeTabId = tab.id;
+      restoreIncomingStateIfNeeded(tab);
       candidates.forEach((candidate) => onclose?.(candidate.id));
       onselect?.(tab);
       return {
@@ -542,11 +630,23 @@
 <div class={cn('flex items-center justify-between border-b border-border/80 bg-muted/30 px-2 text-xs select-none', slotMap.classes.root, className)} style={slotMap.styles.root}>
   <!-- Tabs list -->
   <div role="tablist" aria-label="Workspace tabs" aria-orientation="horizontal" class={cn("flex items-center gap-1 overflow-x-auto py-1 scrollbar-none", slotMap.classes.list)} style={slotMap.styles.list}>
-    {#each tabs as tab (tab.id)}
+    {#each tabs as tab, tabIndex (tab.id)}
       {@const isActive = tab.id === activeTabId}
       {@const TabIcon = tab.icon ? resolveIcon(tab.icon) : undefined}
       <div
         role="presentation"
+        data-workspace-tab-id={tab.id}
+        draggable={draggableReorder}
+        ondragstart={() => { dragFromIndex = tabIndex; }}
+        ondragover={(e) => { if (draggableReorder && dragFromIndex !== null && dragFromIndex !== tabIndex) e.preventDefault(); }}
+        ondrop={(e) => {
+          if (draggableReorder && dragFromIndex !== null && dragFromIndex !== tabIndex) {
+            e.preventDefault();
+            reorderTabs(dragFromIndex, tabIndex);
+          }
+          dragFromIndex = null;
+        }}
+        ondragend={() => { dragFromIndex = null; }}
         onmousedown={(e) => { if (e.button === 1) e.preventDefault(); }}
         onauxclick={(e) => {
           if (e.button === 1 && isClosable(tab)) {

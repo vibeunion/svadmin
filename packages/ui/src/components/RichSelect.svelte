@@ -533,14 +533,18 @@
           data-variant={resolvedVariant}
           data-status={status}
           class={cn(
-            'svadmin-rich-select__trigger flex min-h-8 w-full items-center justify-between gap-1.5 rounded-[2px] border border-input bg-card px-2.5 py-1 text-sm text-foreground transition-colors cursor-pointer',
+            'svadmin-rich-select__trigger flex min-h-8 w-full items-center justify-between gap-1.5 rounded-[2px] border px-2.5 py-1 text-sm text-foreground transition-colors cursor-pointer focus-visible:border-[var(--ring)] focus-visible:bg-card focus-visible:outline-none',
+            resolvedVariant === 'outlined'
+              ? 'border-input bg-card'
+              : resolvedVariant === 'borderless'
+                ? 'border-transparent bg-transparent'
+                : resolvedVariant === 'underlined'
+                  ? 'rounded-none border-0 border-b border-input bg-transparent px-0'
+                  : 'border-transparent bg-[var(--svadmin-fill-2)] hover:bg-[var(--svadmin-fill-3)]',
             resolvedSize === 'mini' && 'min-h-6 px-2 py-0.5 text-xs',
             (resolvedSize === 'small' || resolvedSize === 'compact') && 'min-h-7 px-2.5 py-0.5 text-xs',
             resolvedSize === 'large' && 'min-h-9 px-3 py-1.5 text-sm',
-            resolvedVariant === 'filled' && 'border-transparent bg-[var(--svadmin-fill-2)]',
-            resolvedVariant === 'borderless' && 'border-transparent bg-transparent',
-            resolvedVariant === 'underlined' && 'rounded-none border-0 border-b border-input bg-transparent px-0',
-            disabled && 'cursor-not-allowed opacity-100 bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] border-border',
+            disabled && 'cursor-not-allowed opacity-100 bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] border-transparent',
             status === 'error' && 'border-destructive',
             status === 'warning' && 'border-warning',
             anatomy.classes.trigger,

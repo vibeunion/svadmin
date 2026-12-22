@@ -49,6 +49,7 @@
 			commandfor?: string;
 			/** W3C Open UI Invoker Commands 动作类型 (`show-modal` | `close` | `toggle-popover` 等)。 */
 			command?: import("../../../invoker-commands.js").InvokerCommandType;
+			wave?: boolean;
 			classNames?: SemanticSlotResolver<SemanticSlotsFor<"Button">>;
 			styles?: SemanticSlotResolver<SemanticSlotsFor<"Button">>;
 		};
@@ -59,6 +60,7 @@
 	import * as Tooltip from "../tooltip/index.js";
 	import { Loader2 } from "@lucide/svelte";
 	import { dispatchInvokerCommandFallback, shouldUseNativeInvokerForTarget } from "../../../invoker-commands.js";
+	import { waveFeedback } from "../../../wave-feedback.js";
 	import { useComponentConfig } from "../../component-config.js";
 	import { useOptionalDeclarativeFormContext } from "../../form-context.svelte.js";
 
@@ -127,6 +129,7 @@
 		restrictionStyle,
 		commandfor,
 		command,
+		wave: waveProp,
 		classNames,
 		styles,
 		children,
@@ -272,6 +275,7 @@
 	{:else}
 		<button
 			bind:this={ref}
+			use:waveFeedback={{ enabled: waveProp ?? config.wave, disabled: isDisabled || variant === "link" || variant === "text" || variant === "ghost", motion: config.motion }}
 			data-slot="button"
 			data-variant={variant}
 			data-size={size}

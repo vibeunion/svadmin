@@ -95,14 +95,15 @@
   width: 100%;
   min-height: 5rem;
   resize: vertical;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--svadmin-input-border-color, transparent);
+  border-radius: var(--border-radius-small, var(--radius-sm, 2px));
   padding: 0.5rem 0.75rem;
-  background: transparent;
+  background: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted)));
   color: var(--foreground);
   font: inherit;
   font-size: 0.875rem;
   outline: none;
+  box-shadow: none;
   transition: border-color var(--svadmin-duration-1) var(--svadmin-easing-standard), box-shadow var(--svadmin-duration-1) var(--svadmin-easing-standard), background-color var(--svadmin-duration-1) var(--svadmin-easing-standard);
 }
 
@@ -305,7 +306,7 @@
 }
 
 .svadmin-table-footer {
-  background: color-mix(in srgb, var(--muted) 50%, transparent);
+  background: var(--color-neutral-2, var(--svadmin-fill-2, var(--muted)));
   font-weight: 500;
 }
 
@@ -418,7 +419,7 @@
   min-height: 48px;
   padding: 12px 20px;
   border-bottom: 1px solid var(--border);
-  text-align: center;
+  text-align: var(--svadmin-modal-header-align, start);
 }
 
 .svadmin-dialog-dismiss {

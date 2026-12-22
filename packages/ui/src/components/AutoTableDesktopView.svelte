@@ -761,6 +761,9 @@
   :global(.svadmin-auto-table__desktop[data-stripe="true"] tbody tr[data-svadmin-table-row]:nth-child(even):not([data-state="selected"]):not(:hover) > td[data-slot="table-cell"]) {
     background: var(--svadmin-fill-1, var(--muted));
   }
+  :global(:is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"]) .svadmin-auto-table__desktop[data-stripe="true"] tbody tr[data-svadmin-table-row]:nth-child(even):not([data-state="selected"]):not(:hover) > td[data-slot="table-cell"]) {
+    background: var(--color-bg-3, #2A2A2B);
+  }
   .svadmin-sticky-x-scrollbar {
     position: sticky;
     bottom: 0;

@@ -40,3 +40,8 @@ export type {
   OpenUIDevtoolsProps,
   OpenUIDevtoolsTab,
 } from './components/OpenUIDevtools.svelte';
+export { default as OpenUIStreamSelfHealPlayground } from './components/OpenUIStreamSelfHealPlayground.svelte';
+export type {
+  OpenUIStreamSelfHealPlaygroundProps,
+  PlaygroundThemePane,
+} from './components/OpenUIStreamSelfHealPlayground.svelte';

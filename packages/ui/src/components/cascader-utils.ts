@@ -34,6 +34,7 @@ export function cascaderNodeValue(option: CascaderOption): string | number {
 export function cascaderHasChildren(option: CascaderOption | undefined): boolean {
   if (!option || option.isLeaf) return false;
   if (option.hasChildren !== undefined) return option.hasChildren;
+  if (option.isLeaf === false) return true;
   return Boolean(option.children && option.children.length > 0);
 }
 

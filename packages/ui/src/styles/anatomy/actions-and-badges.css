@@ -20,7 +20,7 @@
 [data-slot="select-trigger"],
 [data-slot="select"],
 [data-slot="textarea"] {
-  box-shadow: var(--shadow-control);
+  box-shadow: var(--svadmin-button-shadow, none);
   transition:
     background-color var(--svadmin-duration-1) var(--svadmin-easing-standard),
     border-color var(--svadmin-duration-1) var(--svadmin-easing-standard),
@@ -32,7 +32,7 @@
 [data-slot="textarea"],
 [data-slot="select"],
 [data-slot="select-trigger"] {
-  background-color: var(--card);
+  background-color: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted)));
 }
 
 [data-slot="card"] {

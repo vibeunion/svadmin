@@ -90,6 +90,15 @@
   --color-neutral-10: var(--foreground);
 }
 
+.dark,
+.svadmin-theme-dark,
+[data-color-scheme="dark"] {
+  --color-neutral-1: #17171A;
+  --color-neutral-2: #2E2E30;
+  --color-neutral-3: #484849;
+  --color-neutral-4: #5F5F60;
+}
+
 @layer components {
   :is([data-slot="button"], [data-svadmin-button], .svadmin-button):is([data-variant="ghost"], [data-variant="link"], [data-variant="text"], [data-variant="dashed"], .svadmin-button--ghost, .svadmin-button--link, .svadmin-button--text, .svadmin-button--dashed),
   .layout-clean-flat :is([data-slot="button"], .svadmin-button):is([data-variant="ghost"], [data-variant="link"], [data-variant="text"], [data-variant="dashed"], .svadmin-button--ghost, .svadmin-button--link, .svadmin-button--text, .svadmin-button--dashed) {

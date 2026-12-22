@@ -394,3 +394,19 @@ export {
   type A11yContractViolation,
 } from './a11y-rtl-contract-audit.js';
 export * from './horizon9-exports.js';
+
+export {
+  createMultiTabRouteSnapshotRegistry,
+  reorderWorkspaceTabs,
+  type MultiTabRouteSnapshotRegistry,
+  type MultiTabRouteSnapshotRegistryOptions,
+  type MultiTabRouteStateSnapshot,
+  type MultiTabTableStateSnapshot,
+} from "./components/multi-tab-route-registry.js";
+export {
+  isReducedMotionActive,
+  resolveWaveEnabled,
+  waveFeedback,
+  type WaveConfigOption,
+  type WaveFeedbackOptions,
+} from "./wave-feedback.js";

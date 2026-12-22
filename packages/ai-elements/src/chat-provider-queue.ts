@@ -1,10 +1,10 @@
 /**
- * Multi-Provider Failover & FIFO Queued Chat Request Orchestrator.
+ * Multi-Provider Failover & FIFO Queued Chat Request Orchestrator (`queueRequest`).
  *
  * Wraps `@svadmin/core` `ChatProvider` implementations with:
- * 1. Deterministic FIFO `enqueue` (`queueRequest`) scheduling so rapid follow-up prompts
- *    never race or clobber in-flight streams;
- * 2. Granular `cancelActive`, `cancelQueued`, and `clearQueue` lifecycle controls;
+ * 1. Deterministic FIFO `enqueue` / `queueRequest` scheduling during active streaming;
+ * 2. Granular `cancelActive`, `cancelQueued` (withdraw), `promoteQueued` (send-immediately),
+ *    and `clearQueue` lifecycle controls;
  * 3. Pre-first-chunk multi-provider failover (`createFallbackChatProvider`) across primary
  *    and backup LLM gateways without duplicating partially streamed tokens.
  */
@@ -14,6 +14,7 @@ import type { ChatContext, ChatMessage, ChatMessagePart, ChatProvider } from '@s
 export type ChatSendOptions = {
   readonly signal?: AbortSignal | undefined;
   readonly context?: ChatContext | undefined;
+  readonly label?: string | undefined;
 };
 
 type ChatProviderStream = AsyncGenerator<ChatMessagePart | string, void, unknown>;
@@ -30,18 +31,47 @@ function toNormalizedParts(parts: ChatMessagePart[] | string): ChatMessagePart[]
     : parts.map((p) => (typeof p === 'string' ? { type: 'text', text: p } : p));
 }
 
+function deriveQueuePreviewLabel(messages: readonly ChatMessage[], explicit?: string): string {
+  if (explicit && explicit.trim()) return explicit.trim();
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const msg = messages[i];
+    if (!msg) continue;
+    const raw = (msg as unknown as { content?: unknown }).content;
+    if (typeof raw === 'string' && raw.trim()) return raw.trim().slice(0, 80);
+    if (Array.isArray(raw)) {
+      const textPart = raw.find(
+        (p) => p && typeof p === 'object' && typeof (p as { text?: unknown }).text === 'string',
+      ) as { text: string } | undefined;
+      if (textPart?.text.trim()) return textPart.text.trim().slice(0, 80);
+    }
+  }
+  return 'Queued request';
+}
+
 export type QueuedChatStatus = 'idle' | 'streaming' | 'draining';
+
+export interface QueuedChatPendingItem {
+  readonly requestId: string;
+  readonly label: string;
+}
 
 export interface QueuedChatSnapshot {
   readonly status: QueuedChatStatus;
   readonly activeRequestId: string | null;
   readonly queuedRequestIds: readonly string[];
+  readonly queuedItems: readonly QueuedChatPendingItem[];
+}
+
+export interface PromoteQueuedOptions {
+  /** When true (default), aborts the active streaming request so the promoted item starts immediately. */
+  readonly interruptActive?: boolean;
 }
 
 export interface QueuedChatRequestHandle {
   readonly requestId: string;
   readonly result: Promise<readonly ChatMessagePart[]>;
   cancel(): void;
+  promote(options?: PromoteQueuedOptions): boolean;
 }
 
 export interface CreateQueuedChatControllerOptions {
@@ -53,14 +83,19 @@ export interface CreateQueuedChatControllerOptions {
 
 export interface QueuedChatController {
   enqueue(messages: ChatMessage[], sendOptions?: ChatSendOptions): QueuedChatRequestHandle;
+  /** Official `queueRequest` alias for queueing follow-up messages during active streaming. */
+  queueRequest(messages: ChatMessage[], sendOptions?: ChatSendOptions): QueuedChatRequestHandle;
   getSnapshot(): QueuedChatSnapshot;
   cancelActive(): boolean;
   cancelQueued(requestId: string): boolean;
+  /** Promotes a pending queued message to the head of the queue and optionally interrupts the active stream. */
+  promoteQueued(requestId: string, options?: PromoteQueuedOptions): boolean;
   clearQueue(): number;
 }
 
 interface PendingQueueEntry {
   readonly requestId: string;
+  readonly label: string;
   readonly messages: ChatMessage[];
   readonly context: ChatContext | undefined;
   readonly controller: AbortController;
@@ -80,6 +115,7 @@ export function createQueuedChatController(
     status: active ? (queue.length > 0 ? 'draining' : 'streaming') : 'idle',
     activeRequestId: active?.requestId ?? null,
     queuedRequestIds: queue.map((q) => q.requestId),
+    queuedItems: queue.map((q) => ({ requestId: q.requestId, label: q.label })),
   });
 
   const notify = (): void => {
@@ -132,53 +168,76 @@ export function createQueuedChatController(
     }
   };
 
-  return {
-    enqueue(messages: ChatMessage[], sendOptions?: ChatSendOptions): QueuedChatRequestHandle {
-      if (queue.length >= maxQueueSize) {
-        throw new Error(`Chat request queue limit (${maxQueueSize}) exceeded`);
-      }
-      seq += 1;
-      const requestId = `chat-req-${seq}`;
-      const controller = new AbortController();
-      if (sendOptions?.signal) {
-        if (sendOptions.signal.aborted) controller.abort();
-        else sendOptions.signal.addEventListener('abort', () => controller.abort(), { once: true });
-      }
-      let resolveFn!: (parts: readonly ChatMessagePart[]) => void;
-      let rejectFn!: (err: unknown) => void;
-      const result = new Promise<readonly ChatMessagePart[]>((res, rej) => {
-        resolveFn = res;
-        rejectFn = rej;
-      });
-      const entry: PendingQueueEntry = {
-        requestId,
-        messages,
-        context: sendOptions?.context,
-        controller,
-        resolve: resolveFn,
-        reject: rejectFn,
-      };
-      queue.push(entry);
-      notify();
+  function promoteQueued(requestId: string, promoteOptions?: PromoteQueuedOptions): boolean {
+    const idx = queue.findIndex((q) => q.requestId === requestId);
+    if (idx < 0) return false;
+    if (idx > 0) {
+      const [picked] = queue.splice(idx, 1);
+      if (picked) queue.unshift(picked);
+    }
+    notify();
+    if ((promoteOptions?.interruptActive ?? true) && active) {
+      active.controller.abort();
+    } else if (!active) {
       void pump();
-      return {
-        requestId,
-        result,
-        cancel() {
-          if (active?.requestId === requestId) {
-            controller.abort();
-            return;
-          }
-          const idx = queue.findIndex((q) => q.requestId === requestId);
-          if (idx >= 0) {
-            const [removed] = queue.splice(idx, 1);
-            removed?.controller.abort();
-            removed?.resolve([]);
-            notify();
-          }
-        },
-      };
-    },
+    }
+    return true;
+  }
+
+  function enqueue(messages: ChatMessage[], sendOptions?: ChatSendOptions): QueuedChatRequestHandle {
+    if (queue.length >= maxQueueSize) {
+      throw new Error(`Chat request queue limit (${maxQueueSize}) exceeded`);
+    }
+    seq += 1;
+    const requestId = `chat-req-${seq}`;
+    const controller = new AbortController();
+    if (sendOptions?.signal) {
+      if (sendOptions.signal.aborted) controller.abort();
+      else sendOptions.signal.addEventListener('abort', () => controller.abort(), { once: true });
+    }
+    let resolveFn!: (parts: readonly ChatMessagePart[]) => void;
+    let rejectFn!: (err: unknown) => void;
+    const result = new Promise<readonly ChatMessagePart[]>((res, rej) => {
+      resolveFn = res;
+      rejectFn = rej;
+    });
+    const entry: PendingQueueEntry = {
+      requestId,
+      label: deriveQueuePreviewLabel(messages, sendOptions?.label),
+      messages,
+      context: sendOptions?.context,
+      controller,
+      resolve: resolveFn,
+      reject: rejectFn,
+    };
+    queue.push(entry);
+    notify();
+    void pump();
+    return {
+      requestId,
+      result,
+      cancel() {
+        if (active?.requestId === requestId) {
+          controller.abort();
+          return;
+        }
+        const idx = queue.findIndex((q) => q.requestId === requestId);
+        if (idx >= 0) {
+          const [removed] = queue.splice(idx, 1);
+          removed?.controller.abort();
+          removed?.resolve([]);
+          notify();
+        }
+      },
+      promote(promoteOpts?: PromoteQueuedOptions): boolean {
+        return promoteQueued(requestId, promoteOpts);
+      },
+    };
+  }
+
+  return {
+    enqueue,
+    queueRequest: enqueue,
     getSnapshot: snapshot,
     cancelActive(): boolean {
       if (!active) return false;
@@ -194,6 +253,7 @@ export function createQueuedChatController(
       notify();
       return true;
     },
+    promoteQueued,
     clearQueue(): number {
       const count = queue.length;
       while (queue.length > 0) {

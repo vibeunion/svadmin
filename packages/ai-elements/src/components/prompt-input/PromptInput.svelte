@@ -32,6 +32,8 @@
     maxFiles?: number;
     maxFileSize?: number;
     globalDrop?: boolean;
+    /** Optional external drop/paste container resolver (e.g. enclosing Copilot panel or chat shell) that feeds FileCard items into PromptInput. */
+    getDropContainer?: (() => HTMLElement | null | undefined) | undefined;
     syncHiddenInput?: boolean;
     placeholder?: string;
     ariaLabel?: string;
@@ -53,9 +55,10 @@
 <script lang="ts">
   import { definedOptions } from '@svadmin/core/options';
 
-  import { Paperclip, Send, Square, X } from '@lucide/svelte';
+  import { Paperclip, Send, Square } from '@lucide/svelte';
   import { onDestroy } from 'svelte';
   import { resolveSemanticAnatomy } from '../../copilot-panel-helpers.js';
+  import FileCard from '../FileCard.svelte';
   import { cn } from '../../utils.js';
   import {
     getOptionalPromptInputController,
@@ -85,6 +88,7 @@
     maxFiles,
     maxFileSize,
     globalDrop = false,
+    getDropContainer,
     syncHiddenInput = false,
     placeholder = 'What would you like to know?',
     ariaLabel = 'Prompt input',
@@ -123,6 +127,7 @@
   let composition = $state(false);
   let errorMessage = $state('');
   let submitting = $state(false);
+  let dropActive = $state(false);
   let textRevision = 0;
   const usingProvider = Boolean(parentController);
 
@@ -351,12 +356,47 @@
   });
 
   $effect(() => {
-    if (!globalDrop || typeof document === 'undefined') return;
-    const onDragOver = (event: DragEvent) => { if (event.dataTransfer?.types.includes('Files')) event.preventDefault(); };
-    const onDrop = (event: DragEvent) => { if (event.dataTransfer?.files.length) { event.preventDefault(); addFiles(event.dataTransfer.files); } };
-    document.addEventListener('dragover', onDragOver);
-    document.addEventListener('drop', onDrop);
-    return () => { document.removeEventListener('dragover', onDragOver); document.removeEventListener('drop', onDrop); };
+    if (typeof document === 'undefined') return;
+    const externalTarget = getDropContainer ? getDropContainer() : (globalDrop ? document : null);
+    if (!externalTarget) return;
+    const onDragEnter = (event: Event) => {
+      const de = event as DragEvent;
+      if (!disabled && de.dataTransfer?.types.includes('Files')) { de.preventDefault(); dropActive = true; }
+    };
+    const onDragOver = (event: Event) => {
+      const de = event as DragEvent;
+      if (!disabled && de.dataTransfer?.types.includes('Files')) { de.preventDefault(); dropActive = true; }
+    };
+    const onDragLeave = (event: Event) => {
+      const de = event as DragEvent;
+      if (externalTarget instanceof HTMLElement && de.relatedTarget instanceof Node && externalTarget.contains(de.relatedTarget)) return;
+      dropActive = false;
+    };
+    const onDrop = (event: Event) => {
+      const de = event as DragEvent;
+      dropActive = false;
+      if (!disabled && de.dataTransfer?.files?.length) { de.preventDefault(); addFiles(de.dataTransfer.files); }
+    };
+    const onPaste = (event: Event) => {
+      if (disabled) return;
+      const ce = event as ClipboardEvent;
+      if (ce.defaultPrevented) return;
+      const files = Array.from(ce.clipboardData?.files ?? []);
+      if (files.length > 0) { ce.preventDefault(); addFiles(files); }
+    };
+    externalTarget.addEventListener('dragenter', onDragEnter);
+    externalTarget.addEventListener('dragover', onDragOver);
+    externalTarget.addEventListener('dragleave', onDragLeave);
+    externalTarget.addEventListener('drop', onDrop);
+    if (getDropContainer) externalTarget.addEventListener('paste', onPaste);
+    return () => {
+      externalTarget.removeEventListener('dragenter', onDragEnter);
+      externalTarget.removeEventListener('dragover', onDragOver);
+      externalTarget.removeEventListener('dragleave', onDragLeave);
+      externalTarget.removeEventListener('drop', onDrop);
+      if (getDropContainer) externalTarget.removeEventListener('paste', onPaste);
+      dropActive = false;
+    };
   });
 
   $effect(() => {
@@ -393,12 +433,16 @@
   class={cn('svadmin-ai svadmin-ai__surface flex flex-col gap-2 p-2', slotMap.classes.root, className)}
   aria-label={formAriaLabel ?? ariaLabel}
   data-slot="prompt-input"
+  data-drop-active={dropActive ? 'true' : undefined}
   ondragover={(event) => {
     if (!disabled && event.dataTransfer?.types.includes('Files')) {
       event.preventDefault();
+      dropActive = true;
     }
   }}
+  ondragleave={() => { dropActive = false; }}
   ondrop={(event) => {
+    dropActive = false;
     if (!disabled && event.dataTransfer?.files && event.dataTransfer.files.length > 0) {
       event.preventDefault();
       addFiles(event.dataTransfer.files);
@@ -409,11 +453,16 @@
   <input bind:this={inputElement} class="svadmin-ai__sr-only" type="file" {accept} {multiple} disabled={disabled} aria-label="Upload files" onchange={(event) => addFiles((event.currentTarget as HTMLInputElement).files ?? [])} />
   {#if syncHiddenInput}<input type="hidden" name="message" value={activeText} />{/if}
   {#if activeFiles.length > 0 && !children}
-    <ul class="flex flex-wrap gap-2" aria-label="Attachments">
+    <ul class="flex flex-wrap gap-2" aria-label="Attachments" data-testid="prompt-input-file-tray">
       {#each activeFiles as file, index (file.id)}
-        <li class="flex min-w-0 items-center gap-1 rounded border border-border px-2 py-1 text-xs">
-          <span class="max-w-48 truncate" title={file.name}>{file.name}</span>
-          <button type="button" class="svadmin-ai__button svadmin-ai__button--ghost size-6 min-h-6 p-0" aria-label={`Remove ${file.name}`} title={`Remove ${file.name}`} onclick={() => removeFile(file.id, index)}><X size={13} aria-hidden="true" /></button>
+        <li class="min-w-0">
+          <FileCard
+            name={file.name}
+            bytes={file.size}
+            mimeType={file.mediaType}
+            url={file.url}
+            onRemove={() => removeFile(file.id, index)}
+          />
         </li>
       {/each}
     </ul>

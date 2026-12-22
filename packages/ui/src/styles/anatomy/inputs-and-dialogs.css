@@ -372,11 +372,12 @@
   width: 100%;
   min-width: 0;
   height: var(--svadmin-control-h);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--card);
+  border: 1px solid var(--svadmin-input-border-color, transparent);
+  border-radius: var(--border-radius-small, var(--radius-sm, 2px));
+  background: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted)));
   color: var(--foreground);
   outline: none;
+  box-shadow: none;
   transition: border-color var(--svadmin-duration-1) var(--svadmin-easing-standard), box-shadow var(--svadmin-duration-1) var(--svadmin-easing-standard), background-color var(--svadmin-duration-1) var(--svadmin-easing-standard);
 }
 
@@ -503,12 +504,13 @@
   min-width: 0;
   height: var(--svadmin-control-h);
   padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--card);
+  border: 1px solid var(--svadmin-input-border-color, transparent);
+  border-radius: var(--border-radius-small, var(--radius-sm, 2px));
+  background: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted)));
   color: var(--foreground);
   font-size: 14px;
   outline: none;
+  box-shadow: none;
   transition: border-color var(--svadmin-duration-1) var(--svadmin-easing-standard), box-shadow var(--svadmin-duration-1) var(--svadmin-easing-standard), background-color var(--svadmin-duration-1) var(--svadmin-easing-standard);
 }
 
@@ -940,7 +942,7 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: min(32rem, calc(100% - 2rem));
+  max-width: min(var(--svadmin-modal-width, 520px), calc(100% - 2rem));
   max-height: 100vh;
   max-height: 100dvh;
   gap: 0;
@@ -951,9 +953,9 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
   background: var(--color-bg-modal, var(--card));
   color: var(--foreground);
   outline: none;
-  box-shadow: var(--svadmin-shadow-overlay);
+  box-shadow: var(--svadmin-modal-shadow, none);
   transform: translate(-50%, -50%);
-  transition: opacity var(--svadmin-duration-2) var(--svadmin-easing-standard), transform var(--svadmin-duration-2) var(--svadmin-easing-standard);
+  transition: opacity var(--svadmin-duration-4) var(--svadmin-easing-overshoot), transform var(--svadmin-duration-4) var(--svadmin-easing-overshoot);
 }
 
 .svadmin-dialog-content > [data-slot="dialog-header"],
@@ -990,7 +992,7 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
   inset-inline-end: 2.5rem;
 }
 .svadmin-dialog-content[data-align-center="false"]:not([data-fullscreen="true"]) {
-  top: 64px;
+  top: var(--svadmin-modal-top, 100px);
   transform: translate(-50%, 0);
 }
 .svadmin-dialog-content[data-fullscreen="true"] {
@@ -1258,7 +1260,7 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
 }
 
 .svadmin-dialog-content[data-simple="true"] {
-  max-width: min(25rem, calc(100% - 2rem));
+  max-width: min(var(--svadmin-modal-simple-width, 464px), calc(100% - 2rem));
   padding: var(--svadmin-space-5);
 }
 

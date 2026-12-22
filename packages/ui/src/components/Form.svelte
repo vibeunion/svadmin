@@ -210,7 +210,7 @@
       get scopedContainer() { return componentConfig.scopedContainer; },
       get resolvedScheme() { return componentConfig.resolvedScheme; },
       get inlineCssOverrides() { return componentConfig.inlineCssOverrides; },
-      get motion() { return componentConfig.motion; },
+      get motion() { return componentConfig.motion; }, get wave() { return componentConfig.wave; },
     } satisfies ResolvedComponentConfig);
   }
 

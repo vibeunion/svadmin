@@ -139,6 +139,7 @@ export {
   type ExecutedOpenUIActionChainResult,
   type OpenUIActionSequence,
   type OpenUIComputedCall,
+  type OpenUIComputedDiagnosticEvent,
   type OpenUIComputedFunctionName,
   type OpenUIControlledApprovalDecision,
   type OpenUIControlledApprovalRequest,
@@ -271,6 +272,37 @@ export {
   shouldExposeAnalyticsFunctions,
   type AnalyticsAggregateOp,
 } from './openui-analytics-functions.js';
+export {
+  OPENUI_MARKER_CONTENT,
+  OPENUI_MARKER_CONTEXT,
+  OPENUI_MARKER_END,
+  buildOpenUIV1Message,
+  compileSystemPromptFromSpecJson,
+  exportOpenUISpecJson,
+  extendSurfaceCatalog,
+  parseOpenUIV1Message,
+  stripOpenUIV1MessagesForLLM,
+  type BuildOpenUIV1MessageOptions,
+  type CompilePromptFromStaticSpecOptions,
+  type ExtendSurfaceCatalogOptions,
+  type ExtendedSurfaceCatalog,
+  type OpenUIExtendedActionSpec,
+  type OpenUIExtendedFunctionDescriptor,
+  type OpenUIStaticSpecDocument,
+  type OpenUIV1LibraryHeader,
+  type OpenUIV1PersistedContext,
+  type OpenUIV1PersistedDiagnostic,
+  type ParseOpenUIV1MessageOptions,
+  type ParsedOpenUIV1Message,
+  type StripOpenUIV1MessagesOptions,
+} from './openui-v1-envelope.js';
+export {
+  sanitizeOpenUIInFlightLines,
+  type OpenUIInFlightLineRepair,
+  type OpenUIInFlightRepairRule,
+  type SanitizeOpenUIInFlightOptions,
+  type SanitizeOpenUIInFlightResult,
+} from './openui-line-sanitizer.js';
 
 /** Structural subset of @openuidev/lang-core's public types. The actual parser
  * factory is injected by the trusted host, avoiding a React/Zod/runtime dependency
@@ -506,25 +538,6 @@ export {
   type HostSurfaceQueryConfig,
   type ParsedOpenUIQueryOptions,
 } from './openui-live-query-bridge.js';
-export {
-  OPENUI_MARKER_CONTENT,
-  OPENUI_MARKER_CONTEXT,
-  OPENUI_MARKER_END,
-  buildOpenUIV1Message,
-  compileSystemPromptFromSpecJson,
-  exportOpenUISpecJson,
-  extendSurfaceCatalog,
-  parseOpenUIV1Message,
-  stripOpenUIV1MessagesForLLM,
-  type BuildOpenUIV1MessageOptions,
-  type CompilePromptFromStaticSpecOptions,
-  type ExtendSurfaceCatalogOptions,
-  type ExtendedSurfaceCatalog,
-  type OpenUIStaticSpecDocument,
-  type OpenUIV1PersistedContext,
-  type ParseOpenUIV1MessageOptions,
-  type ParsedOpenUIV1Message,
-} from './openui-v1-envelope.js';
 export {
   escapeNotificationHtml,
   projectOpenUIToEmailHtml,

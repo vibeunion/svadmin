@@ -44,7 +44,7 @@ export interface MergedOpenUIProgramResult {
 }
 
 const DELETE_COMMENT_RE = /^(?:\/\/|#)\s*delete\s+(\$?[A-Za-z_][A-Za-z0-9_]{0,63})\s*$/iu;
-const NULL_DELETE_ASSIGN_RE = /^(\$?[A-Za-z_][A-Za-z0-9_]{0,63})\s*=\s*null\s*$/u;
+const NULL_DELETE_ASSIGN_RE = /^(\$?[A-Za-z_][A-Za-z0-9_]{0,63})\s*=\s*null\s*;?\s*(?:\/\/.*)?$/u;
 
 const NON_WIDGET_CALLEES = new Set([
   'Surface',
@@ -198,9 +198,17 @@ export function mergeOpenUIStatements(
 
   const deletedSet = new Set<string>();
   for (const rawLine of deltaProgram.split(/\r?\n/u)) {
-    const m = DELETE_COMMENT_RE.exec(rawLine.trim());
+    const trimmedLine = rawLine.trim();
+    const m = DELETE_COMMENT_RE.exec(trimmedLine);
     if (m?.[1]) {
       deletedSet.add(m[1]);
+      continue;
+    }
+    if (!options.isStreaming) {
+      const nullDel = NULL_DELETE_ASSIGN_RE.exec(trimmedLine);
+      if (nullDel?.[1]) {
+        deletedSet.add(nullDel[1]);
+      }
     }
   }
 
@@ -261,6 +269,22 @@ export function mergeOpenUIStatements(
     if (delId !== 'root' && stmtByLhs.has(delId)) {
       stmtByLhs.delete(delId);
       deletedIdentifiers.push(delId);
+    }
+  }
+
+  if (deletedIdentifiers.length > 0) {
+    for (const [lhs, entry] of stmtByLhs.entries()) {
+      if (lhs === 'root') continue;
+      const pruned = entry.text.replace(/\[([^\]]*)\]/gu, (_full, inner: string) => {
+        const tokens = inner
+          .split(',')
+          .map((t) => t.trim())
+          .filter((t) => t.length > 0 && !deletedSet.has(t));
+        return `[${tokens.join(', ')}]`;
+      });
+      if (pruned !== entry.text) {
+        stmtByLhs.set(lhs, { text: pruned, callee: entry.callee });
+      }
     }
   }
 

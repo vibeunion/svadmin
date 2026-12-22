@@ -81,7 +81,7 @@
 		}
 	});
 
-	const variant = $derived(variantProp ?? tabs?.variant ?? "default");
+	const variant = $derived(variantProp ?? tabs?.variant ?? "line");
 	const orientation = $derived(orientationProp ?? tabs?.orientation ?? "horizontal");
 	const tabPosition = $derived(tabs?.tabPosition ?? "top");
 	const size = $derived(sizeProp ?? tabs?.size ?? "default");
