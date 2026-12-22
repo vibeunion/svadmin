@@ -9,6 +9,11 @@ import path from 'node:path';
 import pc from 'picocolors';
 import { DESIGN_COMPONENT_CATALOG, type DesignComponentSpec } from '@svadmin/mcp';
 import { addCommand } from './add-command';
+import {
+  exportBlockRegistryManifest,
+  inspectInstalledBlocksStatus,
+  loadBlockRegistryFromFile,
+} from './block-registry';
 import type { ScaffoldManifest } from './project-manifest';
 import {
   normalizeThemeSource,
@@ -300,6 +305,29 @@ export function blockCommand(args: readonly string[], scaffold: ScaffoldManifest
   if (!action || action === 'list' || action === '--list') {
     return addCommand(['block', '--list', ...rest], scaffold);
   }
+  if (action === 'status') {
+    const projectDir = readCliFlag(rest, '--project-dir') ?? process.cwd();
+    const regFile = readCliFlag(rest, '--block-registry');
+    const manifest = regFile
+      ? loadBlockRegistryFromFile(regFile, projectDir)
+      : exportBlockRegistryManifest();
+    const reports = inspectInstalledBlocksStatus(path.resolve(projectDir), manifest);
+    if (rest.includes('--json')) {
+      console.log(JSON.stringify(reports, null, 2));
+      return;
+    }
+    if (reports.length === 0) {
+      console.log(pc.dim('  No installed blocks recorded in svadmin.materials.json.'));
+      return;
+    }
+    for (const r of reports) {
+      const ver = r.availableVersion ? `${r.installedVersion} -> ${r.availableVersion}` : r.installedVersion;
+      console.log(`  [${r.status}] ${r.blockName} (${ver})`);
+      if (r.modifiedFiles.length > 0) console.log(pc.yellow(`    modified: ${r.modifiedFiles.join(', ')}`));
+      if (r.missingDependencies.length > 0) console.log(pc.yellow(`    missing deps: ${r.missingDependencies.join(', ')}`));
+    }
+    return;
+  }
   if (action === 'add') {
     return addCommand(['block', ...rest], scaffold);
   }
@@ -319,7 +347,7 @@ export function blockCommand(args: readonly string[], scaffold: ScaffoldManifest
     return addCommand(['--pack-block', ...rest], scaffold);
   }
   throw new Error(
-    'Usage: svadmin block <add|diff|upgrade|remove|list|pack> [block-name] [--project-dir <dir>] [--block-registry <source>] [--write] [--json]',
+    'Usage: svadmin block <add|diff|status|upgrade|remove|list|pack> [block-name] [--project-dir <dir>] [--block-registry <source>] [--write] [--json]',
   );
 }
 
