@@ -11,6 +11,7 @@
 import { isJsonValue } from './json.js';
 import type { OpenUIActionInvocation } from './openui-compact.js';
 import { OPENUI_CONTROL_MACROS } from './openui-controls.js';
+import { parseTopLevelTernaryStatement } from './openui-lang-v1.js';
 import { parseOpenUIStatement, splitBalancedOpenUIStatements } from './openui-streaming.js';
 import type { SurfaceParamValues } from './reactive-params.js';
 import type { JsonObject, JsonPrimitive, JsonValue } from './types.js';
@@ -38,12 +39,17 @@ const NON_WIDGET_CALLEES = new Set([
   'Param',
   'BindFilter',
   'VisibleWhen',
+  'OnSelect',
   'BindAction',
   'TriggerSlot',
   'Delete',
 ]);
 
 function extractStatementLhs(stmtText: string): { lhs: string; callee: string } | null {
+  const maybeTernary = parseTopLevelTernaryStatement(stmtText);
+  if (maybeTernary) {
+    return { lhs: maybeTernary.lhs, callee: 'Ternary' };
+  }
   try {
     const parsed = parseOpenUIStatement(stmtText);
     return { lhs: parsed.lhs, callee: parsed.callee };

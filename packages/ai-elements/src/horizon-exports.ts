@@ -101,3 +101,20 @@ export { default as CopilotSuggestionMenu } from './components/CopilotSuggestion
 export { default as CopilotConversationsDrawer } from './components/CopilotConversationsDrawer.svelte';
 export { default as CopilotSkillBar } from './components/CopilotSkillBar.svelte';
 export { default as ThoughtToolResultCard } from './components/ThoughtToolResultCard.svelte';
+export {
+  default as CopilotInlineSlotComposer,
+  type CopilotInlineSlotComposerProps,
+} from './components/CopilotInlineSlotComposer.svelte';
+export {
+  createStructuredSlotComposerController,
+  formatSlotPromptResult,
+  normalizeAdjacentTextSegments,
+  parseTemplateToSlotSegments,
+  type CopilotSpeechConfig,
+  type FormattedSlotPromptResult,
+  type StructuredCapsuleSegment,
+  type StructuredComposerSlotKind,
+  type StructuredSlotComposerController,
+  type StructuredSlotSegment,
+  type StructuredTextSegment,
+} from './structured-slot-composer.js';

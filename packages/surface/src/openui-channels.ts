@@ -314,3 +314,293 @@ export function projectOpenUIToMatrixAppCard(
     ...(safeEmbedUrl ? { embedUrl: safeEmbedUrl } : {}),
   };
 }
+
+export type A2UICallerPermission = 'rendererOnly' | 'agentOnly' | 'rendererOrAgent';
+
+export interface A2UIClientActionEnvelope {
+  readonly version: '0.9';
+  readonly type: 'userAction';
+  readonly surfaceId: string;
+  readonly widgetId: string;
+  readonly actionName: string;
+  readonly context: Readonly<Record<string, JsonValue>>;
+  readonly dataModel?: Readonly<Record<string, JsonValue>>;
+}
+
+export interface RegisteredA2UIRendererFunction {
+  readonly name: string;
+  readonly allowedCallers: A2UICallerPermission;
+  readonly handler: (args: Readonly<Record<string, JsonValue>>) => JsonValue;
+}
+
+export interface BidirectionalA2UIBridge {
+  processEnvelope(envelope: A2UIv09Envelope): {
+    readonly surfaceId: string;
+    readonly revision: number;
+    readonly paramPatch: Readonly<Record<string, string | number | boolean | null>>;
+    readonly dataModel: Readonly<Record<string, JsonValue>>;
+  };
+  getDataModel(): Readonly<Record<string, JsonValue>>;
+  getParamValues(): Readonly<Record<string, string | number | boolean | null>>;
+  dispatchUserAction(input: {
+    readonly widgetId: string;
+    readonly actionName: string;
+    readonly contextPaths?: Readonly<Record<string, string>>;
+    readonly literalContext?: Readonly<Record<string, JsonValue>>;
+    readonly sendDataModel?: boolean;
+  }): A2UIClientActionEnvelope;
+  invokeFunction(
+    name: string,
+    caller: 'renderer' | 'agent',
+    args: Readonly<Record<string, JsonValue>>,
+  ): { readonly ok: true; readonly value: JsonValue } | { readonly ok: false; readonly code: 'ACCESS_DENIED' | 'NOT_FOUND' | 'EXECUTION_FAILED'; readonly message: string };
+}
+
+function unescapeJsonPointerToken(token: string): string {
+  return token.replaceAll('~1', '/').replaceAll('~0', '~');
+}
+
+function readJsonPointer(root: Readonly<Record<string, JsonValue>>, pointer: string): JsonValue | undefined {
+  const clean = pointer.replace(/^\/+/u, '');
+  if (!clean) return root;
+  const parts = clean.split('/').map(unescapeJsonPointerToken);
+  let cur: unknown = root;
+  for (const part of parts) {
+    if (cur && typeof cur === 'object' && !Array.isArray(cur) && Object.hasOwn(cur, part)) {
+      cur = (cur as Record<string, unknown>)[part];
+    } else {
+      return undefined;
+    }
+  }
+  return cur as JsonValue | undefined;
+}
+
+/**
+ * Bidirectional Google A2UI `v0.9` / `@openuidev/a2ui` state & action bridge:
+ * - Applies `updateDataModel` RFC 6901 JSON Pointer ops atomically and mirrors `/params/<key>` (or top-level primitives) into OpenUI `$key` reactive params;
+ * - Resolves action `{ path: "/params/region" }` context bindings into concrete values and emits `userAction` envelopes;
+ * - Enforces `allowedCallers` (`rendererOnly` | `agentOnly` | `rendererOrAgent`) ACLs on registered client functions.
+ */
+export function createBidirectionalA2UIBridge(options?: {
+  readonly surfaceId?: string;
+  readonly functions?: readonly RegisteredA2UIRendererFunction[];
+  readonly onAction?: (envelope: A2UIClientActionEnvelope) => void;
+}): BidirectionalA2UIBridge {
+  let activeSurfaceId = options?.surfaceId ?? 'a2ui_surface';
+  let revision = 0;
+  const dataModel: Record<string, JsonValue> = {};
+  const paramValues: Record<string, string | number | boolean | null> = {};
+  const fnMap = new Map((options?.functions ?? []).map((f) => [f.name, f]));
+
+  const setByPointer = (pointer: string, op: 'add' | 'replace' | 'remove', val?: JsonValue): Record<string, string | number | boolean | null> => {
+    const patch: Record<string, string | number | boolean | null> = {};
+    const parts = pointer.replace(/^\/+/u, '').split('/').filter(Boolean).map(unescapeJsonPointerToken);
+    if (parts.length === 0 || parts.some((p) => p === '__proto__' || p === 'prototype' || p === 'constructor')) {
+      return patch;
+    }
+    let cursor: Record<string, JsonValue> = dataModel;
+    for (let i = 0; i < parts.length - 1; i += 1) {
+      const seg = parts[i];
+      if (!seg) continue;
+      const existing = cursor[seg];
+      if (!existing || typeof existing !== 'object' || Array.isArray(existing)) {
+        cursor[seg] = {};
+      }
+      cursor = cursor[seg] as Record<string, JsonValue>;
+    }
+    const leaf = parts[parts.length - 1];
+    if (!leaf) return patch;
+    if (op === 'remove' || val === undefined) {
+      Reflect.deleteProperty(cursor, leaf);
+      if (parts[0] === 'params' && parts[1]) {
+        paramValues[parts[1]] = null;
+        patch[parts[1]] = null;
+      }
+    } else {
+      cursor[leaf] = val;
+      const isPrimitive = val === null || typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean';
+      if (parts[0] === 'params' && parts[1] && isPrimitive) {
+        paramValues[parts[1]] = val;
+        patch[parts[1]] = val;
+      } else if (parts.length === 1 && isPrimitive) {
+        paramValues[leaf] = val;
+        patch[leaf] = val;
+      }
+    }
+    return patch;
+  };
+
+  return {
+    getDataModel: () => ({ ...dataModel }),
+    getParamValues: () => ({ ...paramValues }),
+    processEnvelope(envelope) {
+      activeSurfaceId = envelope.surfaceId;
+      revision += 1;
+      const paramPatch: Record<string, string | number | boolean | null> = {};
+      if (envelope.type === 'updateDataModel') {
+        for (const op of envelope.operations) {
+          Object.assign(paramPatch, setByPointer(op.path, op.op, op.value));
+        }
+      }
+      return {
+        surfaceId: activeSurfaceId,
+        revision,
+        paramPatch,
+        dataModel: { ...dataModel },
+      };
+    },
+    dispatchUserAction(input) {
+      const resolvedContext: Record<string, JsonValue> = { ...(input.literalContext ?? {}) };
+      for (const [ctxKey, pointer] of Object.entries(input.contextPaths ?? {})) {
+        const val = readJsonPointer(dataModel, pointer);
+        if (val !== undefined) resolvedContext[ctxKey] = val;
+      }
+      const env: A2UIClientActionEnvelope = {
+        version: '0.9',
+        type: 'userAction',
+        surfaceId: activeSurfaceId,
+        widgetId: input.widgetId,
+        actionName: input.actionName,
+        context: resolvedContext,
+        ...(input.sendDataModel ? { dataModel: { ...dataModel } } : {}),
+      };
+      options?.onAction?.(env);
+      return env;
+    },
+    invokeFunction(name, caller, args) {
+      const fn = fnMap.get(name);
+      if (!fn) {
+        return { ok: false, code: 'NOT_FOUND', message: `Function "${name}" is not registered` };
+      }
+      const permitted =
+        fn.allowedCallers === 'rendererOrAgent' ||
+        (fn.allowedCallers === 'rendererOnly' && caller === 'renderer') ||
+        (fn.allowedCallers === 'agentOnly' && caller === 'agent');
+      if (!permitted) {
+        return {
+          ok: false,
+          code: 'ACCESS_DENIED',
+          message: `Caller "${caller}" is not permitted to invoke "${name}" (${fn.allowedCallers})`,
+        };
+      }
+      try {
+        return { ok: true, value: fn.handler(args) };
+      } catch (err) {
+        return {
+          ok: false,
+          code: 'EXECUTION_FAILED',
+          message: err instanceof Error ? err.message : 'Renderer function failed',
+        };
+      }
+    },
+  };
+}
+
+export interface McpAppsSplitToolResult<TStructured extends JsonValue = JsonValue> {
+  /** Compact plain-text summary sent back to the LLM context (preventing token bloat on 500+ row queries). */
+  readonly content: readonly { readonly type: 'text'; readonly text: string }[];
+  /** Rich structured payload delivered directly to the UI surface without entering LLM prompt history. */
+  readonly structuredContent: TStructured;
+  readonly _meta?: {
+    readonly ui?: {
+      readonly resourceUri: `ui://${string}`;
+      readonly csp?: {
+        readonly connectDomains?: readonly string[];
+        readonly resourceDomains?: readonly string[];
+        readonly frameDomains?: readonly string[];
+      };
+    };
+  };
+}
+
+export interface McpAppSandboxFrameDescriptor {
+  readonly resourceUri: `ui://${string}`;
+  readonly sandboxAttr: 'allow-scripts';
+  readonly cspHeader: string;
+}
+
+/**
+ * Splits a large tool/query payload into MCP Apps (`SEP-1865`) `content` (compact model digest)
+ * vs `structuredContent` (full rows for UI tables/charts), plus builds a strict CSP-locked
+ * double-iframe sandbox descriptor for external `ui://` views.
+ */
+export function splitMcpAppsToolPayload<TRow extends Readonly<Record<string, JsonValue>>>(
+  resourceName: string,
+  rows: readonly TRow[],
+  options?: {
+    readonly summaryFields?: readonly string[];
+    readonly previewRowCount?: number;
+    readonly uiResourceUri?: `ui://${string}`;
+    readonly connectDomains?: readonly string[];
+  },
+): McpAppsSplitToolResult<{ readonly resource: string; readonly total: number; readonly items: readonly TRow[] }> {
+  const previewCount = Math.max(0, Math.min(5, options?.previewRowCount ?? 2));
+  const sample = rows.slice(0, previewCount).map((row) => {
+    if (!options?.summaryFields?.length) return row;
+    const picked: Record<string, JsonValue> = {};
+    for (const f of options.summaryFields) {
+      if (Object.hasOwn(row, f) && row[f] !== undefined) picked[f] = row[f];
+    }
+    return picked;
+  });
+  const compactDigest = `${resourceName}: ${rows.length} rows returned (UI structuredContent hydrated; sample=${JSON.stringify(sample)})`;
+
+  return {
+    content: [{ type: 'text', text: compactDigest }],
+    structuredContent: {
+      resource: resourceName,
+      total: rows.length,
+      items: rows,
+    },
+    ...(options?.uiResourceUri
+      ? {
+          _meta: {
+            ui: {
+              resourceUri: options.uiResourceUri,
+              csp: {
+                ...(options.connectDomains ? { connectDomains: options.connectDomains } : {}),
+              },
+            },
+          },
+        }
+      : {}),
+  };
+}
+
+export function buildMcpAppSandboxDescriptor(
+  resourceUri: `ui://${string}`,
+  csp?: {
+    readonly connectDomains?: readonly string[];
+    readonly resourceDomains?: readonly string[];
+    readonly frameDomains?: readonly string[];
+  },
+): McpAppSandboxFrameDescriptor {
+  if (!/^ui:\/\/[a-z0-9._-]+\/[a-z0-9._/-]+$/iu.test(resourceUri)) {
+    throw new Error(`Invalid MCP App resourceUri: ${resourceUri}`);
+  }
+  const sanitizeDomainList = (domains?: readonly string[]): string =>
+    (domains ?? [])
+      .filter((d) => /^https:\/\/[a-z0-9.*-]+(?::\d+)?$/iu.test(d))
+      .join(' ');
+  const connectSrc = sanitizeDomainList(csp?.connectDomains) || "'none'";
+  const resourceSrc = sanitizeDomainList(csp?.resourceDomains);
+  const frameSrc = sanitizeDomainList(csp?.frameDomains) || "'none'";
+  const imgSrc = resourceSrc ? `'self' data: ${resourceSrc}` : "'self' data:";
+
+  const directives = [
+    "default-src 'none'",
+    "script-src 'unsafe-inline'",
+    "style-src 'unsafe-inline'",
+    `img-src ${imgSrc}`,
+    `connect-src ${connectSrc}`,
+    `frame-src ${frameSrc}`,
+    "object-src 'none'",
+    "base-uri 'none'",
+  ];
+
+  return {
+    resourceUri,
+    sandboxAttr: 'allow-scripts',
+    cspHeader: directives.join('; '),
+  };
+}

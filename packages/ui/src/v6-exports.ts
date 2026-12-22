@@ -253,13 +253,52 @@ export {
 export {
   collectScrollAncestors,
   computeOverlayPlacement,
+  createHoverSafeTriangleController,
+  isPointInHoverSafeTriangle,
   observeDualOverlayGeometry,
   resolveShadowAwarePopupContainer,
   type ComputeOverlayPlacementInput,
   type ComputedOverlayPlacement,
   type DualOverlayGeometryOptions,
+  type HoverSafeTriangleController,
   type OverlayBoxRect,
   type OverlayPlacementAlign,
   type OverlayPlacementSide,
   type OverlayPoint,
 } from './overlay-geometry.js';
+export {
+  DEFAULT_OVERLAY_ZINDEX_BASE,
+  OVERLAY_ZINDEX_CONTEXT_KEY,
+  computeNextOverlayZIndex,
+  computeNextOverlayZIndex as resolveNextOverlayZIndex,
+  provideStackedOverlayZIndex,
+  useParentOverlayZIndex,
+  type OverlayLayerKind,
+  type OverlayZIndexContextValue,
+} from './z-index-context.js';
+export {
+  createFieldValidationDebouncer,
+  partitionBlockingAndWarningRules,
+  scrollAndFocusInvalidFormField,
+  type FieldValidationDebouncer,
+  type FormScrollToFirstErrorObject,
+  type FormScrollToFirstErrorOption,
+  type FormValidateFieldsOptions,
+} from './form-validation-ergonomics.js';
+export {
+  auditColorPairContrast,
+  auditTenStepRampContrast,
+  auditTenStepRampContrast as auditRampContrast,
+  clampOklchForTargetContrast,
+  classifyWcagGrade,
+  computeApcaLc,
+  computeRelativeLuminance,
+  computeWcagContrastRatio,
+  formatHexAsRgbTriplet,
+  parseHexToRgbTuple,
+  selectOptimalContrastForeground,
+  type ColorContrastAudit,
+  type RampStepContrastItem,
+  type WcagContrastGrade,
+} from './theme-contrast-guard.js';
+export { reorderSelectedTagValues } from './components/rich-select-helpers.js';

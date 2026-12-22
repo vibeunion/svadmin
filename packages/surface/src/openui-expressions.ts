@@ -1,7 +1,8 @@
 /**
  * Pure Client-Side OpenUI `@` Computed Expressions, Dot-Path Column Plucking,
- * Sequential `Action([...])` Chains with Controlled HITL Approval, Conditional Prompt
- * Section Stripping, and 1-Click OpenUI -> `.svelte` Eject Compiler (`@svadmin/surface/openui`).
+ * `@Each` / `@First` / `@Last` / Ternary / `defineOpenUIFunction` Evaluation,
+ * Sequential `Action([...])` Chains with Runtime Slot Security & HITL Approval,
+ * Conditional Prompt Stripping, and 1-Click OpenUI -> `.svelte` Eject Compiler.
  */
 
 import {
@@ -21,11 +22,26 @@ import {
   type OpenUIActionSlotContract,
 } from './openui-compact.js';
 import {
+  DEFAULT_OPENUI_FUNCTION_REGISTRY,
+  OPENUI_V1_EXTRA_FUNCTIONS,
+  evaluateOpenUICollectionV1,
+  isOpenUITernary,
+  isTruthyOpenUIValue,
+  type OpenUIBuiltinV1FunctionName,
+  type OpenUIFunctionRegistry,
+} from './openui-lang-v1.js';
+import {
   executeOpenUIClientRunAction,
   type ExecutedClientRunAction,
   type OpenUIToolProvider,
 } from './openui-multiturn.js';
 import { sanitizeOpenUIProgramLines } from './openui-reliability.js';
+import {
+  enforceRuntimeActionSlotAllowlist,
+  sanitizeOpenUIUrl,
+  type RuntimeActionSlotPolicy,
+  type SanitizeOpenUIUrlOptions,
+} from './openui-security-eval.js';
 import type { SurfaceParamDefinition, SurfaceParamValues } from './reactive-params.js';
 import type {
   JsonObject,
@@ -47,9 +63,10 @@ export type OpenUIComputedFunctionName =
   | '@Abs'
   | '@Filter'
   | '@Sort'
-  | '@Pluck';
+  | '@Pluck'
+  | OpenUIBuiltinV1FunctionName;
 
-export const OPENUI_COMPUTED_FUNCTIONS: ReadonlySet<string> = new Set<OpenUIComputedFunctionName>([
+export const OPENUI_COMPUTED_FUNCTIONS: ReadonlySet<string> = new Set<string>([
   '@Count',
   '@Sum',
   '@Avg',
@@ -62,27 +79,30 @@ export const OPENUI_COMPUTED_FUNCTIONS: ReadonlySet<string> = new Set<OpenUIComp
   '@Filter',
   '@Sort',
   '@Pluck',
+  ...OPENUI_V1_EXTRA_FUNCTIONS,
 ]);
 
 export interface OpenUIComputedCall {
   readonly __openuiComputed: true;
-  readonly fn: OpenUIComputedFunctionName;
+  readonly fn: string;
   readonly args: readonly unknown[];
 }
 
 export interface OpenUIExpressionContext {
-  /** Data scope keyed by sourceId or variable name (e.g. `{ orders: { items: [...], total: 4 } }` or `{ rows: [...] }`). */
   readonly data?: Readonly<Record<string, unknown>>;
-  /** Live reactive `$param` values (`{ status: "paid", minAmount: 100 }`). */
   readonly params?: SurfaceParamValues;
+  readonly functionRegistry?: OpenUIFunctionRegistry;
 }
 
-export function isOpenUIComputedFunctionName(name: string): name is OpenUIComputedFunctionName {
-  return OPENUI_COMPUTED_FUNCTIONS.has(name);
+export function isOpenUIComputedFunctionName(
+  name: string,
+  registry: OpenUIFunctionRegistry = DEFAULT_OPENUI_FUNCTION_REGISTRY,
+): boolean {
+  return OPENUI_COMPUTED_FUNCTIONS.has(name) || registry.has(name);
 }
 
 export function createOpenUIComputedCall(
-  fn: OpenUIComputedFunctionName,
+  fn: `@${string}`,
   args: readonly unknown[],
 ): OpenUIComputedCall {
   return Object.freeze({
@@ -104,10 +124,6 @@ export function isOpenUIComputedCall(candidate: unknown): candidate is OpenUICom
 
 const FORBIDDEN_PATH_SEGMENTS = new Set(['__proto__', 'prototype', 'constructor']);
 
-/**
- * Plucks a field across an array of row objects (`pluckOpenUIColumn(rows, "amount") -> [120, 80, ...]`).
- * Supports nested dot paths (`customer.tier`).
- */
 export function pluckOpenUIColumn(rows: readonly unknown[], fieldPath: string): JsonValue[] {
   const segments = fieldPath
     .split('.')
@@ -135,10 +151,6 @@ export function pluckOpenUIColumn(rows: readonly unknown[], fieldPath: string): 
   return out;
 }
 
-/**
- * Resolves a dot-path expression (such as `"orders.items.amount"` or `"$minAmount"`)
- * against `OpenUIExpressionContext`, automatically column-plucking when traversing an array.
- */
 export function resolveOpenUIDataPath(
   pathExpr: string,
   context: OpenUIExpressionContext,
@@ -181,14 +193,18 @@ export function resolveOpenUIDataPath(
   return current;
 }
 
-function toNumberArray(input: unknown, optionalField?: string): number[] {
-  let target = input;
-  if (target && typeof target === 'object' && !Array.isArray(target)) {
-    const rec = target as Record<string, unknown>;
-    if (Array.isArray(rec['items'])) target = rec['items'];
-    else if (Array.isArray(rec['rows'])) target = rec['rows'];
+function unwrapRowsArray(input: unknown): unknown[] {
+  if (Array.isArray(input)) return input;
+  if (input && typeof input === 'object') {
+    const rec = input as Record<string, unknown>;
+    if (Array.isArray(rec['items'])) return rec['items'];
+    if (Array.isArray(rec['rows'])) return rec['rows'];
   }
-  if (!Array.isArray(target)) return [];
+  return [];
+}
+
+function toNumberArray(input: unknown, optionalField?: string): number[] {
+  const target = unwrapRowsArray(input);
   const rawValues = optionalField ? pluckOpenUIColumn(target, optionalField) : target;
   const nums: number[] = [];
   for (const item of rawValues) {
@@ -200,16 +216,6 @@ function toNumberArray(input: unknown, optionalField?: string): number[] {
     }
   }
   return nums;
-}
-
-function unwrapRowsArray(input: unknown): unknown[] {
-  if (Array.isArray(input)) return input;
-  if (input && typeof input === 'object') {
-    const rec = input as Record<string, unknown>;
-    if (Array.isArray(rec['items'])) return rec['items'];
-    if (Array.isArray(rec['rows'])) return rec['rows'];
-  }
-  return [];
 }
 
 function readRowField(row: unknown, field: string): unknown {
@@ -248,23 +254,11 @@ function matchesFilterOp(cellValue: unknown, op: string, targetValue: unknown): 
     case '<=':
       return typeof cellValue === 'number' && typeof targetValue === 'number' && cellValue <= targetValue;
     case 'contains':
-      return (
-        typeof cellValue === 'string' &&
-        typeof targetValue === 'string' &&
-        cellValue.toLowerCase().includes(targetValue.toLowerCase())
-      );
+      return typeof cellValue === 'string' && typeof targetValue === 'string' && cellValue.toLowerCase().includes(targetValue.toLowerCase());
     case 'startswith':
-      return (
-        typeof cellValue === 'string' &&
-        typeof targetValue === 'string' &&
-        cellValue.toLowerCase().startsWith(targetValue.toLowerCase())
-      );
+      return typeof cellValue === 'string' && typeof targetValue === 'string' && cellValue.toLowerCase().startsWith(targetValue.toLowerCase());
     case 'endswith':
-      return (
-        typeof cellValue === 'string' &&
-        typeof targetValue === 'string' &&
-        cellValue.toLowerCase().endsWith(targetValue.toLowerCase())
-      );
+      return typeof cellValue === 'string' && typeof targetValue === 'string' && cellValue.toLowerCase().endsWith(targetValue.toLowerCase());
     case 'in':
       return Array.isArray(targetValue) && targetValue.includes(cellValue);
     default:
@@ -272,14 +266,16 @@ function matchesFilterOp(cellValue: unknown, op: string, targetValue: unknown): 
   }
 }
 
-/**
- * Evaluates a pure client-side OpenUI expression tree (`OpenUIComputedCall`, `$param` token,
- * `{ __ref: "orders.items.amount" }` path, or JSON literal) deterministically with zero `eval`.
- */
 export function evaluateOpenUIValue(
   expr: unknown,
   context: OpenUIExpressionContext = {},
 ): JsonValue {
+  if (isOpenUITernary(expr)) {
+    const condVal = evaluateOpenUIValue(expr.condition, context);
+    return isTruthyOpenUIValue(condVal)
+      ? evaluateOpenUIValue(expr.truthy, context)
+      : evaluateOpenUIValue(expr.falsy, context);
+  }
   if (isOpenUIComputedCall(expr)) {
     return evaluateOpenUIComputed(expr.fn, expr.args, context);
   }
@@ -288,15 +284,22 @@ export function evaluateOpenUIValue(
       const resolved = resolveOpenUIDataPath(expr, context);
       return isJsonValue(resolved) ? resolved : null;
     }
-    if (context.data && /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+$/u.test(expr)) {
-      const maybeData = resolveOpenUIDataPath(expr, context);
+    if (context.data && /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*$/u.test(expr)) {
+      const maybeData = Object.hasOwn(context.data, expr)
+        ? context.data[expr]
+        : expr.includes('.')
+          ? resolveOpenUIDataPath(expr, context)
+          : undefined;
       if (maybeData !== undefined && isJsonValue(maybeData)) return maybeData;
     }
     return expr;
   }
   if (expr && typeof expr === 'object' && !Array.isArray(expr) && '__ref' in (expr as Record<string, unknown>)) {
     const refPath = String((expr as { __ref: unknown }).__ref);
-    const resolved = resolveOpenUIDataPath(refPath, context);
+    const resolved =
+      context.data && Object.hasOwn(context.data, refPath)
+        ? context.data[refPath]
+        : resolveOpenUIDataPath(refPath, context);
     return isJsonValue(resolved) ? resolved : null;
   }
   if (Array.isArray(expr)) {
@@ -315,7 +318,7 @@ export function evaluateOpenUIValue(
 }
 
 export function evaluateOpenUIComputed(
-  fn: OpenUIComputedFunctionName,
+  fn: string,
   rawArgs: readonly unknown[],
   context: OpenUIExpressionContext = {},
 ): JsonValue {
@@ -330,25 +333,37 @@ export function evaluateOpenUIComputed(
   };
 
   switch (fn) {
-    case '@Count': {
-      const rows = unwrapRowsArray(resolveInputCollection(rawArgs[0]));
-      return rows.length;
-    }
+    case '@Count':
+      return unwrapRowsArray(resolveInputCollection(rawArgs[0])).length;
     case '@Pluck': {
       const rows = unwrapRowsArray(resolveInputCollection(rawArgs[0]));
       const field = typeof rawArgs[1] === 'string' ? rawArgs[1] : '';
       return field ? pluckOpenUIColumn(rows, field) : [];
     }
+    case '@First':
+    case '@Last':
+    case '@Each': {
+      const rows = unwrapRowsArray(resolveInputCollection(rawArgs[0]));
+      return evaluateOpenUICollectionV1(
+        fn,
+        rows,
+        rawArgs,
+        (tpl, scopedVar, row, index) =>
+          evaluateOpenUIValue(tpl, {
+            ...context,
+            data: { ...(context.data ?? {}), [scopedVar]: row, [`${scopedVar}Index`]: index },
+          }),
+        readRowField,
+      );
+    }
     case '@Sum': {
       const field = typeof rawArgs[1] === 'string' ? rawArgs[1] : undefined;
-      const nums = toNumberArray(resolveInputCollection(rawArgs[0]), field);
-      return nums.reduce((acc, n) => acc + n, 0);
+      return toNumberArray(resolveInputCollection(rawArgs[0]), field).reduce((acc, n) => acc + n, 0);
     }
     case '@Avg': {
       const field = typeof rawArgs[1] === 'string' ? rawArgs[1] : undefined;
       const nums = toNumberArray(resolveInputCollection(rawArgs[0]), field);
-      if (nums.length === 0) return 0;
-      return nums.reduce((acc, n) => acc + n, 0) / nums.length;
+      return nums.length === 0 ? 0 : nums.reduce((acc, n) => acc + n, 0) / nums.length;
     }
     case '@Min': {
       const field = typeof rawArgs[1] === 'string' ? rawArgs[1] : undefined;
@@ -384,12 +399,8 @@ export function evaluateOpenUIComputed(
       const field = typeof rawArgs[1] === 'string' ? rawArgs[1] : '';
       const op = typeof rawArgs[2] === 'string' ? rawArgs[2] : 'eq';
       const targetVal = evaluateOpenUIValue(rawArgs[3], context);
-      if (!field) return rows.filter(isJsonValue);
-      // Empty string / null enum filter ("all") passes through when explicitly null
-      if (targetVal === null) return rows.filter(isJsonValue);
-      return rows
-        .filter((row) => matchesFilterOp(readRowField(row, field), op, targetVal))
-        .filter(isJsonValue);
+      if (!field || targetVal === null || targetVal === '') return rows.filter(isJsonValue);
+      return rows.filter((row) => matchesFilterOp(readRowField(row, field), op, targetVal)).filter(isJsonValue);
     }
     case '@Sort': {
       const rows = [...unwrapRowsArray(resolveInputCollection(rawArgs[0]))];
@@ -402,20 +413,19 @@ export function evaluateOpenUIComputed(
         if (av === bv) return 0;
         if (av === undefined || av === null) return 1;
         if (bv === undefined || bv === null) return -1;
-        const cmp =
-          typeof av === 'number' && typeof bv === 'number'
-            ? av - bv
-            : String(av).localeCompare(String(bv));
+        const cmp = typeof av === 'number' && typeof bv === 'number' ? av - bv : String(av).localeCompare(String(bv));
         return desc ? -cmp : cmp;
       });
       return rows.filter(isJsonValue);
     }
+    default: {
+      const registry = context.functionRegistry ?? DEFAULT_OPENUI_FUNCTION_REGISTRY;
+      const evaluatedArgs = rawArgs.map((a) => evaluateOpenUIValue(a, context));
+      return registry.invoke(fn, evaluatedArgs, context.params).value;
+    }
   }
 }
 
-/**
- * Sequential OpenUI `Action([@Run(...), @Run(...), @Reset("$title")])` Chain Contract.
- */
 export interface OpenUIActionSequence {
   readonly __openuiActionSequence: true;
   readonly steps: readonly OpenUIActionInvocation[];
@@ -456,20 +466,22 @@ export interface ExecuteOpenUIActionChainOptions {
   readonly paramDefs?: ReadonlyMap<string, SurfaceParamDefinition>;
   readonly initialParams?: SurfaceParamValues;
   readonly toolProvider?: OpenUIToolProvider;
-  /** Known data source IDs so `@Run("s_orders")` directly triggers a source refetch. */
   readonly knownSourceIds?: ReadonlySet<string>;
-  /** Target IDs requiring explicit operator approval (e.g. bridged to `CopilotPanel` `pendingApprovals`). */
   readonly approvalRequiredTargets?: ReadonlySet<string>;
+  /** Optional runtime restricted slot contract enforced before any step runs. */
+  readonly slotName?: string;
+  readonly runtimeSlotPolicy?: RuntimeActionSlotPolicy;
+  readonly urlPolicy?: SanitizeOpenUIUrlOptions;
   readonly onRequestApproval?: (
     request: OpenUIControlledApprovalRequest,
   ) => Promise<OpenUIControlledApprovalDecision> | OpenUIControlledApprovalDecision;
   readonly onToAssistant?: (prompt: string, context?: JsonObject) => void;
-  readonly onOpenUrl?: (url: string) => void;
+  readonly onOpenUrl?: (url: string, rel: 'noopener noreferrer') => void;
 }
 
 export interface ExecutedOpenUIActionChainResult {
   readonly ok: boolean;
-  readonly status: 'completed' | 'rejected_by_operator' | 'step_failed';
+  readonly status: 'completed' | 'rejected_by_operator' | 'step_failed' | 'security_blocked';
   readonly nextParams: SurfaceParamValues;
   readonly invalidatedSourceIds: readonly string[];
   readonly runResults: readonly ExecutedClientRunAction[];
@@ -481,30 +493,39 @@ function interpolateParamsInJson(val: JsonValue, params: SurfaceParamValues): Js
     const key = val.slice(1);
     return Object.hasOwn(params, key) ? (params[key] ?? null) : val;
   }
-  if (Array.isArray(val)) {
-    return val.map((item) => interpolateParamsInJson(item, params));
-  }
+  if (Array.isArray(val)) return val.map((item) => interpolateParamsInJson(item, params));
   if (val && typeof val === 'object') {
     const out: Record<string, JsonValue> = {};
-    for (const [k, v] of Object.entries(val)) {
-      out[k] = interpolateParamsInJson(v, params);
-    }
+    for (const [k, v] of Object.entries(val)) out[k] = interpolateParamsInJson(v, params);
     return out;
   }
   return val;
 }
 
-/**
- * Executes a sequential `Action([@Run(mutate), @Run(refetchSource), @Reset("$draft")])` chain,
- * enforcing Human-in-the-Loop approval on controlled mutation targets and halting cleanly
- * if rejected or if a step fails.
- */
 export async function executeOpenUIActionChain(
   options: ExecuteOpenUIActionChainOptions,
 ): Promise<ExecutedOpenUIActionChainResult> {
   const workingParams: Record<string, JsonPrimitive> = { ...(options.initialParams ?? {}) };
   const invalidated = new Set<string>();
   const runResults: ExecutedClientRunAction[] = [];
+
+  if (options.runtimeSlotPolicy) {
+    const slotCheck = enforceRuntimeActionSlotAllowlist(
+      options.slotName ?? 'default',
+      options.runtimeSlotPolicy,
+      options.steps,
+    );
+    if (!slotCheck.ok) {
+      return {
+        ok: false,
+        status: 'security_blocked',
+        nextParams: workingParams,
+        invalidatedSourceIds: [],
+        runResults,
+        haltedReason: slotCheck.reason,
+      };
+    }
+  }
 
   for (const step of options.steps) {
     if (step.action === '@Set') {
@@ -530,7 +551,6 @@ export async function executeOpenUIActionChain(
       const targetId = typeof step.args[0] === 'string' ? step.args[0].trim() : '';
       if (!targetId) continue;
 
-      // If targetId is a registered SurfaceDataSource and not in toolProvider, schedule source refetch directly
       const hasTool = Boolean(options.toolProvider && Object.hasOwn(options.toolProvider, targetId));
       if (!hasTool && options.knownSourceIds?.has(targetId)) {
         invalidated.add(targetId);
@@ -542,8 +562,7 @@ export async function executeOpenUIActionChain(
           ? (interpolateParamsInJson(step.args[1], workingParams) as JsonObject)
           : {};
 
-      const needsApproval = Boolean(options.approvalRequiredTargets?.has(targetId));
-      if (needsApproval) {
+      if (options.approvalRequiredTargets?.has(targetId)) {
         if (!options.onRequestApproval) {
           return {
             ok: false,
@@ -582,13 +601,8 @@ export async function executeOpenUIActionChain(
         };
       }
 
-      const interpolatedInvocation: OpenUIActionInvocation = {
-        __openuiAction: true,
-        action: '@Run',
-        args: [targetId, rawArgsObj],
-      };
       const outcome = await executeOpenUIClientRunAction(
-        interpolatedInvocation,
+        { __openuiAction: true, action: '@Run', args: [targetId, rawArgsObj] },
         options.toolProvider,
         workingParams,
       );
@@ -618,7 +632,18 @@ export async function executeOpenUIActionChain(
     }
 
     if (step.action === '@OpenUrl' && typeof step.args[0] === 'string') {
-      options.onOpenUrl?.(step.args[0]);
+      const safe = sanitizeOpenUIUrl(step.args[0], options.urlPolicy);
+      if (!safe.ok || !safe.url) {
+        return {
+          ok: false,
+          status: 'security_blocked',
+          nextParams: workingParams,
+          invalidatedSourceIds: [...invalidated],
+          runResults,
+          haltedReason: `@OpenUrl blocked: ${safe.blockedReason ?? 'unsafe_url'}`,
+        };
+      }
+      options.onOpenUrl?.(safe.url, safe.rel);
     }
   }
 
@@ -631,19 +656,11 @@ export async function executeOpenUIActionChain(
   };
 }
 
-/**
- * Conditional System Prompt Stripping Options (cuts OpenUI system prompt tokens by omitting unused sections).
- */
 export interface ConditionalOpenUIPromptOptions {
-  /** Filter included component signatures to this allowlist of widget types when provided. */
   readonly allowedWidgetTypes?: readonly string[];
-  /** Include `$param = Param(...)`, `BindFilter`, `VisibleWhen` section. Default `true`. */
   readonly includeReactiveParams?: boolean;
-  /** Include pure client `@Count`/`@Sum`/`@Avg`/`@Filter`/`@Sort` computed section. Default `false`. */
   readonly includeComputedFunctions?: boolean;
-  /** Include controlled `Query(...)`, `Mutation(...)`, and sequential `Action([...])` section. Default `false`. */
   readonly includeControlledActions?: boolean;
-  /** Emit concise multi-turn statement-delta instructions (`editMode: 'delta'`). Default `'full'`. */
   readonly editMode?: 'full' | 'delta';
 }
 
@@ -654,13 +671,9 @@ export function generateConditionalOpenUIPrompt(
 ): string {
   const allowSet = options.allowedWidgetTypes ? new Set(options.allowedWidgetTypes) : null;
   const filteredCatalog: SurfaceCatalog = allowSet
-    ? {
-        version: catalog.version,
-        widgets: catalog.widgets.filter((w) => allowSet.has(w.type)),
-      }
+    ? { version: catalog.version, widgets: catalog.widgets.filter((w) => allowSet.has(w.type)) }
     : catalog;
   const signatures = createCompactOpenUISignatureManifest(filteredCatalog);
-
   const lines: string[] = [
     'Emit line-oriented OpenUI Lang declarations only (no Markdown fences or arbitrary JS/CSS).',
   ];
@@ -678,18 +691,19 @@ export function generateConditionalOpenUIPrompt(
 
   if (options.includeReactiveParams ?? true) {
     lines.push(
-      'Reactive params:',
-      '  $p = Param("string"|"number"|"boolean"|"enum", defaultValue, label?, optionsArray?)',
+      'Reactive params & cross-filtering:',
+      '  $p = Param("string"|"number"|"boolean"|"enum", defaultValue, label?, optionsArray?) or $p = defaultLiteral',
       '  bf = BindFilter(sourceId, field, operator, "$p")',
-      '  vw = VisibleWhen(widgetId, "$p", operator, value?)',
+      '  cf = OnSelect(chartOrTableWidgetId, field, "$p")',
+      '  vw = VisibleWhen(widgetId, "$p", operator, value?) or w = $p ? WidgetA(...) : null',
     );
   }
 
   if (options.includeComputedFunctions) {
     lines.push(
       'Pure client computed expressions (zero round-trip):',
-      '  @Count(rows), @Sum(rows, field?), @Avg(rows, field?), @Min(rows, field?), @Max(rows, field?), @Round(n, digits?)',
-      '  @Filter(rows, field, op, valueOr$param), @Sort(rows, field, "asc"|"desc"), @Pluck(rows, field)',
+      '  @Count(rows), @Sum(rows, field?), @Avg(rows, field?), @Min(rows, field?), @Max(rows, field?), @First(rows, field?), @Last(rows, field?)',
+      '  @Round(n, digits?), @Filter(rows, field, op, valueOr$param), @Sort(rows, field, "asc"|"desc"), @Pluck(rows, field), @Each(rows, "item", expr)',
     );
   }
 
@@ -715,9 +729,7 @@ export function generateConditionalOpenUIPrompt(
       ? ` mutations=[${[
           rule.mutations.create ? `create(${rule.mutations.create.allowedFields.join(',')})` : '',
           rule.mutations.update ? `update(${rule.mutations.update.allowedFields.join(',')})` : '',
-        ]
-          .filter(Boolean)
-          .join(';')}]`
+        ].filter(Boolean).join(';')}]`
       : '';
     lines.push(`- ${res}: read=[${rule.readFields.join(',')}]${filters}${sorts}${muts} maxPage=${rule.maxPageSize ?? 50}`);
   }
@@ -729,15 +741,9 @@ export interface CompileOpenUIProgramToSvelteOptions extends Omit<CompileSurface
   readonly catalog: SurfaceCatalog;
   readonly policy: SurfacePolicy;
   readonly actionSlots?: Readonly<Record<string, OpenUIActionSlotContract>>;
-  /** Run local line sanitizer automatically before compiling if raw chat text has minor faults. Default `true`. */
   readonly sanitizeFirst?: boolean;
 }
 
-/**
- * 1-Click Eject Compiler: takes a raw OpenUI Lang program (e.g. directly from a live chat
- * canvas turn) and deterministically compiles it into a standalone Svelte 5 `.svelte` component,
- * preserving `$params` reactive filters, data sources, charts, tables, and controlled mutations.
- */
 export function compileOpenUIProgramToSvelte(
   openUiProgram: string,
   options: CompileOpenUIProgramToSvelteOptions,

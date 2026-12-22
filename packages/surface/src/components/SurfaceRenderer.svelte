@@ -218,7 +218,7 @@
 
   function applyInteractionToParams(event: SurfaceInteractionEvent): void {
     if (!paramBindings) return;
-    const patch = resolveSurfaceInteractionParamPatch(paramBindings, event);
+    const patch = resolveSurfaceInteractionParamPatch(paramBindings, event, effectiveParamValues);
     if (!patch) return;
     const next = { ...effectiveParamValues, ...patch };
     if (paramValues === undefined) {
@@ -588,6 +588,7 @@
 
 <style>
   .surface, .surface-error { width: 100%; min-width: 0; }
+  .surface { container-type: inline-size; container-name: svadmin-surface; }
   .surface-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; }
   .surface-header h2, .surface-error h2 { margin: 0; color: var(--foreground); font-size: clamp(1.25rem, 2vw, 1.75rem); line-height: 1.2; }
   .surface-params { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
@@ -625,7 +626,7 @@
   @keyframes surface-shimmer-pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.95; } }
   .surface-error { padding: 1rem; border: 1px solid var(--destructive); border-radius: 0.75rem; background: var(--card); color: var(--destructive); }
   .surface-error ul { margin: 0.75rem 0 0; padding-left: 1.25rem; }
-  @media (min-width: 48rem) {
+  @container svadmin-surface (min-width: 38rem) {
     .surface-span-1 { grid-column: span 1; }
     .surface-span-2 { grid-column: span 2; }
     .surface-span-3 { grid-column: span 3; }
@@ -638,5 +639,21 @@
     .surface-span-10 { grid-column: span 10; }
     .surface-span-11 { grid-column: span 11; }
     .surface-span-12 { grid-column: span 12; }
+  }
+  @supports not (container-type: inline-size) {
+    @media (min-width: 48rem) {
+      .surface-span-1 { grid-column: span 1; }
+      .surface-span-2 { grid-column: span 2; }
+      .surface-span-3 { grid-column: span 3; }
+      .surface-span-4 { grid-column: span 4; }
+      .surface-span-5 { grid-column: span 5; }
+      .surface-span-6 { grid-column: span 6; }
+      .surface-span-7 { grid-column: span 7; }
+      .surface-span-8 { grid-column: span 8; }
+      .surface-span-9 { grid-column: span 9; }
+      .surface-span-10 { grid-column: span 10; }
+      .surface-span-11 { grid-column: span 11; }
+      .surface-span-12 { grid-column: span 12; }
+    }
   }
 </style>

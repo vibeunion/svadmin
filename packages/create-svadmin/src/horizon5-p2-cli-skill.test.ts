@@ -122,8 +122,16 @@ describe('Horizon-5 P2 svadmin CLI (block add/diff, theme build, setup-agent)', 
       write: true,
     });
 
-    expect(written.length).toBe(7);
+    expect(written.length).toBe(11);
     const skillMd = fs.readFileSync(path.join(projectDir, 'skills/svadmin/SKILL.md'), 'utf8');
+    const overviewMd = fs.readFileSync(
+      path.join(projectDir, 'skills/svadmin/overview/architecture-and-tokens.md'),
+      'utf8',
+    );
+    const patternsMd = fs.readFileSync(
+      path.join(projectDir, 'skills/svadmin/patterns/enterprise-b2b-and-migration.md'),
+      'utf8',
+    );
     const catalogMd = fs.readFileSync(
       path.join(projectDir, 'skills/svadmin/references/components-catalog.md'),
       'utf8',
@@ -131,6 +139,8 @@ describe('Horizon-5 P2 svadmin CLI (block add/diff, theme build, setup-agent)', 
     const cursorMdc = fs.readFileSync(path.join(projectDir, '.cursor/rules/svadmin.mdc'), 'utf8');
 
     expect(skillMd).toContain('name: svadmin');
+    expect(overviewMd).toContain('Four-Layer Package Architecture');
+    expect(patternsMd).toContain('Migration Diffs');
     expect(catalogMd).toContain('`AutoTable`');
     expect(catalogMd).toContain('`RichSelect`');
     expect(cursorMdc).toContain('globs: ["**/*.svelte", "**/*.ts"]');

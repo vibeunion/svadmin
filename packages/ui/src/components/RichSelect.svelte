@@ -31,6 +31,7 @@
     filterRichSelectOptions,
     formatRichSelectEmitValue,
     resolveRichSelectSize,
+    reorderSelectedTagValues,
     toRichSelectScalarArray,
     type RichSelectProps,
     type RichSelectValue,
@@ -55,6 +56,8 @@
   const labelInValue = $derived(p.labelInValue ?? false);
   const optionLabelProp = $derived(p.optionLabelProp);
   const popupMatchSelectWidth = $derived(p.popupMatchSelectWidth ?? true);
+  const dragToSort = $derived(p.dragToSort ?? false);
+  const saveOnBlur = $derived(p.saveOnBlur ?? false);
   const showArrow = $derived(p.showArrow ?? true);
   const prefix = $derived(p.prefix);
   const suffixIcon = $derived(p.suffixIcon);
@@ -106,6 +109,7 @@
   let tagContainerEl = $state<HTMLDivElement | null>(null);
   let inlineSearchEl = $state<HTMLInputElement | null>(null);
   let responsiveTagCount = $state<number | undefined>(undefined);
+  let draggedTagIndex = $state<number | null>(null);
   const tagWidthCache = new Map<string | number, number>();
   const uid = $props.id();
   const listboxId = `svadmin-rich-select-list-${uid}`;
@@ -318,6 +322,31 @@
     }
   }
 
+  function handleInlineSearchBlur(): void {
+    if (!saveOnBlur || disabled) return;
+    const trimmed = query.trim();
+    if (!trimmed) return;
+    const lower = trimmed.toLowerCase();
+    const matched = normalizedOptions.find(
+      (opt) => !opt.disabled && (opt.label.toLowerCase() === lower || String(opt.value).toLowerCase() === lower),
+    );
+    if (matched) {
+      if (isMultiple) {
+        if (!selectedArray.includes(matched.value) && (maxCount === undefined || selectedArray.length < maxCount)) {
+          commitValue([...selectedArray, matched.value]);
+        }
+      } else {
+        commitValue(matched.value);
+      }
+      query = '';
+      return;
+    }
+    if (canCreateQuery) {
+      if (isMultiple && maxCount !== undefined && selectedArray.length >= maxCount) return;
+      createCurrent();
+    }
+  }
+
   function handleListboxScroll(e: Event): void {
     const el = e.currentTarget as HTMLElement;
     if (useVirtual) listScrollTop = el.scrollTop;
@@ -526,9 +555,25 @@
           <div bind:this={tagContainerEl} class="flex min-w-0 flex-1 flex-wrap items-center gap-1">
             {#if isMultiple && selectedArray.length > 0}
               {@const visible = effectiveMaxTagCount !== undefined ? selectedArray.slice(0, effectiveMaxTagCount) : selectedArray}
-              {#each visible as val (val)}
+              {#each visible as val, tagIdx (val)}
                 {@const lbl = optionLabelMap.get(val) ?? String(val)}
-                <span data-select-tag-value={String(val)} class="inline-flex">
+                <span
+                  role={dragToSort && !disabled ? 'listitem' : undefined}
+                  data-select-tag-value={String(val)}
+                  data-draggable-tag={dragToSort && !disabled ? 'true' : undefined}
+                  draggable={dragToSort && !disabled ? 'true' : undefined}
+                  class={cn('inline-flex', dragToSort && !disabled && 'cursor-grab active:cursor-grabbing')}
+                  ondragstart={() => { if (dragToSort && !disabled) draggedTagIndex = tagIdx; }}
+                  ondragover={(e) => { if (dragToSort && !disabled && draggedTagIndex !== null) e.preventDefault(); }}
+                  ondrop={(e) => {
+                    if (dragToSort && !disabled && draggedTagIndex !== null && draggedTagIndex !== tagIdx) {
+                      e.preventDefault();
+                      commitValue(reorderSelectedTagValues(selectedArray, draggedTagIndex, tagIdx));
+                    }
+                    draggedTagIndex = null;
+                  }}
+                  ondragend={() => { draggedTagIndex = null; }}
+                >
                 {#if renderTag}
                   {@render renderTag({ value: val, label: lbl, closable: !disabled, onClose: () => removeTag(val) })}
                 {:else}
@@ -568,6 +613,7 @@
                     if (!open) setOpen(true);
                     handleTokenQueryInput((e.currentTarget as HTMLInputElement).value);
                   }}
+                  onblur={handleInlineSearchBlur}
                   onkeydown={handleTriggerKeydown}
                 />
               {/if}
@@ -593,6 +639,7 @@
                   if (!open) setOpen(true);
                   handleTokenQueryInput((e.currentTarget as HTMLInputElement).value);
                 }}
+                onblur={handleInlineSearchBlur}
                 onkeydown={handleTriggerKeydown}
               />
             {:else if !isMultiple && selectedArray[0] !== undefined}

@@ -19,7 +19,13 @@
     type OpenUIToolProvider,
   } from '../openui-multiturn.js';
   import { sanitizeOpenUIProgramLines } from '../openui-reliability.js';
-  import { parseStreamingOpenUISurface } from '../openui-streaming.js';
+  import {
+    createOpenUIRevisionStack,
+    type OpenUIRevisionEntry,
+    type RuntimeActionSlotPolicy,
+    type SanitizeOpenUIUrlOptions,
+  } from '../openui-security-eval.js';
+  import { parseStreamingOpenUISurface, type StreamingOpenUISurfaceSnapshot } from '../openui-streaming.js';
   import type { SurfaceParamValues } from '../reactive-params.js';
   import type { JsonObject, JsonPrimitive, SurfaceDataProvider, SurfacePolicy } from '../types.js';
   import SurfaceRenderer, { type SurfaceRendererError } from './SurfaceRenderer.svelte';
@@ -27,17 +33,15 @@
   const DEFAULT_RICH_CATALOG = styledSurfaceCatalog;
 
   export interface LiveOpenUISurfaceBridgeProps {
-    /** Streaming or completed OpenUI Lang source text (supports full programs or multi-turn deltas). */
     readonly dsl: string;
-    /** Optional prior turn's OpenUI program for automatic statement-level delta merging. */
     readonly baseProgram?: string;
-    /** Whether tokens are still streaming (`true` keeps forward-ref skeletons & partial guards active). */
     readonly streaming?: boolean;
     readonly policy: SurfacePolicy;
     readonly catalog?: SurfaceRenderCatalog;
     readonly dataProvider?: SurfaceDataProvider;
     readonly toolProvider?: OpenUIToolProvider;
-    readonly actionSlots?: Readonly<Record<string, OpenUIActionSlotContract>>;
+    readonly actionSlots?: Readonly<Record<string, OpenUIActionSlotContract | RuntimeActionSlotPolicy>>;
+    readonly urlPolicy?: SanitizeOpenUIUrlOptions;
     readonly mutationBindings?: Readonly<Record<string, SurfaceMutationBinding>>;
     readonly onMutationApproval?: (
       request: SurfaceMutationApprovalRequest,
@@ -51,8 +55,9 @@
     readonly onParamChange?: (nextValues: SurfaceParamValues) => void;
     readonly onClientRunResult?: (outcome: ExecutedClientRunAction) => void;
     readonly onToAssistant?: (prompt: string, contextPayload?: JsonObject) => void;
-    /** Show 1-click "Eject .svelte" action bar when surface streaming completes. Default `true`. */
     readonly showEjectAction?: boolean;
+    readonly showRevisionBar?: boolean;
+    readonly onRevisionRollback?: (entry: OpenUIRevisionEntry) => void;
     readonly onEjectSvelte?: (artifact: CompiledSurfaceSvelteArtifact) => void;
     readonly onError?: (error: SurfaceRendererError) => void;
     readonly locale?: string;
@@ -68,6 +73,7 @@
     dataProvider,
     toolProvider,
     actionSlots,
+    urlPolicy,
     mutationBindings,
     onMutationApproval,
     onMutationResult,
@@ -78,6 +84,8 @@
     onClientRunResult,
     onToAssistant,
     showEjectAction = true,
+    showRevisionBar = true,
+    onRevisionRollback,
     onEjectSvelte,
     onError,
     locale,
@@ -88,9 +96,14 @@
   let internalParams = $state<Record<string, JsonPrimitive>>({});
   let ejectedArtifact = $state<CompiledSurfaceSvelteArtifact | null>(null);
   let showEjectedPreview = $state(false);
+  let overrideProgram = $state<string | null>(null);
+  let revisionHistory = $state<readonly OpenUIRevisionEntry[]>([]);
+  let activeRevisionNum = $state<number>(0);
+  const revisionStack = createOpenUIRevisionStack();
   const executedActionFingerprints = new Set<string>();
+  let lastStableSnapshot = $state<StreamingOpenUISurfaceSnapshot | null>(null);
 
-  const effectiveProgram = $derived.by<string>(() => {
+  const computedEffectiveProgram = $derived.by<string>(() => {
     const trimmedDsl = dsl.trim();
     if (!trimmedDsl) return baseProgram.trim();
     if (baseProgram.trim() && !/^\s*root\s*=\s*Surface\s*\(/mu.test(trimmedDsl)) {
@@ -99,27 +112,31 @@
     return trimmedDsl;
   });
 
-  const streamSnapshot = $derived.by(() => {
-    if (!effectiveProgram) {
-      return {
-        complete: !streaming,
-        spec: null,
-        paramBindings: { params: [] },
-        pendingWidgets: [],
-        partialWidget: null,
-        unresolvedRefs: [],
-        validatedActions: [] as readonly OpenUIActionInvocation[],
-        mutationBindings: undefined as Readonly<Record<string, SurfaceMutationBinding>> | undefined,
-      };
-    }
+  $effect(() => {
+    // Reset rollback override whenever upstream `dsl` or `baseProgram` advances to a new turn
+    void dsl;
+    void baseProgram;
+    overrideProgram = null;
+  });
+
+  const effectiveProgram = $derived(overrideProgram ?? computedEffectiveProgram);
+
+  const rawSnapshot = $derived.by<StreamingOpenUISurfaceSnapshot>(() => {
+    const empty: StreamingOpenUISurfaceSnapshot = {
+      complete: !streaming,
+      spec: null,
+      paramBindings: { params: [] },
+      pendingWidgets: [],
+      partialWidget: null,
+      unresolvedRefs: [],
+      validatedActions: [],
+      chartDataRefsResolved: false,
+    };
+    if (!effectiveProgram) return empty;
     try {
       return parseStreamingOpenUISurface(
         effectiveProgram,
-        {
-          catalog,
-          policy,
-          ...(actionSlots ? { actionSlots } : {}),
-        },
+        { catalog, policy, ...(actionSlots ? { actionSlots } : {}) },
         false,
       );
     } catch {
@@ -127,32 +144,61 @@
       try {
         return parseStreamingOpenUISurface(
           repaired.program,
-          {
-            catalog,
-            policy,
-            ...(actionSlots ? { actionSlots } : {}),
-          },
+          { catalog, policy, ...(actionSlots ? { actionSlots } : {}) },
           false,
         );
       } catch {
-        return {
-          complete: !streaming,
-          spec: null,
-          paramBindings: { params: [] },
-          pendingWidgets: [],
-          partialWidget: null,
-          unresolvedRefs: [],
-          validatedActions: [] as readonly OpenUIActionInvocation[],
-          mutationBindings: undefined as Readonly<Record<string, SurfaceMutationBinding>> | undefined,
-        };
+        return empty;
       }
     }
   });
 
+  // Anti-flicker commit gate: hold previous stable chart snapshot while streaming chart refs are still unresolved
+  $effect(() => {
+    if (!streaming || rawSnapshot.chartDataRefsResolved || !lastStableSnapshot?.spec) {
+      if (rawSnapshot.spec) {
+        lastStableSnapshot = rawSnapshot;
+      }
+    }
+  });
+
+  const streamSnapshot = $derived<StreamingOpenUISurfaceSnapshot>(
+    streaming && !rawSnapshot.chartDataRefsResolved && lastStableSnapshot?.spec
+      ? {
+          ...lastStableSnapshot,
+          pendingWidgets: rawSnapshot.pendingWidgets,
+          partialWidget: rawSnapshot.partialWidget,
+        }
+      : rawSnapshot,
+  );
+
+  // Track completed programs in the user-facing revision stack
+  $effect(() => {
+    if (streaming || !effectiveProgram || !rawSnapshot.spec || overrideProgram !== null) return;
+    const trimmedDsl = dsl.trim();
+    const isDelta = Boolean(baseProgram.trim() && trimmedDsl && !/^\s*root\s*=\s*Surface\s*\(/mu.test(trimmedDsl));
+    if (isDelta && revisionStack.getHistory().length === 0) {
+      revisionStack.commitFull(baseProgram.trim(), { label: 'r1 base', params: internalParams });
+    }
+    const entry = isDelta
+      ? revisionStack.commitDelta(trimmedDsl, { params: internalParams })
+      : revisionStack.commitFull(effectiveProgram, { params: internalParams });
+    revisionHistory = revisionStack.getHistory();
+    activeRevisionNum = entry.revision;
+  });
+
+  export function rollbackRevision(targetRevision: number): OpenUIRevisionEntry | null {
+    const restored = revisionStack.rollbackTo(targetRevision, { preserveCurrentDrafts: true });
+    if (!restored) return null;
+    overrideProgram = restored.program;
+    activeRevisionNum = restored.revision;
+    handleParamChange({ ...restored.savedParams, ...internalParams });
+    onRevisionRollback?.(restored);
+    return restored;
+  }
+
   const mergedMutationBindings = $derived.by<Readonly<Record<string, SurfaceMutationBinding>> | undefined>(() => {
-    const fromDsl = streamSnapshot.mutationBindings ?? {};
-    const fromProps = mutationBindings ?? {};
-    const combined = { ...fromDsl, ...fromProps };
+    const combined = { ...(streamSnapshot.mutationBindings ?? {}), ...(mutationBindings ?? {}) };
     return Object.keys(combined).length > 0 ? combined : undefined;
   });
 
@@ -164,22 +210,25 @@
 
   function handleParamChange(next: SurfaceParamValues): void {
     internalParams = { ...next };
-    if (paramValues !== undefined) {
-      paramValues = next;
-    }
+    if (paramValues !== undefined) paramValues = next;
     onParamChange?.(next);
   }
 
-  export async function dispatchOpenUIAction(invocation: OpenUIActionInvocation): Promise<void> {
-    await dispatchOpenUIActionSequence([invocation]);
+  export async function dispatchOpenUIAction(
+    invocation: OpenUIActionInvocation,
+    slotName?: string,
+  ): Promise<void> {
+    await dispatchOpenUIActionSequence([invocation], slotName);
   }
 
   export async function dispatchOpenUIActionSequence(
     steps: readonly OpenUIActionInvocation[],
+    slotName?: string,
   ): Promise<void> {
     if (steps.length === 0) return;
     const paramDefs = new Map(streamSnapshot.paramBindings.params.map((p) => [p.name, p]));
     const knownSourceIds = new Set((streamSnapshot.spec?.dataSources ?? []).map((s) => s.id));
+    const slotPolicy = slotName && actionSlots?.[slotName] ? (actionSlots[slotName] as RuntimeActionSlotPolicy) : undefined;
     const chainRes = await executeOpenUIActionChain({
       steps,
       paramDefs,
@@ -187,17 +236,21 @@
       ...(toolProvider ? { toolProvider } : {}),
       knownSourceIds,
       ...(approvalRequiredTargets ? { approvalRequiredTargets } : {}),
+      ...(slotName ? { slotName } : {}),
+      ...(slotPolicy ? { runtimeSlotPolicy: slotPolicy } : {}),
+      ...(urlPolicy ? { urlPolicy } : {}),
       ...(onControlledActionApproval ? { onRequestApproval: onControlledActionApproval } : {}),
       ...(onToAssistant ? { onToAssistant } : {}),
+      onOpenUrl: (safeUrl, rel) => {
+        if (typeof window !== 'undefined' && typeof window.open === 'function') {
+          window.open(safeUrl, '_blank', rel.replace(/\s+/gu, ','));
+        }
+      },
     });
-    for (const runOut of chainRes.runResults) {
-      onClientRunResult?.(runOut);
-    }
+    for (const runOut of chainRes.runResults) onClientRunResult?.(runOut);
     handleParamChange(chainRes.nextParams);
     if (chainRes.invalidatedSourceIds.length > 0 && rendererRef?.refresh) {
-      for (const sid of chainRes.invalidatedSourceIds) {
-        await rendererRef.refresh(sid);
-      }
+      for (const sid of chainRes.invalidatedSourceIds) await rendererRef.refresh(sid);
     }
   }
 
@@ -228,9 +281,7 @@
       executedActionFingerprints.add(key);
       pendingSteps.push(inv);
     }
-    if (pendingSteps.length > 0) {
-      void dispatchOpenUIActionSequence(pendingSteps);
-    }
+    if (pendingSteps.length > 0) void dispatchOpenUIActionSequence(pendingSteps);
   });
 </script>
 
@@ -240,19 +291,36 @@
   data-streaming={streaming ? 'true' : 'false'}
 >
   {#if streamSnapshot.spec || streamSnapshot.partialWidget}
-    {#if showEjectAction && !streaming && streamSnapshot.spec}
+    {#if (showEjectAction || (showRevisionBar && revisionHistory.length > 1)) && !streaming && streamSnapshot.spec}
       <div class="svadmin-live-openui-bridge__toolbar" data-testid="live-openui-bridge-toolbar">
+        {#if showRevisionBar && revisionHistory.length > 1}
+          <div class="svadmin-live-openui-bridge__revisions" role="group" aria-label="Surface revisions" data-testid="live-openui-revision-bar">
+            {#each revisionHistory as rev (rev.revision)}
+              <button
+                type="button"
+                class="svadmin-live-openui-bridge__rev-chip {activeRevisionNum === rev.revision ? 'is-active' : ''}"
+                data-testid="live-openui-rev-{rev.revision}"
+                title={rev.label}
+                onclick={() => rollbackRevision(rev.revision)}
+              >
+                r{rev.revision}
+              </button>
+            {/each}
+          </div>
+        {/if}
         <span class="svadmin-live-openui-bridge__meta">
           {streamSnapshot.spec.widgets.length} widgets
         </span>
-        <button
-          type="button"
-          class="svadmin-live-openui-bridge__eject-btn"
-          data-testid="live-openui-eject-svelte"
-          onclick={() => ejectToSvelteComponent()}
-        >
-          {showEjectedPreview && ejectedArtifact ? `Hide ${ejectedArtifact.fileName}` : 'Eject .svelte'}
-        </button>
+        {#if showEjectAction}
+          <button
+            type="button"
+            class="svadmin-live-openui-bridge__eject-btn"
+            data-testid="live-openui-eject-svelte"
+            onclick={() => ejectToSvelteComponent()}
+          >
+            {showEjectedPreview && ejectedArtifact ? `Hide ${ejectedArtifact.fileName}` : 'Eject .svelte'}
+          </button>
+        {/if}
       </div>
     {/if}
     <SurfaceRenderer
@@ -286,10 +354,32 @@
   .svadmin-live-openui-bridge { width: 100%; min-width: 0; }
   .svadmin-live-openui-bridge__toolbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
     gap: 0.5rem;
     margin-bottom: 0.375rem;
+  }
+  .svadmin-live-openui-bridge__revisions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-right: auto;
+  }
+  .svadmin-live-openui-bridge__rev-chip {
+    padding: 0.1rem 0.4rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--muted-foreground);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.6875rem;
+    cursor: pointer;
+  }
+  .svadmin-live-openui-bridge__rev-chip.is-active {
+    border-color: var(--primary);
+    color: var(--primary);
+    font-weight: 600;
   }
   .svadmin-live-openui-bridge__meta {
     color: var(--muted-foreground);

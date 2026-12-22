@@ -65,6 +65,7 @@
   import CopilotConversationsDrawer from './CopilotConversationsDrawer.svelte';
   import CopilotSkillBar from './CopilotSkillBar.svelte';
   import CopilotSuggestionMenu from './CopilotSuggestionMenu.svelte';
+  import type { CopilotSpeechConfig } from '../structured-slot-composer.js';
   import CopilotTurnItem, {
     type CopilotBranchedTurn,
     type CopilotTurnBranchVersion,
@@ -84,6 +85,7 @@
     resources?: readonly ResourceDefinition[];
     enablePromptSlots?: boolean;
     enableVoiceInput?: boolean;
+    speechConfig?: CopilotSpeechConfig;
     enableOpenUIMultiTurn?: boolean;
     activeOpenUIState?: PersistedOpenUIEnvelopeState | null;
     autoAnalyzeOnOpen?: boolean;
@@ -112,6 +114,7 @@
     resources,
     enablePromptSlots = true,
     enableVoiceInput = true,
+    speechConfig,
     enableOpenUIMultiTurn = true,
     activeOpenUIState = null,
     autoAnalyzeOnOpen = true,
@@ -691,8 +694,8 @@
             onkeydown={handleComposerKeydown}
             onpaste={(e) => { const files = extractClipboardFiles(e.clipboardData); if (files.length > 0) { e.preventDefault(); void ingestFiles(files); } }}
           />
-          {#if enableVoiceInput}
-            <VoiceInput class="h-8 px-2 text-xs" onresult={(tr) => { const t = tr.trim(); if (t) followUpDraft = followUpDraft.trim() ? `${followUpDraft.trim()} ${t}` : t; }} />
+          {#if enableVoiceInput || speechConfig}
+            <VoiceInput class="h-8 px-2 text-xs" {...(speechConfig ? { speechConfig } : {})} onresult={(tr) => { const t = tr.trim(); if (t) followUpDraft = followUpDraft.trim() ? `${followUpDraft.trim()} ${t}` : t; }} />
           {/if}
           {#if hasActiveStream}
             <button type="button" class="svadmin-copilot-btn" aria-label="Stop active stream" data-testid="copilot-stop-active" onclick={() => controllerPool.cancelSession(activeSessionId)}><Square size={12} aria-hidden="true" /></button>

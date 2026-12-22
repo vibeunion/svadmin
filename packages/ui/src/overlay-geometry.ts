@@ -318,3 +318,103 @@ export function resolveShadowAwarePopupContainer(node?: HTMLElement | null): HTM
   }
   return (node?.ownerDocument ?? document).body;
 }
+
+/**
+ * 几何安全三角区（Safe-Triangle Hover Corridor）：
+ * 判断光标从 `exitPoint`（离开父触发器或一级菜单项时的坐标）斜向移往子浮层 `popupRect` 的过程中，
+ * 当前点 `cursor` 是否位于由 `exitPoint` 与浮层朝向触发器一侧的两个角点（外扩 `paddingPx` 容差）构成的三角走廊内。
+ * 彻底消除多级 `Dropdown` / `Cascader` / `Trigger` 斜向移动鼠标瞬时关闭子菜单的断连痛点。
+ */
+export function isPointInHoverSafeTriangle(input: {
+  readonly cursor: OverlayPoint;
+  readonly exitPoint: OverlayPoint;
+  readonly popupRect: OverlayBoxRect;
+  readonly paddingPx?: number | undefined;
+}): boolean {
+  const pad = input.paddingPx ?? 10;
+  const { cursor, exitPoint, popupRect } = input;
+  if (popupRect.width <= 0 || popupRect.height <= 0) return false;
+
+  const left = popupRect.left - pad;
+  const right = popupRect.left + popupRect.width + pad;
+  const top = popupRect.top - pad;
+  const bottom = popupRect.top + popupRect.height + pad;
+
+  // Pick the two corners of the popup facing `exitPoint`
+  let c1: OverlayPoint;
+  let c2: OverlayPoint;
+  if (exitPoint.clientX <= popupRect.left) {
+    // Popup is to the right of exitPoint
+    c1 = { clientX: left, clientY: top };
+    c2 = { clientX: left, clientY: bottom };
+  } else if (exitPoint.clientX >= popupRect.left + popupRect.width) {
+    // Popup is to the left of exitPoint
+    c1 = { clientX: right, clientY: top };
+    c2 = { clientX: right, clientY: bottom };
+  } else if (exitPoint.clientY <= popupRect.top) {
+    // Popup is below exitPoint
+    c1 = { clientX: left, clientY: top };
+    c2 = { clientX: right, clientY: top };
+  } else {
+    // Popup is above exitPoint
+    c1 = { clientX: left, clientY: bottom };
+    c2 = { clientX: right, clientY: bottom };
+  }
+
+  const sign = (p1: OverlayPoint, p2: OverlayPoint, p3: OverlayPoint): number =>
+    (p1.clientX - p3.clientX) * (p2.clientY - p3.clientY) -
+    (p2.clientX - p3.clientX) * (p1.clientY - p3.clientY);
+
+  const d1 = sign(cursor, exitPoint, c1);
+  const d2 = sign(cursor, c1, c2);
+  const d3 = sign(cursor, c2, exitPoint);
+
+  const hasNeg = d1 < 0 || d2 < 0 || d3 < 0;
+  const hasPos = d1 > 0 || d2 > 0 || d3 > 0;
+  return !(hasNeg && hasPos);
+}
+
+export interface HoverSafeTriangleController {
+  recordExitPoint(point: OverlayPoint): void;
+  shouldHoldOpen(cursor: OverlayPoint, popupRect: OverlayBoxRect | null | undefined): boolean;
+  reset(): void;
+}
+
+/**
+ * 带最大驻留超时（默认 `360ms`）与光标推进检测的安全三角悬停守卫控制器：
+ * 即使光标停留在安全三角区内，超过 `graceTimeoutMs` 未进入浮层也会正常关闭，避免悬停僵死。
+ */
+export function createHoverSafeTriangleController(options?: {
+  readonly paddingPx?: number | undefined;
+  readonly graceTimeoutMs?: number | undefined;
+  readonly now?: () => number;
+}): HoverSafeTriangleController {
+  const graceMs = options?.graceTimeoutMs ?? 360;
+  const nowFn = options?.now ?? (() => Date.now());
+  let exitPoint: OverlayPoint | null = null;
+  let exitTimestamp = 0;
+
+  return {
+    recordExitPoint(point) {
+      exitPoint = point;
+      exitTimestamp = nowFn();
+    },
+    shouldHoldOpen(cursor, popupRect) {
+      if (!exitPoint || !popupRect) return false;
+      if (nowFn() - exitTimestamp > graceMs) {
+        exitPoint = null;
+        return false;
+      }
+      return isPointInHoverSafeTriangle({
+        cursor,
+        exitPoint,
+        popupRect,
+        paddingPx: options?.paddingPx,
+      });
+    },
+    reset() {
+      exitPoint = null;
+      exitTimestamp = 0;
+    },
+  };
+}
