@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.74.1](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.74.0...create-svadmin-v0.74.1) (2026-12-22)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/surface bumped to 0.31.0
+
 ## [0.74.0](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.73.0...create-svadmin-v0.74.0) (2026-12-22)
 
 
