@@ -328,10 +328,11 @@ export function createThoughtChainTracker(
         );
         let assignedGroup: string | undefined;
         if (concurrentTool) {
-          assignedGroup = concurrentTool.parallelGroup ?? `parallel-batch-${++parallelBatchCounter}`;
+          const group = concurrentTool.parallelGroup ?? `parallel-batch-${++parallelBatchCounter}`;
+          assignedGroup = group;
           if (!concurrentTool.parallelGroup) {
             nodes = nodes.map((n) =>
-              n.key === concurrentTool.key ? { ...n, parallelGroup: assignedGroup } : n,
+              n.key === concurrentTool.key ? { ...n, parallelGroup: group } : n,
             );
           }
         }

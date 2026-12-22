@@ -10,8 +10,9 @@ describe('Horizon-8 P2 (@svadmin/ai-elements): h8-8', () => {
   it('h8-8: createConversationVirtualWindow renders forward top-to-bottom slices (preserving Ctrl+F) and adapts to variable measured row heights', () => {
     const messages = Array.from({ length: 300 }, (_, i) => ({
       id: `turn-${i}`,
-      role: i % 2 === 0 ? 'user' : 'assistant',
-      text: `Turn #${i}`,
+      role: i % 2 === 0 ? ('user' as const) : ('assistant' as const),
+      parts: [{ type: 'text' as const, text: `Turn #${i}` }],
+      createdAt: 1_700_000_000_000 + i,
     }));
 
     const virtualizer = createConversationVirtualWindow({
