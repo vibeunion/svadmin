@@ -15,9 +15,17 @@
     readonly density?: string;
   }
 
+  function closestLocalScope(origin: HTMLElement, selector: string): HTMLElement | null {
+    const match = origin.closest<HTMLElement>(selector);
+    if (!match) return null;
+    const doc = origin.ownerDocument;
+    if (match === doc?.documentElement || match === doc?.body) return null;
+    return match;
+  }
+
   function detectDomSubtreeThemeScope(origin: HTMLElement | null | undefined): InheritedDomThemeScope {
     if (!origin || typeof Element === 'undefined') return {};
-    const schemeHost = origin.closest('[data-color-scheme], .dark, .svadmin-theme-dark');
+    const schemeHost = closestLocalScope(origin, '[data-color-scheme], .dark, .svadmin-theme-dark');
     let scheme: 'light' | 'dark' | undefined;
     if (schemeHost) {
       const explicit = schemeHost.getAttribute('data-color-scheme');
@@ -30,9 +38,9 @@
         scheme = 'dark';
       }
     }
-    const theme = origin.closest('[data-theme]')?.getAttribute('data-theme') ?? undefined;
+    const theme = closestLocalScope(origin, '[data-theme]')?.getAttribute('data-theme') ?? undefined;
     const density =
-      origin.closest('[data-svadmin-density]')?.getAttribute('data-svadmin-density') ?? undefined;
+      closestLocalScope(origin, '[data-svadmin-density]')?.getAttribute('data-svadmin-density') ?? undefined;
     return {
       ...(scheme ? { scheme } : {}),
       ...(theme ? { theme } : {}),

@@ -151,7 +151,7 @@
 
   export function add(customItem?: T, insertIndex?: number): void | Promise<void> {
     if (effectiveDisabled || items.length >= maxItems) return;
-    const itemToAdd = customItem !== undefined ? cloneListItem(customItem) : createNewItem();
+    const itemToAdd = arguments.length > 0 ? cloneListItem(customItem as T) : createNewItem();
     const targetIdx = insertIndex !== undefined && Number.isInteger(insertIndex)
       ? Math.max(0, Math.min(items.length, insertIndex))
       : items.length;

@@ -86,7 +86,7 @@ describe('Horizon-4 P1 & P2 — 86/86 Semantic Slots, Dark Subtree Portals, Zero
     const header = render(PageHeader, {
       props: {
         title: 'Cluster Governance',
-        subtitle: 'Region SG-1',
+        subTitle: 'Region SG-1',
         classNames: { root: 'ph-slot-root', title: 'ph-slot-title', subtitle: 'ph-slot-sub' },
       },
     });

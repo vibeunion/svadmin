@@ -50,7 +50,8 @@ describe('Host control metrics for newly landed APIs', () => {
   it('stacks slider marks under the native track at the official label size', () => {
     const slider = read('components/Slider.svelte');
     expect(block(slider, '.svadmin-slider {')).toContain('flex-direction: column');
-    expect(slider).toContain('class="svadmin-slider__mark"');
+    expect(slider).toContain('svadmin-slider__mark');
+    expect(slider).toContain('slotMap.classes.mark');
     expect(slider).not.toContain('text-[11px]');
     const range = read('components/RangeSlider.svelte');
     expect(block(range, '.svadmin-range-slider {')).toContain('flex-direction: column');

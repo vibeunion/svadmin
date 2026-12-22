@@ -9,6 +9,7 @@
     computeFiveStatePreviewMatrix,
   } from '../theme-package-bundler.js';
   import type { ThemeTokenExportInput } from '../theme-token-export.js';
+  import { DEFAULT_THEME_STUDIO_SEED } from './theme-studio-presets.js';
 
   interface Props {
     brandColor?: string;
@@ -23,7 +24,7 @@
   }
 
   let {
-    brandColor = '#2563eb',
+    brandColor = DEFAULT_THEME_STUDIO_SEED,
     darkMode = false,
     borderRadiusPx = 6,
     fontSizePx = 14,
