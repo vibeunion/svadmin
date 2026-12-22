@@ -1,6 +1,6 @@
 # @svadmin/ui ↔ @svadmin/lite 组件对齐矩阵
 
-> 自动生成时间：`2026-12-22T09:22:50.532Z`
+> 自动生成时间：`2026-12-22T10:40:47.453Z`
 > 清单映射覆盖率：**100%**（652/652 组件）
 > 1:1 对齐率 (Exact)：**40.6%**（265）· 语义降级率 (Fallback)：**50.6%**（330）
 > 行为验证覆盖：**91.4%**（596/652 映射组件具备断言预算）· 仅被引用：0
@@ -317,7 +317,7 @@
 | `Modal` | `LiteModalForm.svelte` | ⚡ 语义降级 | SSR 使用服务端模态表单容器；客户端拖拽、关闭销毁与动画由 SPA 承接 |
 | `MicroApp` | `LiteMicroAppFrame.svelte` | ⚡ 语义降级 | SSR 降级为微应用宿主框；远程 HTML/ESM 沙箱挂载与生命周期卸载由 SPA 承接 |
 | `ThemeStudio` | — | 🚫 免适配 | 免适配 (客户端实时 OKLCH 感知调色、WCAG 对比度自愈预览与令牌导出工作台) |
-| `ThemeDesignLabPanel` | — | 🚫 免适配 | 免适配 (客户端五态主题矩阵预览、令牌包打包与双模式变量导入导出工作台) |
+| `ThemeDesignLabPanel` | — | 🚫 免适配 | 免适配 (客户端主题设计实验室：五态矩阵、语义令牌导入预览与浏览器主题包导出) |
 | `FormDirtyDiffModal` | `LiteVersionDiffViewer.svelte` | ⚡ 语义降级 | SSR 使用字段变更前后对比表；提交前弹窗开合与单字段即时回滚由 SPA 承接 |
 
 ### WIDGETS
