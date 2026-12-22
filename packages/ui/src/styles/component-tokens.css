@@ -686,7 +686,7 @@
 /* 6. Horizon-12 Global Flat & Dark-Mode Surface Refinements */
 :is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"]) [data-stripe="true"] [data-slot="table-row"]:nth-child(even):not([data-state="selected"]):not(:hover) [data-slot="table-cell"],
 :is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"]) .svadmin-auto-table__desktop[data-stripe="true"] tbody tr[data-svadmin-table-row]:nth-child(even):not([data-state="selected"]):not(:hover) > td[data-slot="table-cell"] {
-  background: var(--color-bg-3, #2A2A2B);
+  background: var(--color-bg-3, var(--muted));
 }
 
 @keyframes svadmin-wave-pulse {
