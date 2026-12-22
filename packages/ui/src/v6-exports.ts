@@ -302,3 +302,46 @@ export {
   type WcagContrastGrade,
 } from './theme-contrast-guard.js';
 export { reorderSelectedTagValues } from './components/rich-select-helpers.js';
+export {
+  computeEditableRowScrollOffset,
+  computeEditableVirtualWindow,
+  validateAllEditableTableRows,
+  type EditableVirtualWindowInput,
+  type EditableVirtualWindowResult,
+  type ValidateAllEditableRowsOptions,
+  type ValidateAllEditableRowsReport,
+} from './editable-table-virtual.js';
+export {
+  computeTableRangeAggregations,
+  normalizeTableCellRange,
+  serializeTableRangeClipboard,
+  type NormalizedTableCellRange,
+  type SerializeTableRangeOptions,
+  type TableRangeAggregationSummary,
+  type TableRangeColumnMeta,
+} from './table-range-selection.js';
+export {
+  addDecimalStrings,
+  clampDecimalString,
+  compareDecimalStrings,
+  formatDecimalFixed,
+  isValidDecimalString,
+  multiplyDecimalStrings,
+  normalizeDecimalString,
+  subtractDecimalStrings,
+} from './decimal-precision.js';
+export {
+  createChunkedUploadTask,
+  extractClipboardUploadFiles,
+  extractDroppedDirectoryFiles,
+  type ChunkedUploadProgressSnapshot,
+  type ChunkedUploadTaskController,
+  type ChunkedUploadTaskOptions,
+  type ChunkedUploadTaskStatus,
+  type DirectoryDroppedFile,
+} from './file-upload-advanced.js';
+export {
+  getBatchedResizeObserverStats,
+  observeBatchedResize,
+  type BatchedResizeCallback,
+} from './raf-resize-batcher.js';
