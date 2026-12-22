@@ -1810,7 +1810,7 @@
     "generator": "scripts/sync-design-tokens.ts",
     "componentGroupCount": 47,
     "componentTokenCount": 184,
-    "semanticAliasCount": 96
+    "semanticAliasCount": 108
   },
   "semanticAliases": {
     "--color-background": {
@@ -2196,6 +2196,54 @@
     "--svadmin-grid-size": {
       "$type": "dimension",
       "$value": "40px"
+    },
+    "--primary-light-1": {
+      "$type": "string",
+      "$value": "color-mix(in srgb, var(--primary) 12%, var(--card))"
+    },
+    "--primary-light-2": {
+      "$type": "string",
+      "$value": "color-mix(in srgb, var(--primary) 20%, var(--card))"
+    },
+    "--primary-light-3": {
+      "$type": "string",
+      "$value": "color-mix(in srgb, var(--primary) 30%, var(--card))"
+    },
+    "--danger-light-1": {
+      "$type": "string",
+      "$value": "#FFECE8"
+    },
+    "--danger-light-2": {
+      "$type": "string",
+      "$value": "#FDCDC5"
+    },
+    "--danger-light-3": {
+      "$type": "string",
+      "$value": "#FBACA3"
+    },
+    "--warning-light-1": {
+      "$type": "string",
+      "$value": "#FFF7E8"
+    },
+    "--warning-light-2": {
+      "$type": "string",
+      "$value": "#FFE4BA"
+    },
+    "--warning-light-3": {
+      "$type": "string",
+      "$value": "#FFCF8B"
+    },
+    "--success-light-1": {
+      "$type": "string",
+      "$value": "#E8FFEA"
+    },
+    "--success-light-2": {
+      "$type": "string",
+      "$value": "#AFF0B5"
+    },
+    "--success-light-3": {
+      "$type": "string",
+      "$value": "#7BE188"
     }
   },
   "liteFallbackPalette": {

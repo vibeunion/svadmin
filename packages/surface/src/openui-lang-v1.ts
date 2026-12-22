@@ -7,6 +7,7 @@
  */
 
 import { isJsonValue } from './json.js';
+import { compileCompoundCondition } from './openui-bool-ast.js';
 import type { SurfaceParamValues } from './reactive-params.js';
 import type { JsonPrimitive, JsonValue, SurfaceSpec, SurfaceVisibilityCondition } from './types.js';
 
@@ -373,7 +374,7 @@ export function compileTernaryConditionToVisibility(
     /^\$([A-Za-z_][A-Za-z0-9_]{0,63})\s*(==|!=|>=|<=|>|<)\s*(null|true|false|-?\d+(?:\.\d+)?|"(?:[^"\\]|\\.)*")$/u.exec(
       trimmed,
     );
-  if (!cmpMatch?.[1] || !cmpMatch[2] || !cmpMatch[3]) return null;
+  if (!cmpMatch?.[1] || !cmpMatch[2] || !cmpMatch[3]) return compileCompoundCondition(trimmed);
 
   let literal: JsonPrimitive;
   try {

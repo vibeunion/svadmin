@@ -9,6 +9,9 @@
   import { componentText } from './component-messages.js';
   import FeedbackNotice from './content/FeedbackNotice.svelte';
   import SchemaDialogFormBody from './SchemaDialogFormBody.svelte';
+  import SchemaQuickFields from './SchemaQuickFields.svelte';
+  import { isSchemaQuickFieldList, reloadTableActionRef, type TableActionRefLike } from './modal-form-ergonomics.js';
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
   import FormDirtyDiffModal from './FormDirtyDiffModal.svelte';
   import { computeFormDirtyDiff, resolveConfirmDirtyDiffOptions, type ConfirmDirtyDiffProp } from './form-governance.js';
   import { provideFormValuesContext } from './form-values-context.js';
@@ -106,6 +109,10 @@
     onOpenChange?: ((open: boolean) => void) | undefined;
     onVisibleChange?: ((visible: boolean) => void) | undefined;
     class?: string;
+    fields?: unknown;
+    tableActionRef?: TableActionRefLike | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Modal'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Modal'>> | undefined;
     triggerSnippet?: Snippet;
     children?: Snippet;
   }
@@ -174,6 +181,10 @@
     onOpenChange,
     onVisibleChange,
     class: className = '',
+    fields,
+    tableActionRef,
+    classNames,
+    styles: slotStyles,
     triggerSnippet,
     children,
   }: Props = $props();
@@ -213,6 +224,7 @@
   const modalConverts = new Map<string, { path: ProFormFieldName; fn: ProFormValueHook }>();
   const modalConvertedKeys = new Set<string>();
   const triggerList = $derived(Array.isArray(validateTrigger) ? validateTrigger : [validateTrigger]);
+  const quickFields = $derived(!children && isSchemaQuickFieldList(fields) ? fields : undefined);
 
   function applyModalConverts(raw: Record<string, unknown>): Record<string, unknown> {
     let next = { ...raw };
@@ -372,6 +384,14 @@
   const hasSaveAndContinue = $derived(showSaveAndContinue || onSaveAndContinue !== undefined);
   let loading = $state(false);
   const busy = $derived(loading || isSubmitting || confirmLoading);
+  const anatomy = $derived(resolveSemanticAnatomy({
+    component: 'Modal',
+    props: { title, open, size, layout, loading: busy, fullscreen },
+    configClassNames: config.semanticClassNames,
+    configStyles: config.semanticStyles,
+    classNames,
+    styles: slotStyles,
+  }));
 
   const widthStyle = $derived(
     typeof width === 'number'
@@ -529,6 +549,7 @@
       const result = await handler?.(payload);
       if (!isCurrentRequest(token)) return;
       if (result === false) return;
+      await reloadTableActionRef(tableActionRef);
       if (keepOpen) {
         modalConvertedKeys.clear();
         modalValues = applyModalConverts({ ...initialValues });
@@ -586,16 +607,16 @@
     </Dialog.Trigger>
   {/if}
 
-  <Dialog.Content closeOnOverlayClick={maskClosable} {size} loading={busy} {draggable} {fullscreenable} bind:fullscreen class={cn('svadmin-dialog-form', widthClass, className)} style={widthStyle}>
-    {#if resourceName && !children}
+  <Dialog.Content closeOnOverlayClick={maskClosable} {size} loading={busy} {draggable} {fullscreenable} bind:fullscreen {classNames} styles={slotStyles} class={cn('svadmin-dialog-form', widthClass, className)} style={widthStyle}>
+    {#if resourceName && !children && !quickFields}
       <div class="svadmin-dialog-form__body">
-        <Dialog.Header>
+        <Dialog.Header class={anatomy.classes.header} style={anatomy.styles.header}>
           <Dialog.Title>{title}</Dialog.Title>
           {#if description}
             <Dialog.Description>{description}</Dialog.Description>
           {/if}
         </Dialog.Header>
-        <div class="svadmin-dialog-body">
+        <div class={cn('svadmin-dialog-body', anatomy.classes.body)} style={anatomy.styles.body}>
           {#if !destroyOnClose || open}
             <SchemaDialogFormBody
               {resourceName}
@@ -611,7 +632,7 @@
               onCancel={handleCancel}
               onCloseSuccess={closeForm}
               {onReset}
-              {onFormSuccess}
+              onFormSuccess={async () => { await reloadTableActionRef(tableActionRef); onFormSuccess?.(); }}
             />
           {/if}
         </div>
@@ -626,14 +647,14 @@
         style={formLayoutStyle(labelWidth, labelCol?.span)}
         class="svadmin-dialog-form__body"
       >
-        <Dialog.Header>
+        <Dialog.Header class={anatomy.classes.header} style={anatomy.styles.header}>
           <Dialog.Title>{title}</Dialog.Title>
           {#if description}
             <Dialog.Description>{description}</Dialog.Description>
           {/if}
         </Dialog.Header>
 
-        <div class="svadmin-dialog-body">
+        <div class={cn('svadmin-dialog-body', anatomy.classes.body)} style={anatomy.styles.body}>
           {#if submitError}
             <FeedbackNotice tone="danger" message={submitError} />
           {/if}
@@ -642,12 +663,14 @@
               <div class={grid ? 'grid grid-cols-24 gap-4' : 'space-y-4'} style={grid ? gridRowStyle(rowProps) : undefined}>
                 {@render children()}
               </div>
+            {:else if quickFields}
+              <SchemaQuickFields fields={quickFields} values={modalValues} onchange={(key, value) => setModalFieldValue(key, value)} disabled={disabled || readonly} />
             {/if}
           {/if}
         </div>
 
         {#if footer !== false && submitter !== false}
-          <Dialog.Footer class="gap-2 pt-2 border-t border-border/50">
+          <Dialog.Footer class={cn('gap-2 pt-2 border-t border-border/50', anatomy.classes.footer)} style={anatomy.styles.footer}>
             {#if footer}
               {@render footer()}
             {:else if typeof submitter === 'object' && submitter.render}

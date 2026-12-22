@@ -10,6 +10,7 @@ import type { SurfaceParamValues } from './reactive-params.js';
 import type {
   JsonObject,
   JsonPrimitive,
+  JsonValue,
   SurfaceCatalog,
   SurfacePolicy,
   SurfaceWidgetDefinition,
@@ -37,6 +38,10 @@ export interface OpenUIV1PersistedContext {
   readonly dirtyBindings?: readonly string[];
   readonly revision?: number;
   readonly diagnostics?: readonly OpenUIV1PersistedDiagnostic[];
+  /** Horizon-13 live context fields (serialized/restored by openui-context-hydration). */
+  readonly formValues?: Readonly<Record<string, import('./types.js').JsonValue>>;
+  readonly stateParams?: Readonly<Record<string, JsonPrimitive>>;
+  readonly dirtyFields?: readonly string[];
 }
 export interface BuildOpenUIV1MessageOptions {
   readonly content: string;
@@ -160,6 +165,16 @@ export function buildOpenUIV1Message(options: BuildOpenUIV1MessageOptions): stri
     }
     if (typeof options.context.revision === 'number') payload['revision'] = options.context.revision;
     if (cleanDiags && cleanDiags.length > 0) payload['diagnostics'] = cleanDiags;
+    if (options.context.formValues && typeof options.context.formValues === 'object') {
+      payload['formValues'] = JSON.parse(JSON.stringify(options.context.formValues)) as unknown;
+    }
+    if (options.context.stateParams) {
+      const cleanState = sanitizePersistedParams(options.context.stateParams);
+      if (Object.keys(cleanState).length > 0) payload['stateParams'] = cleanState;
+    }
+    if (options.context.dirtyFields && options.context.dirtyFields.length > 0) {
+      payload['dirtyFields'] = options.context.dirtyFields.filter((v): v is string => typeof v === 'string');
+    }
     blocks.push(OPENUI_MARKER_CONTEXT);
     blocks.push(JSON.stringify(payload));
   }
@@ -277,7 +292,7 @@ export function parseOpenUIV1Message(
       try {
         const parsed = JSON.parse(sec.body) as Record<string, unknown>;
         if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          const paramsSource = parsed['params'] ?? parsed['paramValues'];
+          const paramsSource = parsed['params'] ?? parsed['stateParams'] ?? parsed['paramValues'];
           const cleanParams = sanitizePersistedParams(paramsSource);
           const cleanDiags = sanitizePersistedDiagnostics(parsed['diagnostics'] ?? parsed['errors']);
           if (!extractedDsl && typeof parsed['program'] === 'string' && parsed['program'].trim()) {
@@ -294,6 +309,15 @@ export function parseOpenUIV1Message(
               : {}),
             ...(typeof parsed['revision'] === 'number' ? { revision: parsed['revision'] } : {}),
             ...(cleanDiags.length > 0 ? { diagnostics: cleanDiags } : {}),
+            ...(parsed['formValues'] && typeof parsed['formValues'] === 'object' && !Array.isArray(parsed['formValues'])
+              ? { formValues: parsed['formValues'] as Readonly<Record<string, JsonValue>> }
+              : {}),
+            ...(parsed['stateParams'] && typeof parsed['stateParams'] === 'object' && !Array.isArray(parsed['stateParams'])
+              ? { stateParams: sanitizePersistedParams(parsed['stateParams']) }
+              : {}),
+            ...(Array.isArray(parsed['dirtyFields'])
+              ? { dirtyFields: parsed['dirtyFields'].filter((v): v is string => typeof v === 'string') }
+              : {}),
           };
         }
       } catch {

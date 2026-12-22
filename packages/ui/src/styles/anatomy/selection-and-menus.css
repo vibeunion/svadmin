@@ -120,7 +120,7 @@
 .svadmin-textarea[aria-invalid="true"],
 .svadmin-textarea[data-input-state="error"] {
   border-color: transparent;
-  background: var(--danger-light-1, #FFECE8);
+  background-color: var(--danger-light-1, #FFECE8);
   box-shadow: none;
 }
 

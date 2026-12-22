@@ -219,3 +219,56 @@ export {
   type PrependScrollAnchorResult,
   type ResolveScrollBehaviorInput,
 } from './conversation-scroll-anchor.js';
+export {
+  createConversationBranchTree,
+  forkTurnOnEdit,
+  switchBranchSibling,
+  selectBranchSibling,
+  getActiveBranchTranscript,
+  getBranchSiblingStatus,
+  getChildTurnIds,
+  type BranchTreeTurn,
+  type BranchTreeSeedTurn,
+  type ConversationBranchTree,
+  type BranchSiblingStatus,
+  type BranchSwitchDirection,
+} from './bubble-branch-tree.js';
+export {
+  default as Bubble,
+  type BubbleProps,
+  type BubbleSlot,
+  type BubbleSemanticResolver,
+  type BubbleVariant,
+  type BubbleShape,
+  type BubbleStreamingAnimation,
+} from './components/Bubble.svelte';
+export {
+  default as BubbleSystem,
+  type BubbleSystemProps,
+  type BubbleSystemTone,
+} from './components/BubbleSystem.svelte';
+export {
+  default as BubbleDivider,
+  type BubbleDividerProps,
+  type BubbleDividerKind,
+} from './components/BubbleDivider.svelte';
+export {
+  stabilizeStreamingMathAndTables,
+  hasPendingStreamingStabilization,
+  type StreamingMarkdownStabilizeOptions,
+} from './markdown-stream-stabilizer.js';
+export {
+  createSourcesAnchorController,
+  resolveSourceKey,
+  applyCitationBadgeActiveState,
+  findCitationKeyFromEvent,
+  type CitationSourceLike,
+  type SourcesAnchorControllerOptions,
+  type SourcesAnchorController,
+} from './sources-anchor-sync.js';
+export {
+  default as ArtifactWorkspace,
+  type WorkspaceArtifactKind,
+  type WorkspaceArtifactTab,
+  type WorkspaceArtifactVersion,
+} from './components/ArtifactWorkspace.svelte';

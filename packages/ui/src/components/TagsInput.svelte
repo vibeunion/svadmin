@@ -1,5 +1,5 @@
 <script module lang="ts">
-  export type TagsInputChangeReason = 'add' | 'remove' | 'clear' | 'sort';
+  export type TagsInputChangeReason = 'add' | 'remove' | 'clear' | 'sort' | 'edit';
 
   export interface TagsInputChangeMeta {
     reason: TagsInputChangeReason;
@@ -40,6 +40,9 @@
     tokenSeparators?: string[] | undefined;
     splitOnPaste?: boolean | RegExp | string[] | undefined;
     dragToSort?: boolean | undefined;
+    draggableTags?: boolean | undefined;
+    editableTags?: boolean | undefined;
+    onReorder?: ((nextTags: string[]) => void) | undefined;
     saveOnBlur?: boolean | undefined;
     validate?: ((
       input: string,
@@ -82,6 +85,9 @@
     tokenSeparators,
     splitOnPaste = true,
     dragToSort = false,
+    draggableTags = false,
+    editableTags = false,
+    onReorder,
     saveOnBlur = false,
     validate: validateTag,
     renderTag,
@@ -148,7 +154,11 @@
   let validationEpoch = 0;
   let validationError = $state<string | null>(null);
   let dragFromIndex = $state<number | null>(null);
+  let focusedTagIndex = $state<number | null>(null);
+  let editingIndex = $state<number | null>(null);
+  let editingDraft = $state('');
   let measuredContainerWidthPx = $state(0);
+  const canReorder = $derived(dragToSort || draggableTags);
   const effectiveContainerWidth = $derived(responsiveContainerWidthPx ?? measuredContainerWidthPx);
   const resolvedVisibleLimit = $derived.by((): number | undefined => {
     if (maxTagCount === undefined) return undefined;
@@ -313,18 +323,70 @@
     })();
   }
 
+  function commitReorder(next: string[], changed: string[]): void {
+    update(next, { reason: 'sort', changed });
+    onReorder?.(next);
+  }
+  function moveTag(fromIndex: number, toIndex: number): void {
+    if (isInteractiveDisabled || fromIndex === toIndex) return;
+    if (fromIndex < 0 || toIndex < 0 || fromIndex >= effectiveValue.length || toIndex >= effectiveValue.length) return;
+    const next = [...effectiveValue];
+    const [moved] = next.splice(fromIndex, 1);
+    if (moved === undefined) return;
+    next.splice(toIndex, 0, moved);
+    commitReorder(next, [moved]);
+  }
   function handleReorderDrop(targetIndex: number): void {
-    if (!dragToSort || isInteractiveDisabled || dragFromIndex === null || dragFromIndex === targetIndex) {
+    if (!canReorder || isInteractiveDisabled || dragFromIndex === null || dragFromIndex === targetIndex) {
       dragFromIndex = null;
       return;
     }
-    const next = [...effectiveValue];
-    const [moved] = next.splice(dragFromIndex, 1);
+    const fromIndex = dragFromIndex;
     dragFromIndex = null;
-    if (moved !== undefined) {
-      next.splice(targetIndex, 0, moved);
-      update(next, { reason: 'sort', changed: [moved] });
+    moveTag(fromIndex, targetIndex);
+  }
+  function handleTagKeydown(event: KeyboardEvent, index: number): void {
+    if (!canReorder || isInteractiveDisabled || !event.altKey) return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    event.stopPropagation();
+    const delta = event.key === 'ArrowLeft' ? -1 : 1;
+    moveTag(index, Math.min(effectiveValue.length - 1, Math.max(0, index + delta)));
+  }
+  function startTagEdit(index: number, tag: string): void {
+    if (!editableTags || isInteractiveDisabled) return;
+    editingIndex = index;
+    editingDraft = tag;
+  }
+  function commitTagEdit(index: number): void {
+    if (editingIndex !== index) return;
+    const nextValue = editingDraft.trim();
+    editingIndex = null;
+    if (!nextValue || nextValue === effectiveValue[index]) return;
+    const next = effectiveValue.map((item, itemIndex) => (itemIndex === index ? nextValue : item));
+    update(next, { reason: 'edit', changed: [nextValue] });
+  }
+  function cancelTagEdit(index: number): void {
+    if (editingIndex !== index) return;
+    editingIndex = null;
+    editingDraft = '';
+  }
+  function handleTagEditKeydown(event: KeyboardEvent, index: number): void {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      event.stopPropagation();
+      commitTagEdit(index);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      cancelTagEdit(index);
     }
+  }
+  function focusAndSelect(node: HTMLInputElement): void {
+    queueMicrotask(() => {
+      node.focus();
+      node.select();
+    });
   }
 
   function clearAll(): void {
@@ -375,6 +437,15 @@
 
   function handleKeydown(event: KeyboardEvent): void {
     if (isInteractiveDisabled || composing || event.isComposing || event.keyCode === 229) return;
+    if (event.altKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && effectiveValue.length > 1) {
+      event.preventDefault();
+      const fromIndex = focusedTagIndex ?? effectiveValue.length - 1;
+      const delta = event.key === 'ArrowLeft' ? -1 : 1;
+      const toIndex = Math.min(effectiveValue.length - 1, Math.max(0, fromIndex + delta));
+      moveTag(fromIndex, toIndex);
+      focusedTagIndex = toIndex;
+      return;
+    }
     const activeSeps = tokenSeparators && tokenSeparators.length > 0 ? tokenSeparators : [separator];
     if (event.key === 'Enter' || activeSeps.includes(event.key)) {
       event.preventDefault();
@@ -427,16 +498,36 @@
       {@render renderTag({ value: tag, index, closable: !isInteractiveDisabled, onClose: () => remove(index) })}
     {:else}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <span
         class={cn('svadmin-tags-input__tag', slotMap.classes.tag)}
         style={slotMap.styles.tag}
         data-slot="tags-input-tag"
-        draggable={dragToSort && !isInteractiveDisabled ? 'true' : undefined}
-        ondragstart={() => { if (dragToSort && !isInteractiveDisabled) dragFromIndex = index; }}
-        ondragover={(e) => { if (dragToSort && !isInteractiveDisabled) e.preventDefault(); }}
-        ondrop={(e) => { if (dragToSort && !isInteractiveDisabled) { e.preventDefault(); handleReorderDrop(index); } }}
+        data-editing={editingIndex === index ? 'true' : undefined}
+        role={canReorder && !isInteractiveDisabled ? 'button' : undefined}
+        tabindex={canReorder && !isInteractiveDisabled ? 0 : undefined}
+        draggable={canReorder && !isInteractiveDisabled ? 'true' : undefined}
+        ondragstart={() => { if (canReorder && !isInteractiveDisabled) dragFromIndex = index; }}
+        ondragover={(e) => { if (canReorder && !isInteractiveDisabled) e.preventDefault(); }}
+        ondrop={(e) => { if (canReorder && !isInteractiveDisabled) { e.preventDefault(); handleReorderDrop(index); } }}
+        ondblclick={(e) => { e.stopPropagation(); startTagEdit(index, tag); }}
+        onfocus={() => { focusedTagIndex = index; }}
+        onkeydown={(e) => handleTagKeydown(e, index)}
       >
-        <span>{tag}</span>
+        {#if editableTags && editingIndex === index}
+          <input
+            class="svadmin-tags-input__tag-edit"
+            data-slot="tags-input-tag-edit"
+            aria-label={tag}
+            value={editingDraft}
+            oninput={(event) => { editingDraft = (event.currentTarget as HTMLInputElement).value; }}
+            onkeydown={(event) => handleTagEditKeydown(event, index)}
+            onblur={() => commitTagEdit(index)}
+            use:focusAndSelect
+          />
+        {:else}
+          <span ondblclick={(e) => { e.stopPropagation(); startTagEdit(index, tag); }}>{tag}</span>
+        {/if}
         <button
           type="button"
           class={slotMap.classes.tagRemove}
@@ -546,6 +637,15 @@
     line-height: calc(22 / 12);
   }
   .svadmin-tags-input__tag span { overflow-wrap: anywhere; }
+  .svadmin-tags-input__tag-edit {
+    width: 5.5rem;
+    min-block-size: 20px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--foreground);
+    font: inherit;
+  }
   .svadmin-tags-input__tag button {
     display: inline-grid;
     place-items: center;

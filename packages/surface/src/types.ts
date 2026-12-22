@@ -63,6 +63,8 @@ export interface SurfaceVisibilityCondition {
   readonly param: string;
   readonly operator: SurfaceVisibilityOperator;
   readonly value?: JsonPrimitive | readonly JsonPrimitive[];
+  /** OpenUI 1.0 compound condition source (e.g. `$role == "admin" && $count > 0`); evaluated with zero `eval`. */
+  readonly expression?: string;
 }
 export interface SurfaceWidget {
   readonly id: string;

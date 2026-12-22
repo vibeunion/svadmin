@@ -406,3 +406,9 @@ export function createGraphemeTypewriterController(options?: GraphemeTypewriterO
     },
   };
 }
+
+export {
+  stabilizeStreamingMathAndTables,
+  hasPendingStreamingStabilization,
+  type StreamingMarkdownStabilizeOptions,
+} from './markdown-stream-stabilizer.js';

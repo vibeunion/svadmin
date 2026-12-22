@@ -12,6 +12,13 @@
   import DigitRangeInput, { type DigitRangeValue } from './DigitRangeInput.svelte';
   import { Switch } from './ui/switch/index.js';
   import { cn } from '../utils.js';
+  import {
+    joinInlineStyles,
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
+  import { useComponentConfig } from './component-config.js';
   import { useTranslation } from '@svadmin/core/i18n';
   import { useOptionalProFormContext } from './pro-form/pro-form-context.svelte.js';
   import type { LightFilterItem } from './light-filter-types.js';
@@ -48,6 +55,9 @@
     extra?: import('svelte').Snippet;
     /** Custom class name */
     class?: string;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'LightFilter'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'LightFilter'>> | undefined;
+    style?: string | undefined;
     [key: string]: unknown;
   }
 
@@ -68,10 +78,14 @@
     footerRender,
     extra,
     class: className = '',
+    classNames,
+    styles: slotStyles,
+    style: styleProp,
     ...restProps
   }: LightFilterProps = $props();
 
   const i18n = useTranslation();
+  const componentConfig = useComponentConfig();
   const proFormCtx = useOptionalProFormContext();
   const size = $derived(sizeProp ?? (proFormCtx?.size === 'mini' || proFormCtx?.size === 'small' ? 'small' : 'default'));
   const effectiveDisabled = $derived(disabledProp ?? proFormCtx?.disabled ?? false);
@@ -87,6 +101,14 @@
   const activeCount = $derived(
     Object.values(effectiveValues).filter((v) => v !== undefined && v !== '' && v !== null).length
   );
+  const anatomy = $derived(resolveSemanticAnatomy({
+    component: 'LightFilter',
+    props: { size, bordered, disabled: effectiveDisabled, collapse, activeCount },
+    configClassNames: componentConfig.semanticClassNames,
+    configStyles: componentConfig.semanticStyles,
+    classNames,
+    styles: slotStyles,
+  }));
 
   function setFieldValue(key: string, val: unknown) {
     if (effectiveDisabled) return;
@@ -305,8 +327,10 @@
   class={cn(
     'flex flex-wrap items-center gap-1.5',
     bordered && 'border border-border p-2 rounded-[4px] bg-background',
+    anatomy.classes.root,
     className
   )}
+  style={joinInlineStyles(styleProp, anatomy.styles.root)}
   {...restProps}
 >
   {#each primaryItems as item (item.key)}
@@ -323,8 +347,11 @@
               size === 'small' ? 'h-7 px-2 text-xs' : 'h-8 px-2.5 text-xs',
               hasValue
                 ? 'bg-[var(--primary-light-1,var(--accent))] text-primary font-medium'
-                : 'bg-[var(--svadmin-fill-2,var(--muted))] text-foreground hover:bg-[var(--svadmin-fill-3,var(--border))]'
+                : 'bg-[var(--svadmin-fill-2,var(--muted))] text-foreground hover:bg-[var(--svadmin-fill-3,var(--border))]',
+              anatomy.classes.item,
+              anatomy.classes.trigger
             )}
+            style={joinInlineStyles(anatomy.styles.item, anatomy.styles.trigger)}
             {...props}
           >
             <span class="truncate max-w-[160px]">{getDisplayLabel(item)}</span>
@@ -334,7 +361,8 @@
                 role="button"
                 tabindex={-1}
                 aria-label="Clear filter"
-                class="hover:text-destructive rounded-full p-0.5"
+                class={cn('hover:text-destructive rounded-full p-0.5', anatomy.classes.clear)}
+                style={anatomy.styles.clear}
                 onclick={(e) => clearField(item.key, e)}
                 onkeydown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -351,10 +379,10 @@
           </button>
         {/snippet}
       </Popover.Trigger>
-      <Popover.Content align="start" class="w-56 p-2 rounded-[4px] shadow-md border border-border space-y-2">
+      <Popover.Content align="start" class={cn('w-56 p-2 rounded-[4px] shadow-md border border-border space-y-2', anatomy.classes.dropdown)} style={anatomy.styles.dropdown}>
         {@render renderFilterControl(item)}
         {#if footerRender}
-          <div class="border-t border-border pt-2" data-light-filter-footer>
+          <div class={cn('border-t border-border pt-2', anatomy.classes.footer)} style={anatomy.styles.footer} data-light-filter-footer>
             {@render footerRender({ reset: () => setFieldValue(item.key, undefined) })}
           </div>
         {/if}

@@ -24,6 +24,10 @@ export interface RichSelectProps {
   value?: RichSelectValue | undefined;
   defaultValue?: RichSelectValue | undefined;
   options?: readonly SelectOptionInput[] | undefined;
+  /** Cross-page fallback label map for selected values whose options are not in the current page. */
+  fallbackLabels?: Readonly<Record<string, string>> | undefined;
+  /** Resolve human-readable labels for selected values missing from the current option page. */
+  resolveMissingLabels?: ((missingValues: readonly string[]) => Promise<Readonly<Record<string, string>>> | Readonly<Record<string, string>>) | undefined;
   fieldNames?: SelectFieldNames | undefined;
   mode?: RichSelectMode | undefined;
   multiple?: boolean | undefined;
@@ -61,6 +65,7 @@ export interface RichSelectProps {
   size?: RichSelectSize | undefined;
   variant?: ControlVariant | undefined;
   status?: RichSelectStatus | undefined;
+  invalid?: boolean | undefined;
   placeholder?: string | undefined;
   emptyText?: string | undefined;
   notFoundContent?: string | undefined;

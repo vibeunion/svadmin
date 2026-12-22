@@ -29,6 +29,7 @@ export interface SemanticSlotMapRegistry {
   readonly Steps: 'root' | 'item' | 'action' | 'indicator' | 'title' | 'description' | 'connector';
   readonly Collapse: 'root' | 'item' | 'header' | 'trigger' | 'icon' | 'content' | 'body';
   readonly Timeline: 'root' | 'item' | 'dot' | 'content' | 'time' | 'title' | 'description';
+  readonly Trigger: 'root' | 'trigger' | 'popup' | 'arrow';
   readonly Tooltip: 'trigger' | 'content' | 'arrow';
   readonly Popover: 'trigger' | 'content' | 'header' | 'body' | 'arrow';
   readonly Dropdown: 'trigger' | 'content' | 'item' | 'separator';

@@ -85,6 +85,7 @@ export function isFullWidthField(field: Pick<FieldDefinition, 'type'>): boolean 
     field.type === 'richtext' ||
     field.type === 'json' ||
     field.type === 'array' ||
+    (field.type as string) === 'editable-table' ||
     field.type === 'images'
   );
 }

@@ -32,6 +32,7 @@ import type {
 import type { AutoRowSpanOptions } from '../table-row-span-grouping.js';
 import type { SemanticSlotResolver, SemanticSlotsFor } from '../semantic-anatomy.js';
 import type { GridCellRange } from '../virtual-window.js';
+import type { SavedTableViewPreset } from '../table-saved-views.js';
 export interface ColumnHeaderFilterDropdownContext {
   field: FieldDefinition;
   value: unknown;
@@ -230,6 +231,18 @@ export interface AutoTableProps {
   summaryColumns?: readonly AutoTableSummaryColumn[] | undefined;
   /** 汇总行吸顶/吸底固定策略（`true` 等同 `'bottom'`）。 */
   summaryFixed?: boolean | 'top' | 'bottom' | undefined;
+  /** 服务端全量汇总行数据（key 为列 id，与当前页小计同时渲染为双行汇总）。 */
+  serverSummaryRow?: Readonly<Record<string, string | number>> | undefined;
+  /** 服务端汇总行标签（默认使用“总计”本地化文案）。 */
+  serverSummaryLabel?: string | undefined;
+  /** 声明式本地保存视图预设（表格顶部渲染视图切换/保存栏）。 */
+  savedViews?: readonly SavedTableViewPreset[] | undefined;
+  /** 本地保存视图的存储 key（缺省仅保留在当前会话内存）。 */
+  savedViewsStorageKey?: string | undefined;
+  /** 启用保存视图栏（即使未传预设也允许用户保存当前视图）。 */
+  enableSavedViews?: boolean | undefined;
+  /** 保存视图列表变化回调。 */
+  onSavedViewsChange?: ((views: readonly SavedTableViewPreset[]) => void) | undefined;
   /** 开启电子表格矩形单元格拖拽/Shift 选区与底部实时聚合状态栏（Count/Sum/Avg/Min/Max）。 */
   cellRangeSelection?: boolean | undefined;
   /** 树形数据子节点字段名。 */

@@ -401,3 +401,14 @@ export function computeSwappedColumnOrder(
   nextIds[b] = itemA;
   return nextIds.map((id) => ({ id }));
 }
+
+export function resolveDraggableOrderedRows<TRow extends { id: string }>(
+  base: TRow[],
+  order: readonly string[] | null,
+  enabled: boolean,
+): TRow[] {
+  if (!enabled || !order || order.length !== base.length) return base;
+  const byId = new Map(base.map((row) => [row.id, row]));
+  const ordered = order.map((id) => byId.get(id)).filter((row): row is TRow => row !== undefined);
+  return ordered.length === base.length ? ordered : base;
+}

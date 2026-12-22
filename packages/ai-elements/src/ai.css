@@ -1,3 +1,41 @@
 @layer theme, base, components, utilities;
 @import "./utilities.css" layer(utilities.svadmin-ai);
 @import "./styles/ai-components.css";
+
+/* Streaming response lateral fade / gradient animations (respects reduced motion). */
+@keyframes svadmin-ai-stream-fade {
+  from { opacity: 0.35; transform: translateX(-4px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes svadmin-ai-stream-gradient {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+.svadmin-ai__response[data-streaming-animation='fade'] .svadmin-ai__markdown {
+  animation: svadmin-ai-stream-fade 0.45s ease-out both;
+}
+.svadmin-ai__response[data-streaming-animation='gradient'] .svadmin-ai__markdown {
+  background-image: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--primary, currentColor) 12%, transparent) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: svadmin-ai-stream-gradient 1.8s linear infinite;
+}
+.svadmin-math-block,
+.svadmin-math-inline {
+  font-family: ui-serif, Georgia, serif;
+  color: var(--foreground, inherit);
+}
+.svadmin-math-block {
+  display: block;
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 2px solid var(--primary, currentColor);
+  background: var(--muted, rgba(127, 127, 127, 0.08));
+  overflow-x: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .svadmin-ai__response[data-streaming-animation='fade'] .svadmin-ai__markdown,
+  .svadmin-ai__response[data-streaming-animation='gradient'] .svadmin-ai__markdown {
+    animation: none;
+    background-image: none;
+  }
+}

@@ -133,3 +133,37 @@ export {
   type SanitizeOpenUIInFlightOptions,
   type SanitizeOpenUIInFlightResult,
 } from './openui-line-sanitizer.js';
+export {
+  parseOpenUIExpressionAst,
+  tryParseOpenUIExpressionAst,
+  evaluateOpenUIExpressionAst,
+  evaluateOpenUICompoundCondition,
+  evaluateCompoundVisibilityCondition,
+  isTruthyOpenUIExpressionValue,
+  collectOpenUIExpressionParamNames,
+  collectOpenUIExpressionCallNames,
+  compileCompoundCondition,
+  setOpenUIExpressionComputedDelegate,
+  isOpenUIExpressionLikeString,
+  isOpenUIExpressionActionTag,
+  type OpenUIExpressionAst,
+  type OpenUIExpressionEvalContext,
+  type OpenUIComputedDelegate,
+  type OpenUICompiledConditionPair,
+} from './openui-bool-ast.js';
+export {
+  serializeOpenUILiveContext,
+  hydrateOpenUILiveContext,
+  buildToAssistantActionPayload,
+  type OpenUILiveContext,
+  type OpenUILiveContextInput,
+  type OpenUIToAssistantPayload,
+  type BuildToAssistantActionPayloadInput,
+} from './openui-context-hydration.js';
+export {
+  validateOpenUIFieldRules,
+  validateOpenUIFormValues,
+  type OpenUIFieldValidationRules,
+  type OpenUIFieldRuleValidationResult,
+  type OpenUIFormValuesValidationResult,
+} from './openui-form-runtime.js';

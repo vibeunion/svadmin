@@ -2,6 +2,7 @@
   import { onMount, type Snippet } from "svelte";
   import { resolveSizeToken, useComponentConfig } from "../component-config.js";
   import { cn } from "../../utils.js";
+  import { joinInlineStyles, resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from "../../semantic-anatomy.js";
 
   export interface DescriptionItem {
     label: string;
@@ -29,6 +30,8 @@
     valueStyle?: string;
     contentStyle?: string;
     class?: string;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Descriptions'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Descriptions'>> | undefined;
   }
 
   let {
@@ -46,6 +49,8 @@
     valueStyle,
     contentStyle,
     class: className = "",
+    classNames,
+    styles: slotStyles,
   }: Props = $props();
 
   const config = useComponentConfig();
@@ -81,6 +86,15 @@
     return Math.max(1, rawColumns.xs ?? 1);
   });
 
+  const anatomy = $derived(resolveSemanticAnatomy({
+    component: 'Descriptions',
+    props: { layout, size, bordered, colon, columns: resolvedColumns },
+    configClassNames: config.semanticClassNames,
+    configStyles: config.semanticStyles,
+    classNames,
+    styles: slotStyles,
+  }));
+
   const spanClasses: Record<number, string> = {
     2: "sm:col-span-2",
     3: "sm:col-span-3",
@@ -114,15 +128,15 @@
   });
 </script>
 
-<div class={cn("svadmin-description-list-wrapper w-full", className)} data-layout={layout} data-columns={resolvedColumns} data-size={size}>
+<div class={cn("svadmin-description-list-wrapper w-full", anatomy.classes.root, className)} style={anatomy.styles.root} data-layout={layout} data-columns={resolvedColumns} data-size={size}>
   {#if title || extra}
-    <div class="flex items-center justify-between pb-2 mb-2" data-slot="description-list-header">
-      {#if title}<h3 class="text-sm font-semibold text-foreground m-0">{title}</h3>{/if}
-      {#if extra}<div class="text-xs text-muted-foreground">{@render extra()}</div>{/if}
+    <div class={cn("flex items-center justify-between pb-2 mb-2", anatomy.classes.header)} style={anatomy.styles.header} data-slot="description-list-header">
+      {#if title}<h3 class={cn("text-sm font-semibold text-foreground m-0", anatomy.classes.title)} style={anatomy.styles.title}>{title}</h3>{/if}
+      {#if extra}<div class={cn("text-xs text-muted-foreground", anatomy.classes.extra)} style={anatomy.styles.extra}>{@render extra()}</div>{/if}
     </div>
   {/if}
   {#if bordered}
-    <div class="overflow-hidden rounded-lg border border-border bg-card text-foreground" data-slot="description-list-bordered">
+    <div class={cn("overflow-hidden rounded-lg border border-border bg-card text-foreground", anatomy.classes.table)} style={anatomy.styles.table} data-slot="description-list-bordered">
       <dl
         class="grid divide-y divide-border/60 sm:divide-y-0"
         style={`grid-template-columns: repeat(${resolvedColumns}, minmax(0, 1fr));`}
@@ -132,21 +146,23 @@
             class={cn(
               "flex flex-col border-b border-e border-border/40 last:border-b-0",
               isHorizontal ? "sm:flex-row" : "",
+              anatomy.classes.row,
               spanClass(item.span),
             )}
-            style={spanStyle(item.span)}
+            style={joinInlineStyles(spanStyle(item.span), anatomy.styles.row)}
           >
             <dt
               class={cn(
                 "svadmin-description-list__label shrink-0 border-b border-border/30 bg-muted/30",
                 sizePadding,
                 isHorizontal ? "sm:w-1/3 sm:border-b-0 sm:border-e" : "",
+                anatomy.classes.label,
               )}
-              style={labelStyle}
+              style={joinInlineStyles(labelStyle, anatomy.styles.label)}
             >
               {item.label}{#if colon}<span class="svadmin-description-list__colon">:</span>{/if}
             </dt>
-            <dd class={cn("svadmin-description-list__value bg-card", sizePadding)} style={resolvedValueStyle}>
+            <dd class={cn("svadmin-description-list__value bg-card", sizePadding, anatomy.classes.content)} style={joinInlineStyles(resolvedValueStyle, anatomy.styles.content)}>
               {#if typeof item.value === "function"}
                 {@render (item.value as Snippet)()}
               {:else if item.href}
@@ -167,22 +183,24 @@
       class={cn(
         isInline ? "flex flex-wrap items-start" : "grid",
         size === "small" ? "gap-x-4 gap-y-3" : size === "large" ? "gap-x-8 gap-y-6" : "gap-x-6 gap-y-5",
+        anatomy.classes.table,
       )}
-      style={!isInline ? `grid-template-columns: repeat(${resolvedColumns}, minmax(0, 1fr));` : undefined}
+      style={joinInlineStyles(!isInline ? `grid-template-columns: repeat(${resolvedColumns}, minmax(0, 1fr));` : undefined, anatomy.styles.table)}
     >
       {#each resolvedItems as item, idx (item.label ? `${item.label}-${idx}` : idx)}
         <div
           class={cn(
             "min-w-0",
             isHorizontal ? "flex items-baseline gap-2" : isInline ? "inline-flex flex-col" : "",
+            anatomy.classes.row,
             !isInline ? spanClass(item.span) : "",
           )}
-          style={!isInline ? spanStyle(item.span) : undefined}
+          style={joinInlineStyles(!isInline ? spanStyle(item.span) : undefined, anatomy.styles.row)}
         >
-          <dt class="svadmin-description-list__label" style={labelStyle}>
+          <dt class={cn("svadmin-description-list__label", anatomy.classes.label)} style={joinInlineStyles(labelStyle, anatomy.styles.label)}>
             {item.label}{#if colon}<span class="svadmin-description-list__colon">:</span>{/if}
           </dt>
-          <dd class="svadmin-description-list__value" style={resolvedValueStyle}>
+          <dd class={cn("svadmin-description-list__value", anatomy.classes.content)} style={joinInlineStyles(resolvedValueStyle, anatomy.styles.content)}>
             {#if typeof item.value === "function"}
               {@render (item.value as Snippet)()}
             {:else if item.href}

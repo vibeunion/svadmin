@@ -378,6 +378,8 @@
         slots.trigger,
       )}
       style={anatomy.styles.trigger}
+      aria-expanded={open}
+      data-state={open ? 'open' : 'closed'}
       data-invalid={isErrorStatus || undefined}
       data-status={status !== 'normal' ? status : undefined}
       data-variant={variant}
@@ -389,8 +391,10 @@
             type="button"
             {...props}
             aria-label={ariaLabel}
+            aria-expanded={open}
             aria-controls={open ? panelId : undefined}
             aria-describedby={describedby}
+            data-state={open ? 'open' : 'closed'}
             data-invalid={invalid || undefined}
             data-variant={variant}
             bind:this={triggerElement}
@@ -547,7 +551,10 @@
   .cascader-trigger-btn:disabled {
     cursor: not-allowed;
   }
-  .cascader-trigger-btn:focus-visible,
+  .cascader-trigger-btn:focus-visible {
+    outline: var(--svadmin-input-focus-ring-width, 0px) solid var(--ring);
+    outline-offset: var(--svadmin-focus-offset, 2px);
+  }
   .cascader-action:focus-visible {
     outline: var(--svadmin-focus-width, 2px) solid var(--ring);
     outline-offset: var(--svadmin-focus-offset, 2px);

@@ -9,6 +9,9 @@
   import { componentText } from './component-messages.js';
   import FeedbackNotice from './content/FeedbackNotice.svelte';
   import SchemaDialogFormBody from './SchemaDialogFormBody.svelte';
+  import SchemaQuickFields from './SchemaQuickFields.svelte';
+  import { isSchemaQuickFieldList, reloadTableActionRef, type TableActionRefLike } from './modal-form-ergonomics.js';
+  import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
   import FormDirtyDiffModal from './FormDirtyDiffModal.svelte';
   import { computeFormDirtyDiff, resolveConfirmDirtyDiffOptions, type ConfirmDirtyDiffProp } from './form-governance.js';
   import { provideFormValuesContext } from './form-values-context.js';
@@ -104,6 +107,10 @@
     onOpenChange?: ((open: boolean) => void) | undefined;
     onVisibleChange?: ((visible: boolean) => void) | undefined;
     class?: string;
+    fields?: unknown;
+    tableActionRef?: TableActionRefLike | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'Drawer'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'Drawer'>> | undefined;
     triggerSnippet?: Snippet;
     children?: Snippet;
   }
@@ -170,6 +177,10 @@
     onOpenChange,
     onVisibleChange,
     class: className = '',
+    fields,
+    tableActionRef,
+    classNames,
+    styles: slotStyles,
     triggerSnippet,
     children,
   }: Props = $props();
@@ -364,6 +375,15 @@
   });
   let loading = $state(false);
   const busy = $derived(loading || isSubmitting || confirmLoading);
+  const quickFields = $derived(!children && isSchemaQuickFieldList(fields) ? fields : undefined);
+  const anatomy = $derived(resolveSemanticAnatomy({
+    component: 'Drawer',
+    props: { title, open, side: resolvedSide, loading: busy, placement },
+    configClassNames: componentConfig.semanticClassNames,
+    configStyles: componentConfig.semanticStyles,
+    classNames,
+    styles: slotStyles,
+  }));
 
   const widthStyle = $derived(
     typeof width === 'number'
@@ -525,6 +545,7 @@
       const result = await handler?.(payload);
       if (!isCurrentRequest(token)) return;
       if (result === false) return;
+      await reloadTableActionRef(tableActionRef);
       if (keepOpen) {
         drawerConvertedKeys.clear();
         drawerValues = applyDrawerConverts({ ...initialValues });
@@ -589,13 +610,15 @@
   closeOnOverlayClick={maskClosable}
   onClose={handleCancel}
   onCloseRequest={handleCloseRequest}
+  {classNames}
+  styles={slotStyles}
   class={cn(widthClass, 'p-0 overflow-hidden', className)}
   style={widthStyle}
 >
-  <Sheet.Content class="flex flex-col h-full gap-0 p-0">
-    {#if resourceName && !children}
+  <Sheet.Content class={cn('flex flex-col h-full gap-0 p-0', anatomy.classes.content)} style={anatomy.styles.content}>
+    {#if resourceName && !children && !quickFields}
       <div class="flex flex-col h-full">
-        <Sheet.Header class="px-6 py-4 border-b border-border/60">
+        <Sheet.Header class={cn('px-6 py-4 border-b border-border/60', anatomy.classes.header)} style={anatomy.styles.header}>
           <Sheet.Title>{title}</Sheet.Title>
           {#if description}
             <Sheet.Description>{description}</Sheet.Description>
@@ -617,7 +640,7 @@
               onCancel={handleCancel}
               onCloseSuccess={closeForm}
               {onReset}
-              {onFormSuccess}
+              onFormSuccess={async () => { await reloadTableActionRef(tableActionRef); onFormSuccess?.(); }}
             />
           {/if}
         </div>
@@ -632,7 +655,7 @@
         style={formLayoutStyle(labelWidth, labelCol?.span)}
         class="flex flex-col h-full"
       >
-        <Sheet.Header class="px-6 py-4 border-b border-border/60">
+        <Sheet.Header class={cn('px-6 py-4 border-b border-border/60', anatomy.classes.header)} style={anatomy.styles.header}>
           <Sheet.Title>{title}</Sheet.Title>
           {#if description}
             <Sheet.Description>{description}</Sheet.Description>
@@ -648,12 +671,14 @@
               <div class={grid ? 'grid grid-cols-24 gap-4' : 'space-y-4'} style={grid ? gridRowStyle(rowProps) : undefined}>
                 {@render children()}
               </div>
+            {:else if quickFields}
+              <SchemaQuickFields fields={quickFields} values={drawerValues} onchange={(key, value) => setDrawerFieldValue(key, value)} disabled={disabled || readonly} />
             {/if}
           {/if}
         </div>
 
         {#if footer !== false && submitter !== false}
-          <Sheet.Footer class="px-6 py-3 border-t border-border/60 flex flex-row items-center justify-end gap-2 bg-muted/20">
+          <Sheet.Footer class={cn('px-6 py-3 border-t border-border/60 flex flex-row items-center justify-end gap-2 bg-muted/20', anatomy.classes.footer)} style={anatomy.styles.footer}>
             {#if footer}
               {@render footer()}
             {:else if typeof submitter === 'object' && submitter.render}

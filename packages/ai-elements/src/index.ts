@@ -762,3 +762,10 @@ export * as TranscriptionParts from "./components/transcription/index.js";
 export * as VoiceSelectorParts from "./components/voice-selector/index.js";
 export * as WebPreviewParts from "./components/web-preview/index.js";
 export * from "./horizon-exports.js";
+
+// Horizon-13 Wave 4 parity exports (h13-10, h13-11, h13-12).
+export {
+  createConversationBranchTree, forkTurnOnEdit, switchBranchSibling, selectBranchSibling, getActiveBranchTranscript, getBranchSiblingStatus, getChildTurnIds,
+  Bubble, BubbleSystem, BubbleDivider, stabilizeStreamingMathAndTables, hasPendingStreamingStabilization, createSourcesAnchorController, resolveSourceKey, applyCitationBadgeActiveState, findCitationKeyFromEvent, ArtifactWorkspace,
+  type BranchTreeTurn, type BranchTreeSeedTurn, type ConversationBranchTree, type BranchSiblingStatus, type BranchSwitchDirection, type BubbleProps, type BubbleSlot, type BubbleSemanticResolver, type BubbleVariant, type BubbleShape, type BubbleStreamingAnimation, type BubbleSystemProps, type BubbleSystemTone, type BubbleDividerProps, type BubbleDividerKind, type StreamingMarkdownStabilizeOptions, type CitationSourceLike, type SourcesAnchorControllerOptions, type SourcesAnchorController, type WorkspaceArtifactKind, type WorkspaceArtifactTab, type WorkspaceArtifactVersion,
+} from './horizon-exports.js';
