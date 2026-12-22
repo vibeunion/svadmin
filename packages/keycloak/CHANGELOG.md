@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.25](https://github.com/vibeunion/svadmin/compare/keycloak-v0.2.24...keycloak-v0.2.25) (2026-12-22)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.93.0
+
 ## [0.2.24](https://github.com/vibeunion/svadmin/compare/keycloak-v0.2.23...keycloak-v0.2.24) (2026-12-21)
 
 

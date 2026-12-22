@@ -1,5 +1,14 @@
 # @svadmin/casbin
 
+## [0.2.26](https://github.com/vibeunion/svadmin/compare/casbin-v0.2.25...casbin-v0.2.26) (2026-12-22)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.93.0
+
 ## [0.2.25](https://github.com/vibeunion/svadmin/compare/casbin-v0.2.24...casbin-v0.2.25) (2026-12-21)
 
 

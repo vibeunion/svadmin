@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.9.0](https://github.com/vibeunion/svadmin/compare/devtools-v0.8.7...devtools-v0.9.0) (2026-12-22)
+
+
+### 🚀 Features
+
+* **ui:** complete horizon-5 openui copilot sessions, styled xlsx, devtools, and cli ([#1035](https://github.com/vibeunion/svadmin/issues/1035)) ([5c5f87e](https://github.com/vibeunion/svadmin/commit/5c5f87ee320c32e07b74020b386462b47df83c7f))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped from >=0.86.0 <0.93.0 to >=0.86.0 <0.94.0
+
 ## [0.8.7](https://github.com/vibeunion/svadmin/compare/devtools-v0.8.6...devtools-v0.8.7) (2026-12-21)
 
 

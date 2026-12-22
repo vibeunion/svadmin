@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.11.56](https://github.com/vibeunion/svadmin/compare/directus-v0.11.55...directus-v0.11.56) (2026-12-22)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.93.0
+
 ## [0.11.55](https://github.com/vibeunion/svadmin/compare/directus-v0.11.54...directus-v0.11.55) (2026-12-21)
 
 

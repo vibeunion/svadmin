@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.21.0](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.20.0...ai-elements-v0.21.0) (2026-12-22)
+
+
+### 🚀 Features
+
+* **horizon6:** OpenUI v1 reactivity/security, dynamic overlays, B2B ergonomics & contrast ([#1036](https://github.com/vibeunion/svadmin/issues/1036)) ([270110c](https://github.com/vibeunion/svadmin/commit/270110c8db33e572c857712c6f2cd728122c5f33))
+* **ui:** complete horizon-5 openui copilot sessions, styled xlsx, devtools, and cli ([#1035](https://github.com/vibeunion/svadmin/issues/1035)) ([5c5f87e](https://github.com/vibeunion/svadmin/commit/5c5f87ee320c32e07b74020b386462b47df83c7f))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.93.0
+
 ## [0.20.0](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.19.0...ai-elements-v0.20.0) (2026-12-21)
 
 
