@@ -2,8 +2,7 @@
  * `svadmin-block-registry/v1` — 开放式 JSON 页面区块物料注册中心协议（CLI 文件系统桥接层）。
  *
  * 底层 JSON Schema、SHA-256 摘要算法、拓扑依赖图（`requires` DAG）与 Unified Diff 补丁引擎直接共享自
- * `@svadmin/core/block-registry`，确保 CLI（`@svadmin/create`）与浏览器端（`BlockGalleryShowcase`）100% 同构对齐。
- */
+ * `@svadmin/core/block-registry`，确保 CLI（`@svadmin/create`）与浏览器端（`BlockGalleryShowcase`）100% 同构对齐。\n */
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -210,7 +209,19 @@ export function exportBlockRegistryManifest(options: {
       }));
     const zhMeta = OFFICIAL_BLOCK_ZH_METADATA[block.name];
     const category = zhMeta?.category ?? inferBlockRegistryCategory({ name: block.name, requires: block.requires });
-    return {\n      name: block.name,\n      version: block.version,\n      peerRange: block.peerRange,\n      requires: [...block.requires],\n      title: block.title,\n      ...(zhMeta?.titleZh ? { titleZh: zhMeta.titleZh } : {}),\n      description: block.description,\n      ...(zhMeta?.descriptionZh ? { descriptionZh: zhMeta.descriptionZh } : {}),\n      category,\n      registrationHint: block.registrationHint,\n      files,\n    };
+    return {
+      name: block.name,
+      version: block.version,
+      peerRange: block.peerRange,
+      requires: [...block.requires],
+      title: block.title,
+      ...(zhMeta?.titleZh ? { titleZh: zhMeta.titleZh } : {}),
+      description: block.description,
+      ...(zhMeta?.descriptionZh ? { descriptionZh: zhMeta.descriptionZh } : {}),
+      category,
+      registrationHint: block.registrationHint,
+      files,
+    };
   });
 
   return {

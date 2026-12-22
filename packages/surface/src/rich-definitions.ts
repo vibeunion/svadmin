@@ -2,6 +2,7 @@ import { Type, type Static } from 'typebox';
 import { Value } from 'typebox/value';
 import { styledSurfaceDefinitions } from './builtin-definitions.js';
 import { surfaceDesignContract } from './design-contract.js';
+import { enterpriseB2bWidgetDefinitions } from './enterprise-b2b-definitions.js';
 import { enterpriseDrilldownWidgetDefinitions } from './enterprise-drilldown-definitions.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -245,7 +246,11 @@ export const richSurfaceWidgetDefinitions: readonly SurfaceWidgetDefinition[] = 
  * 在现有目录基础上组合注册容器（Tabs/Collapse/Split/Callout）、饼图与受控表单组件定义。
  */
 export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfaceDefinitions): SurfaceCatalog {
-  const additions = [...richSurfaceWidgetDefinitions, ...enterpriseDrilldownWidgetDefinitions];
+  const additions = [
+    ...richSurfaceWidgetDefinitions,
+    ...enterpriseDrilldownWidgetDefinitions,
+    ...enterpriseB2bWidgetDefinitions,
+  ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {
     throw new Error('Rich surface widget type is already registered');
