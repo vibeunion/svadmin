@@ -80,7 +80,7 @@ function setAtSegments(container: unknown, segments: (string | number)[], idx: n
   const isArrTarget = typeof seg === 'number';
   const base: Record<string | number, unknown> = Array.isArray(container)
     ? ([...container] as unknown as Record<string | number, unknown>)
-    : (container && typeof container === 'object' ? { ...(container as Record<string, unknown>) } : (isArrTarget ? ([] as unknown as Record<string | number, unknown>) : {}));
+    : (container && typeof container === 'object' ? { ...(container as Record<string | number, unknown>) } : (isArrTarget ? ([] as unknown as Record<string | number, unknown>) : {}));
   if (idx === segments.length - 1) {
     base[seg] = value;
   } else {
@@ -390,8 +390,7 @@ export async function runFieldValidationDetailed(
     if (rule.type === 'decimal' && !isValidDecimalString(value)) {
       return fail(rule.message ?? tOr('validation.invalidNumber', 'Expected a valid decimal string'));
     }
-    if (
-      rule.type === 'number' &&
+    if (\n      rule.type === 'number' &&
       !(rule.stringMode && isValidDecimalString(value)) &&
       (typeof value !== 'number' || Number.isNaN(value))
     ) {
