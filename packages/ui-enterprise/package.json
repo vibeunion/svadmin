@@ -81,9 +81,9 @@
     "clsx": "^2.1.1"
   },
   "peerDependencies": {
-    "@svadmin/charts": ">=0.7.0",
-    "@svadmin/core": ">=0.94.0",
-    "@svadmin/ui": ">=0.154.0",
+    "@svadmin/charts": ">=0.3.0 <0.8.0",
+    "@svadmin/core": ">=0.84.0 <0.95.0",
+    "@svadmin/ui": ">=0.140.0 <0.160.0",
     "svelte": "^5.59.1"
   },
   "devDependencies": {

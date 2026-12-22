@@ -7,7 +7,7 @@
 
 * The following workspace dependencies were updated
   * peerDependencies
-    * @svadmin/core bumped from >=0.86.0 <0.94.0 to >=0.94.0
+    * @svadmin/core bumped from >=0.86.0 <0.94.0 to >=0.86.0 <0.95.0
 
 ## [0.9.0](https://github.com/vibeunion/svadmin/compare/devtools-v0.8.7...devtools-v0.9.0) (2026-12-22)
 

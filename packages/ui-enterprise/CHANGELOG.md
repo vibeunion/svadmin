@@ -11,9 +11,9 @@
     * @svadmin/core bumped to 0.94.0
     * @svadmin/ui bumped to 0.154.0
   * peerDependencies
-    * @svadmin/charts bumped from >=0.3.0 <0.7.0 to >=0.7.0
-    * @svadmin/core bumped from >=0.84.0 <0.94.0 to >=0.94.0
-    * @svadmin/ui bumped from >=0.140.0 <0.160.0 to >=0.154.0
+    * @svadmin/charts bumped from >=0.3.0 <0.7.0 to >=0.3.0 <0.8.0
+    * @svadmin/core bumped from >=0.84.0 <0.94.0 to >=0.84.0 <0.95.0
+    * @svadmin/ui remains compatible with >=0.140.0 <0.160.0
 
 ## [0.6.5](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.6.4...ui-enterprise-v0.6.5) (2026-12-22)
 
