@@ -428,10 +428,10 @@
       {#each splitPreviewScopes as scope (scope.id)}
         {@const primaryHex = scope.tokens.aliases['--primary'] ?? effectiveBrandHex}
         {@const primaryFg = selectOptimalContrastForeground(primaryHex)}
-        {@const bgHex = scope.dark ? '#0f172a' : '#ffffff'}
-        {@const surfaceHex = scope.dark ? '#1e293b' : '#f8fafc'}
-        {@const textHex = scope.dark ? '#f8fafc' : '#0f172a'}
-        {@const borderHex = scope.dark ? '#334155' : '#e2e8f0'}
+        {@const bgHex = scope.tokens.aliases['--background'] ?? effectiveBrandHex}
+        {@const surfaceHex = scope.tokens.aliases['--card'] ?? bgHex}
+        {@const textHex = scope.tokens.aliases['--foreground'] ?? bgHex}
+        {@const borderHex = scope.tokens.aliases['--border'] ?? bgHex}
         {@const padRem = scope.compact ? '0.35rem' : '0.55rem'}
         <div
           class="svadmin-designlab__sandbox-pane"
