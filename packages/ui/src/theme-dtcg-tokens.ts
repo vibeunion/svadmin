@@ -43,6 +43,7 @@ export interface ChartApcaSeriesAudit {
   readonly darkHex: string;
   readonly lightApcaLc: number;
   readonly darkApcaLc: number;
+  readonly darkSurfaceHex: string;
 }
 
 export interface DarkSafeChartPaletteResult {
@@ -112,6 +113,7 @@ export function deriveDarkSafeChartCategoricalPalette(
       darkHex,
       lightApcaLc,
       darkApcaLc,
+      darkSurfaceHex: darkSurface,
     });
   }
 

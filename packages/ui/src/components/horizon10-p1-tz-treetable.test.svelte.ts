@@ -141,7 +141,13 @@ describe('Horizon-10 P1: DateRange timezone lock & TreeTable/TreeTransfer engine
     tableHost.remove();
 
     // TreeTransfer checkedStrategy: 'all' | 'parent' | 'child'
-    const orgTree = [
+    interface OrgNode {
+      id: string;
+      title: string;
+      children?: OrgNode[] | undefined;
+      [key: string]: unknown;
+    }
+    const orgTree: OrgNode[] = [
       {
         id: 'org-1',
         title: 'R&D',

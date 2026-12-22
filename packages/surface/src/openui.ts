@@ -494,4 +494,3 @@ export {
   type StreamingSvgGuardResult,
   type ThrottledSurfaceAriaLiveOptions,
 } from './openui-streaming-a11y.js';
-

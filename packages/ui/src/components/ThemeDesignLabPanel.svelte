@@ -454,7 +454,7 @@
           class="svadmin-designlab__elev-cell"
           data-chart-series-index={item.index}
           data-dark-apca-lc={item.darkApcaLc}
-          style:background-color="#0f172a"
+          style:background-color={item.darkSurfaceHex}
           style:color={item.darkHex}
           style:border-color={item.darkHex}
           title={`Series ${item.index}: Light ${item.lightHex} / Dark ${item.darkHex} (APCA Lc ${item.darkApcaLc})`}

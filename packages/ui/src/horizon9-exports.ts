@@ -74,4 +74,3 @@ export {
   type ImportedW3cDtcgResult,
   type W3cDtcgTokenDocument,
 } from './theme-dtcg-tokens.js';
-
