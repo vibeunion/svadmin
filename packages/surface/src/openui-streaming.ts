@@ -11,6 +11,7 @@ import {
   extractInFlightOpenUIPartialWidget,
   instantiateCompactWidgetNode,
   parseOpenUIStatement,
+  remapContainerWidgetVarIds,
   splitBalancedOpenUIStatements,
 } from './openui-streaming-node.js';
 import type { SurfaceMutationBinding } from './mutations.js';
@@ -420,11 +421,14 @@ function evaluateOpenUILexerSnapshot(
   }
   const availableSourceIds = new Set(dataSources.map((s) => s.id));
   const visByWidget = new Map(visibilityBindings.map((v) => [v.widgetId, v.condition]));
+  const widgetVarToId = new Map<string, string>();
+  for (const [k, w] of widgetsByVar) widgetVarToId.set(k, w.id);
   const resolvedWidgets: SurfaceWidget[] = [];
   const pendingWidgets: SurfacePendingWidget[] = [];
   const expandedWidgetRefs = requestedWidgetRefs.flatMap((wRef) => ternaryAliasExpansion.get(wRef) ?? [wRef]);
   expandedWidgetRefs.forEach((wRef, slotIndex) => {
-    const base = widgetsByVar.get(wRef);
+    const rawBase = widgetsByVar.get(wRef);
+    const base = rawBase ? remapContainerWidgetVarIds(rawBase, defByType.get(rawBase.type), widgetVarToId) : undefined;
     if (!base) {
       if (final) throw new SurfaceOpenUIError('syntax', `Unresolved Widget reference "${wRef}"`);
       unresolvedRefs.push(wRef);

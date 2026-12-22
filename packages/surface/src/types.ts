@@ -6,7 +6,7 @@ export const SURFACE_SCHEMA_VERSION = 'surface/v1' as const;
 export const SURFACE_LIMITS = {
   maxDataSources: 8,
   maxWidgets: 24,
-  maxContainerDepth: 3,
+  maxContainerDepth: 6,
   maxPageSize: 100,
   maxFilters: 8,
   maxSorters: 3,

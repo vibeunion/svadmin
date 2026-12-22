@@ -39,7 +39,7 @@
     destroyOnClose?: boolean;
     unmountOnExit?: boolean;
     resizable?: boolean;
-    push?: boolean | { distance?: number };
+    push?: boolean | { distance?: number; scaleStep?: number };
     zIndex?: number;
     getContainer?: HTMLElement | string | (() => HTMLElement | string | null | undefined);
     class?: string;

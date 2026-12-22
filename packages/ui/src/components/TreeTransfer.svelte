@@ -1,5 +1,8 @@
 <script module lang="ts">
   import type { TreeDataSimpleMode } from './tree-utils.js';
+  import type { TreeCheckedProjectionStrategy as _TreeCheckedProjectionStrategy } from './tree-table-virtual.js';
+
+  export type TreeCheckedStrategy = _TreeCheckedProjectionStrategy;
 
   export interface TreeTransferItem {
     key?: string | number | undefined;
@@ -27,6 +30,7 @@
     disabled?: boolean | undefined;
     oneWay?: boolean | undefined;
     checkStrictly?: boolean | undefined;
+    checkedStrategy?: TreeCheckedStrategy | undefined;
     targetMode?: 'list' | 'tree' | undefined;
     /** 10k+ 节点双栏虚拟滚动（节点数 >= virtualThreshold 时自动启用，传 false 可关闭） */
     virtual?: boolean | undefined;
@@ -57,6 +61,7 @@
   import { computeVirtualRange } from '../virtual-window.js';
   import Tree, { type TreeNode } from './Tree.svelte';
   import { buildTreeFromSimpleMode } from './tree-utils.js';
+  import { projectTreeCheckedStrategyKeys } from './tree-table-virtual.js';
   import { Checkbox } from './ui/checkbox/index.js';
   import { Button } from './ui/button/index.js';
   import { Input } from './ui/input/index.js';
@@ -78,6 +83,7 @@
     disabled: disabledProp,
     oneWay = false,
     checkStrictly = false,
+    checkedStrategy = 'child',
     targetMode = 'list',
     virtual,
     virtualThreshold = 80,
@@ -299,23 +305,20 @@
   ]);
 
   function collectTransferableIds(checkedIds: string[]): string[] {
-    const out: string[] = [];
-    const seen = new Set<string>();
-    const addIfEligible = (id: string) => {
-      if (seen.has(id) || targetKeyStringSet.has(id)) return;
-      const item = nodeLookup.get(id);
-      if (!item || item.disabled) return;
-      seen.add(id);
-      out.push(id);
-    };
+    const eligibleSet = new Set<string>();
     for (const id of checkedIds) {
+      if (targetKeyStringSet.has(id)) continue;
       const item = nodeLookup.get(id);
-      if (!item) continue;
-      if (checkStrictly || !item.children?.length) {
-        addIfEligible(id);
-      }
+      if (item && !item.disabled) eligibleSet.add(id);
     }
-    return out;
+    if (eligibleSet.size === 0) return [];
+    if (checkStrictly) return Array.from(eligibleSet);
+    return projectTreeCheckedStrategyKeys(Array.from(eligibleSet), normalizedTree, {
+      strategy: checkedStrategy,
+      getKey: (n) => n.id,
+      getChildren: (n) => n.children,
+      isDisabled: (n) => n.disabled || targetKeyStringSet.has(n.id),
+    });
   }
 
   const effectiveLeftPendingIds = $derived(collectTransferableIds(leftPendingIds));

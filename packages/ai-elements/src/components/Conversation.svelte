@@ -16,6 +16,11 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { provideConversationContext } from '../context.svelte.js';
+  import {
+    computePrependScrollAnchorCompensation,
+    resolveConversationScrollBehavior,
+    type ConversationScrollMode,
+  } from '../conversation-scroll-anchor.js';
   import { evaluateConversationScrollLock } from '../conversation-virtual-budget.js';
   import { cn } from '../utils.js';
 
@@ -32,12 +37,33 @@
   let isAtBottom = $state(true);
   let lastScrollTop = 0;
 
-  function scrollToBottom(): void {
+  let preSnapshot = {
+    firstKey: null as string | null,
+    count: 0,
+    scrollTop: 0,
+    scrollHeight: 0,
+  };
+
+  function firstMessageKey(list: readonly ChatMessage[]): string | null {
+    const first = list[0];
+    if (!first) return null;
+    const rec = first as unknown as Record<string, unknown>;
+    return typeof rec['id'] === 'string' ? rec['id'] : JSON.stringify(first).slice(0, 64);
+  }
+
+  function scrollToBottom(requestedBehavior: ConversationScrollMode = 'smooth'): void {
     const element = contentElement;
     if (!element) return;
     isAtBottom = true;
-    if (typeof element.scrollTo === 'function') element.scrollTo({ top: element.scrollHeight, behavior: 'smooth' });
-    else element.scrollTop = element.scrollHeight;
+    const behavior = resolveConversationScrollBehavior({
+      requestedBehavior,
+      isStreaming,
+    });
+    if (typeof element.scrollTo === 'function') {
+      element.scrollTo({ top: element.scrollHeight, behavior });
+    } else {
+      element.scrollTop = element.scrollHeight;
+    }
     lastScrollTop = element.scrollTop;
   }
 
@@ -76,6 +102,12 @@
       contentElement?.removeEventListener('wheel', handleWheelUnlock);
       contentElement = element;
       lastScrollTop = element?.scrollTop ?? 0;
+      preSnapshot = {
+        firstKey: firstMessageKey(messages),
+        count: messages.length,
+        scrollTop: element?.scrollTop ?? 0,
+        scrollHeight: element?.scrollHeight ?? 0,
+      };
       contentElement?.addEventListener('scroll', updateScrollState, { passive: true });
       contentElement?.addEventListener('wheel', handleWheelUnlock, { passive: true });
       updateScrollState();
@@ -90,16 +122,58 @@
     registerContent,
   });
 
+  $effect.pre(() => {
+    void messages.length;
+    void messages[0];
+    const el = untrack(() => contentElement);
+    if (el) {
+      preSnapshot = {
+        ...preSnapshot,
+        scrollTop: el.scrollTop,
+        scrollHeight: el.scrollHeight,
+      };
+    }
+  });
+
   $effect(() => {
-    void messages;
-    void isStreaming;
+    const nextCount = messages.length;
+    const nextFirstKey = firstMessageKey(messages);
+    const activeStream = isStreaming;
     queueMicrotask(() => {
       const element = contentElement;
-      if (element && isAtBottom) {
-        if (typeof element.scrollTo === 'function') element.scrollTo({ top: element.scrollHeight });
-        else element.scrollTop = element.scrollHeight;
-        lastScrollTop = element.scrollTop;
+      if (element) {
+        const comp = computePrependScrollAnchorCompensation({
+          prevFirstKey: preSnapshot.firstKey,
+          nextFirstKey,
+          prevCount: preSnapshot.count,
+          nextCount,
+          prevScrollTop: preSnapshot.scrollTop,
+          prevScrollHeight: preSnapshot.scrollHeight,
+          nextScrollHeight: element.scrollHeight,
+          wasPinnedToBottom: isAtBottom,
+        });
+        if (comp.didPrepend) {
+          element.scrollTop = comp.compensatedScrollTop;
+          lastScrollTop = element.scrollTop;
+        } else if (isAtBottom) {
+          const behavior = resolveConversationScrollBehavior({
+            requestedBehavior: 'instant',
+            isStreaming: activeStream,
+          });
+          if (typeof element.scrollTo === 'function') {
+            element.scrollTo({ top: element.scrollHeight, behavior });
+          } else {
+            element.scrollTop = element.scrollHeight;
+          }
+          lastScrollTop = element.scrollTop;
+        }
       }
+      preSnapshot = {
+        firstKey: nextFirstKey,
+        count: nextCount,
+        scrollTop: element?.scrollTop ?? 0,
+        scrollHeight: element?.scrollHeight ?? 0,
+      };
       updateScrollState();
     });
   });

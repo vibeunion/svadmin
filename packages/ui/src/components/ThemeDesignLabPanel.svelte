@@ -21,6 +21,11 @@
     type ComponentSeedInput,
     type ThemeAlgorithmName,
   } from '../theme-token-algorithm.js';
+  import {
+    deriveDarkSafeChartCategoricalPalette,
+    exportW3cDtcgTokens,
+    importW3cDtcgTokens,
+  } from '../theme-dtcg-tokens.js';
   import type { ThemeTokenExportInput } from '../theme-token-export.js';
   import { DEFAULT_THEME_STUDIO_SEED } from './theme-studio-presets.js';
 
@@ -125,6 +130,39 @@
   });
 
   const matrix = $derived(computeFiveStatePreviewMatrix(effectiveBrandHex, darkMode));
+  const chartApcaPalette = $derived(deriveDarkSafeChartCategoricalPalette(effectiveBrandHex, 8));
+
+  async function handleExportDtcgTokens(): Promise<void> {
+    const doc = exportW3cDtcgTokens(exportInput, {
+      darkMode,
+      collectionName: `SVAdmin (${themeSlug})`,
+    });
+    const text = JSON.stringify(doc, null, 2);
+    lastExportedBundleJson = text;
+    figmaStatus = 'exported';
+    triggerBrowserDownload(`${themeSlug}.tokens.json`, text);
+    try {
+      await globalThis.navigator?.clipboard?.writeText(text);
+    } catch {
+      // clipboard unavailable
+    }
+  }
+
+  async function handleImportDtcgFile(event: Event): Promise<void> {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      const raw = await file.text();
+      const imported = importW3cDtcgTokens(raw);
+      onApplyImportedTokens?.(imported.themeInput);
+      figmaStatus = 'imported';
+    } catch {
+      figmaStatus = 'error';
+    } finally {
+      input.value = '';
+    }
+  }
 
   function updateSelectedComponentSeed(patch: { colorPrimary?: string; borderRadiusPx?: number }): void {
     const cur = componentOverrides[selectedComponent] ?? {};
@@ -388,6 +426,43 @@
         <Download size={13} aria-hidden="true" />
         Pack Theme
       </button>
+      <button
+        type="button"
+        class="svadmin-designlab__btn"
+        data-testid="dtcg-tokens-export"
+        onclick={() => void handleExportDtcgTokens()}
+      >
+        <Download size={13} aria-hidden="true" />
+        W3C DTCG
+      </button>
+      <label class="svadmin-designlab__btn">
+        <input
+          type="file"
+          accept=".json,application/json"
+          class="sr-only"
+          aria-label="Import W3C DTCG tokens.json"
+          data-testid="dtcg-tokens-import-input"
+          onchange={(e) => void handleImportDtcgFile(e)}
+        />
+        <FileUp size={13} aria-hidden="true" />
+        Import DTCG
+      </label>
+    </div>
+    <div class="svadmin-designlab__elevations" role="region" aria-label="Dark-mode APCA perceptual chart categorical palette" data-testid="designlab-chart-apca-strip">
+      {#each chartApcaPalette.audits.slice(0, 5) as item (item.index)}
+        <div
+          class="svadmin-designlab__elev-cell"
+          data-chart-series-index={item.index}
+          data-dark-apca-lc={item.darkApcaLc}
+          style:background-color="#0f172a"
+          style:color={item.darkHex}
+          style:border-color={item.darkHex}
+          title={`Series ${item.index}: Light ${item.lightHex} / Dark ${item.darkHex} (APCA Lc ${item.darkApcaLc})`}
+        >
+          <strong>C{item.index}</strong>
+          <small>Lc {Math.abs(item.darkApcaLc)}</small>
+        </div>
+      {/each}
     </div>
     {#if figmaStatus !== 'idle'}
       <p

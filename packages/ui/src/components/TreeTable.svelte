@@ -13,12 +13,22 @@
   import { Input } from './ui/input/index.js';
   import { cn } from '../utils.js';
   import { observeHorizontalScrollEdges } from './auto-table-helpers.js';
+  import {
+    compileMultiLevelTreeTableHeaders,
+    computeVirtualClampedCellMergeMatrix,
+  } from './tree-table-virtual.js';
 
   export interface TreeTableColumn {
     key: string;
     label: string;
     width?: string;
     sortable?: boolean;
+    fixed?: 'left' | 'right';
+    children?: TreeTableColumn[];
+    onCell?: (
+      record: Record<string, unknown>,
+      rowIndex: number,
+    ) => { rowSpan?: number; colSpan?: number } | undefined;
   }
 
   interface Props {
@@ -132,8 +142,10 @@
     }
     return roots;
   });
+  const compiledHeaders = $derived(compileMultiLevelTreeTableHeaders(columns));
+  const leafColumns = $derived(compiledHeaders.leafColumns);
   const filteredData = $derived(filterTreeTableData(
-    mergedData, filterText, filterKeys ?? columns.map(column => column.key), childrenKey,
+    mergedData, filterText, filterKeys ?? leafColumns.map(column => column.key), childrenKey,
   ));
   const sortedData = $derived(sortTreeTableData(filteredData, sort, childrenKey));
   const normalizedPageSize = $derived(
@@ -147,10 +159,10 @@
   const index = $derived(indexTreeTable(pagedData, primaryKey, childrenKey));
   const columnsValid = $derived.by(() => {
     const ordering = sort;
-    return columns.length > 0
-      && columns.every(column => typeof column.key === 'string' && column.key.length > 0)
-      && new Set(columns.map(column => column.key)).size === columns.length
-      && (!ordering || (columns.some(column => column.key === ordering.key) && ['asc', 'desc'].includes(ordering.direction)));
+    return leafColumns.length > 0
+      && leafColumns.every(column => typeof column.key === 'string' && column.key.length > 0)
+      && new Set(leafColumns.map(column => column.key)).size === leafColumns.length
+      && (!ordering || (leafColumns.some(column => column.key === ordering.key) && ['asc', 'desc'].includes(ordering.direction)));
   });
   const hasInvalidData = $derived(!fullIndex.valid || !index.valid || !columnsValid);
   // 宿主传入的 error 可能包含 provider/internal diagnostic，只映射为稳定本地化文案；
@@ -199,7 +211,16 @@
     : flattenedRows.length);
   const renderedRows = $derived(flattenedRows.slice(windowStart, windowEnd));
   const focusTarget = $derived(renderedRows.some(row => row.id === focusedKey) ? focusedKey : renderedRows[0]?.id);
-  const cellCount = $derived(columns.length + (selectable ? 1 : 0) + (rowActions ? 1 : 0));
+  const cellCount = $derived(leafColumns.length + (selectable ? 1 : 0) + (rowActions ? 1 : 0));
+  const hasCellMerges = $derived(leafColumns.some((col) => typeof col.onCell === 'function'));
+  const mergeMatrix = $derived(
+    hasCellMerges
+      ? computeVirtualClampedCellMergeMatrix(
+          renderedRows.map((r, idx) => ({ record: r.record, globalIndex: windowStart + idx })),
+          leafColumns,
+        )
+      : null,
+  );
 
   function nodeKey(id: TreeTableId): string {
     return `${typeof id}:${String(id)}`;
@@ -450,32 +471,40 @@
       aria-rowcount={flattenedRows.length + 1} aria-colcount={cellCount}
       aria-multiselectable={selectable ? 'true' : undefined} aria-disabled={disabled}
       class="w-full text-start text-xs border-collapse">
-      <thead class="bg-muted/50 border-b border-border/60 font-semibold text-muted-foreground">
-        <tr>
-          {#if selectable}
-            <th class="w-8 px-3 py-2 text-center"></th>
-          {/if}
-          {#each columns as col (col.key)}
-            <th class="px-3 py-2" style={col.width ? `width: ${col.width}` : ''}
-              aria-sort={sort?.key === col.key ? (sort.direction === 'asc' ? 'ascending' : 'descending') : col.sortable ? 'none' : undefined}>
-              {#if col.sortable}
-                <button class="tree-sort" type="button" disabled={!available || disabled} onclick={() => cycleSort(col)}
-                  title={i18n.t('treeTable.sortColumn', { column: col.label })}
-                  aria-label={i18n.t('treeTable.sortColumn', { column: col.label })}>
-                  {col.label}
-                  {#if sort?.key !== col.key}<ArrowUpDown size={14} aria-hidden="true" />
-                  {:else if sort.direction === 'asc'}<ArrowUp size={14} aria-hidden="true" />
-                  {:else}<ArrowDown size={14} aria-hidden="true" />{/if}
-                </button>
-              {:else}
-                {col.label}
-              {/if}
-            </th>
-          {/each}
-          {#if rowActions}
-            <th class="w-20 px-3 py-2 text-end">{i18n.t('common.actions')}</th>
-          {/if}
-        </tr>
+      <thead class="sticky top-0 z-10 bg-muted/50 border-b border-border/60 font-semibold text-muted-foreground" data-header-depth={compiledHeaders.maxDepth}>
+        {#each compiledHeaders.headerRows as hRow, hRowIdx (`hrow:${hRowIdx}`)}
+          <tr>
+            {#if selectable && hRowIdx === 0}
+              <th rowspan={compiledHeaders.maxDepth > 1 ? compiledHeaders.maxDepth : undefined} class="w-8 px-3 py-2 text-center"></th>
+            {/if}
+            {#each hRow as hCell (`${hRowIdx}:${hCell.key}`)}
+              {@const col = hCell.column}
+              <th
+                class="px-3 py-2 {hCell.colSpan > 1 ? 'text-center border-b border-border/50' : ''}"
+                colspan={hCell.colSpan > 1 ? hCell.colSpan : undefined}
+                rowspan={hCell.rowSpan > 1 ? hCell.rowSpan : undefined}
+                style={hCell.isLeaf && col.width ? `width: ${col.width}` : ''}
+                aria-sort={hCell.isLeaf && sort?.key === col.key ? (sort.direction === 'asc' ? 'ascending' : 'descending') : hCell.isLeaf && col.sortable ? 'none' : undefined}
+              >
+                {#if hCell.isLeaf && col.sortable}
+                  <button class="tree-sort" type="button" disabled={!available || disabled} onclick={() => cycleSort(col)}
+                    title={i18n.t('treeTable.sortColumn', { column: col.label })}
+                    aria-label={i18n.t('treeTable.sortColumn', { column: col.label })}>
+                    {col.label}
+                    {#if sort?.key !== col.key}<ArrowUpDown size={14} aria-hidden="true" />
+                    {:else if sort.direction === 'asc'}<ArrowUp size={14} aria-hidden="true" />
+                    {:else}<ArrowDown size={14} aria-hidden="true" />{/if}
+                  </button>
+                {:else}
+                  {hCell.label}
+                {/if}
+              </th>
+            {/each}
+            {#if rowActions && hRowIdx === 0}
+              <th rowspan={compiledHeaders.maxDepth > 1 ? compiledHeaders.maxDepth : undefined} class="w-20 px-3 py-2 text-end">{i18n.t('common.actions')}</th>
+            {/if}
+          </tr>
+        {/each}
       </thead>
       <tbody class="divide-y divide-border/40">
         {#if virtualized && windowStart > 0}
@@ -509,9 +538,17 @@
               </td>
             {/if}
 
-            {#each columns as col, colIdx (col.key)}
+            {#each leafColumns as col, colIdx (col.key)}
+              {@const mergeSpec = mergeMatrix?.[renderedIndex]?.[colIdx]}
+              {#if !mergeSpec?.skip}
               {@const val = row.record[col.key]}
-              <td class="px-3 py-2">
+              <td
+                class="px-3 py-2"
+                rowspan={mergeSpec && mergeSpec.rowSpan > 1 ? mergeSpec.rowSpan : undefined}
+                colspan={mergeSpec && mergeSpec.colSpan > 1 ? mergeSpec.colSpan : undefined}
+                data-merged-rowspan={mergeSpec && mergeSpec.rowSpan > 1 ? mergeSpec.rowSpan : undefined}
+                data-merged-colspan={mergeSpec && mergeSpec.colSpan > 1 ? mergeSpec.colSpan : undefined}
+              >
                 <div class="tree-cell">
                 {#if colIdx === 0}
                   <!-- Primary tree node column with indent -->
@@ -565,6 +602,7 @@
                 {/if}
                 </div>
               </td>
+              {/if}
             {/each}
 
             {#if rowActions}
@@ -577,7 +615,7 @@
           </tr>
         {:else}
           <tr>
-            <td colspan={columns.length + (selectable ? 1 : 0) + (rowActions ? 1 : 0)} class="py-8 text-center text-muted-foreground">
+            <td colspan={cellCount} class="py-8 text-center text-muted-foreground">
               {i18n.t('common.noData')}
             </td>
           </tr>

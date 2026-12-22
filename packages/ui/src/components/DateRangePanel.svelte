@@ -29,12 +29,24 @@
     type RangePanelViewMode,
   } from './date-range-panel-helpers.js';
   import { isTimeStringDisabled, type DisabledTimeConfig } from './time-picker-utils.js';
+  import {
+    convertCivilToZonedInstant,
+    isDateOutsideAnchorRollingWindow,
+    resolveRangeTimezoneLock,
+    type CanonicalZonedInstant,
+    type RangeAnchorSelectionContext,
+  } from './date-range-timezone.js';
 
   interface Props {
     value: DateRangeInputValue | null | undefined;
     mode: DateTimeInputMode;
     valueMode: DateTimeValueMode;
     timeZone?: string | undefined;
+    timezone?: string | undefined;
+    utcOffset?: number | undefined;
+    maxSpanDays?: number | undefined;
+    minSpanDays?: number | undefined;
+    onCanonicalUtcChange?: ((range: { start: CanonicalZonedInstant | null; end: CanonicalZonedInstant | null }) => void) | undefined;
     disambiguation?: DateTimeDisambiguation | undefined;
     min?: string | undefined;
     max?: string | undefined;
@@ -47,7 +59,7 @@
     allowEmpty?: boolean | [boolean, boolean] | undefined;
     needConfirm?: boolean | undefined;
     cellRender?: Snippet<[{ date: string; day: number; outside?: boolean }]> | undefined;
-    disabledTime?: ((which: 'start' | 'end') => DisabledTimeConfig) | undefined;
+    disabledTime?: ((which: 'start' | 'end', info?: RangeAnchorSelectionContext) => DisabledTimeConfig) | undefined;
     locale: string;
     allowClear?: boolean | undefined;
     disabled?: boolean | undefined;
@@ -65,6 +77,11 @@
     mode,
     valueMode,
     timeZone,
+    timezone,
+    utcOffset,
+    maxSpanDays,
+    minSpanDays,
+    onCanonicalUtcChange,
     disambiguation = 'reject',
     min,
     max,
@@ -116,13 +133,15 @@
     week: componentText(i18n, locale, 'datePicker.week'),
   });
 
-  const civilOptions = $derived({ instantMode, timeZone, showSecond });
+  const tzLock = $derived(resolveRangeTimezoneLock({ timezone, timeZone, utcOffset }));
+  const effectiveTimeZone = $derived(tzLock.ianaZone ?? timeZone);
+  const civilOptions = $derived({ instantMode, timeZone: effectiveTimeZone, showSecond });
 
   let viewMode = $derived<RangePanelViewMode>(
     picker === 'month' || picker === 'quarter' || picker === 'year' ? picker : 'day',
   );
 
-  let leftMonth = $state(untrack(() => resolveInitialLeftMonth(value?.start, { instantMode, timeZone, showSecond })));
+  let leftMonth = $state(untrack(() => resolveInitialLeftMonth(value?.start, { instantMode, timeZone: effectiveTimeZone, showSecond })));
   const rightMonth = $derived.by(() => {
     if (viewMode === 'month' || viewMode === 'quarter') {
       return new Date(leftMonth.getFullYear() + 1, 0, 1);
@@ -136,10 +155,10 @@
   let pendingStart = $state<string | null>(null);
   let hoverIso = $state<string | null>(null);
   let hoveredPresetRange = $state<{ start: string | null; end: string | null } | null>(null);
-  let draftStartDate = $state<string | null>(untrack(() => extractRangeCivilParts(value?.start, { instantMode, timeZone, showSecond }).date));
-  let draftEndDate = $state<string | null>(untrack(() => extractRangeCivilParts(value?.end, { instantMode, timeZone, showSecond }).date));
-  let draftStartTime = $state(untrack(() => extractRangeCivilParts(value?.start, { instantMode, timeZone, showSecond }).time));
-  let draftEndTime = $state(untrack(() => extractRangeCivilParts(value?.end, { instantMode, timeZone, showSecond }).time));
+  let draftStartDate = $state<string | null>(untrack(() => extractRangeCivilParts(value?.start, { instantMode, timeZone: effectiveTimeZone, showSecond }).date));
+  let draftEndDate = $state<string | null>(untrack(() => extractRangeCivilParts(value?.end, { instantMode, timeZone: effectiveTimeZone, showSecond }).date));
+  let draftStartTime = $state(untrack(() => extractRangeCivilParts(value?.start, { instantMode, timeZone: effectiveTimeZone, showSecond }).time));
+  let draftEndTime = $state(untrack(() => extractRangeCivilParts(value?.end, { instantMode, timeZone: effectiveTimeZone, showSecond }).time));
 
   $effect(() => {
     const startParts = extractRangeCivilParts(value?.start, civilOptions);
@@ -158,12 +177,37 @@
     hoveredPresetRange = null;
   });
 
+  const selectingType = $derived<'start' | 'end'>(pendingStart !== null ? 'end' : 'start');
+  const anchorSelectionCtx = $derived<RangeAnchorSelectionContext>({
+    anchorDate: pendingStart,
+    selectingType,
+  });
+  const effectiveDisabledDate = $derived.by<((iso: string, info?: DisabledDateContext) => boolean) | undefined>(() => {
+    const hasRolling = maxSpanDays !== undefined || minSpanDays !== undefined;
+    if (!disabledDate && !hasRolling) return undefined;
+    return (iso: string, info?: DisabledDateContext) => {
+      if (hasRolling && isDateOutsideAnchorRollingWindow(iso, pendingStart, { maxSpanDays, minSpanDays })) {
+        return true;
+      }
+      return Boolean(
+        disabledDate?.(iso, {
+          ...info,
+          from: pendingStart,
+          anchorDate: pendingStart,
+          selectingType,
+          ...(effectiveTimeZone !== undefined ? { timeZone: effectiveTimeZone } : {}),
+        }),
+      );
+    };
+  });
+
   const optionalDateOptions = $derived({
     ...(min !== undefined ? { min } : {}),
     ...(max !== undefined ? { max } : {}),
-    ...(disabledDate !== undefined ? { disabledDate } : {}),
+    ...(effectiveDisabledDate !== undefined ? { disabledDate: effectiveDisabledDate } : {}),
     ...(pendingStart !== null ? { from: pendingStart } : {}),
-    ...(timeZone !== undefined ? { timeZone } : {}),
+    selectingType,
+    ...(effectiveTimeZone !== undefined ? { timeZone: effectiveTimeZone } : {}),
   });
 
   const leftDays = $derived(
@@ -176,9 +220,10 @@
     buildCalendarWeeks(leftMonth.getFullYear(), leftMonth.getMonth(), {
       min,
       max,
-      disabledDate,
+      disabledDate: effectiveDisabledDate,
       from: pendingStart,
-      timeZone,
+      selectingType,
+      timeZone: effectiveTimeZone,
       weekStartsOn: normalizedWeekStart === 0 ? 0 : 1,
     }),
   );
@@ -186,9 +231,10 @@
     buildCalendarWeeks(rightMonth.getFullYear(), rightMonth.getMonth(), {
       min,
       max,
-      disabledDate,
+      disabledDate: effectiveDisabledDate,
       from: pendingStart,
-      timeZone,
+      selectingType,
+      timeZone: effectiveTimeZone,
       weekStartsOn: normalizedWeekStart === 0 ? 0 : 1,
     }),
   );
@@ -232,9 +278,9 @@
       disabled,
       min,
       max,
-      disabledDate,
+      disabledDate: effectiveDisabledDate,
       from: pendingStart,
-      timeZone,
+      timeZone: effectiveTimeZone,
     });
   }
 
@@ -255,8 +301,8 @@
     }
   }
 
-  const startDisabledTime = $derived(disabledTime?.('start'));
-  const endDisabledTime = $derived(disabledTime?.('end'));
+  const startDisabledTime = $derived(disabledTime?.('start', anchorSelectionCtx));
+  const endDisabledTime = $derived(disabledTime?.('end', anchorSelectionCtx));
   const startTimeDisabled = $derived(
     withTime && isTimeStringDisabled(draftStartTime, startDisabledTime),
   );
@@ -264,14 +310,24 @@
     withTime && isTimeStringDisabled(draftEndTime, endDisabledTime),
   );
 
+  function emitCanonicalUtc(startCivil: string | null, endCivil: string | null): void {
+    if (!onCanonicalUtcChange || !tzLock.active) return;
+    const opts = { timezone, timeZone, utcOffset };
+    onCanonicalUtcChange({
+      start: startCivil ? convertCivilToZonedInstant(withTime ? `${startCivil.slice(0, 10)}T${draftStartTime}` : startCivil, opts, false) : null,
+      end: endCivil ? convertCivilToZonedInstant(withTime ? `${endCivil.slice(0, 10)}T${draftEndTime}` : endCivil, opts, !withTime) : null,
+    });
+  }
+
   function commitDates(startIso: string | null, endIso: string | null): void {
     if (startTimeDisabled || endTimeDisabled) return;
     if (!startIso && !allowEmptyStart) return;
     if (!endIso && !allowEmptyEnd) return;
-    const composeOpts = { withTime, showSecond, instantMode, timeZone, disambiguation };
+    const composeOpts = { withTime, showSecond, instantMode, timeZone: effectiveTimeZone, disambiguation };
     const startVal = startIso ? composeRangePickerValue(startIso, draftStartTime, composeOpts) : null;
     const endVal = endIso ? composeRangePickerValue(endIso, draftEndTime, composeOpts) : null;
     if ((startIso && startVal === null) || (endIso && endVal === null)) return;
+    emitCanonicalUtc(startIso, endIso);
     onapply({ start: startVal, end: endVal });
   }
 
@@ -284,6 +340,7 @@
       commitDates(sDate, eDate);
       return;
     }
+    emitCanonicalUtc(preset.value.start, preset.value.end);
     onapply({ ...preset.value });
   }
 
@@ -384,6 +441,12 @@
   {/if}
 
   <div class="svadmin-date-range-panel__main">
+    {#if tzLock.badgeLabel}
+      <div
+        class="flex items-center justify-end border-b border-border/60 px-2.5 py-1 text-[11px] font-medium text-muted-foreground"
+        data-range-timezone-badge={tzLock.formattedOffset ?? tzLock.ianaZone ?? 'locked'}
+      >{tzLock.badgeLabel}</div>
+    {/if}
     <div class="svadmin-date-range-panel__calendars">
       {#each [
         { key: 'left', heading: formatRangePaneHeading(leftMonth, viewMode, isZhLocale), days: leftDays, weeks: leftWeeks, nav: -1 },
@@ -582,7 +645,10 @@
       {copy}
       onStartTimeChange={(t) => { draftStartTime = t; }}
       onEndTimeChange={(t) => { draftEndTime = t; }}
-      {onclear}
+      onclear={() => {
+        if (onCanonicalUtcChange && tzLock.active) onCanonicalUtcChange({ start: null, end: null });
+        onclear();
+      }}
       onconfirm={handleConfirm}
     />
   </div>

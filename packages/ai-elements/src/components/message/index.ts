@@ -16,6 +16,12 @@ export { default as BranchPage, default as MessageBranchPage } from './MessageBr
 export { default as Response, default as MessageResponse } from './MessageResponse.svelte';
 export type { MessageProps } from '../Message.svelte';
 export type { MessageContentProps } from '../MessageContent.svelte';
+export type {
+  MessageActionSubItem,
+  MessageActionsProps,
+  MessageAudioPlaybackState,
+  MessageFeedbackValue,
+} from '../MessageActions.svelte';
 export type { MessageActionProps } from './MessageAction.svelte';
 export type { MessageBranchContentProps } from './MessageBranchContent.svelte';
 export type { MessageResponseProps } from './MessageResponse.svelte';

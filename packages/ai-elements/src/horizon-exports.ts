@@ -181,3 +181,39 @@ export {
   type VirtualConversationItemSlice,
   type VirtualConversationWindowResult,
 } from './conversation-virtual-budget.js';
+export {
+  createInitialStreamedSurfaceTurnState,
+  reduceStreamedSurfaceTurn,
+  type ArtifactLifecycleStatusPill,
+  type StreamedSurfaceTurnState,
+  type StreamedToolCallRecord,
+  type StreamedToolTurnEvent,
+  type StreamingToolTurnOptions,
+} from './openui-tool-stream-state.js';
+export {
+  createGraphemeTypewriterController,
+  createIncrementalHeadingMarkdownCache,
+  escapeUntrustedMarkdownHtml,
+  extractIncompleteMarkdownSkeletons,
+  segmentGraphemeSafeUnits,
+  splitMarkdownAtSafeAtxHeadings,
+  type GraphemeTypewriterOptions,
+  type IncompleteMarkdownSkeleton,
+  type IncompleteMarkdownSkeletonKind,
+  type IncrementalHeadingMarkdownOptions,
+  type IncrementalHeadingMarkdownSnapshot,
+  type MarkdownIncrementalSection,
+} from './markdown-incremental-engine.js';
+export {
+  computePrependScrollAnchorCompensation,
+  copyRichMessageToClipboard,
+  resolveConversationScrollBehavior,
+  type DualMimeCopyResult,
+  type MessageActionSubItem,
+  type MessageAudioPlaybackState,
+  type MessageFeedbackValue,
+  type PrependScrollAnchorInput,
+  type PrependScrollAnchorResult,
+  type ResolveScrollBehaviorInput,
+} from './conversation-scroll-anchor.js';
+

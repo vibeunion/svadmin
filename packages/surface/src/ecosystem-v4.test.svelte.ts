@@ -52,7 +52,7 @@ const policy: SurfacePolicy = {
 };
 
 describe('Ecosystem V4 — @svadmin/surface recursive containers, visibleWhen & chart bridge', () => {
-  it('validates bounded container hierarchy, rejecting cycles, multi-parent claims, and depth > 3', () => {
+  it('validates bounded container hierarchy, rejecting cycles, multi-parent claims, and depth > SURFACE_LIMITS.maxContainerDepth (6)', () => {
     const catalog = createRichSurfaceCatalog();
 
     const cycleSpec: SurfaceSpec = {
@@ -92,7 +92,10 @@ describe('Ecosystem V4 — @svadmin/surface recursive containers, visibleWhen & 
         { id: 'c1', type: 'split-container', props: { leftWidgetIds: ['c2'], rightWidgetIds: [] } },
         { id: 'c2', type: 'split-container', props: { leftWidgetIds: ['c3'], rightWidgetIds: [] } },
         { id: 'c3', type: 'split-container', props: { leftWidgetIds: ['c4'], rightWidgetIds: [] } },
-        { id: 'c4', type: 'split-container', props: { leftWidgetIds: ['leaf'], rightWidgetIds: [] } },
+        { id: 'c4', type: 'split-container', props: { leftWidgetIds: ['c5'], rightWidgetIds: [] } },
+        { id: 'c5', type: 'split-container', props: { leftWidgetIds: ['c6'], rightWidgetIds: [] } },
+        { id: 'c6', type: 'split-container', props: { leftWidgetIds: ['c7'], rightWidgetIds: [] } },
+        { id: 'c7', type: 'split-container', props: { leftWidgetIds: ['leaf'], rightWidgetIds: [] } },
         { id: 'leaf', type: 'callout', props: { title: 'Deep', body: 'Leaf widget' } },
       ],
     };

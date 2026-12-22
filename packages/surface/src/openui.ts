@@ -458,3 +458,40 @@ export function buildSurfaceOpenUIMessages(request: string, catalog: SurfaceCata
   if (content.length > SURFACE_AGENT_LIMITS.maxContractCharacters) throw new Error('Select a smaller Surface catalog');
   return [{ role: 'system' as const, content }, { role: 'user' as const, content: request }];
 }
+
+export {
+  accordionContainerPropsSchema,
+  auditPolymorphicContainerTree,
+  buildAcyclicContainerUnionTiers,
+  carouselContainerPropsSchema,
+  polymorphicNestedContainerDefinitions,
+  resolveOpenUIRefsInWidgetValue,
+  stackContainerPropsSchema,
+  stepsContainerPropsSchema,
+  type AccordionContainerWidgetProps,
+  type CarouselContainerWidgetProps,
+  type ContainerNestingAuditResult,
+  type PolymorphicContainerUnionTiers,
+  type StackContainerWidgetProps,
+  type StepsContainerWidgetProps,
+} from './openui-nested-containers.js';
+
+export {
+  OPENUI_CANONICAL_ERROR_CODES,
+  compileDeduplicatedOpenUISystemPrompt,
+  createOpenUIDiagnostic,
+  detectOpenUIQueryCycles,
+  filterStreamingOpenUIDiagnostics,
+  type BuildDeduplicatedOpenUIPromptOptions,
+  type DeduplicatedPromptTypesResult,
+  type OpenUICanonicalDiagnostic,
+  type OpenUICanonicalErrorCode,
+} from './openui-prompt-types.js';
+export {
+  computeSurfaceWidgetAstHash,
+  createThrottledSurfaceAriaLiveAnnouncer,
+  gateStreamingInlineSvg,
+  type StreamingSvgGuardResult,
+  type ThrottledSurfaceAriaLiveOptions,
+} from './openui-streaming-a11y.js';
+

@@ -23,6 +23,7 @@
   interface Props {
     widgetId: string;
     widgetType: string;
+    astHash?: string;
     isStreaming?: boolean;
     reserveMinHeight?: boolean;
     onWidgetError?: (event: SurfaceWidgetBoundaryErrorEvent) => void;
@@ -32,6 +33,7 @@
   let {
     widgetId,
     widgetType,
+    astHash,
     isStreaming = false,
     reserveMinHeight = true,
     onWidgetError,
@@ -40,20 +42,32 @@
 
   let retryEpoch = $state(0);
   let lastErrorMessage = $state<string | null>(null);
+  let errorAstHash = $state<string | undefined>(undefined);
   let resetBoundaryRef: (() => void) | null = null;
   let prevStreaming = untrack(() => isStreaming);
 
   const minHeightPx = $derived(reserveMinHeight ? resolveIntrinsicWidgetMinHeight(widgetType) : 0);
 
-  // Automatically recover transient mid-stream render errors when streaming finishes
+  // Recover transient mid-stream errors ONLY when the AST hash actually changed; retain persistent errors across stream end
   $effect(() => {
     const activeStream = isStreaming;
-    if (prevStreaming && !activeStream && lastErrorMessage !== null) {
-      untrack(() => {
-        lastErrorMessage = null;
-        retryEpoch += 1;
-        resetBoundaryRef?.();
-      });
+    const currentHash = astHash;
+    if (lastErrorMessage !== null) {
+      const astRepaired =
+        currentHash !== undefined && errorAstHash !== undefined && currentHash !== errorAstHash;
+      if (astRepaired || (prevStreaming && !activeStream && currentHash === undefined)) {
+        untrack(() => {
+          lastErrorMessage = null;
+          errorAstHash = undefined;
+          retryEpoch += 1;
+          resetBoundaryRef?.();
+        });
+      } else if (prevStreaming && !activeStream && currentHash !== undefined && currentHash === errorAstHash) {
+        const msg = lastErrorMessage;
+        untrack(() => {
+          onWidgetError?.({ widgetId, widgetType, message: msg });
+        });
+      }
     }
     prevStreaming = activeStream;
   });
@@ -75,6 +89,7 @@
     }
     const msg = formatErrorMessage(error);
     lastErrorMessage = msg;
+    errorAstHash = untrack(() => astHash);
     if (!untrack(() => isStreaming)) {
       onWidgetError?.({ widgetId, widgetType, message: msg });
     }
@@ -82,6 +97,7 @@
 
   function retryWidget(): void {
     lastErrorMessage = null;
+    errorAstHash = undefined;
     retryEpoch += 1;
     resetBoundaryRef?.();
   }
