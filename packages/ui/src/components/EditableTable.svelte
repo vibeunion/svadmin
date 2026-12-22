@@ -43,6 +43,12 @@
     stripEditableErrorsForRow,
     type EditableTableProps,
   } from './editable-table-runtime.js';
+  import {
+    computeEditableRowScrollOffset,
+    computeEditableVirtualWindow,
+    validateAllEditableTableRows,
+    type ValidateAllEditableRowsReport,
+  } from '../editable-table-virtual.js';
   import { cn } from '../utils.js';
 
   let {
@@ -67,6 +73,9 @@
   const summaryColumns = $derived(p.summaryColumns);
   const onsave = $derived(p.onsave);
   const rangeSelection = $derived(p.rangeSelection ?? true);
+  const virtual = $derived(Boolean(p.virtual));
+  const virtualRowHeight = $derived(p.virtualRowHeight ?? 44);
+  const virtualViewportHeight = $derived(p.virtualViewportHeight ?? 420);
   const editor = $derived(p.editor);
 
   const rows = $derived(editor ? editor.rows : data);
@@ -134,13 +143,55 @@
     return merged.valid;
   }
 
-  async function validateAllRows(): Promise<boolean> {
-    let allValid = true;
-    for (let i = 0; i < rows.length; i += 1) {
-      const r = rows[i];
-      if (r && !(await validateRow(r, i))) allValid = false;
+  let virtualScrollTop = $state(0);
+  const virtualWindow = $derived(computeEditableVirtualWindow({
+    totalRows: rows.length,
+    scrollTop: virtualScrollTop,
+    viewportHeight: virtualViewportHeight,
+    rowHeight: virtualRowHeight,
+    overscan: p.virtualOverscan,
+    enabled: virtual,
+  }));
+  const renderedRowEntries = $derived(
+    virtualWindow.enabled
+      ? rows.slice(virtualWindow.startIndex, virtualWindow.endIndex).map((row, idx) => ({ row, rowIndex: virtualWindow.startIndex + idx }))
+      : rows.map((row, rowIndex) => ({ row, rowIndex })),
+  );
+
+  export function scrollToRow(targetRowIndex: number, align: 'start' | 'center' = 'center'): void {
+    if (targetRowIndex < 0 || targetRowIndex >= rows.length) return;
+    const nextTop = computeEditableRowScrollOffset(targetRowIndex, virtualRowHeight, virtualViewportHeight, align);
+    virtualScrollTop = nextTop;
+    if (scrollHostEl) scrollHostEl.scrollTop = nextTop;
+  }
+
+  export async function validateAllRowsDetailed(): Promise<ValidateAllEditableRowsReport> {
+    const report = await validateAllEditableTableRows({
+      rows,
+      columns,
+      rowKey,
+      ...(p.validateRow ? { validateRow: p.validateRow } : {}),
+      messages: {
+        required: (label: string) => componentText(i18n, i18n.locale, 'editableTable.required', { label }),
+        min: (m: number) => componentText(i18n, i18n.locale, 'form.minValue').replace('{min}', String(m)),
+        max: (m: number) => componentText(i18n, i18n.locale, 'form.maxValue').replace('{max}', String(m)),
+        pattern: componentText(i18n, i18n.locale, 'form.validationFailed'),
+      },
+    });
+    validationErrors = report.cellErrors;
+    rowLevelErrors = report.rowErrors;
+    if (!report.valid && report.firstInvalidRowIndex !== null) {
+      scrollToRow(report.firstInvalidRowIndex, 'center');
+      if (report.firstInvalidRowKey !== null && report.firstInvalidColKey) {
+        focusEditableTableCellControl(report.firstInvalidRowKey, report.firstInvalidColKey);
+      }
     }
-    return allValid;
+    return report;
+  }
+
+  export async function validateAllRows(): Promise<boolean> {
+    const report = await validateAllRowsDetailed();
+    return report.valid;
   }
 
   function clearErrorsForRow(idKey: string): void {
@@ -401,6 +452,9 @@
     bind:this={scrollHostEl}
     data-scroll-start-edge={scrollStartEdge ? 'true' : undefined}
     data-scroll-end-edge={scrollEndEdge ? 'true' : undefined}
+    data-editable-virtual={virtualWindow.enabled ? 'true' : undefined}
+    style={virtualWindow.enabled ? `max-height:${virtualViewportHeight}px;overflow-y:auto;` : undefined}
+    onscroll={(e) => { if (virtualWindow.enabled) virtualScrollTop = (e.currentTarget as HTMLElement).scrollTop; }}
     class="svadmin-sticky-scroll-host overflow-x-auto rounded-lg border border-border/60"
   >
     <table class="w-full text-start border-collapse">
@@ -432,7 +486,12 @@
         </tr>
       </thead>
       <tbody class="divide-y divide-border/40">
-        {#each rows as row, rowIndex (row[rowKey] ?? rowIndex)}
+        {#if virtualWindow.enabled && virtualWindow.topSpacerPx > 0}
+          <tr aria-hidden="true" data-editable-virtual-spacer="top"><td colspan={totalColCount} style="height:{virtualWindow.topSpacerPx}px;padding:0;border:0;"></td></tr>
+        {/if}
+        {#each renderedRowEntries as entry (entry.row[rowKey] ?? entry.rowIndex)}
+          {@const row = entry.row}
+          {@const rowIndex = entry.rowIndex}
           {@const rowEditing = isRowEditing(row, rowIndex)}
           {@const id = getRowId(row, rowIndex)}
           {@const rowErr = rowLevelErrors[String(id)] ?? editor?.errors?.[String(row[rowKey] ?? '')]}
@@ -612,6 +671,9 @@
             </tr>
           {/if}
         {/each}
+        {#if virtualWindow.enabled && virtualWindow.bottomSpacerPx > 0}
+          <tr aria-hidden="true" data-editable-virtual-spacer="bottom"><td colspan={totalColCount} style="height:{virtualWindow.bottomSpacerPx}px;padding:0;border:0;"></td></tr>
+        {/if}
 
         {#if rows.length === 0}
           <tr>
