@@ -318,7 +318,7 @@
     "@types/papaparse": "^5.5.2",
     "@internationalized/date": "^3.12.4",
     "typebox": "^1.4.6",
-    "papaparse": "^5.7.0"
+    "papaparse": "^5.7.1"
   },
   "peerDependenciesMeta": {
     "exceljs": {
