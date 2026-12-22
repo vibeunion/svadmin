@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.94.0](https://github.com/vibeunion/svadmin/compare/core-v0.93.0...core-v0.94.0) (2026-12-22)
+
+
+### 🚀 Features
+
+* **horizon11:** slim OpenUI subpaths, v1 envelope, query pushdown & standalone MCP ([#1042](https://github.com/vibeunion/svadmin/issues/1042)) ([810afe2](https://github.com/vibeunion/svadmin/commit/810afe2842bff67bce25ca6ec61b082154b394a8))
+
 ## [0.93.0](https://github.com/vibeunion/svadmin/compare/core-v0.92.2...core-v0.93.0) (2026-12-22)
 
 

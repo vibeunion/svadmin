@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0](https://github.com/vibeunion/svadmin/compare/charts-v0.6.0...charts-v0.7.0) (2026-12-22)
+
+
+### 🚀 Features
+
+* **horizon10:** add nested OpenUI layout, unified schema, tz range, treetable & DTCG tokens ([#1041](https://github.com/vibeunion/svadmin/issues/1041)) ([85ff39e](https://github.com/vibeunion/svadmin/commit/85ff39e279bf52cbffd4ea60c336739d005ee0b8))
+* **horizon9:** OpenUI O(Δ) 增量词法与联动图表、万级虚拟化穿梭框、并行 DAG 思维链与比例级联 SplitGroup ([#1039](https://github.com/vibeunion/svadmin/issues/1039)) ([da82001](https://github.com/vibeunion/svadmin/commit/da8200131b43becd72351c4843de2d2508285b5f))
+
 ## [0.6.0](https://github.com/vibeunion/svadmin/compare/charts-v0.5.1...charts-v0.6.0) (2026-12-20)
 
 

@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/surface",
-  "version": "0.29.0",
+  "version": "0.30.0",
   "description": "Validated declarative surfaces for svadmin dashboards",
   "type": "module",
   "sideEffects": [
@@ -130,12 +130,12 @@
     }
   },
   "peerDependencies": {
-    "@svadmin/core": ">=0.82.0 <0.94.0",
-    "@svadmin/ui": ">=0.127.0 <0.154.0",
+    "@svadmin/core": ">=0.94.0",
+    "@svadmin/ui": ">=0.154.0",
     "svelte": "^5.59.1"
   },
   "dependencies": {
-    "@svadmin/charts": "^0.6.0",
+    "@svadmin/charts": "^0.7.0",
     "typebox": "^1.4.6"
   },
   "devDependencies": {

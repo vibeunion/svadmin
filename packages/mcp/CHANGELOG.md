@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.13.0](https://github.com/vibeunion/svadmin/compare/mcp-v0.12.0...mcp-v0.13.0) (2026-12-22)
+
+
+### 🚀 Features
+
+* **horizon11:** slim OpenUI subpaths, v1 envelope, query pushdown & standalone MCP ([#1042](https://github.com/vibeunion/svadmin/issues/1042)) ([810afe2](https://github.com/vibeunion/svadmin/commit/810afe2842bff67bce25ca6ec61b082154b394a8))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.94.0
+    * @svadmin/devtools bumped to 0.9.1
+
 ## [0.12.0](https://github.com/vibeunion/svadmin/compare/mcp-v0.11.0...mcp-v0.12.0) (2026-12-22)
 
 
