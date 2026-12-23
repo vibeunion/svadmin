@@ -36,8 +36,8 @@
     tone === 'primary'
       ? 'bg-primary/20 text-foreground'
       : tone === 'success'
-        ? 'bg-emerald-500/22 text-foreground'
-        : 'bg-amber-400/28 text-foreground',
+        ? 'bg-success/20 text-foreground'
+        : 'bg-warning/30 text-foreground',
   );
 
   const segments = $derived(

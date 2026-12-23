@@ -165,6 +165,6 @@ describe('Horizon-20 Lane 1: Pure-Tailwind 0-<style> Feedback, Layout, List & Ut
     });
     const mark = mustQuery<HTMLElement>(hlView.container, 'mark');
     expect(mark.textContent).toBe('Tailwind');
-    expect(mark.className).toContain('bg-emerald-500/22');
+    expect(mark.className).toContain('bg-success/20');
   });
 });
