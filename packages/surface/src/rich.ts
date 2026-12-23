@@ -14,10 +14,12 @@ import SurfacePolymorphicContainerWidget from './components/SurfacePolymorphicCo
 import ChatMediaSurfaceWidget from './components/ChatMediaSurfaceWidget.svelte';
 import ExecutiveSummarySurfaceWidget from './components/ExecutiveSummarySurfaceWidget.svelte';
 import InteractiveSurfaceWidget from './components/InteractiveSurfaceWidget.svelte';
+import StructuredFeedbackSurfaceWidget from './components/StructuredFeedbackSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
 import { interactiveFilterWidgetDefinitions } from './interactive-filter-definitions.js';
+import { structuredFeedbackWidgetDefinitions } from './structured-feedback-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -142,6 +144,9 @@ export function createRichSurfaceCatalog(
   }
   for (const inter of interactiveFilterWidgetDefinitions) {
     components.set(inter.type, InteractiveSurfaceWidget);
+  }
+  for (const sf of structuredFeedbackWidgetDefinitions) {
+    components.set(sf.type, StructuredFeedbackSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

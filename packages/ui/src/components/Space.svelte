@@ -13,7 +13,16 @@
     direction?: 'horizontal' | 'vertical';
     size?: SpaceSize | [SpaceSize, SpaceSize];
     align?: 'start' | 'center' | 'end' | 'baseline' | 'stretch' | 'top' | 'middle' | 'bottom';
-    justify?: 'start' | 'center' | 'end' | 'between' | 'around' | 'evenly' | 'space-between' | 'space-around' | 'space-evenly';
+    justify?:
+      | 'start'
+      | 'center'
+      | 'end'
+      | 'between'
+      | 'around'
+      | 'evenly'
+      | 'space-between'
+      | 'space-around'
+      | 'space-evenly';
     wrap?: boolean;
     inline?: boolean;
     split?: Snippet;
@@ -36,7 +45,6 @@
   let root = $state<HTMLDivElement | null>(null);
   let splitSource = $state<HTMLSpanElement | null>(null);
 
-  // A snippet is one block, so clone the rendered separator between child elements.
   $effect(() => {
     const host = root;
     const source = split ? splitSource : null;
@@ -49,7 +57,9 @@
         for (const node of [...host.querySelectorAll(':scope > .svadmin-space__split')]) node.remove();
         if (!source) return;
         const items = [...host.children].filter(
-          (child) => !child.classList.contains('svadmin-space__split') && !child.classList.contains('svadmin-space__split-source'),
+          (child) =>
+            !child.classList.contains('svadmin-space__split') &&
+            !child.classList.contains('svadmin-space__split-source'),
         );
         for (let index = items.length - 1; index > 0; index -= 1) {
           const clone = source.cloneNode(true);
@@ -122,7 +132,12 @@
 
 <div
   bind:this={root}
-  class={cn('svadmin-space', className)}
+  class={cn(
+    'svadmin-space min-w-0 gap-[var(--svadmin-space-gap)]',
+    inline ? 'inline-flex' : 'flex',
+    direction === 'vertical' && 'flex-col',
+    className,
+  )}
   data-direction={direction}
   data-size={typeof size === 'number' || Array.isArray(size) ? undefined : size}
   data-inline={inline ? 'true' : 'false'}
@@ -136,17 +151,3 @@
 {#if split}
   <span class="svadmin-space__split-source" hidden bind:this={splitSource}>{@render split()}</span>
 {/if}
-
-<style>
-  .svadmin-space {
-    display: flex;
-    min-width: 0;
-    gap: var(--svadmin-space-gap);
-  }
-  .svadmin-space[data-direction='vertical'] {
-    flex-direction: column;
-  }
-  .svadmin-space[data-inline='true'] {
-    display: inline-flex;
-  }
-</style>

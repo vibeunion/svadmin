@@ -7,6 +7,7 @@ import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { enterpriseDrilldownWidgetDefinitions } from './enterprise-drilldown-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
 import { interactiveFilterWidgetDefinitions } from './interactive-filter-definitions.js';
+import { structuredFeedbackWidgetDefinitions } from './structured-feedback-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -307,6 +308,7 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...chatMediaWidgetDefinitions,
     ...executiveSummaryWidgetDefinitions,
     ...interactiveFilterWidgetDefinitions,
+    ...structuredFeedbackWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {

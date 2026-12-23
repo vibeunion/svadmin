@@ -449,3 +449,14 @@ export {
   type ConfirmationRiskLevel,
   type ConfirmationStatus,
 } from './components/ConfirmationCard.svelte';
+
+// Horizon-20 Lane 3: pure-Tailwind multi-step Agent ExecutionPlanCard.
+export {
+  default as ExecutionPlanCard,
+  computeExecutionPlanProgress,
+  type ExecutionPlanCardProps,
+  type ExecutionPlanProgress,
+  type ExecutionPlanSemanticSlot,
+  type ExecutionPlanStep,
+  type ExecutionPlanStepStatus,
+} from './components/ExecutionPlanCard.svelte';

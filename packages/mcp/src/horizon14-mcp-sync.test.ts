@@ -242,5 +242,8 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('@FormatDate').components.some((c) => c.name === 'OpenUIDateCollectionStdlib')).toBe(true);
     expect(searchCatalog('Attachments').components.some((c) => c.name === 'Attachments')).toBe(true);
     expect(searchCatalog('ConfirmationCard').components.some((c) => c.name === 'ConfirmationCard')).toBe(true);
+    expect(searchCatalog('ChecklistCard').components.some((c) => c.name === 'StructuredFeedbackWidgets')).toBe(true);
+    expect(searchCatalog('@DeltaPercent').components.some((c) => c.name === 'OpenUIRecordMetricStdlib')).toBe(true);
+    expect(searchCatalog('ExecutionPlanCard').components.some((c) => c.name === 'ExecutionPlanCard')).toBe(true);
   });
 });

@@ -52,7 +52,9 @@
   let topSentinel: HTMLDivElement | undefined;
   let bottomSentinel: HTMLDivElement | undefined;
 
-  function resolveContainerSelector(spec: string | (() => HTMLElement | Window | null | undefined) | undefined): HTMLElement | null {
+  function resolveContainerSelector(
+    spec: string | (() => HTMLElement | Window | null | undefined) | undefined,
+  ): HTMLElement | null {
     if (typeof document === 'undefined' || !spec || spec === 'window') return null;
     if (typeof spec === 'function') {
       const resolved = spec();
@@ -69,10 +71,19 @@
   function hasStickyBlockingAncestor(el: HTMLElement | undefined, rootEl: HTMLElement | null): boolean {
     if (!el || typeof window === 'undefined' || typeof getComputedStyle !== 'function') return false;
     let parent = el.parentElement;
-    while (parent && parent !== rootEl && parent !== document.body && parent !== document.documentElement) {
+    while (
+      parent &&
+      parent !== rootEl &&
+      parent !== document.body &&
+      parent !== document.documentElement
+    ) {
       const cs = getComputedStyle(parent);
       const overflows = [cs.overflow, cs.overflowX, cs.overflowY];
-      if (overflows.some((val) => val === 'hidden' || val === 'auto' || val === 'scroll' || val === 'clip')) {
+      if (
+        overflows.some(
+          (val) => val === 'hidden' || val === 'auto' || val === 'scroll' || val === 'clip',
+        )
+      ) {
         return true;
       }
       parent = parent.parentElement;
@@ -102,7 +113,9 @@
       fixedLeft = rect.left;
       if (rect.width > 0) fixedWidth = rect.width;
     }
-    const rootRect = rootEl ? rootEl.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+    const rootRect = rootEl
+      ? rootEl.getBoundingClientRect()
+      : { top: 0, bottom: window.innerHeight };
     if (effectiveBottom !== undefined && effectiveTop === undefined) {
       if (!bottomSentinel) return;
       const sentinelRect = bottomSentinel.getBoundingClientRect();
@@ -132,11 +145,20 @@
           if (!entry) return;
           useFixedFallback = hasStickyBlockingAncestor(affixEl, rootEl);
           if (modeBottom) {
-            const rootBottom = entry.rootBounds?.bottom ?? (rootEl ? rootEl.getBoundingClientRect().bottom : window.innerHeight);
-            setStuck(!entry.isIntersecting && entry.boundingClientRect.bottom >= rootBottom - (effectiveBottom ?? 0));
+            const rootBottom =
+              entry.rootBounds?.bottom ??
+              (rootEl ? rootEl.getBoundingClientRect().bottom : window.innerHeight);
+            setStuck(
+              !entry.isIntersecting &&
+                entry.boundingClientRect.bottom >= rootBottom - (effectiveBottom ?? 0),
+            );
           } else {
-            const rootTop = entry.rootBounds?.top ?? (rootEl ? rootEl.getBoundingClientRect().top : 0);
-            setStuck(!entry.isIntersecting && entry.boundingClientRect.top <= rootTop + (effectiveTop ?? 0));
+            const rootTop =
+              entry.rootBounds?.top ?? (rootEl ? rootEl.getBoundingClientRect().top : 0);
+            setStuck(
+              !entry.isIntersecting &&
+                entry.boundingClientRect.top <= rootTop + (effectiveTop ?? 0),
+            );
           }
         },
         { root: rootEl, rootMargin, threshold: [0] },
@@ -191,23 +213,27 @@
   });
 </script>
 
-<div bind:this={topSentinel} aria-hidden="true" class="svadmin-affix__sentinel"></div>
+<div bind:this={topSentinel} aria-hidden="true" class="svadmin-affix__sentinel h-px"></div>
 {#if isFixedActive && placeholderHeight > 0}
-  <div aria-hidden="true" class={cn("svadmin-affix__placeholder", slotMap.classes.placeholder)} style={slotMap.styles.placeholder} style:height={`${placeholderHeight}px`}></div>
+  <div
+    aria-hidden="true"
+    class={cn('svadmin-affix__placeholder', slotMap.classes.placeholder)}
+    style={slotMap.styles.placeholder}
+    style:height={`${placeholderHeight}px`}
+  ></div>
 {/if}
 <div
   bind:this={affixEl}
-  class={cn('svadmin-affix', isFixedActive && slotMap.classes.fixed, slotMap.classes.root, className)}
-  class:is-stuck={stuck}
+  class={cn(
+    'svadmin-affix sticky z-10',
+    stuck && 'is-stuck',
+    isFixedActive && slotMap.classes.fixed,
+    slotMap.classes.root,
+    className,
+  )}
   data-affix-mode={isFixedActive ? 'fixed' : 'sticky'}
   style={affixStyle}
 >
   {@render children()}
 </div>
-<div bind:this={bottomSentinel} aria-hidden="true" class="svadmin-affix__sentinel"></div>
-
-<style>
-  .svadmin-affix__sentinel { height: 1px; }
-  .svadmin-affix { position: sticky; z-index: 10; }
-  .svadmin-affix.is-stuck { z-index: 10; }
-</style>
+<div bind:this={bottomSentinel} aria-hidden="true" class="svadmin-affix__sentinel h-px"></div>

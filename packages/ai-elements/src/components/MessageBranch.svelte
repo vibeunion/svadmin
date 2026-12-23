@@ -35,9 +35,7 @@
   });
 
   function selectBranch(nextBranch: number): void {
-    const normalized = totalBranches > 0
-      ? (nextBranch + totalBranches) % totalBranches
-      : 0;
+    const normalized = totalBranches > 0 ? (nextBranch + totalBranches) % totalBranches : 0;
     currentBranch = normalized;
     onBranchChange?.(normalized);
   }
@@ -58,24 +56,48 @@
   }
 
   provideMessageBranchContext({
-    get currentBranch() { return currentBranch; },
-    get totalBranches() { return totalBranches; },
+    get currentBranch() {
+      return currentBranch;
+    },
+    get totalBranches() {
+      return totalBranches;
+    },
     goToPrevious,
     goToNext,
     setTotalBranches,
   });
 </script>
 
-<div {...rest} class={cn('svadmin-ai-message-branch', className)} data-slot="message-branch">
+<div
+  {...rest}
+  class={cn(
+    'svadmin-ai-message-branch grid w-full gap-2 text-xs text-muted-foreground',
+    !children && 'inline-flex w-auto items-center gap-1',
+    className,
+  )}
+  data-slot="message-branch"
+>
   {#if children}
     {@render children()}
   {:else}
-    <button type="button" class="svadmin-ai__button svadmin-ai__button--ghost min-h-7 px-2" aria-label="Previous message branch" disabled={totalBranches <= 1} onclick={goToPrevious}>‹</button>
-    <span aria-live="polite">{currentBranch + 1} / {totalBranches}</span>
-    <button type="button" class="svadmin-ai__button svadmin-ai__button--ghost min-h-7 px-2" aria-label="Next message branch" disabled={totalBranches <= 1} onclick={goToNext}>›</button>
+    <button
+      type="button"
+      class="svadmin-ai__button svadmin-ai__button--ghost inline-flex min-h-7 items-center justify-center rounded-[2px] border-0 bg-transparent px-2 text-muted-foreground transition-colors hover:enabled:bg-[var(--svadmin-fill-2,var(--muted))] hover:enabled:text-foreground disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+      aria-label="Previous message branch"
+      disabled={totalBranches <= 1}
+      onclick={goToPrevious}
+    >
+      ‹
+    </button>
+    <span class="tabular-nums" aria-live="polite">{currentBranch + 1} / {totalBranches}</span>
+    <button
+      type="button"
+      class="svadmin-ai__button svadmin-ai__button--ghost inline-flex min-h-7 items-center justify-center rounded-[2px] border-0 bg-transparent px-2 text-muted-foreground transition-colors hover:enabled:bg-[var(--svadmin-fill-2,var(--muted))] hover:enabled:text-foreground disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+      aria-label="Next message branch"
+      disabled={totalBranches <= 1}
+      onclick={goToNext}
+    >
+      ›
+    </button>
   {/if}
 </div>
-
-<style>
-  .svadmin-ai-message-branch { display: grid; width: 100%; gap: 0.5rem; color: var(--muted-foreground, currentColor); font-size: 0.75rem; }
-</style>

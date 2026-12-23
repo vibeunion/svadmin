@@ -172,6 +172,24 @@ function summarizeWidgetLines(widgets: readonly SurfaceWidget[]): {
         .map((it) => `${typeof it['time'] === 'string' ? `[${it['time']}] ` : ''}${String(it['title'] ?? '')}`);
       markdownLines.push(`**${title}** — ${events.join(' -> ')}`);
       htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(events.join(' -> '))}`);
+    } else if (w.type === 'tag-group') {
+      const items = Array.isArray(p['items']) ? p['items'] : [];
+      const tags = items
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => String(it['label'] ?? ''));
+      markdownLines.push(`**${title}**: ${tags.join(', ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: ${escapeNotificationHtml(tags.join(', '))}`);
+    } else if (w.type === 'checklist-card') {
+      const items = Array.isArray(p['items']) ? p['items'] : [];
+      const checks = items
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => `${it['checked'] === true ? '[x]' : '[ ]'} ${String(it['label'] ?? '')}`);
+      markdownLines.push(`**${title}** — ${checks.join(' · ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(checks.join(' · '))}`);
+    } else if (w.type === 'empty-placeholder') {
+      const desc = typeof p['description'] === 'string' && p['description'] ? ` — ${p['description']}` : '';
+      markdownLines.push(`_${title}${desc}_`);
+      htmlLines.push(`<i>${escapeNotificationHtml(title + desc)}</i>`);
     } else if (w.type === 'segmented-filter' || w.type === 'filter-pills') {
       const opts = Array.isArray(p['options']) ? p['options'] : [];
       const labels = opts

@@ -6,6 +6,9 @@
     actions?: Snippet;
     extra?: Snippet;
     actionLayout?: 'horizontal' | 'vertical';
+    hoverable?: boolean;
+    selected?: boolean;
+    density?: 'compact' | 'default' | 'loose';
     disabled?: boolean;
     class?: string;
     children?: Snippet;
@@ -15,96 +18,58 @@
     actions,
     extra,
     actionLayout = 'horizontal',
+    hoverable = false,
+    selected = false,
+    density = 'default',
     disabled = false,
     class: className = '',
     children,
   }: ListItemProps = $props();
+
+  const densityClass = $derived(
+    density === 'compact'
+      ? 'px-3 py-2'
+      : density === 'loose'
+        ? 'px-5 py-4'
+        : 'px-4 py-3',
+  );
 </script>
 
 <li
   class={cn(
-    'svadmin-list-item',
-    actionLayout === 'vertical' && 'svadmin-list-item--vertical',
-    disabled && 'svadmin-list-item--disabled',
+    'svadmin-list-item flex list-none items-start justify-between gap-4 border-b border-border transition-colors last:border-b-0',
+    densityClass,
+    actionLayout === 'vertical' && 'svadmin-list-item--vertical flex-col',
+    hoverable && !disabled && 'hover:bg-[var(--svadmin-fill-1,var(--muted))]/50',
+    selected && 'bg-primary/8',
+    disabled && 'svadmin-list-item--disabled pointer-events-none opacity-55',
     className,
   )}
   data-svadmin-component="ListItem"
   data-action-layout={actionLayout}
+  data-density={density}
+  data-hoverable={hoverable ? 'true' : undefined}
+  data-selected={selected ? 'true' : undefined}
   data-disabled={disabled ? 'true' : undefined}
 >
-  <div class="svadmin-list-item__main">
-    <div class="svadmin-list-item__body">
+  <div class="svadmin-list-item__main flex min-w-0 flex-1 items-center justify-between gap-4">
+    <div class="svadmin-list-item__body min-w-0 flex-1">
       {@render children?.()}
     </div>
     {#if actions && actionLayout === 'horizontal'}
-      <div class="svadmin-list-item__actions">
+      <div class="svadmin-list-item__actions inline-flex shrink-0 items-center gap-2">
         {@render actions()}
       </div>
     {/if}
   </div>
   {#if actions && actionLayout === 'vertical'}
-    <div class="svadmin-list-item__actions svadmin-list-item__actions--vertical">
+    <div class="svadmin-list-item__actions svadmin-list-item__actions--vertical mt-2 inline-flex shrink-0 items-center gap-2">
       {@render actions()}
     </div>
   {/if}
   {#if extra}
-    <div class="svadmin-list-item__extra">
+    <div class="svadmin-list-item__extra shrink-0">
       {@render extra()}
     </div>
   {/if}
 </li>
-
-<style>
-  .svadmin-list-item {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--svadmin-space-4);
-    padding-block: var(--svadmin-space-3);
-    padding-inline: var(--svadmin-space-4);
-    border-bottom: 1px solid var(--border);
-    list-style: none;
-  }
-
-  .svadmin-list-item:last-child {
-    border-bottom: 0;
-  }
-
-  .svadmin-list-item--disabled {
-    opacity: 0.55;
-    pointer-events: none;
-  }
-
-  .svadmin-list-item--vertical {
-    flex-direction: column;
-  }
-
-  .svadmin-list-item__main {
-    display: flex;
-    flex: 1 1 auto;
-    min-width: 0;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--svadmin-space-4);
-  }
-
-  .svadmin-list-item__body {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  .svadmin-list-item__actions {
-    display: inline-flex;
-    flex-shrink: 0;
-    align-items: center;
-    gap: var(--svadmin-space-2);
-  }
-
-  .svadmin-list-item__actions--vertical {
-    margin-block-start: var(--svadmin-space-2);
-  }
-
-  .svadmin-list-item__extra {
-    flex-shrink: 0;
-  }
-</style>

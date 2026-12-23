@@ -50,15 +50,19 @@
     }),
   );
   const resolvedTitle = $derived(title ?? aiContext.messages.sources.title);
-  const rootClass = $derived(cn(
-    applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-ai'),
-    applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-ai__surface'),
-    'my-2 text-sm',
-    className,
-  ));
+  const rootClass = $derived(
+    cn(
+      applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-ai'),
+      applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-ai__surface'),
+      'my-2 text-sm',
+      className,
+    ),
+  );
 
   const controller = createSourcesAnchorController({
-    get sources() { return sources; },
+    get sources() {
+      return sources;
+    },
     initialActiveKey: activeKey,
     onActiveKeyChange(nextKey) {
       activeKey = nextKey;
@@ -114,8 +118,12 @@
   }
 
   provideSourcesContext({
-    get sources() { return sources; },
-    get open() { return open; },
+    get sources() {
+      return sources;
+    },
+    get open() {
+      return open;
+    },
     setOpen,
   });
 </script>
@@ -123,17 +131,84 @@
 <svelte:document onclick={handleDocumentClick} />
 
 {#if children || sources.length > 0}
-  <div {...rest} class={rootClass} dir={defaults.direction} data-locale={defaults.localeTag} data-slot="sources" data-active-source-key={activeKey}>
+  <div
+    {...rest}
+    class={rootClass}
+    dir={defaults.direction}
+    data-locale={defaults.localeTag}
+    data-slot="sources"
+    data-active-source-key={activeKey}
+  >
     {#if children}
       {@render children()}
     {:else}
-      <button type="button" class="svadmin-ai-sources__trigger" aria-expanded={open} onclick={() => setOpen(!open)}>{resolvedTitle} <span class="svadmin-ai__muted text-xs">({sources.length})</span></button>
-      {#if open}<ul class="space-y-2 border-t border-border/70 p-3">{#each sources as source, index (source.id ?? source.url ?? `${source.title}-${index}`)}{@const itemKey = source.id ?? source.url ?? String(index)}{@const isActive = activeKey !== undefined && itemKey === activeKey}{@const href = safeResourceUrl(source.url)}<li><div role="button" tabindex="0" data-source-key={itemKey} data-source-active={isActive ? 'true' : undefined} class={isActive ? 'rounded bg-primary/10 px-2 py-1 ring-1 ring-primary/40' : undefined} onmouseenter={() => selectSource(itemKey)} onfocusin={() => selectSource(itemKey)} onclick={() => handleSourceClick(itemKey, source)} onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleSourceClick(itemKey, source); } }}>{#if href}<a class="text-primary underline-offset-4 hover:underline" {href} target="_blank" rel="external noreferrer">{source.title}</a>{:else}<span class="font-medium">{source.title}</span>{/if}{#if source.description}<p class="svadmin-ai__muted text-xs">{source.description}</p>{/if}{#if source.quote}<blockquote class="mt-1 border-l-2 border-border pl-2 text-xs svadmin-ai__muted">{source.quote}</blockquote>{/if}</div></li>{/each}</ul>{/if}
+      <button
+        type="button"
+        class="svadmin-ai-sources__trigger flex w-full items-center gap-1.5 border-0 bg-transparent px-3 py-2 text-start font-semibold text-inherit focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none cursor-pointer"
+        aria-expanded={open}
+        onclick={() => setOpen(!open)}
+      >
+        <span>{resolvedTitle}</span>
+        <span class="svadmin-ai__muted rounded-[2px] bg-[var(--svadmin-fill-2,var(--muted))] px-1.5 py-0.5 text-xs font-normal tabular-nums text-muted-foreground">
+          {sources.length}
+        </span>
+      </button>
+      {#if open}
+        <ul class="m-0 list-none space-y-2 border-t border-border/70 p-3">
+          {#each sources as source, index (source.id ?? source.url ?? `${source.title}-${index}`)}
+            {@const itemKey = source.id ?? source.url ?? String(index)}
+            {@const isActive = activeKey !== undefined && itemKey === activeKey}
+            {@const href = safeResourceUrl(source.url)}
+            <li>
+              <div
+                role="button"
+                tabindex="0"
+                data-source-key={itemKey}
+                data-source-active={isActive ? 'true' : undefined}
+                class={cn(
+                  'rounded-[4px] px-2 py-1 transition-colors',
+                  isActive ? 'bg-primary/10 ring-1 ring-primary/40' : 'hover:bg-[var(--svadmin-fill-1,var(--muted))]/40',
+                )}
+                onmouseenter={() => selectSource(itemKey)}
+                onfocusin={() => selectSource(itemKey)}
+                onclick={() => handleSourceClick(itemKey, source)}
+                onkeydown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleSourceClick(itemKey, source);
+                  }
+                }}
+              >
+                <div class="flex items-center gap-1.5">
+                  <span class="inline-flex size-4 shrink-0 items-center justify-center rounded-[2px] bg-primary/12 font-mono text-[10px] font-semibold tabular-nums text-primary">
+                    {index + 1}
+                  </span>
+                  {#if href}
+                    <a
+                      class="text-primary underline-offset-4 hover:underline"
+                      {href}
+                      target="_blank"
+                      rel="external noreferrer"
+                    >
+                      {source.title}
+                    </a>
+                  {:else}
+                    <span class="font-medium">{source.title}</span>
+                  {/if}
+                </div>
+                {#if source.description}
+                  <p class="svadmin-ai__muted mt-0.5 mb-0 text-xs text-muted-foreground">{source.description}</p>
+                {/if}
+                {#if source.quote}
+                  <blockquote class="svadmin-ai__muted mt-1 mb-0 border-s-2 border-border ps-2 text-xs text-muted-foreground">
+                    {source.quote}
+                  </blockquote>
+                {/if}
+              </div>
+            </li>
+          {/each}
+        </ul>
+      {/if}
     {/if}
   </div>
 {/if}
-
-<style>
-  .svadmin-ai-sources__trigger { display: flex; width: 100%; align-items: center; gap: 0.25rem; border: 0; padding: 0.5rem 0.75rem; background: transparent; color: inherit; text-align: left; font: inherit; font-weight: 600; cursor: pointer; }
-  .svadmin-ai-sources__trigger:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-</style>

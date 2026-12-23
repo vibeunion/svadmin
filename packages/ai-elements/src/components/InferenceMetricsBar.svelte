@@ -13,7 +13,6 @@
     telemetry: TurnInferenceTelemetry;
     compact?: boolean | undefined;
     minimal?: boolean | undefined;
-    /** 显式定价覆盖；未传时继承 `AIProvider` 的 `pricingConfig`。 */
     pricing?: InferencePricingConfig | undefined;
     locale?: string | undefined;
     direction?: AIProviderDirection | undefined;
@@ -92,7 +91,8 @@
 <div
   class={cn(
     applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-inference-metrics'),
-    compact && 'is-compact',
+    'inline-flex flex-wrap items-center rounded-md border border-border bg-muted/60 leading-tight whitespace-nowrap tabular-nums text-muted-foreground',
+    compact ? 'is-compact gap-1 px-1.5 py-0.5 text-[10px]' : 'gap-1.5 px-2 py-1 text-[11px]',
     minimal && 'is-minimal',
     className,
   )}
@@ -103,86 +103,34 @@
   role="status"
   aria-label={ariaLabel}
 >
-  <span class="svadmin-inference-metrics__item" data-testid="inference-metric-ttft">
-    <span class="svadmin-inference-metrics__label">TTFT</span>
-    <span class="svadmin-inference-metrics__value">{ttftLabel}</span>
+  <span class="svadmin-inference-metrics__item inline-flex items-baseline gap-1 tabular-nums" data-testid="inference-metric-ttft">
+    <span class="svadmin-inference-metrics__label text-[9px] tracking-wide text-muted-foreground uppercase opacity-75">TTFT</span>
+    <span class="svadmin-inference-metrics__value font-mono tabular-nums text-foreground">{ttftLabel}</span>
   </span>
-  <span class="svadmin-inference-metrics__sep" aria-hidden="true">·</span>
-  <span class="svadmin-inference-metrics__item" data-testid="inference-metric-tps">
-    <span class="svadmin-inference-metrics__label">TPS</span>
-    <span class="svadmin-inference-metrics__value">{tpsLabel}</span>
+  <span class="svadmin-inference-metrics__sep opacity-45" aria-hidden="true">·</span>
+  <span class="svadmin-inference-metrics__item inline-flex items-baseline gap-1 tabular-nums" data-testid="inference-metric-tps">
+    <span class="svadmin-inference-metrics__label text-[9px] tracking-wide text-muted-foreground uppercase opacity-75">TPS</span>
+    <span class="svadmin-inference-metrics__value font-mono tabular-nums text-foreground">{tpsLabel}</span>
   </span>
   {#if !minimal}
-    <span class="svadmin-inference-metrics__sep" aria-hidden="true">·</span>
-    <span class="svadmin-inference-metrics__item" data-testid="inference-metric-tokens">
-      <span class="svadmin-inference-metrics__label">Tokens</span>
-      <span class="svadmin-inference-metrics__value">{tokensLabel}</span>
+    <span class="svadmin-inference-metrics__sep opacity-45" aria-hidden="true">·</span>
+    <span class="svadmin-inference-metrics__item inline-flex items-baseline gap-1 tabular-nums" data-testid="inference-metric-tokens">
+      <span class="svadmin-inference-metrics__label text-[9px] tracking-wide text-muted-foreground uppercase opacity-75">Tokens</span>
+      <span class="svadmin-inference-metrics__value font-mono tabular-nums text-foreground">{tokensLabel}</span>
     </span>
   {/if}
   {#if showCache && !minimal}
-    <span class="svadmin-inference-metrics__pill" data-testid="inference-metric-cache">
+    <span
+      class="svadmin-inference-metrics__pill inline-flex items-center rounded-full bg-primary/14 px-1.5 py-px font-mono text-[10px] tabular-nums text-primary"
+      data-testid="inference-metric-cache"
+    >
       {cachePercent}% hit
     </span>
   {/if}
   {#if showCost}
-    <span class="svadmin-inference-metrics__item" data-testid="inference-metric-cost">
-      <span class="svadmin-inference-metrics__label">Cost</span>
-      <span class="svadmin-inference-metrics__value">{costLabel}</span>
+    <span class="svadmin-inference-metrics__item inline-flex items-baseline gap-1 tabular-nums" data-testid="inference-metric-cost">
+      <span class="svadmin-inference-metrics__label text-[9px] tracking-wide text-muted-foreground uppercase opacity-75">Cost</span>
+      <span class="svadmin-inference-metrics__value font-mono tabular-nums text-foreground">{costLabel}</span>
     </span>
   {/if}
 </div>
-
-<style>
-  .svadmin-inference-metrics {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.375rem;
-    padding: 0.1875rem 0.5rem;
-    border: 1px solid var(--border, currentColor);
-    border-radius: 0.375rem;
-    background: var(--muted, rgba(127, 127, 127, 0.08));
-    color: var(--muted-foreground, inherit);
-    font-size: 0.6875rem;
-    line-height: 1.25;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-  .svadmin-inference-metrics.is-compact {
-    gap: 0.25rem;
-    padding: 0.125rem 0.375rem;
-    font-size: 0.625rem;
-  }
-  .svadmin-inference-metrics__item {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.25rem;
-    font-variant-numeric: tabular-nums;
-  }
-  .svadmin-inference-metrics__label {
-    color: var(--muted-foreground, inherit);
-    opacity: 0.75;
-    text-transform: uppercase;
-    font-size: 0.5625rem;
-    letter-spacing: 0.03em;
-  }
-  .svadmin-inference-metrics__value {
-    color: var(--foreground, inherit);
-    font-family: ui-monospace, monospace;
-    font-variant-numeric: tabular-nums;
-  }
-  .svadmin-inference-metrics__sep {
-    opacity: 0.45;
-  }
-  .svadmin-inference-metrics__pill {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.0625rem 0.375rem;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--primary, currentColor) 14%, transparent);
-    color: var(--primary, inherit);
-    font-family: ui-monospace, monospace;
-    font-size: 0.625rem;
-    font-variant-numeric: tabular-nums;
-  }
-</style>

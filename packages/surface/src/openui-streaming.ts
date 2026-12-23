@@ -392,13 +392,20 @@ function evaluateOpenUILexerSnapshot(
     const createdNode = instantiateCompactWidgetNode(sig, def, stmt.args, knownIds);
     widgetsByVar.set(stmt.lhs, createdNode);
     orderedWidgetVars.push(stmt.lhs);
-    if (
-      (createdNode.type === 'segmented-filter' ||
-        createdNode.type === 'filter-pills' ||
-        createdNode.type === 'ranked-list') &&
-      typeof createdNode.props['param'] === 'string'
-    ) {
-      const cleanParam = createdNode.props['param'].trim().replace(/^\$/u, '');
+    const boundParamRaw =
+      createdNode.type === 'alert-banner'
+        ? createdNode.props['actionParam']
+        : createdNode.type === 'empty-placeholder'
+          ? createdNode.props['resetParam']
+          : createdNode.type === 'segmented-filter' ||
+              createdNode.type === 'filter-pills' ||
+              createdNode.type === 'ranked-list' ||
+              createdNode.type === 'tag-group' ||
+              createdNode.type === 'checklist-card'
+            ? createdNode.props['param']
+            : undefined;
+    if (typeof boundParamRaw === 'string') {
+      const cleanParam = boundParamRaw.trim().replace(/^\$/u, '');
       if (cleanParam) {
         actionBindings.push({
           widgetId: createdNode.id,
