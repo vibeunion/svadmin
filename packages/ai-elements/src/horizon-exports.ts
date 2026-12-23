@@ -460,3 +460,12 @@ export {
   type ExecutionPlanStep,
   type ExecutionPlanStepStatus,
 } from './components/ExecutionPlanCard.svelte';
+
+// Horizon-21 Lane 3: pure-Tailwind MCP & function ToolCallCard.
+export {
+  default as ToolCallCard,
+  formatToolCallPayload,
+  type ToolCallCardProps,
+  type ToolCallSemanticSlot,
+  type ToolCallStatus,
+} from './components/ToolCallCard.svelte';

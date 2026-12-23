@@ -43,6 +43,7 @@
   data-card={isCard ? 'true' : undefined}
   data-button={isButton ? 'true' : undefined}
   class={cn(
+    'group/radio',
     isButton
       ? 'svadmin-radio-group__option svadmin-radio-group__button-option'
       : 'inline-flex items-center gap-2 text-sm text-foreground select-none',
@@ -60,7 +61,7 @@
     value={value !== undefined ? String(value) : undefined}
     checked={isChecked}
     disabled={resolvedDisabled}
-    class={isButton ? 'sr-only' : 'svadmin-sr-only'}
+    class={cn('peer sr-only', !isButton && 'svadmin-sr-only')}
     onchange={(e: Event) => {
       const target = e.currentTarget as HTMLInputElement;
       checked = target.checked;
@@ -69,65 +70,28 @@
     }}
   />
   {#if !isButton}
-    <span class="svadmin-radio-indicator" data-slot="radio-indicator" aria-hidden="true"></span>
+    <span
+      class={cn(
+        'svadmin-radio-indicator relative box-border inline-flex size-3.5 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-150 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-1 motion-reduce:transition-none',
+        resolvedDisabled
+          ? 'border-border bg-[var(--svadmin-fill-2,var(--muted))]'
+          : isChecked
+            ? 'border-primary bg-primary'
+            : 'border-[var(--svadmin-border-3,var(--border))] bg-card group-hover/radio:border-primary',
+      )}
+      data-slot="radio-indicator"
+      aria-hidden="true"
+    >
+      <span
+        class={cn(
+          'size-1.5 rounded-full transition-transform duration-150 motion-reduce:transition-none',
+          resolvedDisabled ? 'bg-muted-foreground' : 'bg-primary-foreground',
+          isChecked ? 'scale-100' : 'scale-0',
+        )}
+      ></span>
+    </span>
   {/if}
   <span>
     {#if children}{@render children()}{:else}{label ?? ''}{/if}
   </span>
 </label>
-
-<style>
-  .svadmin-radio-indicator {
-    position: relative;
-    display: inline-block;
-    flex: 0 0 auto;
-    width: 14px;
-    height: 14px;
-    margin: 0;
-    box-sizing: border-box;
-    border: 2px solid var(--svadmin-border-3, var(--border));
-    border-radius: 9999px;
-    background: var(--card);
-    transition: border-color var(--svadmin-motion-fast) var(--svadmin-motion-easing), background-color var(--svadmin-motion-fast) var(--svadmin-motion-easing);
-  }
-
-  .svadmin-radio-indicator::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    margin: auto;
-    width: 6px;
-    height: 6px;
-    border-radius: 9999px;
-    background: var(--primary-foreground);
-    transform: scale(0);
-    transition: transform var(--svadmin-motion-fast, 0.2s) var(--svadmin-easing-overshoot, cubic-bezier(0.3, 1.3, 0.3, 1));
-  }
-
-  label:not(:has(input:disabled)):hover .svadmin-radio-indicator {
-    border-color: var(--primary);
-  }
-
-  label input:focus-visible + .svadmin-radio-indicator {
-    outline: var(--svadmin-focus-width, 2px) solid var(--ring, var(--primary));
-    outline-offset: 2px;
-  }
-
-  label input:checked + .svadmin-radio-indicator {
-    border-color: var(--primary);
-    background: var(--primary);
-  }
-
-  label input:checked + .svadmin-radio-indicator::after {
-    transform: scale(1);
-  }
-
-  label input:disabled + .svadmin-radio-indicator {
-    background: var(--svadmin-fill-2, var(--muted));
-    border-color: var(--border);
-  }
-
-  label input:disabled + .svadmin-radio-indicator::after {
-    background: var(--muted-foreground);
-  }
-</style>

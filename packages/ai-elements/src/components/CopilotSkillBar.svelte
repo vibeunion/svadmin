@@ -24,12 +24,19 @@
 </script>
 
 {#if skills.length > 0 || switches.length > 0}
-  <div class="svadmin-copilot-skillbar" role="toolbar" aria-label="Copilot skills and switches" data-testid="copilot-skill-bar">
+  <div
+    class="svadmin-copilot-skillbar flex flex-wrap items-center gap-1"
+    role="toolbar"
+    aria-label="Copilot skills and switches"
+    data-testid="copilot-skill-bar"
+  >
     {#each skills as skill (skill.id)}
       {@const active = activeSkillId === skill.id}
       <button
         type="button"
-        class="svadmin-copilot-skill-pill"
+        class="svadmin-copilot-skill-pill inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors {active
+          ? 'border-primary bg-primary/12 text-primary'
+          : 'border-border bg-background text-muted-foreground hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-foreground'}"
         aria-pressed={active}
         data-testid="copilot-skill-pill-{skill.id}"
         onclick={() => onSelectSkill(active ? null : skill.id)}
@@ -44,51 +51,18 @@
         type="button"
         role="switch"
         aria-checked={checked}
-        class="svadmin-copilot-switch-pill"
+        class="svadmin-copilot-switch-pill inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors {checked
+          ? 'border-primary bg-primary/12 text-primary'
+          : 'border-border bg-background text-muted-foreground hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-foreground'}"
         data-testid="copilot-switch-pill-{sw.id}"
         onclick={() => onToggleSwitch(sw.id, !checked)}
       >
-        <span class="svadmin-copilot-switch-dot" data-checked={checked ? 'true' : 'false'}></span>
+        <span
+          class="svadmin-copilot-switch-dot size-1.5 rounded-full {checked ? 'bg-primary' : 'bg-muted-foreground'}"
+          data-checked={checked ? 'true' : 'false'}
+        ></span>
         <span>{sw.label}</span>
       </button>
     {/each}
   </div>
 {/if}
-
-<style>
-  .svadmin-copilot-skillbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem;
-  }
-  .svadmin-copilot-skill-pill,
-  .svadmin-copilot-switch-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.125rem 0.45rem;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--background, transparent);
-    color: var(--muted-foreground);
-    font-size: 0.625rem;
-    font-weight: 500;
-    cursor: pointer;
-  }
-  .svadmin-copilot-skill-pill[aria-pressed='true'],
-  .svadmin-copilot-switch-pill[aria-checked='true'] {
-    border-color: var(--primary);
-    background: color-mix(in oklch, var(--primary) 12%, transparent);
-    color: var(--primary);
-  }
-  .svadmin-copilot-switch-dot {
-    width: 0.4rem;
-    height: 0.4rem;
-    border-radius: 999px;
-    background: var(--muted-foreground);
-  }
-  .svadmin-copilot-switch-dot[data-checked='true'] {
-    background: var(--primary);
-  }
-</style>

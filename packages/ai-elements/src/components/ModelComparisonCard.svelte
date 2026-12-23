@@ -49,45 +49,101 @@
   }
 </script>
 
-<section {...rest} class={cn('svadmin-ai__surface svadmin-ai-model-comparison', className)} data-slot="model-comparison-card" aria-label={title}>
-  <header class="svadmin-ai-model-comparison__header">
-    <div>
-      <h2>{title}</h2>
-      {#if description}<p>{description}</p>{/if}
+<section
+  {...rest}
+  class={cn(
+    'svadmin-ai__surface svadmin-ai-model-comparison grid gap-4 rounded-lg border border-border bg-card p-3 text-foreground sm:p-4',
+    className,
+  )}
+  data-slot="model-comparison-card"
+  aria-label={title}
+>
+  <header class="svadmin-ai-model-comparison__header flex items-start justify-between gap-3">
+    <div class="min-w-0">
+      <h2 class="m-0 text-[15px] font-semibold text-foreground">{title}</h2>
+      {#if description}
+        <p class="mt-1 mb-0 max-w-[55ch] text-[13px] text-muted-foreground">{description}</p>
+      {/if}
     </div>
-    <span class="svadmin-ai-model-comparison__count">{results.length} models</span>
+    <span class="svadmin-ai-model-comparison__count shrink-0 rounded-[2px] bg-[var(--svadmin-fill-2,var(--muted))] px-2 py-0.5 text-xs tabular-nums text-muted-foreground">
+      {results.length} models
+    </span>
   </header>
 
   {#if results.length === 0}
-    <p class="svadmin-ai-model-comparison__empty" role="status">No model responses yet.</p>
+    <p class="svadmin-ai-model-comparison__empty m-0 text-[13px] text-muted-foreground" role="status">
+      No model responses yet.
+    </p>
   {:else}
-    <div class="svadmin-ai-model-comparison__grid">
+    <div class="svadmin-ai-model-comparison__grid grid grid-cols-1 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))]">
       {#each results as result (result.id)}
         {@const isWinner = winnerId === result.id}
-        <article class={cn('svadmin-ai-model-comparison__result', isWinner && 'svadmin-ai-model-comparison__result--winner')} data-model-id={result.id}>
-          <header class="svadmin-ai-model-comparison__result-header">
-            <div class="svadmin-ai-model-comparison__model">
-              {#if isWinner}<Trophy size={15} aria-hidden="true" />{/if}
-              <h3>{result.model}</h3>
-              {#if result.provider}<span>{result.provider}</span>{/if}
+        <article
+          class={cn(
+            'svadmin-ai-model-comparison__result flex min-w-0 flex-col gap-3 rounded-[4px] border bg-card p-3.5 transition-colors',
+            isWinner
+              ? 'svadmin-ai-model-comparison__result--winner border-primary ring-1 ring-primary/25'
+              : 'border-border',
+          )}
+          data-model-id={result.id}
+        >
+          <header class="svadmin-ai-model-comparison__result-header flex items-start justify-between gap-3">
+            <div class="svadmin-ai-model-comparison__model flex min-w-0 flex-1 items-center gap-1.5">
+              {#if isWinner}
+                <Trophy size={15} class="shrink-0 text-primary" aria-hidden="true" />
+              {/if}
+              <h3 class="m-0 truncate text-[15px] font-semibold text-foreground">{result.model}</h3>
+              {#if result.provider}
+                <span class="ms-auto shrink-0 rounded-[2px] bg-[var(--svadmin-fill-2,var(--muted))] px-1.5 py-0.5 text-xs text-muted-foreground">
+                  {result.provider}
+                </span>
+              {/if}
             </div>
-            {#if isWinner}<span class="svadmin-ai-model-comparison__winner"><Check size={13} aria-hidden="true" />Selected</span>{/if}
+            {#if isWinner}
+              <span class="svadmin-ai-model-comparison__winner inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-success">
+                <Check size={13} aria-hidden="true" />Selected
+              </span>
+            {/if}
           </header>
 
           {#if result.status === 'error'}
-            <div class="svadmin-ai-model-comparison__error" role="alert"><CircleAlert size={15} aria-hidden="true" />{result.error ?? 'This model did not return a response.'}</div>
+            <div
+              class="svadmin-ai-model-comparison__error m-0 flex min-h-20 items-start gap-1.5 text-[13px] leading-relaxed text-destructive"
+              role="alert"
+            >
+              <CircleAlert size={15} class="mt-0.5 shrink-0" aria-hidden="true" />
+              <span>{result.error ?? 'This model did not return a response.'}</span>
+            </div>
           {:else}
-            <p class:svadmin-ai-model-comparison__streaming={result.status === 'streaming'} class="svadmin-ai-model-comparison__response">{result.response || 'Waiting for response…'}</p>
+            <p
+              class={cn(
+                'svadmin-ai-model-comparison__response m-0 min-h-20 whitespace-pre-wrap text-[13px] leading-relaxed',
+                result.status === 'streaming'
+                  ? 'svadmin-ai-model-comparison__streaming text-muted-foreground'
+                  : 'text-foreground',
+              )}
+            >
+              {result.response || 'Waiting for response…'}
+            </p>
           {/if}
 
-          <footer class="svadmin-ai-model-comparison__footer">
-            <div class="svadmin-ai-model-comparison__metrics" aria-label="Response metrics">
+          <footer class="svadmin-ai-model-comparison__footer mt-auto flex flex-col items-stretch justify-between gap-2 border-t border-border/70 pt-2.5 sm:flex-row sm:items-center">
+            <div
+              class="svadmin-ai-model-comparison__metrics flex flex-wrap gap-2 text-xs tabular-nums text-muted-foreground"
+              aria-label="Response metrics"
+            >
               {#if result.latencyMs !== undefined}<span>{result.latencyMs} ms</span>{/if}
               {#if result.tokens !== undefined}<span>{result.tokens} tokens</span>{/if}
               {#if result.score !== undefined}<span>Score {result.score}</span>{/if}
             </div>
             {#if result.status !== 'error'}
-              <button type="button" onclick={() => select(result)}>{selectLabel}</button>
+              <button
+                type="button"
+                class="w-full cursor-pointer rounded-[2px] border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto"
+                onclick={() => select(result)}
+              >
+                {selectLabel}
+              </button>
             {/if}
           </footer>
         </article>
@@ -95,28 +151,3 @@
     </div>
   {/if}
 </section>
-
-<style>
-  .svadmin-ai-model-comparison { display: grid; gap: 1rem; padding: 1rem; }
-  .svadmin-ai-model-comparison__header, .svadmin-ai-model-comparison__result-header, .svadmin-ai-model-comparison__footer { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
-  .svadmin-ai-model-comparison__header h2, .svadmin-ai-model-comparison__model h3 { margin: 0; color: var(--foreground, currentColor); font-size: .9375rem; font-weight: 650; }
-  .svadmin-ai-model-comparison__header p { max-width: 55ch; margin: .25rem 0 0; color: var(--muted-foreground, currentColor); font-size: .8125rem; }
-  .svadmin-ai-model-comparison__count, .svadmin-ai-model-comparison__model span, .svadmin-ai-model-comparison__metrics { color: var(--muted-foreground, currentColor); font-size: .75rem; }
-  .svadmin-ai-model-comparison__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; }
-  .svadmin-ai-model-comparison__result { display: flex; min-width: 0; flex-direction: column; gap: .75rem; padding: .875rem; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .5rem); background: var(--card, transparent); }
-  .svadmin-ai-model-comparison__result--winner { border-color: var(--primary, currentColor); box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary, currentColor) 24%, transparent); }
-  .svadmin-ai-model-comparison__model { display: flex; min-width: 0; align-items: center; gap: .375rem; }
-  .svadmin-ai-model-comparison__model h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .svadmin-ai-model-comparison__model span { margin-inline-start: auto; }
-  .svadmin-ai-model-comparison__winner { display: inline-flex; align-items: center; gap: .25rem; color: var(--success, currentColor); font-size: .75rem; font-weight: 600; white-space: nowrap; }
-  .svadmin-ai-model-comparison__response { min-height: 5rem; margin: 0; color: var(--foreground, currentColor); font-size: .8125rem; line-height: 1.55; white-space: pre-wrap; }
-  .svadmin-ai-model-comparison__streaming { color: var(--muted-foreground, currentColor); }
-  .svadmin-ai-model-comparison__error { display: flex; min-height: 5rem; align-items: flex-start; gap: .375rem; margin: 0; color: var(--destructive, currentColor); font-size: .8125rem; line-height: 1.55; }
-  .svadmin-ai-model-comparison__footer { align-items: center; margin-top: auto; padding-top: .625rem; border-top: 1px solid color-mix(in srgb, var(--border, currentColor) 70%, transparent); }
-  .svadmin-ai-model-comparison__metrics { display: flex; flex-wrap: wrap; gap: .5rem; }
-  .svadmin-ai-model-comparison__footer button { border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .375rem); padding: .375rem .625rem; background: var(--background, transparent); color: var(--foreground, currentColor); font: inherit; font-size: .75rem; cursor: pointer; }
-  .svadmin-ai-model-comparison__footer button:hover { background: var(--muted, transparent); }
-  .svadmin-ai-model-comparison__footer button:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-  .svadmin-ai-model-comparison__empty { margin: 0; color: var(--muted-foreground, currentColor); font-size: .8125rem; }
-  @media (max-width: 30rem) { .svadmin-ai-model-comparison { padding: .75rem; } .svadmin-ai-model-comparison__grid { grid-template-columns: 1fr; } .svadmin-ai-model-comparison__footer { align-items: stretch; flex-direction: column; } .svadmin-ai-model-comparison__footer button { width: 100%; } }
-</style>

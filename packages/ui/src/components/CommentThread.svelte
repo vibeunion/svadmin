@@ -42,10 +42,12 @@
   const i18n = useTranslation();
   const config = useComponentConfig();
   const configProvided = hasComponentConfig();
-  const activeLocale = $derived(resolveComponentLocale({
-    configLocale: configProvided ? config.locale : undefined,
-    i18nLocale: i18n.locale,
-  }));
+  const activeLocale = $derived(
+    resolveComponentLocale({
+      configLocale: configProvided ? config.locale : undefined,
+      i18nLocale: i18n.locale,
+    }),
+  );
   const placeholder = $derived(
     placeholderProp ?? componentText(i18n, activeLocale, 'comment.placeholder', config.localeMessages),
   );
@@ -63,7 +65,9 @@
   function formatTime(value: string | Date | undefined): string {
     if (!value) return '';
     const date = value instanceof Date ? value : new Date(value);
-    return Number.isNaN(date.getTime()) ? String(value) : formatAdminTime(date, { dateStyle: 'medium', seconds: false });
+    return Number.isNaN(date.getTime())
+      ? String(value)
+      : formatAdminTime(date, { dateStyle: 'medium', seconds: false });
   }
 
   async function submit(): Promise<void> {
@@ -75,17 +79,31 @@
 </script>
 
 {#snippet renderComment(comment: CommentItem, depth: number)}
-  <li class="svadmin-comments__item" data-depth={depth}>
-    <Avatar src={comment.avatar} alt={comment.author} fallback={comment.author.slice(0, 1)} size={depth > 0 ? 'sm' : 'default'} />
-    <div class="svadmin-comments__body">
-      <header>
-        <strong>{comment.author}</strong>
-        {#if comment.time}<time datetime={comment.time instanceof Date ? comment.time.toISOString() : comment.time}>{formatTime(comment.time)}</time>{/if}
+  <li class="svadmin-comments__item grid grid-cols-[auto_minmax(0,1fr)] gap-3" data-depth={depth}>
+    <Avatar
+      src={comment.avatar}
+      alt={comment.author}
+      fallback={comment.author.slice(0, 1)}
+      size={depth > 0 ? 'sm' : 'default'}
+    />
+    <div class="svadmin-comments__body grid min-w-0 gap-1">
+      <header class="flex flex-wrap items-baseline gap-2">
+        <strong class="text-[13px] font-semibold text-foreground">{comment.author}</strong>
+        {#if comment.time}
+          <time
+            class="text-xs text-muted-foreground"
+            datetime={comment.time instanceof Date ? comment.time.toISOString() : comment.time}
+          >
+            {formatTime(comment.time)}
+          </time>
+        {/if}
       </header>
-      <p>{comment.content}</p>
-      {#if comment.actions}<div class="svadmin-comments__actions">{@render comment.actions()}</div>{/if}
+      <p class="m-0 text-[13px] leading-relaxed wrap-anywhere text-foreground">{comment.content}</p>
+      {#if comment.actions}
+        <div class="svadmin-comments__actions flex gap-2">{@render comment.actions()}</div>
+      {/if}
       {#if comment.replies?.length}
-        <ol class="svadmin-comments__replies">
+        <ol class="svadmin-comments__replies m-0 mt-2 grid list-none gap-4 border-s border-border p-0 ps-3">
           {#each comment.replies as reply (reply.id)}
             {@render renderComment(reply, depth + 1)}
           {/each}
@@ -95,39 +113,32 @@
   </li>
 {/snippet}
 
-<section class={cn('svadmin-comments', className)} aria-label={sectionLabel}>
+<section class={cn('svadmin-comments grid min-w-0 gap-4', className)} aria-label={sectionLabel}>
   {#if comments.length === 0}
-    <p class="svadmin-comments__empty">{emptyText}</p>
+    <p class="svadmin-comments__empty m-0 rounded-md border border-dashed border-border bg-[var(--svadmin-fill-1,var(--muted))]/30 p-6 text-center text-[13px] text-muted-foreground">
+      {emptyText}
+    </p>
   {:else}
-    <ol class="svadmin-comments__list">
+    <ol class="svadmin-comments__list m-0 grid list-none gap-4 p-0">
       {#each comments as comment (comment.id)}
         {@render renderComment(comment, 0)}
       {/each}
     </ol>
   {/if}
   {#if onsubmit}
-    <form class="svadmin-comments__form" onsubmit={(event) => { event.preventDefault(); void submit(); }}>
-      <Textarea bind:value={draft} {placeholder} rows={3} aria-label={placeholder} disabled={submitting}></Textarea>
-      <div>
-        <Button type="submit" size="sm" disabled={submitting || !draft.trim()}>{submitting ? sendingText : submitText}</Button>
+    <form
+      class="svadmin-comments__form grid gap-2"
+      onsubmit={(event) => {
+        event.preventDefault();
+        void submit();
+      }}
+    >
+      <Textarea bind:value={draft} {placeholder} rows={3} aria-label={placeholder} disabled={submitting} />
+      <div class="flex justify-end">
+        <Button type="submit" size="sm" disabled={submitting || !draft.trim()}>
+          {submitting ? sendingText : submitText}
+        </Button>
       </div>
     </form>
   {/if}
 </section>
-
-<style>
-  .svadmin-comments { display: grid; gap: var(--svadmin-space-4); min-width: 0; }
-  .svadmin-comments__empty { margin: 0; padding: var(--svadmin-space-5); border: 1px dashed var(--border); border-radius: var(--radius-md); color: var(--muted-foreground); font-size: var(--svadmin-text-label); text-align: center; }
-  .svadmin-comments__list, .svadmin-comments__replies { display: grid; gap: var(--svadmin-space-4); margin: 0; padding: 0; list-style: none; }
-  .svadmin-comments__item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--svadmin-space-3); }
-  .svadmin-comments__body { display: grid; gap: var(--svadmin-space-1); min-width: 0; }
-  .svadmin-comments__body header { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--svadmin-space-2); }
-  .svadmin-comments__body strong { color: var(--foreground); font-size: var(--svadmin-text-label); font-weight: 600; }
-  .svadmin-comments__body time { color: var(--muted-foreground); font-size: var(--svadmin-text-caption); }
-  .svadmin-comments__body p { margin: 0; color: var(--foreground); font-size: var(--svadmin-text-label); line-height: var(--svadmin-leading-body); overflow-wrap: anywhere; }
-  .svadmin-comments__actions { display: flex; gap: var(--svadmin-space-2); }
-  .svadmin-comments__replies { margin-block-start: var(--svadmin-space-2); padding-inline-start: var(--svadmin-space-3); border-inline-start: 1px solid var(--border); }
-  .svadmin-comments__replies li { display: grid; gap: 0.1rem; }
-  .svadmin-comments__form { display: grid; gap: var(--svadmin-space-2); }
-  .svadmin-comments__form > div { display: flex; justify-content: flex-end; }
-</style>

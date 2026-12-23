@@ -1,6 +1,5 @@
 <script lang="ts">
   import { useTranslation } from '@svadmin/core/i18n';
-
   import { Button } from './ui/button/index.js';
   import { Loader2, Ban } from '@lucide/svelte';
   import { createTaskAction } from './task-action.svelte.js';
@@ -31,34 +30,46 @@
 
   const action = createTaskAction({
     action: 'cancel',
-    get taskId() { return taskId; },
-    get provider() { return taskProvider; },
-    get disabled() { return disabled; },
-    get onSuccess() { return onSuccess; },
-    get onError() { return onError; },
+    get taskId() {
+      return taskId;
+    },
+    get provider() {
+      return taskProvider;
+    },
+    get disabled() {
+      return disabled;
+    },
+    get onSuccess() {
+      return onSuccess;
+    },
+    get onError() {
+      return onError;
+    },
   });
 </script>
 
-<span class="task-action-feedback">
-<Button {variant} {size} onclick={action.run} disabled={!action.available || action.pending}
-  aria-describedby={action.failed && !onError ? errorId : undefined}>
-  {#if action.pending}
-    <Loader2 class="me-1.5 h-3.5 w-3.5 animate-spin" />
-  {:else}
-    <Ban class="me-1.5 h-3.5 w-3.5" />
+<span class="task-action-feedback inline-flex max-w-64 min-w-0 flex-col items-start gap-1">
+  <Button
+    {variant}
+    {size}
+    onclick={action.run}
+    disabled={!action.available || action.pending}
+    aria-describedby={action.failed && !onError ? errorId : undefined}
+  >
+    {#if action.pending}
+      <Loader2 class="me-1.5 h-3.5 w-3.5 animate-spin" />
+    {:else}
+      <Ban class="me-1.5 h-3.5 w-3.5" />
+    {/if}
+    {#if children}
+      {@render children()}
+    {:else}
+      {i18n.t('common.cancel')}
+    {/if}
+  </Button>
+  {#if action.failed && !onError}
+    <span id={errorId} role="alert" class="text-xs leading-tight whitespace-normal wrap-anywhere text-destructive">
+      {i18n.t('task.actionFailed')}
+    </span>
   {/if}
-  {#if children}
-    {@render children()}
-  {:else}
-    {i18n.t('common.cancel')}
-  {/if}
-</Button>
-{#if action.failed && !onError}
-  <span id={errorId} role="alert">{i18n.t('task.actionFailed')}</span>
-{/if}
 </span>
-
-<style>
-  .task-action-feedback { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; max-width: 16rem; }
-  .task-action-feedback [role="alert"] { color: var(--destructive); font-size: var(--svadmin-text-caption); line-height: var(--svadmin-leading-tight); white-space: normal; overflow-wrap: anywhere; }
-</style>

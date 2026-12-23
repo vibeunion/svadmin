@@ -8,6 +8,7 @@ import { enterpriseDrilldownWidgetDefinitions } from './enterprise-drilldown-def
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
 import { interactiveFilterWidgetDefinitions } from './interactive-filter-definitions.js';
 import { structuredFeedbackWidgetDefinitions } from './structured-feedback-definitions.js';
+import { workflowComparisonWidgetDefinitions } from './workflow-comparison-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -309,6 +310,7 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...executiveSummaryWidgetDefinitions,
     ...interactiveFilterWidgetDefinitions,
     ...structuredFeedbackWidgetDefinitions,
+    ...workflowComparisonWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {

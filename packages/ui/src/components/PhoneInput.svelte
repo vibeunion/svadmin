@@ -8,9 +8,7 @@
   } from './phone-dial-codes.js';
 
   interface Props {
-    /** ISO 3166-1 alpha-2 country code. */
     country?: string;
-    /** National number without the dialling prefix. */
     nationalNumber?: string;
     countries?: readonly PhoneDialCode[];
     id?: string;
@@ -19,6 +17,7 @@
     disabled?: boolean;
     readonly?: boolean;
     required?: boolean;
+    status?: 'normal' | 'warning' | 'error';
     invalid?: boolean;
     describedby?: string;
     ariaLabel?: string;
@@ -36,6 +35,7 @@
     disabled = false,
     readonly = false,
     required = false,
+    status = 'normal',
     invalid = false,
     describedby,
     ariaLabel = 'Phone number',
@@ -45,6 +45,18 @@
 
   const entry = $derived(findDialCodeByCountry(country, countries));
   const dial = $derived(entry?.dial ?? '');
+  const isError = $derived(invalid || status === 'error');
+  const isWarning = $derived(!isError && status === 'warning');
+
+  const surfaceClass = $derived(
+    disabled
+      ? 'border-border bg-[var(--svadmin-fill-2,var(--muted))] cursor-not-allowed opacity-60'
+      : isError
+        ? 'border-transparent bg-[var(--danger-light-1,var(--destructive-subtle,var(--muted)))] focus-within:border-destructive focus-within:bg-card'
+        : isWarning
+          ? 'border-transparent bg-[var(--warning-light-1,rgba(245,158,11,0.1))] focus-within:border-warning focus-within:bg-card'
+          : 'border-transparent bg-[var(--svadmin-fill-2,var(--muted))] hover:bg-[var(--svadmin-fill-3,var(--muted))] focus-within:border-[var(--ring,var(--primary))] focus-within:bg-card',
+  );
 
   function emit(): void {
     onchange?.({
@@ -56,13 +68,18 @@
 </script>
 
 <div
-  class={cn('svadmin-phone-input', className)}
+  class={cn(
+    'svadmin-phone-input flex min-h-8 items-stretch rounded-[2px] border text-foreground transition-colors',
+    surfaceClass,
+    className,
+  )}
   data-slot="phone-input"
-  data-invalid={invalid ? 'true' : undefined}
+  data-status={isError ? 'error' : isWarning ? 'warning' : 'normal'}
+  data-invalid={isError ? 'true' : undefined}
   data-disabled={disabled ? 'true' : undefined}
 >
   <select
-    class="svadmin-phone-input__country"
+    class="svadmin-phone-input__country max-w-44 flex-none rounded-s-[2px] border-0 border-e border-border/60 bg-transparent px-2.5 py-1.5 text-[13px] text-inherit focus-visible:outline-none cursor-pointer disabled:cursor-not-allowed"
     bind:value={country}
     {disabled}
     aria-label={`${ariaLabel}: country code`}
@@ -73,10 +90,14 @@
     {/each}
   </select>
 
-  <div class="svadmin-phone-input__control">
-    {#if dial}<span class="svadmin-phone-input__dial" aria-hidden="true">+{dial}</span>{/if}
+  <div class="svadmin-phone-input__control flex min-w-0 flex-1 items-center gap-1.5 px-2.5">
+    {#if dial}
+      <span class="svadmin-phone-input__dial flex-none text-[13px] tabular-nums text-muted-foreground" aria-hidden="true">
+        +{dial}
+      </span>
+    {/if}
     <input
-      class="svadmin-phone-input__field"
+      class="svadmin-phone-input__field w-full min-w-0 border-0 bg-transparent py-1.5 text-sm text-inherit focus:outline-none disabled:cursor-not-allowed"
       type="tel"
       inputmode="tel"
       autocomplete="tel-national"
@@ -88,70 +109,9 @@
       {readonly}
       {required}
       aria-label={ariaLabel}
-      aria-invalid={invalid ? 'true' : undefined}
+      aria-invalid={isError ? 'true' : undefined}
       aria-describedby={describedby}
       oninput={emit}
     />
   </div>
 </div>
-
-<style>
-  .svadmin-phone-input {
-    display: flex;
-    align-items: stretch;
-    border: 1px solid var(--border, currentColor);
-    border-radius: min(var(--radius, 0.5rem), 0.5rem);
-    background: var(--background, transparent);
-    color: var(--foreground, currentColor);
-  }
-
-  .svadmin-phone-input:focus-within { outline: var(--svadmin-focus-width) solid var(--ring, currentColor); outline-offset: var(--svadmin-focus-offset); }
-  .svadmin-phone-input[data-invalid='true'] { border-color: var(--destructive, currentColor); }
-  .svadmin-phone-input[data-disabled='true'] { cursor: not-allowed; opacity: 0.6; }
-
-  .svadmin-phone-input__country {
-    flex: none;
-    max-width: 11rem;
-    border: 0;
-    border-inline-end: 1px solid var(--border, currentColor);
-    border-start-start-radius: inherit;
-    border-end-start-radius: inherit;
-    padding: 0.5rem 0.625rem;
-    background: var(--muted, transparent);
-    color: inherit;
-    font: inherit;
-    font-size: 0.8125rem;
-    cursor: pointer;
-  }
-
-  .svadmin-phone-input__country:focus-visible { outline: none; }
-
-  .svadmin-phone-input__control {
-    display: flex;
-    min-width: 0;
-    flex: 1;
-    align-items: center;
-    gap: 0.375rem;
-    padding-inline: 0.625rem;
-  }
-
-  .svadmin-phone-input__dial {
-    flex: none;
-    color: var(--muted-foreground, currentColor);
-    font-size: 0.8125rem;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .svadmin-phone-input__field {
-    width: 100%;
-    min-width: 0;
-    border: 0;
-    padding-block: 0.5rem;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    font-size: 0.875rem;
-  }
-
-  .svadmin-phone-input__field:focus { outline: none; }
-</style>

@@ -10,7 +10,10 @@
     type SemanticSlotsFor,
   } from '../semantic-anatomy.js';
   import { useComponentConfig } from './component-config.js';
-  import TypographyText, { type TypographyEllipsisConfig, type TypographyType } from './TypographyText.svelte';
+  import TypographyText, {
+    type TypographyEllipsisConfig,
+    type TypographyType,
+  } from './TypographyText.svelte';
   import { cn } from '../utils.js';
 
   let {
@@ -65,6 +68,21 @@
 
   const config = useComponentConfig();
   const effectiveLevel = $derived(heading ?? level);
+
+  const levelSizeClass = $derived(
+    effectiveLevel === 1
+      ? '[font-size:var(--svadmin-text-display-1,2.25rem)]'
+      : effectiveLevel === 2
+        ? '[font-size:var(--svadmin-text-heading-2,2rem)]'
+        : effectiveLevel === 3
+          ? '[font-size:var(--svadmin-text-heading-3,1.75rem)]'
+          : effectiveLevel === 4
+            ? '[font-size:var(--svadmin-text-title-3,1.5rem)]'
+            : effectiveLevel === 5
+              ? '[font-size:var(--svadmin-text-title,1.25rem)]'
+              : '[font-size:var(--svadmin-text-section,1rem)]',
+  );
+
   const slotMap = $derived(
     resolveSemanticAnatomy({
       component: 'Typography',
@@ -94,7 +112,13 @@
 
 <svelte:element
   this={`h${effectiveLevel}`}
-  class={cn('svadmin-title', bold && 'font-bold', slotMap.classes.root, className)}
+  class={cn(
+    'svadmin-title m-0 leading-[1.35] text-foreground [&_.svadmin-title__text]:text-inherit [&_.svadmin-title__text]:[font-size:inherit] [&_.svadmin-title__text]:[font-weight:inherit] [&_.svadmin-title__text]:[line-height:inherit]',
+    bold ? 'font-bold' : 'font-medium',
+    levelSizeClass,
+    slotMap.classes.root,
+    className,
+  )}
   style={slotMap.styles.root}
   data-level={effectiveLevel}
   data-heading={effectiveLevel}
@@ -118,7 +142,7 @@
       {ellipsis}
       {onchange}
       {oncopied}
-      class={cn("svadmin-title__text", slotMap.classes.content)}
+      class={cn('svadmin-title__text', slotMap.classes.content)}
     >
       {#if children}{@render children()}{:else}{text}{/if}
     </TypographyText>
@@ -126,25 +150,3 @@
     {#if children}{@render children()}{:else}{text}{/if}
   {/if}
 </svelte:element>
-
-<style>
-  .svadmin-title {
-    margin: 0;
-    color: var(--foreground);
-    font-weight: 500;
-    line-height: 1.35;
-  }
-  .svadmin-title.font-bold { font-weight: 700; }
-  .svadmin-title[data-level="1"] { font-size: var(--svadmin-text-display-1, 2.25rem); }
-  .svadmin-title[data-level="2"] { font-size: var(--svadmin-text-heading-2, 2rem); }
-  .svadmin-title[data-level="3"] { font-size: var(--svadmin-text-heading-3, 1.75rem); }
-  .svadmin-title[data-level="4"] { font-size: var(--svadmin-text-title-3, 1.5rem); }
-  .svadmin-title[data-level="5"] { font-size: var(--svadmin-text-title, 1.25rem); }
-  .svadmin-title[data-level="6"] { font-size: var(--svadmin-text-section, 1rem); }
-  .svadmin-title :global(.svadmin-title__text) {
-    font-size: inherit;
-    font-weight: inherit;
-    line-height: inherit;
-    color: inherit;
-  }
-</style>

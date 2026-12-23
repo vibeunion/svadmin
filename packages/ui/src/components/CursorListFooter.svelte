@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { HTMLAttributes } from 'svelte/elements';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { cn } from '../utils.js';
   import { listText } from './list-i18n.js';
 
   type Props = Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children'> & {
@@ -33,35 +34,53 @@
   }: Props = $props();
 
   const i18n = useTranslation();
+  const navBtnClass =
+    'svadmin-cursor-list-footer__control inline-flex min-h-8 min-w-9 items-center justify-center rounded-[2px] border border-transparent bg-[var(--svadmin-fill-2,var(--muted))] px-3 text-[13px] text-foreground transition-colors hover:enabled:bg-[var(--svadmin-fill-3,var(--accent))] hover:enabled:text-primary focus-visible:border-[var(--ring)] focus-visible:bg-card focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer';
 </script>
 
-<div {...restProps} class={`svadmin-cursor-list-footer ${className}`.trim()} data-svadmin-cursor-list-footer data-section={sectionId}>
-  <div class="svadmin-cursor-list-footer__status" aria-live="polite">
+<div
+  {...restProps}
+  class={cn(
+    'svadmin-cursor-list-footer flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-border pt-3',
+    className,
+  )}
+  data-svadmin-cursor-list-footer
+  data-section={sectionId}
+>
+  <div
+    class="svadmin-cursor-list-footer__status flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1.5 text-[13px] tabular-nums text-muted-foreground"
+    aria-live="polite"
+  >
     <span>{listText(i18n, 'cursorListFooter.loaded', { count: loadedCount })}</span>
-    {#if note}<span class="svadmin-cursor-list-footer__note">{note}</span>{/if}
+    {#if note}<span class="svadmin-cursor-list-footer__note text-foreground">{note}</span>{/if}
   </div>
-  <div class="svadmin-cursor-list-footer__navigation" role="navigation" aria-label={listText(i18n, 'cursorListFooter.navigation', { label })}>
-    <button type="button" class="svadmin-cursor-list-footer__control" disabled={loading || !hasPrevious}
+  <div
+    class="svadmin-cursor-list-footer__navigation flex items-center gap-2"
+    role="navigation"
+    aria-label={listText(i18n, 'cursorListFooter.navigation', { label })}
+  >
+    <button
+      type="button"
+      class={navBtnClass}
+      disabled={loading || !hasPrevious}
       title={listText(i18n, hasPrevious ? 'cursorListFooter.previousAria' : 'cursorListFooter.firstPage', { label })}
-      aria-label={listText(i18n, 'cursorListFooter.previousAria', { label })} onclick={onPrevious}>
+      aria-label={listText(i18n, 'cursorListFooter.previousAria', { label })}
+      onclick={onPrevious}
+    >
       ← {listText(i18n, 'listPagination.previous')}
     </button>
-    <span class="svadmin-cursor-list-footer__page">{listText(i18n, 'cursorListFooter.page', { page })}</span>
-    <button type="button" class="svadmin-cursor-list-footer__control" disabled={loading || !hasNext}
+    <span class="svadmin-cursor-list-footer__page min-w-16 text-center text-[13px] tabular-nums text-muted-foreground">
+      {listText(i18n, 'cursorListFooter.page', { page })}
+    </span>
+    <button
+      type="button"
+      class={navBtnClass}
+      disabled={loading || !hasNext}
       title={listText(i18n, hasNext ? 'cursorListFooter.nextAria' : 'cursorListFooter.nextUnavailable', { label })}
-      aria-label={listText(i18n, 'cursorListFooter.nextAria', { label })} onclick={onNext}>
+      aria-label={listText(i18n, 'cursorListFooter.nextAria', { label })}
+      onclick={onNext}
+    >
       {listText(i18n, 'listPagination.next')} →
     </button>
   </div>
 </div>
-
-<style>
-  .svadmin-cursor-list-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem 1rem; min-width: 0; border-top: 1px solid var(--border); padding: .75rem 0 0; }
-  .svadmin-cursor-list-footer__status { display: flex; align-items: baseline; flex-wrap: wrap; gap: .35rem .75rem; min-width: 0; font-size: .8125rem; color: var(--muted-foreground); }
-  .svadmin-cursor-list-footer__note { color: var(--foreground); }
-  .svadmin-cursor-list-footer__navigation { display: flex; align-items: center; gap: .5rem; }
-  .svadmin-cursor-list-footer__control { min-width: 2.25rem; min-height: 2.25rem; border: 1px solid var(--border); border-radius: .375rem; background: var(--background); color: inherit; padding: 0 .75rem; cursor: pointer; font: inherit; font-size: .8125rem; }
-  .svadmin-cursor-list-footer__control:hover:not(:disabled) { border-color: var(--ring); color: var(--primary); }
-  .svadmin-cursor-list-footer__control:disabled { cursor: not-allowed; opacity: .55; }
-  .svadmin-cursor-list-footer__page { min-width: 4rem; color: var(--muted-foreground); font-size: .8125rem; text-align: center; }
-</style>

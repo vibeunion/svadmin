@@ -102,11 +102,29 @@
     return 'default';
   });
 
+  const surfaceToneClass = $derived(
+    allDisabled
+      ? 'border-border bg-[var(--svadmin-fill-2,var(--muted))] opacity-60 cursor-not-allowed'
+      : inputState === 'error'
+        ? 'border-transparent bg-[var(--danger-light-1,var(--destructive-subtle,var(--muted)))] focus-within:border-destructive focus-within:bg-card'
+        : inputState === 'warning'
+          ? 'border-transparent bg-[var(--warning-light-1,rgba(245,158,11,0.1))] focus-within:border-warning focus-within:bg-card'
+          : 'border-transparent bg-[var(--svadmin-fill-2,var(--muted))] hover:bg-[var(--svadmin-fill-3,var(--muted))] focus-within:border-[var(--ring,var(--primary))] focus-within:bg-card',
+  );
+
   const startAriaLabel = $derived(
-    Array.isArray(ariaLabel) ? ariaLabel[0] : (ariaLabel ? `${ariaLabel} start` : placeholder?.[0] ?? 'Start value'),
+    Array.isArray(ariaLabel)
+      ? ariaLabel[0]
+      : ariaLabel
+        ? `${ariaLabel} start`
+        : (placeholder?.[0] ?? 'Start value'),
   );
   const endAriaLabel = $derived(
-    Array.isArray(ariaLabel) ? ariaLabel[1] : (ariaLabel ? `${ariaLabel} end` : placeholder?.[1] ?? 'End value'),
+    Array.isArray(ariaLabel)
+      ? ariaLabel[1]
+      : ariaLabel
+        ? `${ariaLabel} end`
+        : (placeholder?.[1] ?? 'End value'),
   );
 
   function emitChange(next: InputPairValue): void {
@@ -123,10 +141,7 @@
 
   function handleClear(): void {
     if (allDisabled) return;
-    const next: InputPairValue = [
-      disabledStart ? pair[0] : '',
-      disabledEnd ? pair[1] : '',
-    ];
+    const next: InputPairValue = [disabledStart ? pair[0] : '', disabledEnd ? pair[1] : ''];
     emitChange(next);
     onclear?.();
   }
@@ -147,7 +162,11 @@
 </script>
 
 <div
-  class={cn('svadmin-input-wrapper svadmin-input-pair flex items-center', className)}
+  class={cn(
+    'svadmin-input-wrapper svadmin-input-pair flex min-h-8 items-center gap-1 rounded-[2px] border px-2.5 transition-colors',
+    surfaceToneClass,
+    className,
+  )}
   data-slot="input-pair"
   data-svadmin-component="InputPair"
   data-size={resolvedSize}
@@ -158,7 +177,7 @@
   aria-label={typeof ariaLabel === 'string' ? ariaLabel : undefined}
 >
   {#if prefix}
-    <span class="svadmin-input-prefix" aria-hidden="true">
+    <span class="svadmin-input-prefix shrink-0 text-xs text-muted-foreground" aria-hidden="true">
       {#if typeof prefix === 'string'}{prefix}{:else}{@render prefix()}{/if}
     </span>
   {/if}
@@ -166,7 +185,7 @@
     {id}
     type="text"
     name={name?.[0]}
-    class="svadmin-input svadmin-input-pair__input"
+    class="svadmin-input svadmin-input-pair__input min-w-0 flex-1 border-0 bg-transparent py-1 text-center text-sm text-foreground focus:outline-none disabled:cursor-not-allowed"
     data-slot="input-pair-start"
     value={pair[0]}
     placeholder={placeholder?.[0]}
@@ -179,12 +198,14 @@
     onfocus={(e) => handleFocus(e, 0)}
     onblur={(e) => handleBlur(e, 0)}
   />
-  <span class="svadmin-input-pair__separator" aria-hidden="true">{separator}</span>
+  <span class="svadmin-input-pair__separator shrink-0 px-1 text-muted-foreground select-none" aria-hidden="true">
+    {separator}
+  </span>
   <input
     id={id ? `${id}-end` : undefined}
     type="text"
     name={name?.[1]}
-    class="svadmin-input svadmin-input-pair__input"
+    class="svadmin-input svadmin-input-pair__input min-w-0 flex-1 border-0 bg-transparent py-1 text-center text-sm text-foreground focus:outline-none disabled:cursor-not-allowed"
     data-slot="input-pair-end"
     value={pair[1]}
     placeholder={placeholder?.[1]}
@@ -200,7 +221,7 @@
   {#if allowClear && filled && !allDisabled}
     <button
       type="button"
-      class="svadmin-input-clear"
+      class="svadmin-input-clear inline-flex size-4 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-muted-foreground hover:text-foreground cursor-pointer"
       aria-label="Clear input pair"
       onclick={handleClear}
     >
@@ -208,27 +229,8 @@
     </button>
   {/if}
   {#if suffix}
-    <span class="svadmin-input-suffix" aria-hidden="true">
+    <span class="svadmin-input-suffix shrink-0 text-xs text-muted-foreground" aria-hidden="true">
       {#if typeof suffix === 'string'}{suffix}{:else}{@render suffix()}{/if}
     </span>
   {/if}
 </div>
-
-<style>
-  .svadmin-input-pair {
-    gap: var(--svadmin-space-1, 0.25rem);
-  }
-
-  .svadmin-input-pair__input {
-    flex: 1 1 0;
-    min-width: 0;
-    text-align: center;
-  }
-
-  .svadmin-input-pair__separator {
-    flex: 0 0 auto;
-    padding-inline: var(--svadmin-space-1, 0.25rem);
-    color: var(--muted-foreground);
-    user-select: none;
-  }
-</style>

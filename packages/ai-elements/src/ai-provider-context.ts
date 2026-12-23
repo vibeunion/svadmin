@@ -19,6 +19,7 @@ export type AIComponentName =
   | 'Attachments'
   | 'ConfirmationCard'
   | 'ExecutionPlanCard'
+  | 'ToolCallCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

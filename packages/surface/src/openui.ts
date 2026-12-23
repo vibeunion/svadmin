@@ -736,3 +736,5 @@ export {
 } from './interactive-filter-definitions.js';
 export * from './structured-feedback-definitions.js';
 export * from './openui-record-metric-stdlib.js';
+export * from './workflow-comparison-definitions.js';
+export * from './openui-string-predicate-stdlib.js';

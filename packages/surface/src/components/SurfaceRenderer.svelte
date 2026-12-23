@@ -289,7 +289,8 @@
           widget.type === 'filter-pills' ||
           widget.type === 'ranked-list' ||
           widget.type === 'tag-group' ||
-          widget.type === 'checklist-card') &&
+          widget.type === 'checklist-card' ||
+          widget.type === 'step-tracker') &&
         typeof p['param'] === 'string' &&
         p['param'].length > 0
       ) {
@@ -299,6 +300,9 @@
         return true;
       }
       if (widget.type === 'empty-placeholder' && typeof p['resetParam'] === 'string' && p['resetParam'].length > 0) {
+        return true;
+      }
+      if (widget.type === 'action-bar' && Array.isArray(p['actions']) && p['actions'].length > 0) {
         return true;
       }
     }

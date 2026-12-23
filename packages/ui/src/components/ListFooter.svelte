@@ -1,5 +1,6 @@
 <script lang="ts">
   import { useTranslation } from '@svadmin/core/i18n';
+  import { cn } from '../utils.js';
   import { listText } from './list-i18n.js';
   import ListPagination from './ListPagination.svelte';
 
@@ -48,15 +49,22 @@
   const i18n = useTranslation();
 </script>
 
-<div class={`svadmin-list-footer ${className}`.trim()} data-svadmin-list-footer data-section={sectionId}>
-  <div class="svadmin-list-footer__status">
+<div
+  class={cn(
+    'svadmin-list-footer flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-border pt-3',
+    className,
+  )}
+  data-svadmin-list-footer
+  data-section={sectionId}
+>
+  <div class="svadmin-list-footer__status flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1.5 text-[13px] tabular-nums text-muted-foreground">
     <span>{listText(i18n, 'common.total', { total: loadedCount })}</span>
     {#if truncated}
-      <span class="svadmin-list-footer__note" data-svadmin-list-truncated>
+      <span class="svadmin-list-footer__note text-foreground" data-svadmin-list-truncated>
         {listText(i18n, 'listFooter.truncated', { maxRecords })}
       </span>
     {:else if note}
-      <span class="svadmin-list-footer__note">{note}</span>
+      <span class="svadmin-list-footer__note text-foreground">{note}</span>
     {/if}
   </div>
   <ListPagination
@@ -74,9 +82,3 @@
     showSummary={showSummary && totalPages > 1}
   />
 </div>
-
-<style>
-  .svadmin-list-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem 1rem; min-width: 0; border-top: 1px solid var(--border); padding: .75rem 0 0; }
-  .svadmin-list-footer__status { display: flex; align-items: baseline; flex-wrap: wrap; gap: .35rem .75rem; min-width: 0; font-size: .8125rem; color: var(--muted-foreground); }
-  .svadmin-list-footer__note { color: var(--foreground); }
-</style>

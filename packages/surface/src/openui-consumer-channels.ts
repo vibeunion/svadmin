@@ -190,6 +190,33 @@ function summarizeWidgetLines(widgets: readonly SurfaceWidget[]): {
       const desc = typeof p['description'] === 'string' && p['description'] ? ` — ${p['description']}` : '';
       markdownLines.push(`_${title}${desc}_`);
       htmlLines.push(`<i>${escapeNotificationHtml(title + desc)}</i>`);
+    } else if (w.type === 'action-bar') {
+      const acts = Array.isArray(p['actions']) ? p['actions'] : [];
+      const labels = acts
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => `[${String(it['label'] ?? '')}]`);
+      const prefix = title ? `**${title}**: ` : '';
+      markdownLines.push(`${prefix}${labels.join(' ')}`);
+      htmlLines.push(`${title ? `<b>${escapeNotificationHtml(title)}</b>: ` : ''}${escapeNotificationHtml(labels.join(' '))}`);
+    } else if (w.type === 'metric-diff') {
+      const items = Array.isArray(p['items']) ? p['items'] : [];
+      const diffs = items
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => `${String(it['label'] ?? '')}: ${String(it['before'] ?? '')} -> ${String(it['after'] ?? '')}`);
+      markdownLines.push(`**${title}** — ${diffs.join(' | ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(diffs.join(' | '))}`);
+    } else if (w.type === 'step-tracker') {
+      const steps = Array.isArray(p['steps']) ? p['steps'] : [];
+      const stepLabels = steps
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it, idx) => `${idx + 1}. ${String(it['label'] ?? '')}`);
+      markdownLines.push(`**${title}** — ${stepLabels.join(' -> ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(stepLabels.join(' -> '))}`);
+    } else if (w.type === 'quote-callout') {
+      const quote = typeof p['quote'] === 'string' ? p['quote'] : '';
+      const author = typeof p['author'] === 'string' && p['author'] ? ` — ${p['author']}` : '';
+      markdownLines.push(`> "${quote}"${author}`);
+      htmlLines.push(`<i>"${escapeNotificationHtml(quote)}"${escapeNotificationHtml(author)}</i>`);
     } else if (w.type === 'segmented-filter' || w.type === 'filter-pills') {
       const opts = Array.isArray(p['options']) ? p['options'] : [];
       const labels = opts

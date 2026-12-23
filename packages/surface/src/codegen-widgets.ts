@@ -615,6 +615,36 @@ export function renderSurfaceWidgetMarkup(
   } else if (widget.type === 'empty-placeholder') {
     const desc = typeof p['description'] === 'string' ? p['description'] : '';
     lines.push(`${innerIndent}  <Card.Root data-surface-widget="empty-placeholder"><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header>${desc ? `<Card.Content><p class="text-xs text-muted-foreground">${escapeSvelteText(desc)}</p></Card.Content>` : ''}</Card.Root>`);
+  } else if (widget.type === 'action-bar') {
+    const acts = Array.isArray(p['actions']) ? p['actions'] : [];
+    lines.push(`${innerIndent}  <div data-surface-widget="action-bar" class="flex flex-wrap items-center gap-1.5 rounded-[4px] border border-border bg-card px-3.5 py-2.5">`);
+    for (const rawAct of acts) {
+      if (!rawAct || typeof rawAct !== 'object') continue;
+      const act = rawAct as Record<string, unknown>;
+      lines.push(`${innerIndent}    <button type="button" class="rounded-[2px] border border-border px-2.5 py-1 text-xs">${escapeSvelteText(String(act['label'] ?? ''))}</button>`);
+    }
+    lines.push(`${innerIndent}  </div>`);
+  } else if (widget.type === 'metric-diff') {
+    const items = Array.isArray(p['items']) ? p['items'] : [];
+    lines.push(`${innerIndent}  <Card.Root data-surface-widget="metric-diff"><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header><Card.Content><div class="grid gap-2">`);
+    for (const rawItem of items) {
+      if (!rawItem || typeof rawItem !== 'object') continue;
+      const item = rawItem as Record<string, unknown>;
+      lines.push(`${innerIndent}    <div class="text-xs tabular-nums"><strong>${escapeSvelteText(String(item['label'] ?? ''))}</strong>: ${escapeSvelteText(String(item['before'] ?? ''))} -&gt; ${escapeSvelteText(String(item['after'] ?? ''))}</div>`);
+    }
+    lines.push(`${innerIndent}  </div></Card.Content></Card.Root>`);
+  } else if (widget.type === 'step-tracker') {
+    const steps = Array.isArray(p['steps']) ? p['steps'] : [];
+    lines.push(`${innerIndent}  <Card.Root data-surface-widget="step-tracker"><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header><Card.Content><ol class="flex flex-col gap-1.5">`);
+    for (const rawStep of steps) {
+      if (!rawStep || typeof rawStep !== 'object') continue;
+      const st = rawStep as Record<string, unknown>;
+      lines.push(`${innerIndent}    <li class="text-xs">${escapeSvelteText(String(st['label'] ?? ''))}</li>`);
+    }
+    lines.push(`${innerIndent}  </ol></Card.Content></Card.Root>`);
+  } else if (widget.type === 'quote-callout') {
+    const quote = typeof p['quote'] === 'string' ? p['quote'] : '';
+    lines.push(`${innerIndent}  <figure data-surface-widget="quote-callout" class="rounded-[2px] border border-border border-s-2 border-s-primary px-3.5 py-2.5 text-xs"><blockquote>${escapeSvelteText(quote)}</blockquote></figure>`);
   } else {
     lines.push(
       `${innerIndent}  <Card.Root><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header></Card.Root>`,

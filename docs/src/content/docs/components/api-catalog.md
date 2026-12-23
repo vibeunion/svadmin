@@ -5240,7 +5240,7 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | Prop | Type | Required | Bindable | Default | Description |
 | --- | --- | --- | --- | --- | --- |
 | `value` | `string \| number \| null` |  |  |  |  |
-| `description` | `string` |  |  | `'内容'` | Human-readable name used in the accessible label and feedback. |
+| `description` | `string` |  |  | `'内容'` |  |
 | `label` | `string` |  |  | `undefined` |  |
 | `copiedLabel` | `string` |  |  | `undefined` |  |
 | `errorLabel` | `string` |  |  | `'复制失败，请检查剪贴板权限。'` |  |
@@ -5248,8 +5248,8 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `copiedTitle` | `string` |  |  | `undefined` |  |
 | `errorTitle` | `string` |  |  | `undefined` |  |
 | `disabled` | `boolean` |  |  | `false` |  |
-| `stopPropagation` | `boolean` |  |  | `true` | 点击复制按钮时是否阻止事件冒泡（默认 true，避免误触可点击表格行或卡片）。 |
-| `resetDelayMs` | `number` |  |  | `1500` | How long the copied/error state stays visible. |
+| `stopPropagation` | `boolean` |  |  | `true` |  |
+| `resetDelayMs` | `number` |  |  | `1500` |  |
 | `class` | `string` |  |  | `''` |  |
 
 #### Events & Callbacks
@@ -5307,6 +5307,8 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onfinish` | `() => void` |  |  |
+| `onFinish` | `() => void` |  |  |
+| `onChange` | `(remainingMs: number) => void` |  |  |
 
 ### CoverageMatrix
 
@@ -7669,13 +7671,14 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `imgSrc` | `string` |  |  |  |  |
 | `imageAlt` | `string` |  |  |  |  |
 | `imgStyle` | `string` |  |  |  |  |
-| `layout` | `"vertical" \| "horizontal"` |  |  | `"vertical"` |  |
-| `illustration` | `"default" \| "search" \| "simple"` |  |  | `"default"` |  |
+| `layout` | `'vertical' \| 'horizontal'` |  |  | `'vertical'` |  |
+| `variant` | `'default' \| 'simple' \| 'compact'` |  |  | `'default'` |  |
+| `illustration` | `'default' \| 'search' \| 'simple'` |  |  | `'default'` |  |
 | `live` | `boolean` |  |  | `false` |  |
-| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<"Empty">>` |  |  |  |  |
-| `styles` | `SemanticSlotResolver<SemanticSlotsFor<"Empty">>` |  |  |  |  |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'Empty'>>` |  |  |  |  |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<'Empty'>>` |  |  |  |  |
 | `style` | `string` |  |  |  |  |
-| `class` | `string` |  |  | `""` |  |
+| `class` | `string` |  |  | `''` |  |
 
 #### Snippets
 
@@ -7699,13 +7702,14 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `imgSrc` | `string` |  |  |  |  |
 | `imageAlt` | `string` |  |  |  |  |
 | `imgStyle` | `string` |  |  |  |  |
-| `layout` | `"vertical" \| "horizontal"` |  |  | `"vertical"` |  |
-| `illustration` | `"default" \| "search" \| "simple"` |  |  | `"default"` |  |
+| `layout` | `'vertical' \| 'horizontal'` |  |  | `'vertical'` |  |
+| `variant` | `'default' \| 'simple' \| 'compact'` |  |  | `'default'` |  |
+| `illustration` | `'default' \| 'search' \| 'simple'` |  |  | `'default'` |  |
 | `live` | `boolean` |  |  | `false` |  |
-| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<"Empty">>` |  |  |  |  |
-| `styles` | `SemanticSlotResolver<SemanticSlotsFor<"Empty">>` |  |  |  |  |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'Empty'>>` |  |  |  |  |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<'Empty'>>` |  |  |  |  |
 | `style` | `string` |  |  |  |  |
-| `class` | `string` |  |  | `""` |  |
+| `class` | `string` |  |  | `''` |  |
 
 #### Snippets
 
@@ -8391,7 +8395,7 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 
 | Prop | Type | Required | Bindable | Default | Description |
 | --- | --- | --- | --- | --- | --- |
-| `vertical` | `boolean` |  |  | `false` | 垂直主轴简写（等价于 direction = 'column'） |
+| `vertical` | `boolean` |  |  | `false` |  |
 | `direction` | `'row' \| 'column' \| 'row-reverse' \| 'column-reverse'` |  |  |  |  |
 | `wrap` | `boolean \| 'nowrap' \| 'wrap' \| 'wrap-reverse'` |  |  | `false` |  |
 | `justify` | `\| 'start' \| 'center' \| 'end' \| 'between' \| 'around' \| 'evenly' \| 'flex-start' \| 'flex-end' \| 'space-between' \| 'space-around' \| 'space-evenly' \| 'normal'` |  |  | `'normal'` |  |
@@ -8422,6 +8426,7 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `duration` | `number` |  |  | `300` |  |
 | `position` | `'bottom-right' \| 'bottom-left' \| 'top-right' \| 'top-left'` |  |  | `'bottom-right'` |  |
 | `shape` | `'circle' \| 'square'` |  |  |  |  |
+| `showProgress` | `boolean` |  |  | `false` |  |
 | `class` | `string` |  |  | `''` |  |
 
 #### Events & Callbacks
@@ -8444,30 +8449,30 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 
 | Prop | Type | Required | Bindable | Default | Description |
 | --- | --- | --- | --- | --- | --- |
-| `trigger` | `'click' \| 'hover'` |  |  | `'click'` | Trigger mode to open the button group |
-| `open` | `boolean` |  | $bindable | `defaultOpen` | Two-way bindable open state |
-| `defaultOpen` | `boolean` |  |  | `false` | Default open state |
-| `shape` | `FloatButtonShape` |  |  | `'circle'` | Shape of the main button |
-| `position` | `FloatButtonPosition` |  |  | `'bottom-right'` | Screen corner position |
-| `placement` | `FloatButtonPlacement` |  |  |  | Direction to expand child buttons |
-| `type` | `'default' \| 'primary'` |  |  | `'primary'` | Primary button style |
-| `tooltip` | `string` |  |  |  | Tooltip hint |
-| `ariaLabel` | `string` |  |  |  | Accessible label |
-| `class` | `string` |  |  | `''` | Additional CSS classes |
+| `trigger` | `'click' \| 'hover'` |  |  | `'click'` |  |
+| `open` | `boolean` |  | $bindable | `defaultOpen` |  |
+| `defaultOpen` | `boolean` |  |  | `false` |  |
+| `shape` | `FloatButtonShape` |  |  | `'circle'` |  |
+| `position` | `FloatButtonPosition` |  |  | `'bottom-right'` |  |
+| `placement` | `FloatButtonPlacement` |  |  |  |  |
+| `type` | `'default' \| 'primary'` |  |  | `'primary'` |  |
+| `tooltip` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
 
 #### Events & Callbacks
 
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
-| `onopenchange` | `(open: boolean) => void` |  | Callback when open state changes |
+| `onopenchange` | `(open: boolean) => void` |  |  |
 
 #### Snippets
 
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
-| `icon` | `Snippet` |  | Custom main icon snippet |
-| `closeIcon` | `Snippet` |  | Custom close icon snippet |
-| `children` | `Snippet` |  | Child buttons slot |
+| `icon` | `Snippet` |  |  |
+| `closeIcon` | `Snippet` |  |  |
+| `children` | `Snippet` |  |  |
 
 ### FooterToolbar
 
@@ -9407,14 +9412,15 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | Prop | Type | Required | Bindable | Default | Description |
 | --- | --- | --- | --- | --- | --- |
 | `text` | `string` | yes |  |  |  |
-| `query` | `string \| readonly string[]` |  |  |  | One term or a list of terms to highlight. |
-| `keyword` | `string \| readonly string[]` |  |  |  | Keyword alias for query |
-| `keywords` | `string \| readonly string[]` |  |  |  | Keywords alias for query |
+| `query` | `string \| readonly string[]` |  |  |  |  |
+| `keyword` | `string \| readonly string[]` |  |  |  |  |
+| `keywords` | `string \| readonly string[]` |  |  |  |  |
+| `tone` | `HighlightTone` |  |  | `'warning'` |  |
 | `caseSensitive` | `boolean` |  |  | `false` |  |
 | `wholeWord` | `boolean` |  |  | `false` |  |
 | `class` | `string` |  |  | `''` |  |
-| `highlightClass` | `string` |  |  | `''` | Overrides the '<mark>' styling without leaving the semantic token system. |
-| `highlightClassName` | `string` |  |  | `''` | Alias for highlightClass |
+| `highlightClass` | `string` |  |  | `''` |  |
+| `highlightClassName` | `string` |  |  | `''` |  |
 
 ### HistogramChart
 
@@ -10143,8 +10149,8 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 
 | Prop | Type | Required | Bindable | Default | Description |
 | --- | --- | --- | --- | --- | --- |
-| `addBefore` | `string \| Snippet` |  |  |  | Leading addon rendered before the control (design-system 'addBefore' slot). |
-| `addAfter` | `string \| Snippet` |  |  |  | Trailing addon rendered after the control (design-system 'addAfter' slot). |
+| `addBefore` | `string \| Snippet` |  |  |  |  |
+| `addAfter` | `string \| Snippet` |  |  |  |  |
 | `size` | `'mini' \| 'small' \| 'default' \| 'large' \| 'compact'` |  |  | `'default'` |  |
 | `compact` | `boolean` |  |  | `false` |  |
 | `invalid` | `boolean` |  |  | `false` |  |
@@ -14149,8 +14155,8 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 
 | Prop | Type | Required | Bindable | Default | Description |
 | --- | --- | --- | --- | --- | --- |
-| `country` | `string` |  | $bindable | `'CN'` | ISO 3166-1 alpha-2 country code. |
-| `nationalNumber` | `string` |  | $bindable | `''` | National number without the dialling prefix. |
+| `country` | `string` |  | $bindable | `'CN'` |  |
+| `nationalNumber` | `string` |  | $bindable | `''` |  |
 | `countries` | `readonly PhoneDialCode[]` |  |  | `PHONE_DIAL_CODES` |  |
 | `id` | `string` |  |  |  |  |
 | `name` | `string` |  |  |  |  |
@@ -14158,6 +14164,7 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `disabled` | `boolean` |  |  | `false` |  |
 | `readonly` | `boolean` |  |  | `false` |  |
 | `required` | `boolean` |  |  | `false` |  |
+| `status` | `'normal' \| 'warning' \| 'error'` |  |  | `'normal'` |  |
 | `invalid` | `boolean` |  |  | `false` |  |
 | `describedby` | `string` |  |  |  |  |
 | `ariaLabel` | `string` |  |  | `'Phone number'` |  |
@@ -16907,9 +16914,9 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `invalid` | `boolean` |  |  | `false` |  |
 | `describedby` | `string` |  |  |  |  |
 | `ariaLabel` | `string` |  |  |  |  |
-| `tooltips` | `string[]` |  |  |  | List of tooltips or labels for each star |
-| `grading` | `boolean` |  |  | `false` | Dynamic color grading based on rating score |
-| `color` | `string \| Record<number, string>` |  |  |  | Custom star color or per-index color map |
+| `tooltips` | `string[]` |  |  |  |  |
+| `grading` | `boolean` |  |  | `false` |  |
+| `color` | `string \| Record<number, string>` |  |  |  |  |
 | `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'Rate'>>` |  |  |  |  |
 | `styles` | `SemanticSlotResolver<SemanticSlotsFor<'Rate'>>` |  |  |  |  |
 | `style` | `string` |  |  |  |  |
@@ -19069,7 +19076,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `direction` | `'horizontal' \| 'vertical'` |  |  | `'horizontal'` |  |
 | `size` | `SpaceSize \| [SpaceSize, SpaceSize]` |  |  | `'sm'` |  |
 | `align` | `'start' \| 'center' \| 'end' \| 'baseline' \| 'stretch' \| 'top' \| 'middle' \| 'bottom'` |  |  | `'center'` |  |
-| `justify` | `'start' \| 'center' \| 'end' \| 'between' \| 'around' \| 'evenly' \| 'space-between' \| 'space-around' \| 'space-evenly'` |  |  | `'start'` |  |
+| `justify` | `\| 'start' \| 'center' \| 'end' \| 'between' \| 'around' \| 'evenly' \| 'space-between' \| 'space-around' \| 'space-evenly'` |  |  | `'start'` |  |
 | `wrap` | `boolean` |  |  | `false` |  |
 | `inline` | `boolean` |  |  | `false` |  |
 | `class` | `string` |  |  | `''` |  |
@@ -19167,15 +19174,16 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `loading` | `boolean` |  |  | `true` |  |
 | `spinning` | `boolean` |  |  |  |  |
 | `fullscreen` | `boolean` |  |  | `false` |  |
-| `percent` | `number \| "auto"` |  |  |  |  |
-| `tip` | `string \| Snippet` |  |  | `""` |  |
+| `maskBlur` | `boolean` |  |  | `true` |  |
+| `percent` | `number \| 'auto'` |  |  |  |  |
+| `tip` | `string \| Snippet` |  |  | `''` |  |
 | `size` | `SpinSize` |  |  |  |  |
 | `dot` | `boolean` |  |  | `false` |  |
 | `delay` | `number` |  |  | `0` |  |
-| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<"Spin">>` |  |  |  |  |
-| `styles` | `SemanticSlotResolver<SemanticSlotsFor<"Spin">>` |  |  |  |  |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'Spin'>>` |  |  |  |  |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<'Spin'>>` |  |  |  |  |
 | `style` | `string` |  |  |  |  |
-| `class` | `string` |  |  | `""` |  |
+| `class` | `string` |  |  | `''` |  |
 
 #### Snippets
 
@@ -21144,10 +21152,11 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `mode` | `'vertical' \| 'horizontal' \| 'alternate' \| 'right'` |  |  | `'vertical'` |  |
 | `direction` | `'horizontal' \| 'vertical'` |  |  |  |  |
 | `labelPosition` | `'same' \| 'relative'` |  |  | `'same'` |  |
+| `dotType` | `DotTypeProp` |  |  | `'hollow'` |  |
 | `reverse` | `boolean` |  |  | `false` |  |
 | `pending` | `boolean \| string \| Snippet` |  |  |  |  |
 | `label` | `string` |  |  | `'Timeline'` |  |
-| `lineType` | `'solid' \| 'dashed' \| 'dotted'` |  |  | `'solid'` | 列表级连线样式，节点可用 'lineType' 覆盖。 |
+| `lineType` | `LineTypeProp` |  |  | `'solid'` |  |
 | `class` | `string` |  |  | `''` |  |
 | `style` | `string` |  |  |  |  |
 | `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'Timeline'>>` |  |  |  |  |
@@ -21180,10 +21189,11 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `time` | `string` |  |  |  |  |
 | `title` | `string` |  |  |  |  |
 | `description` | `string` |  |  |  |  |
-| `tone` | `'neutral' \| 'info' \| 'success' \| 'warning' \| 'danger'` |  |  | `'neutral'` |  |
+| `tone` | `TimelineTone` |  |  | `'neutral'` |  |
 | `active` | `boolean` |  |  | `false` |  |
+| `dotType` | `TimelineDotType` |  |  |  |  |
 | `dotColor` | `string` |  |  |  |  |
-| `lineType` | `'solid' \| 'dashed' \| 'dotted'` |  |  |  |  |
+| `lineType` | `TimelineLineType` |  |  |  |  |
 | `lineColor` | `string` |  |  |  |  |
 | `side` | `'left' \| 'right'` |  |  |  |  |
 | `class` | `string` |  |  | `''` |  |
@@ -21207,10 +21217,11 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `time` | `string` |  |  |  |  |
 | `title` | `string` |  |  |  |  |
 | `description` | `string` |  |  |  |  |
-| `tone` | `'neutral' \| 'info' \| 'success' \| 'warning' \| 'danger'` |  |  | `'neutral'` |  |
+| `tone` | `TimelineTone` |  |  | `'neutral'` |  |
 | `active` | `boolean` |  |  | `false` |  |
+| `dotType` | `TimelineDotType` |  |  |  |  |
 | `dotColor` | `string` |  |  |  |  |
-| `lineType` | `'solid' \| 'dashed' \| 'dotted'` |  |  |  |  |
+| `lineType` | `TimelineLineType` |  |  |  |  |
 | `lineColor` | `string` |  |  |  |  |
 | `side` | `'left' \| 'right'` |  |  |  |  |
 | `class` | `string` |  |  | `''` |  |

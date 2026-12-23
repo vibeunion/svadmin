@@ -25,23 +25,49 @@
     value = next;
     onchange?.(next);
   }
+
+  const btnBase =
+    'inline-flex min-h-7 items-center gap-1 rounded-[2px] border-0 px-2 text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer';
 </script>
 
-<div class={cn('svadmin-view-mode-toggle', className)} role="group" aria-label="View mode">
-  <button type="button" aria-pressed={value === 'table'} aria-label={tableLabel} {disabled} onclick={() => select('table')}>
+<div
+  class={cn(
+    'svadmin-view-mode-toggle inline-flex rounded-[2px] bg-[var(--svadmin-fill-2,var(--muted))] p-0.5',
+    className,
+  )}
+  role="group"
+  aria-label="View mode"
+>
+  <button
+    type="button"
+    aria-pressed={value === 'table'}
+    aria-label={tableLabel}
+    {disabled}
+    class={cn(
+      btnBase,
+      value === 'table'
+        ? 'bg-card font-semibold text-foreground shadow-xs'
+        : 'bg-transparent text-muted-foreground hover:enabled:text-foreground',
+    )}
+    onclick={() => select('table')}
+  >
     <List size={15} aria-hidden="true" />
     <span>{tableLabel}</span>
   </button>
-  <button type="button" aria-pressed={value === 'cards'} aria-label={cardsLabel} {disabled} onclick={() => select('cards')}>
+  <button
+    type="button"
+    aria-pressed={value === 'cards'}
+    aria-label={cardsLabel}
+    {disabled}
+    class={cn(
+      btnBase,
+      value === 'cards'
+        ? 'bg-card font-semibold text-foreground shadow-xs'
+        : 'bg-transparent text-muted-foreground hover:enabled:text-foreground',
+    )}
+    onclick={() => select('cards')}
+  >
     <Grid2X2 size={15} aria-hidden="true" />
     <span>{cardsLabel}</span>
   </button>
 </div>
-
-<style>
-  .svadmin-view-mode-toggle { display: inline-flex; padding: 2px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--muted); }
-  .svadmin-view-mode-toggle button { display: inline-flex; align-items: center; gap: var(--svadmin-space-1); min-height: 1.75rem; padding-inline: var(--svadmin-space-2); border: 0; border-radius: calc(var(--radius-sm) - 1px); background: transparent; color: var(--muted-foreground); font-size: var(--svadmin-text-caption); cursor: pointer; }
-  .svadmin-view-mode-toggle button[aria-pressed='true'] { background: var(--card); color: var(--foreground); box-shadow: var(--svadmin-shadow-control); font-weight: 600; }
-  .svadmin-view-mode-toggle button:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
-  .svadmin-view-mode-toggle button:disabled { cursor: not-allowed; opacity: 0.5; }
-</style>

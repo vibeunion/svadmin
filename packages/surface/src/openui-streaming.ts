@@ -401,7 +401,8 @@ function evaluateOpenUILexerSnapshot(
               createdNode.type === 'filter-pills' ||
               createdNode.type === 'ranked-list' ||
               createdNode.type === 'tag-group' ||
-              createdNode.type === 'checklist-card'
+              createdNode.type === 'checklist-card' ||
+              createdNode.type === 'step-tracker'
             ? createdNode.props['param']
             : undefined;
     if (typeof boundParamRaw === 'string') {
@@ -412,6 +413,19 @@ function evaluateOpenUILexerSnapshot(
           event: 'submit-values',
           paramMap: { [cleanParam]: cleanParam },
         });
+      }
+    } else if (createdNode.type === 'action-bar' && Array.isArray(createdNode.props['actions'])) {
+      const paramMap: Record<string, string> = {};
+      for (const rawAct of createdNode.props['actions']) {
+        if (!rawAct || typeof rawAct !== 'object') continue;
+        const rawP = (rawAct as Record<string, unknown>)['param'];
+        if (typeof rawP === 'string') {
+          const cleanP = rawP.trim().replace(/^\$/u, '');
+          if (cleanP) paramMap[cleanP] = cleanP;
+        }
+      }
+      if (Object.keys(paramMap).length > 0) {
+        actionBindings.push({ widgetId: createdNode.id, event: 'submit-values', paramMap });
       }
     }
   }

@@ -121,7 +121,7 @@
 
 <div
   bind:this={rootEl}
-  class={cn('svadmin-ai-dropzone', dragActive && 'is-drag-active', className)}
+  class={cn('svadmin-ai-dropzone relative', dragActive && 'is-drag-active', className)}
   style={rootStyle}
   data-svadmin-component="AttachmentsDropZone"
   data-testid="attachments-drop-zone"
@@ -136,48 +136,20 @@
   {@render children?.()}
   {#if dragActive}
     <div
-      class={cn('svadmin-ai-dropzone__mask', Boolean(getDropContainer) && 'is-fixed')}
+      class={cn(
+        'svadmin-ai-dropzone__mask pointer-events-none inset-0 z-30 flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-primary bg-primary/12 p-3 text-center text-xs text-primary',
+        getDropContainer ? 'is-fixed fixed' : 'absolute',
+      )}
       data-testid="attachments-drop-mask"
       role="status"
       aria-live="polite"
     >
-      <strong class="svadmin-ai-dropzone__title">{title ?? copy.title}</strong>
-      <span class="svadmin-ai-dropzone__hint">{hint ?? copy.hint}</span>
+      <strong class="svadmin-ai-dropzone__title text-[13px] font-semibold text-primary">
+        {title ?? copy.title}
+      </strong>
+      <span class="svadmin-ai-dropzone__hint text-[11px] text-muted-foreground">
+        {hint ?? copy.hint}
+      </span>
     </div>
   {/if}
 </div>
-
-<style>
-  .svadmin-ai-dropzone {
-    position: relative;
-  }
-  .svadmin-ai-dropzone__mask {
-    position: absolute;
-    inset: 0;
-    z-index: 30;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.25rem;
-    padding: 0.75rem;
-    border: 2px dashed var(--primary);
-    border-radius: 0.75rem;
-    background: color-mix(in oklch, var(--primary) 12%, transparent);
-    color: var(--primary);
-    font-size: 0.75rem;
-    text-align: center;
-    pointer-events: none;
-  }
-  .svadmin-ai-dropzone__mask.is-fixed {
-    position: fixed;
-  }
-  .svadmin-ai-dropzone__title {
-    font-size: 0.8125rem;
-    font-weight: 600;
-  }
-  .svadmin-ai-dropzone__hint {
-    color: var(--muted-foreground);
-    font-size: 0.6875rem;
-  }
-</style>

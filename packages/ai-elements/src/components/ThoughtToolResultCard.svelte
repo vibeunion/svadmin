@@ -45,21 +45,32 @@
 </script>
 
 {#if CustomRenderer}
-  <div class="svadmin-tool-card" data-testid="thought-custom-tool-card-{node.key}" data-tool-name={toolName}>
+  <div
+    class="svadmin-tool-card rounded-[4px] border border-border bg-card px-2 py-1.5 text-[11px]"
+    data-testid="thought-custom-tool-card-{node.key}"
+    data-tool-name={toolName}
+  >
     <CustomRenderer {toolName} {node} input={node.input} output={node.output} {locale} />
   </div>
 {:else if structuredShape.kind === 'table'}
-  <div class="svadmin-tool-card svadmin-tool-card--table" data-testid="thought-structured-table-{node.key}">
-    <div class="svadmin-tool-card__head">
+  <div
+    class="svadmin-tool-card svadmin-tool-card--table rounded-[4px] border border-border bg-card px-2 py-1.5 text-[11px]"
+    data-testid="thought-structured-table-{node.key}"
+  >
+    <div class="svadmin-tool-card__head mb-1 flex items-center justify-between font-semibold">
       <span>{locale === 'zh' ? '结构化结果表' : 'Result Records'}</span>
-      <span class="svadmin-tool-card__count">{structuredShape.totalCount} rows</span>
+      <span class="svadmin-tool-card__count font-mono text-[10px] tabular-nums text-muted-foreground">
+        {structuredShape.totalCount} rows
+      </span>
     </div>
-    <div class="svadmin-tool-card__scroll">
-      <table>
+    <div class="svadmin-tool-card__scroll overflow-x-auto">
+      <table class="w-full border-collapse font-mono text-[10px]">
         <thead>
           <tr>
             {#each structuredShape.columns as col (col)}
-              <th>{col}</th>
+              <th class="whitespace-nowrap border-b border-border px-1.5 py-1 text-start font-semibold text-muted-foreground">
+                {col}
+              </th>
             {/each}
           </tr>
         </thead>
@@ -67,7 +78,9 @@
           {#each structuredShape.rows as row, rIdx (`r:${rIdx}`)}
             <tr>
               {#each structuredShape.columns as col (col)}
-                <td>{row[col] === null || row[col] === undefined ? '—' : String(row[col])}</td>
+                <td class="whitespace-nowrap border-b border-border px-1.5 py-1 text-start text-foreground">
+                  {row[col] === null || row[col] === undefined ? '—' : String(row[col])}
+                </td>
               {/each}
             </tr>
           {/each}
@@ -76,93 +89,33 @@
     </div>
   </div>
 {:else if structuredShape.kind === 'file'}
-  <div class="svadmin-tool-card svadmin-tool-card--file" data-testid="thought-structured-file-{node.key}">
-    <strong class="svadmin-tool-card__filename">{structuredShape.fileName}</strong>
-    <span class="svadmin-tool-card__meta">
+  <div
+    class="svadmin-tool-card svadmin-tool-card--file flex flex-col gap-0.5 rounded-[4px] border border-border bg-card px-2 py-1.5 text-[11px]"
+    data-testid="thought-structured-file-{node.key}"
+  >
+    <strong class="svadmin-tool-card__filename font-mono text-foreground">{structuredShape.fileName}</strong>
+    <span class="svadmin-tool-card__meta font-mono text-[10px] tabular-nums text-muted-foreground">
       {structuredShape.mimeType ?? 'application/octet-stream'}
       {#if structuredShape.sizeBytes !== undefined}
         · {Math.max(1, Math.round(structuredShape.sizeBytes / 1024))} KB
       {/if}
     </span>
     {#if structuredShape.summary}
-      <p class="svadmin-tool-card__summary">{structuredShape.summary}</p>
+      <p class="svadmin-tool-card__summary mt-0.5 mb-0 text-muted-foreground">{structuredShape.summary}</p>
     {/if}
   </div>
 {:else if structuredShape.kind === 'metrics'}
-  <dl class="svadmin-tool-card svadmin-tool-card--metrics" data-testid="thought-structured-metrics-{node.key}">
+  <dl
+    class="svadmin-tool-card svadmin-tool-card--metrics m-0 grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-x-2 gap-y-1 rounded-[4px] border border-border bg-card px-2 py-1.5 text-[11px]"
+    data-testid="thought-structured-metrics-{node.key}"
+  >
     {#each structuredShape.entries as entry (entry.key)}
-      <div class="svadmin-tool-card__kv">
-        <dt>{entry.key}</dt>
-        <dd>{entry.value}</dd>
+      <div class="svadmin-tool-card__kv flex min-w-0 flex-col">
+        <dt class="text-[10px] text-muted-foreground">{entry.key}</dt>
+        <dd class="m-0 truncate font-mono font-semibold tabular-nums text-foreground">{entry.value}</dd>
       </div>
     {/each}
   </dl>
 {:else}
-  <pre>{formatRaw(node.output)}</pre>
+  <pre class="m-0 max-h-32 overflow-auto font-mono text-[11px] whitespace-pre-wrap break-words text-foreground">{formatRaw(node.output)}</pre>
 {/if}
-
-<style>
-  .svadmin-tool-card {
-    border: 1px solid var(--border);
-    border-radius: 0.375rem;
-    background: var(--card);
-    padding: 0.375rem 0.5rem;
-    font-size: 0.6875rem;
-  }
-  .svadmin-tool-card__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 0.25rem;
-    font-weight: 600;
-  }
-  .svadmin-tool-card__count,
-  .svadmin-tool-card__meta {
-    color: var(--muted-foreground);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.625rem;
-  }
-  .svadmin-tool-card__scroll { overflow-x: auto; }
-  .svadmin-tool-card table {
-    width: 100%;
-    border-collapse: collapse;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.625rem;
-  }
-  .svadmin-tool-card th,
-  .svadmin-tool-card td {
-    padding: 0.1875rem 0.375rem;
-    border-bottom: 1px solid var(--border);
-    text-align: start;
-    white-space: nowrap;
-  }
-  .svadmin-tool-card th { color: var(--muted-foreground); font-weight: 600; }
-  .svadmin-tool-card--file { display: flex; flex-direction: column; gap: 0.15rem; }
-  .svadmin-tool-card__filename { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .svadmin-tool-card__summary { margin: 0.15rem 0 0; color: var(--muted-foreground); }
-  .svadmin-tool-card--metrics {
-    margin: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
-    gap: 0.25rem 0.5rem;
-  }
-  .svadmin-tool-card__kv { display: flex; flex-direction: column; }
-  .svadmin-tool-card__kv dt { color: var(--muted-foreground); font-size: 0.625rem; }
-  .svadmin-tool-card__kv dd {
-    margin: 0;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-weight: 600;
-    color: var(--foreground);
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  pre {
-    margin: 0;
-    max-height: 8rem;
-    overflow: auto;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.6875rem;
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
-</style>
