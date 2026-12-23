@@ -519,7 +519,7 @@
     width: 6px;
     height: 6px;
     border-radius: 9999px;
-    background: var(--primary-foreground, #fff);
+    background: var(--primary-foreground);
     transform: scale(0);
     transition: transform var(--svadmin-motion-fast, 0.2s) var(--svadmin-easing-overshoot, cubic-bezier(0.3, 1.3, 0.3, 1));
   }

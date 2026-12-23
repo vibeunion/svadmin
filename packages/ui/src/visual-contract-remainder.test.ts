@@ -33,11 +33,14 @@ describe('Remaining visual style contract', () => {
     expect(css).toContain('50% {\n    opacity: 0.5;');
   });
 
-  it('shares the focus width and offset, including native select', () => {
+  it('keeps button focus outline and flat input border focus, including native select', () => {
     const focus = rule(':is([data-slot="button"], .svadmin-button):focus-visible');
-    expect(focus).toContain('[data-slot="select"]:focus-visible');
     expect(focus).toContain('outline: var(--svadmin-focus-width)');
     expect(focus).toContain('outline-offset: var(--svadmin-focus-offset)');
+    const inputFocus = rule('[data-slot="input"]:focus-visible');
+    expect(inputFocus).toContain('[data-slot="select"]:focus-visible');
+    expect(inputFocus).toContain('border-color: var(--ring)');
+    expect(inputFocus).toContain('outline: none');
     expect(rule('.svadmin-checkbox:focus-visible')).toContain('var(--svadmin-focus-width)');
     expect(rule('.svadmin-switch:focus-visible')).toContain('var(--svadmin-focus-offset)');
     expect(rule('.svadmin-checkbox:focus-visible')).not.toContain('0 0 0 3px');
@@ -197,9 +200,10 @@ describe('Remaining visual style contract', () => {
     expect(rule('.svadmin-textarea-word-limit {')).toContain('inset-inline-end: 10px');
     expect(rule('.svadmin-textarea-word-limit {')).toContain('color: var(--muted-foreground)');
     expect(rule('.svadmin-textarea-word-limit[data-limit-state="error"]')).toContain('color: var(--destructive)');
-    expect(rule('.svadmin-input-wrapper:focus-within')).toContain('outline: var(--svadmin-focus-width)');
-    expect(rule('.svadmin-input-wrapper:focus-within')).toContain('outline-offset: var(--svadmin-focus-offset)');
-    expect(rule('.svadmin-input-wrapper:focus-within')).not.toContain('box-shadow: 0 0 0 2px');
+    const inputFocusWithin = rule('.svadmin-input-wrapper:focus-within');
+    expect(inputFocusWithin).toContain('border-color: var(--ring)');
+    expect(inputFocusWithin).toContain('outline: none');
+    expect(inputFocusWithin).not.toContain('box-shadow: 0 0 0 2px');
     expect(rule('[data-slot="slider-marks"]')).toContain('block-size: 14px');
     expect(rule('.svadmin-slider__mark')).toContain('font-size: 14px');
     expect(rule('.svadmin-slider__mark')).toContain('line-height: 1');

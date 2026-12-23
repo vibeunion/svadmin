@@ -20,12 +20,13 @@ describe('listPaginationItems', () => {
 });
 
 describe('ListPagination', () => {
-  it('uses list-friendly spacing and wrapping defaults with CSS token overrides', () => {
+  it('uses list-friendly Tailwind spacing and wrapping defaults', () => {
     const directory = dirname(fileURLToPath(import.meta.url));
     const source = readFileSync(resolve(directory, 'ListPagination.svelte'), 'utf8');
-    expect(source).toContain('gap: var(--svadmin-list-pagination-gap, .5rem)');
-    expect(source).toContain('flex-wrap: var(--svadmin-list-pagination-wrap, wrap)');
-    expect(source).toContain('min-width: 0; gap: var(--svadmin-list-pagination-gap, .5rem)');
+    expect(source).not.toContain('<style');
+    expect(source).toContain("root: 'svadmin-list-pagination flex flex-wrap items-center gap-3 min-w-0 text-foreground'");
+    expect(source).toContain('svadmin-list-pagination__info flex flex-wrap items-center gap-3');
+    expect(source).toContain('svadmin-list-pagination__pages flex flex-wrap items-center gap-2 min-w-0');
   });
 
   it('keeps the current page disabled and emits page changes', async () => {

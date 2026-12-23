@@ -109,7 +109,7 @@
   let editorAlertMessage = $state<string | null>(null);
   let historyTick = $state(0);
   const historyCan = $derived.by(() => {
-    historyTick;
+    void historyTick;
     return {
       undo: historyEnabled && historyStack.canUndo(),
       redo: historyEnabled && historyStack.canRedo(),

@@ -221,8 +221,8 @@ describe('Horizon-14 h14-2: official flat micro-pixels, palette, sticky shadows,
       } as never,
     });
     const tag = multi.container.querySelector('.svadmin-rich-select__tag');
-    expect(tag?.className).toContain('h-[22px]');
-    expect(tag?.className).toContain('py-[2px]');
+    expect(tag?.className).toContain('h-6');
+    expect(tag?.className).toContain('rounded-[2px]');
   });
 });
 

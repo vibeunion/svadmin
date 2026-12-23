@@ -168,6 +168,7 @@
     role="separator"
     aria-orientation={isHorizontal ? 'vertical' : 'horizontal'}
     aria-disabled={!gutterResizable ? 'true' : undefined}
+    tabindex={gutterResizable ? 0 : -1}
     aria-valuemin={min}
     aria-valuemax={max}
     aria-valuenow={Math.round(percent)}

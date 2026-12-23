@@ -289,7 +289,7 @@ describe('Horizon-17 Lane 1A & 1B: Tailwind-first micro-pixel controls, ProList 
       rowKey: 'id',
       editableMode: 'cell',
       history: true,
-      onChange,
+      onchange: onChange,
     });
 
     const undoBtn = tableView.getByTestId('editable-table-undo') as HTMLButtonElement;
