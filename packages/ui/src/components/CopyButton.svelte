@@ -5,7 +5,6 @@
 
   interface Props {
     value?: string | number | null | undefined;
-    /** Human-readable name used in the accessible label and feedback. */
     description?: string | undefined;
     label?: string | undefined;
     copiedLabel?: string | undefined;
@@ -14,9 +13,7 @@
     copiedTitle?: string | undefined;
     errorTitle?: string | undefined;
     disabled?: boolean;
-    /** 点击复制按钮时是否阻止事件冒泡（默认 true，避免误触可点击表格行或卡片）。 */
     stopPropagation?: boolean | undefined;
-    /** How long the copied/error state stays visible. */
     resetDelayMs?: number | undefined;
     oncopy?: ((value: string) => void) | undefined;
     class?: string | undefined;
@@ -47,9 +44,15 @@
   const rawValue = $derived(value != null && value !== '' ? String(value) : '');
   const accessibleLabel = $derived(label ?? `复制${description}`);
   const copiedFeedback = $derived(copiedLabel ?? `已复制${description}`);
-  const buttonTitle = $derived(error ? (errorTitle ?? error)
-    : copied ? (copiedTitle ?? copiedFeedback)
-      : rawValue ? (title ?? accessibleLabel) : '没有可复制的内容');
+  const buttonTitle = $derived(
+    error
+      ? (errorTitle ?? error)
+      : copied
+        ? (copiedTitle ?? copiedFeedback)
+        : rawValue
+          ? (title ?? accessibleLabel)
+          : '没有可复制的内容',
+  );
   const isDisabled = $derived(Boolean(disabled || !rawValue || copying));
   const statusText = $derived(error || (copied ? copiedFeedback : ''));
 
@@ -94,7 +97,7 @@
       try {
         oncopy?.(target);
       } catch {
-        // 宿主通知失败不改变已经成功完成的剪贴板操作。
+        // Ignore host listener error after clipboard succeeded.
       }
     }
   }
@@ -118,11 +121,19 @@
   }
 </script>
 
-<span class="svadmin-copy-button-host">
+<span class="svadmin-copy-button-host relative inline-flex shrink-0 items-center">
   <button
     type="button"
     use:bindCopyButtonClick
-    class={cn('svadmin-copy-button', className)}
+    class={cn(
+      'svadmin-copy-button relative inline-flex size-7 shrink-0 items-center justify-center rounded-[2px] border-0 bg-transparent p-0 transition-colors focus-visible:bg-[var(--svadmin-fill-2,var(--muted))] focus-visible:text-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+      error
+        ? 'text-destructive'
+        : copied
+          ? 'text-primary'
+          : 'text-muted-foreground hover:enabled:bg-[var(--svadmin-fill-2,var(--muted))] hover:enabled:text-foreground cursor-pointer',
+      className,
+    )}
     data-svadmin-copy-button
     data-state={error ? 'error' : copied ? 'copied' : 'idle'}
     disabled={isDisabled}
@@ -137,37 +148,5 @@
       <Copy size={14} aria-hidden="true" />
     {/if}
   </button>
-  <span class="svadmin-sr-only" role="status" aria-live="polite">{statusText}</span>
+  <span class="svadmin-sr-only sr-only" role="status" aria-live="polite">{statusText}</span>
 </span>
-
-<style>
-  .svadmin-copy-button-host {
-    position: relative;
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-  }
-  .svadmin-copy-button {
-    position: relative;
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    padding: 0;
-    border: 0;
-    border-radius: 0.25rem;
-    background: transparent;
-    color: var(--muted-foreground);
-    cursor: pointer;
-  }
-  .svadmin-copy-button:hover:not(:disabled),
-  .svadmin-copy-button:focus-visible {
-    background: var(--muted);
-    color: var(--foreground);
-  }
-  .svadmin-copy-button:disabled { opacity: 0.5; cursor: not-allowed; }
-  .svadmin-copy-button[data-state='copied'] { color: var(--primary); }
-  .svadmin-copy-button[data-state='error'] { color: var(--destructive); }
-</style>

@@ -18,6 +18,8 @@ export type AIComponentName =
   | 'Suggestion'
   | 'Attachments'
   | 'ConfirmationCard'
+  | 'ExecutionPlanCard'
+  | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'
   | 'Welcome'

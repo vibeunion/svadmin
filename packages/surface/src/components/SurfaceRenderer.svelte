@@ -282,14 +282,25 @@
       const p = widget.props as Record<string, unknown>;
       if (typeof p['brushStartParam'] === 'string' || typeof p['brushEndParam'] === 'string') return true;
     }
-    if (
-      eventKind === 'submit-values' &&
-      (widget?.type === 'segmented-filter' ||
-        widget?.type === 'filter-pills' ||
-        widget?.type === 'ranked-list')
-    ) {
+    if (eventKind === 'submit-values' && widget) {
       const p = widget.props as Record<string, unknown>;
-      if (typeof p['param'] === 'string' && p['param'].length > 0) return true;
+      if (
+        (widget.type === 'segmented-filter' ||
+          widget.type === 'filter-pills' ||
+          widget.type === 'ranked-list' ||
+          widget.type === 'tag-group' ||
+          widget.type === 'checklist-card') &&
+        typeof p['param'] === 'string' &&
+        p['param'].length > 0
+      ) {
+        return true;
+      }
+      if (widget.type === 'alert-banner' && typeof p['actionParam'] === 'string' && p['actionParam'].length > 0) {
+        return true;
+      }
+      if (widget.type === 'empty-placeholder' && typeof p['resetParam'] === 'string' && p['resetParam'].length > 0) {
+        return true;
+      }
     }
     return Boolean(paramBindings?.actions?.some((a) => a.widgetId === widgetId && a.event === eventKind));
   }

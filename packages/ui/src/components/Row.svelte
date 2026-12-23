@@ -20,7 +20,14 @@
     children?: Snippet;
   }
 
-  let { gutter = 'md', align = 'stretch', justify = 'start', wrap = true, class: className = '', children }: Props = $props();
+  let {
+    gutter = 'md',
+    align = 'stretch',
+    justify = 'start',
+    wrap = true,
+    class: className = '',
+    children,
+  }: Props = $props();
 
   let breakpoint = $state<GridBreakpoint>(
     typeof window !== 'undefined' ? resolveGridBreakpoint(window.innerWidth) : 'lg',
@@ -35,7 +42,10 @@
     return () => window.removeEventListener('resize', sync);
   });
 
-  const gapValue = (value: Gutter): string => typeof value === 'number' ? `${value}px` : `var(--svadmin-space-${value === 'xs' ? '1' : value === 'sm' ? '2' : value === 'md' ? '3' : value === 'lg' ? '4' : '5'})`;
+  const gapValue = (value: Gutter): string =>
+    typeof value === 'number'
+      ? `${value}px`
+      : `var(--svadmin-space-${value === 'xs' ? '1' : value === 'sm' ? '2' : value === 'md' ? '3' : value === 'lg' ? '4' : '5'})`;
   const resolveGutterInput = (input: GutterInput): Gutter =>
     typeof input === 'object' && input !== null
       ? pickResponsiveBreakpointValue<Gutter>(input, breakpoint, 'md')
@@ -65,7 +75,11 @@
 </script>
 
 <div
-  class={cn('svadmin-row', className)}
+  class={cn(
+    'svadmin-row box-border flex min-w-0 [width:calc(100%+var(--svadmin-row-col-gap,0px))] [margin-inline:calc(var(--svadmin-row-col-gap,0px)/-2)]',
+    wrap ? 'flex-wrap' : 'flex-nowrap overflow-x-auto',
+    className,
+  )}
   data-wrap={wrap ? 'true' : 'false'}
   data-breakpoint={breakpoint}
   style:--svadmin-row-col-gap={columnGap}
@@ -75,18 +89,3 @@
 >
   {@render children?.()}
 </div>
-
-<style>
-  .svadmin-row {
-    display: flex;
-    flex-wrap: wrap;
-    width: calc(100% + var(--svadmin-row-col-gap, 0px));
-    margin-inline: calc(var(--svadmin-row-col-gap, 0px) / -2);
-    min-width: 0;
-    box-sizing: border-box;
-  }
-  .svadmin-row[data-wrap='false'] {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-  }
-</style>

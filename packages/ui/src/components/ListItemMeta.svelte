@@ -18,60 +18,34 @@
   }: ListItemMetaProps = $props();
 </script>
 
-<div class={cn('svadmin-list-item-meta', className)} data-svadmin-component="ListItemMeta">
+<div
+  class={cn('svadmin-list-item-meta flex min-w-0 items-start gap-3', className)}
+  data-svadmin-component="ListItemMeta"
+>
   {#if avatar}
-    <div class="svadmin-list-item-meta__avatar">
+    <div class="svadmin-list-item-meta__avatar mt-0.5 shrink-0">
       {#if typeof avatar === 'string'}
-        <Avatar src={avatar} alt={typeof title === 'string' ? title : ''} fallback={typeof title === 'string' ? title.slice(0, 1).toUpperCase() : '?'} size="sm" />
+        <Avatar
+          src={avatar}
+          alt={typeof title === 'string' ? title : ''}
+          fallback={typeof title === 'string' ? title.slice(0, 1).toUpperCase() : '?'}
+          size="sm"
+        />
       {:else}
         {@render avatar()}
       {/if}
     </div>
   {/if}
-  <div class="svadmin-list-item-meta__content">
+  <div class="svadmin-list-item-meta__content flex min-w-0 flex-col gap-0.5">
     {#if title}
-      <div class="svadmin-list-item-meta__title">
+      <div class="svadmin-list-item-meta__title text-sm leading-[1.45] font-medium text-foreground">
         {#if typeof title === 'string'}{title}{:else}{@render title()}{/if}
       </div>
     {/if}
     {#if description}
-      <div class="svadmin-list-item-meta__description">
+      <div class="svadmin-list-item-meta__description text-xs leading-[1.45] text-muted-foreground">
         {#if typeof description === 'string'}{description}{:else}{@render description()}{/if}
       </div>
     {/if}
   </div>
 </div>
-
-<style>
-  .svadmin-list-item-meta {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--svadmin-space-3);
-    min-width: 0;
-  }
-
-  .svadmin-list-item-meta__avatar {
-    flex-shrink: 0;
-    margin-top: 2px;
-  }
-
-  .svadmin-list-item-meta__content {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-  }
-
-  .svadmin-list-item-meta__title {
-    font-size: var(--svadmin-text-body);
-    font-weight: 500;
-    color: var(--foreground);
-    line-height: 1.45;
-  }
-
-  .svadmin-list-item-meta__description {
-    font-size: var(--svadmin-text-caption);
-    color: var(--muted-foreground);
-    line-height: 1.45;
-  }
-</style>

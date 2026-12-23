@@ -590,6 +590,31 @@ export function renderSurfaceWidgetMarkup(
       lines.push(`${innerIndent}    <li class="text-xs"><strong>${escapeSvelteText(String(item['title'] ?? ''))}</strong>${tStr}</li>`);
     }
     lines.push(`${innerIndent}  </ol></Card.Content></Card.Root>`);
+  } else if (widget.type === 'alert-banner') {
+    const desc = typeof p['description'] === 'string' ? p['description'] : '';
+    lines.push(`${innerIndent}  <div data-surface-widget="alert-banner" class="rounded-[4px] border border-border bg-card px-3.5 py-2.5 text-xs"><strong>${escapeSvelteText(title)}</strong>${desc ? ` <span class="text-muted-foreground">${escapeSvelteText(desc)}</span>` : ''}</div>`);
+  } else if (widget.type === 'tag-group') {
+    const items = Array.isArray(p['items']) ? p['items'] : [];
+    lines.push(`${innerIndent}  <Card.Root data-surface-widget="tag-group"><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header><Card.Content><div class="flex flex-wrap gap-1.5">`);
+    for (const rawItem of items) {
+      if (!rawItem || typeof rawItem !== 'object') continue;
+      const item = rawItem as Record<string, unknown>;
+      lines.push(`${innerIndent}    <span class="rounded-[2px] bg-muted px-2 py-0.5 text-xs">${escapeSvelteText(String(item['label'] ?? ''))}</span>`);
+    }
+    lines.push(`${innerIndent}  </div></Card.Content></Card.Root>`);
+  } else if (widget.type === 'checklist-card') {
+    const items = Array.isArray(p['items']) ? p['items'] : [];
+    lines.push(`${innerIndent}  <Card.Root data-surface-widget="checklist-card"><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header><Card.Content><ul class="flex flex-col gap-1.5">`);
+    for (const rawItem of items) {
+      if (!rawItem || typeof rawItem !== 'object') continue;
+      const item = rawItem as Record<string, unknown>;
+      const mark = item['checked'] === true ? '[x]' : '[ ]';
+      lines.push(`${innerIndent}    <li class="text-xs">${mark} ${escapeSvelteText(String(item['label'] ?? ''))}</li>`);
+    }
+    lines.push(`${innerIndent}  </ul></Card.Content></Card.Root>`);
+  } else if (widget.type === 'empty-placeholder') {
+    const desc = typeof p['description'] === 'string' ? p['description'] : '';
+    lines.push(`${innerIndent}  <Card.Root data-surface-widget="empty-placeholder"><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header>${desc ? `<Card.Content><p class="text-xs text-muted-foreground">${escapeSvelteText(desc)}</p></Card.Content>` : ''}</Card.Root>`);
   } else {
     lines.push(
       `${innerIndent}  <Card.Root><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header></Card.Root>`,

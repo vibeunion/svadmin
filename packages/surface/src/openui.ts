@@ -740,3 +740,5 @@ export {
   type SegmentedFilterWidgetProps,
   type StatusTimelineWidgetProps,
 } from './interactive-filter-definitions.js';
+export * from './structured-feedback-definitions.js';
+export * from './openui-record-metric-stdlib.js';

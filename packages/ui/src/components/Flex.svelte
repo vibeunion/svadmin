@@ -19,7 +19,6 @@
     | string;
 
   export interface FlexProps extends Omit<HTMLAttributes<HTMLElement>, 'class' | 'children'> {
-    /** 垂直主轴简写（等价于 direction = 'column'） */
     vertical?: boolean | undefined;
     direction?: 'row' | 'column' | 'row-reverse' | 'column-reverse' | undefined;
     wrap?: boolean | 'nowrap' | 'wrap' | 'wrap-reverse' | undefined;
@@ -123,7 +122,7 @@
 
 <svelte:element
   this={as}
-  class={cn('svadmin-flex', className)}
+  class={cn('svadmin-flex min-w-0', className)}
   data-slot="flex"
   data-vertical={resolvedDirection === 'column' || resolvedDirection === 'column-reverse' ? 'true' : 'false'}
   data-inline={inline ? 'true' : 'false'}
@@ -138,9 +137,3 @@
 >
   {@render children?.()}
 </svelte:element>
-
-<style>
-  .svadmin-flex {
-    min-width: 0;
-  }
-</style>
