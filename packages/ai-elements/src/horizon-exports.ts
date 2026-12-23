@@ -238,9 +238,11 @@ export {
 } from './bubble-branch-tree.js';
 export {
   default as Bubble,
+  type BubblePlacement,
   type BubbleProps,
   type BubbleSlot,
   type BubbleSemanticResolver,
+  type BubbleTypingConfig,
   type BubbleVariant,
   type BubbleShape,
   type BubbleStreamingAnimation,
@@ -428,3 +430,22 @@ export {
   type AIFileTreeProps,
   type AIFileTreeSemanticSlot,
 } from './components/AIFileTree.svelte';
+
+// Horizon-19 Lane 3: pure-Tailwind Attachments strip & human-in-the-loop ConfirmationCard.
+export {
+  default as Attachments,
+  type AttachmentEntry,
+  type AttachmentUploadStatus,
+  type AttachmentsEmptyPlaceholder,
+  type AttachmentsOverflow,
+  type AttachmentsProps,
+  type AttachmentsSemanticSlot,
+} from './components/Attachments.svelte';
+export {
+  default as ConfirmationCard,
+  type ConfirmationCardProps,
+  type ConfirmationCardSemanticSlot,
+  type ConfirmationDecisionPayload,
+  type ConfirmationRiskLevel,
+  type ConfirmationStatus,
+} from './components/ConfirmationCard.svelte';

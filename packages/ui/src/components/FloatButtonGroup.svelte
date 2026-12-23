@@ -12,33 +12,19 @@
   export type FloatButtonShape = 'circle' | 'square';
 
   export interface FloatButtonGroupProps {
-    /** Trigger mode to open the button group */
     trigger?: 'click' | 'hover';
-    /** Two-way bindable open state */
     open?: boolean;
-    /** Default open state */
     defaultOpen?: boolean;
-    /** Shape of the main button */
     shape?: FloatButtonShape;
-    /** Screen corner position */
     position?: FloatButtonPosition;
-    /** Direction to expand child buttons */
     placement?: FloatButtonPlacement;
-    /** Primary button style */
     type?: 'default' | 'primary';
-    /** Custom main icon snippet */
     icon?: Snippet;
-    /** Custom close icon snippet */
     closeIcon?: Snippet;
-    /** Tooltip hint */
     tooltip?: string;
-    /** Accessible label */
     ariaLabel?: string;
-    /** Additional CSS classes */
     class?: string;
-    /** Child buttons slot */
     children?: Snippet;
-    /** Callback when open state changes */
     onopenchange?: (open: boolean) => void;
   }
 
@@ -62,16 +48,18 @@
   const i18n = useTranslation();
   const config = useComponentConfig();
   const configProvided = hasComponentConfig();
-  const activeLocale = $derived(resolveComponentLocale({
-    configLocale: configProvided ? config.locale : undefined,
-    i18nLocale: i18n.locale,
-  }));
+  const activeLocale = $derived(
+    resolveComponentLocale({
+      configLocale: configProvided ? config.locale : undefined,
+      i18nLocale: i18n.locale,
+    }),
+  );
   const ariaLabel = $derived(
     ariaLabelProp ?? componentText(i18n, activeLocale, 'floatButton.menuLabel', config.localeMessages),
   );
   const isRtl = $derived(config.direction === 'rtl');
   const tooltipSide = $derived<'left' | 'right'>(
-    position.endsWith('left') ? (isRtl ? 'left' : 'right') : (isRtl ? 'right' : 'left'),
+    position.endsWith('left') ? (isRtl ? 'left' : 'right') : isRtl ? 'right' : 'left',
   );
 
   let containerEl: HTMLElement | null = $state(null);
@@ -85,36 +73,34 @@
     placement ?? (position.startsWith('bottom') ? 'top' : 'bottom'),
   );
 
-  function setOpen(next: boolean) {
+  const cornerPosClass = $derived(
+    position === 'bottom-left'
+      ? 'bottom-6 start-6'
+      : position === 'top-right'
+        ? 'top-6 end-6'
+        : position === 'top-left'
+          ? 'top-6 start-6'
+          : 'bottom-6 end-6',
+  );
+
+  function setOpen(next: boolean): void {
     if (open === next) return;
     open = next;
     onopenchange?.(next);
   }
 
-  function toggle() {
+  function toggle(): void {
     setOpen(!open);
   }
 
-  function handleMouseEnter() {
-    if (trigger === 'hover') {
-      setOpen(true);
-    }
-  }
-
-  function handleMouseLeave() {
-    if (trigger === 'hover') {
-      setOpen(false);
-    }
-  }
-
   onMount(() => {
-    function handleClickOutside(event: MouseEvent) {
+    function handleClickOutside(event: MouseEvent): void {
       if (trigger === 'click' && open && containerEl && !containerEl.contains(event.target as Node)) {
         setOpen(false);
       }
     }
 
-    function handleKeydown(event: KeyboardEvent) {
+    function handleKeydown(event: KeyboardEvent): void {
       if (open && event.key === 'Escape') {
         event.preventDefault();
         setOpen(false);
@@ -150,31 +136,23 @@
     aria-expanded={open}
     aria-label={ariaLabel}
     class={cn(
-      'svadmin-float-button-group__trigger relative flex h-11 w-11 items-center justify-center border shadow-md transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-      shape === 'circle' ? 'rounded-full' : 'rounded',
+      'svadmin-float-button-group__trigger relative flex h-11 w-11 items-center justify-center border shadow-md transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none cursor-pointer',
+      shape === 'circle' ? 'rounded-full' : 'rounded-md',
       type === 'primary'
         ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90'
-        : 'border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground',
+        : 'border-border bg-card text-foreground hover:bg-[var(--svadmin-fill-2)]',
     )}
   >
     <div
       class={cn(
-        'svadmin-float-button-group__icon flex items-center justify-center transition-transform duration-200',
+        'svadmin-float-button-group__icon flex items-center justify-center transition-transform duration-200 motion-reduce:transition-none',
         open && 'rotate-90',
       )}
     >
       {#if open}
-        {#if closeIcon}
-          {@render closeIcon()}
-        {:else}
-          <X size={20} />
-        {/if}
+        {#if closeIcon}{@render closeIcon()}{:else}<X size={20} />{/if}
       {:else}
-        {#if icon}
-          {@render icon()}
-        {:else}
-          <Plus size={20} />
-        {/if}
+        {#if icon}{@render icon()}{:else}<Plus size={20} />{/if}
       {/if}
     </div>
   </button>
@@ -187,16 +165,20 @@
   data-placement={resolvedPlacement}
   data-open={open}
   class={cn(
-    'svadmin-float-button-group fixed z-60 inline-flex items-center gap-2.5 transition-all select-none',
+    'svadmin-float-button-group fixed z-60 inline-flex items-center gap-2.5 transition-all select-none motion-reduce:transition-none',
+    cornerPosClass,
     placementContainerClasses[resolvedPlacement],
     className,
   )}
-  onmouseenter={handleMouseEnter}
-  onmouseleave={handleMouseLeave}
+  onmouseenter={() => {
+    if (trigger === 'hover') setOpen(true);
+  }}
+  onmouseleave={() => {
+    if (trigger === 'hover') setOpen(false);
+  }}
   role="region"
   aria-label={ariaLabel}
 >
-  <!-- Main Trigger Button -->
   {#if tooltip}
     <Tooltip.Root>
       <Tooltip.Trigger>
@@ -210,11 +192,10 @@
     {@render triggerButton()}
   {/if}
 
-  <!-- Child Buttons List -->
   {#if open && children}
     <div
       class={cn(
-        'svadmin-float-button-group__list flex items-center gap-2 transition-all animate-in fade-in-0 zoom-in-95 duration-150',
+        'svadmin-float-button-group__list flex items-center gap-2 transition-all animate-in fade-in-0 zoom-in-95 duration-150 motion-reduce:animate-none',
         placementContainerClasses[resolvedPlacement],
       )}
     >
@@ -222,19 +203,3 @@
     </div>
   {/if}
 </div>
-
-<style>
-  .svadmin-float-button-group[data-position='bottom-right'] { inset-block-end: 1.5rem; inset-inline-end: 1.5rem; }
-  .svadmin-float-button-group[data-position='bottom-left'] { inset-block-end: 1.5rem; inset-inline-start: 1.5rem; }
-  .svadmin-float-button-group[data-position='top-right'] { inset-block-start: 1.5rem; inset-inline-end: 1.5rem; }
-  .svadmin-float-button-group[data-position='top-left'] { inset-block-start: 1.5rem; inset-inline-start: 1.5rem; }
-  @media (prefers-reduced-motion: reduce) {
-    .svadmin-float-button-group,
-    .svadmin-float-button-group__trigger,
-    .svadmin-float-button-group__icon,
-    .svadmin-float-button-group__list {
-      transition: none;
-      animation: none;
-    }
-  }
-</style>

@@ -58,14 +58,18 @@
   const i18n = useTranslation();
   const config = useComponentConfig();
   const configProvided = hasComponentConfig();
-  const activeLocale = $derived(resolveComponentLocale({
-    configLocale: configProvided ? config.locale : undefined,
-    i18nLocale: i18n.locale,
-  }));
-  const defaultActionLabel = $derived(componentText(i18n, activeLocale, 'floatButton.action', config.localeMessages));
+  const activeLocale = $derived(
+    resolveComponentLocale({
+      configLocale: configProvided ? config.locale : undefined,
+      i18nLocale: i18n.locale,
+    }),
+  );
+  const defaultActionLabel = $derived(
+    componentText(i18n, activeLocale, 'floatButton.action', config.localeMessages),
+  );
   const isRtl = $derived(config.direction === 'rtl');
   const tooltipSide = $derived<'left' | 'right'>(
-    position.endsWith('left') ? (isRtl ? 'left' : 'right') : (isRtl ? 'right' : 'left'),
+    position.endsWith('left') ? (isRtl ? 'left' : 'right') : isRtl ? 'right' : 'left',
   );
   const groupCtx = getContext<FloatButtonGroupCtx | undefined>('svadmin-float-button-group');
   const inGroup = Boolean(groupCtx);
@@ -83,13 +87,34 @@
     }),
   );
 
-  const classes = $derived(cn(
-    'svadmin-float-button',
-    shape === 'square' && 'svadmin-float-button--square',
-    !label && !description && 'svadmin-float-button--icon-only',
-    slotMap.classes.root,
-    className,
-  ));
+  const cornerPosClass = $derived(
+    inGroup
+      ? 'relative z-auto'
+      : cn(
+          'fixed z-60',
+          position === 'bottom-left'
+            ? 'bottom-6 start-6'
+            : position === 'top-right'
+              ? 'top-6 end-6'
+              : position === 'top-left'
+                ? 'top-6 start-6'
+                : 'bottom-6 end-6',
+        ),
+  );
+
+  const classes = $derived(
+    cn(
+      'svadmin-float-button relative inline-flex min-h-10 items-center gap-2 border text-[13px] shadow-md transition-[background-color,box-shadow] duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none',
+      shape === 'square' ? 'svadmin-float-button--square rounded-md' : 'rounded-full',
+      !label && !description ? 'svadmin-float-button--icon-only w-11 justify-center px-0' : 'px-4',
+      type === 'primary'
+        ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90'
+        : 'border-border bg-card text-foreground hover:bg-[var(--svadmin-fill-2)]',
+      disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
+      slotMap.classes.root,
+      className,
+    ),
+  );
 </script>
 
 {#snippet buttonEl(extraProps?: Record<string, unknown>)}
@@ -104,22 +129,58 @@
     aria-label={ariaLabel ?? tooltip ?? label ?? description ?? defaultActionLabel}
     aria-disabled={disabled || undefined}
     disabled={!href && disabled ? true : undefined}
-    onclick={(event: MouseEvent) => { if (disabled) { event.preventDefault(); return; } onclick?.(event); }}
+    onclick={(event: MouseEvent) => {
+      if (disabled) {
+        event.preventDefault();
+        return;
+      }
+      onclick?.(event);
+    }}
   >
-    <span class={cn('svadmin-float-button__icon', slotMap.classes.icon)} style={slotMap.styles.icon} data-slot="float-button-icon">{#if icon}{@render icon()}{/if}</span>
+    <span
+      class={cn('svadmin-float-button__icon inline-flex items-center justify-center', slotMap.classes.icon)}
+      style={slotMap.styles.icon}
+      data-slot="float-button-icon"
+    >
+      {#if icon}{@render icon()}{/if}
+    </span>
     {#if label || description}
-      <span class={cn('svadmin-float-button__text', slotMap.classes.text)} style={slotMap.styles.text} data-slot="float-button-text">
-        {#if label}<span class="svadmin-float-button__label">{label}</span>{/if}
-        {#if description}<span class="svadmin-float-button__description">{description}</span>{/if}
+      <span
+        class={cn('svadmin-float-button__text grid text-start', slotMap.classes.text)}
+        style={slotMap.styles.text}
+        data-slot="float-button-text"
+      >
+        {#if label}<span class="svadmin-float-button__label font-semibold">{label}</span>{/if}
+        {#if description}<span class="svadmin-float-button__description text-xs text-muted-foreground">{description}</span>{/if}
       </span>
     {/if}
     {#if badge !== undefined}
-      <span class={cn('svadmin-float-button__badge', slotMap.classes.badge)} style={slotMap.styles.badge} data-slot="float-button-badge" aria-hidden="true">{badge}</span>
+      <span
+        class={cn(
+          'svadmin-float-button__badge absolute -top-1.5 -end-1 min-w-[18px] rounded-full bg-destructive px-1 text-center text-[10px] leading-[18px] font-medium text-white',
+          slotMap.classes.badge,
+        )}
+        style={slotMap.styles.badge}
+        data-slot="float-button-badge"
+        aria-hidden="true"
+      >
+        {badge}
+      </span>
     {/if}
   </svelte:element>
 {/snippet}
 
-<div class={cn('svadmin-float-button__anchor', slotMap.classes.anchor)} style={slotMap.styles.anchor} data-slot="float-button-anchor" class:svadmin-float-button__anchor--grouped={inGroup} data-position={inGroup ? undefined : position}>
+<div
+  class={cn(
+    'svadmin-float-button__anchor',
+    inGroup && 'svadmin-float-button__anchor--grouped',
+    cornerPosClass,
+    slotMap.classes.anchor,
+  )}
+  style={slotMap.styles.anchor}
+  data-slot="float-button-anchor"
+  data-position={inGroup ? undefined : position}
+>
   {#if tooltip}
     <Tooltip.Root>
       <Tooltip.Trigger>
@@ -133,54 +194,3 @@
     {@render buttonEl()}
   {/if}
 </div>
-
-<style>
-  .svadmin-float-button__anchor { position: fixed; z-index: 60; }
-  .svadmin-float-button__anchor--grouped { position: relative; z-index: auto; }
-  .svadmin-float-button__anchor[data-position='bottom-right'] { inset-block-end: 1.5rem; inset-inline-end: 1.5rem; }
-  .svadmin-float-button__anchor[data-position='bottom-left'] { inset-block-end: 1.5rem; inset-inline-start: 1.5rem; }
-  .svadmin-float-button__anchor[data-position='top-right'] { inset-block-start: 1.5rem; inset-inline-end: 1.5rem; }
-  .svadmin-float-button__anchor[data-position='top-left'] { inset-block-start: 1.5rem; inset-inline-start: 1.5rem; }
-  .svadmin-float-button {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--svadmin-space-2);
-    min-height: 2.5rem;
-    padding: 0 var(--svadmin-space-4);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--card);
-    color: var(--foreground);
-    box-shadow: var(--svadmin-shadow-surface);
-    font: inherit;
-    font-size: var(--svadmin-text-label);
-    cursor: pointer;
-    transition: background var(--svadmin-motion-fast) var(--svadmin-motion-easing), box-shadow var(--svadmin-motion-fast) var(--svadmin-motion-easing);
-  }
-  .svadmin-float-button--icon-only { width: 2.75rem; padding: 0; justify-content: center; }
-  .svadmin-float-button--square { border-radius: var(--radius-md); }
-  .svadmin-float-button[data-type='primary'] { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
-  .svadmin-float-button:hover { background: var(--accent); box-shadow: var(--svadmin-shadow-surface-hover); }
-  .svadmin-float-button[data-type='primary']:hover { background: color-mix(in srgb, var(--primary) 88%, black); }
-  .svadmin-float-button:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
-  .svadmin-float-button[disabled], .svadmin-float-button[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
-  .svadmin-float-button__icon { display: inline-flex; align-items: center; justify-content: center; }
-  .svadmin-float-button__text { display: grid; text-align: start; }
-  .svadmin-float-button__label { font-weight: 600; }
-  .svadmin-float-button__description { color: var(--muted-foreground); font-size: var(--svadmin-text-caption); }
-  .svadmin-float-button__badge {
-    position: absolute;
-    inset-block-start: -0.35rem;
-    inset-inline-end: -0.25rem;
-    min-width: 1.1rem;
-    padding: 0 0.25rem;
-    border-radius: 999px;
-    background: var(--destructive);
-    color: var(--destructive-foreground);
-    font-size: 0.625rem;
-    line-height: 1.1rem;
-    text-align: center;
-  }
-  @media (prefers-reduced-motion: reduce) { .svadmin-float-button { transition: none; } }
-</style>

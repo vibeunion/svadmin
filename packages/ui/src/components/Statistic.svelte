@@ -121,7 +121,6 @@
       maximumFractionDigits: precision,
     });
     if (!isGrouped && decimalSeparator === '.' && resolvedSeparator === undefined) return raw;
-    // en-US 格式化固定为 "," 千位分隔符和 "." 小数点，先拆段再替换避免自定义字符互相冲突
     const dotIndex = raw.indexOf('.');
     const intPart = dotIndex >= 0 ? raw.slice(0, dotIndex) : raw;
     const fracPart = dotIndex >= 0 ? raw.slice(dotIndex + 1) : '';
@@ -130,61 +129,76 @@
   });
 </script>
 
-<div class={cn('svadmin-statistic', slotMap.classes.root, className)} style={slotMap.styles.root} aria-busy={loading || undefined}>
+<div
+  class={cn('svadmin-statistic grid min-w-0 leading-[1.5715] text-muted-foreground', slotMap.classes.root, className)}
+  style={slotMap.styles.root}
+  data-svadmin-component="Statistic"
+  aria-busy={loading || undefined}
+>
   {#if title || resolvedTip}
-    <div class={cn("svadmin-statistic__title", slotMap.classes.title)} style={slotMap.styles.title}>
+    <div
+      class={cn(
+        'svadmin-statistic__title mb-2 flex items-center gap-1 text-xs text-[var(--svadmin-statistic-title-color,var(--muted-foreground))]',
+        slotMap.classes.title,
+      )}
+      style={slotMap.styles.title}
+    >
       {#if typeof title === 'string'}{title}{:else if title}{@render title()}{/if}
       {#if resolvedTip}
         {#if typeof resolvedTip === 'string'}
-          <span title={resolvedTip} class="svadmin-statistic__tip cursor-help" aria-label={resolvedTip}>?</span>
+          <span
+            title={resolvedTip}
+            class="svadmin-statistic__tip inline-flex size-3.5 items-center justify-center rounded-full bg-[var(--svadmin-fill-2)] text-[10px] leading-none text-muted-foreground cursor-help"
+            aria-label={resolvedTip}
+          >?</span>
         {:else}
-          <span class="svadmin-statistic__tip">{@render resolvedTip()}</span>
+          <span class="svadmin-statistic__tip inline-flex items-center">{@render resolvedTip()}</span>
         {/if}
       {/if}
     </div>
   {/if}
-  <p class={cn("svadmin-statistic__value", slotMap.classes.value)} style={slotMap.styles.value}>
+  <p
+    class={cn(
+      'svadmin-statistic__value m-0 flex items-baseline gap-1 text-[26px] leading-[1.35] font-medium tabular-nums text-[var(--svadmin-statistic-value-color,var(--foreground))]',
+      slotMap.classes.value,
+    )}
+    style={slotMap.styles.value}
+  >
     {#if prefix}
-      <span class={cn("svadmin-statistic__affix", slotMap.classes.prefix)} style={slotMap.styles.prefix}>{#if typeof prefix === 'string'}{prefix}{:else}{@render prefix()}{/if}</span>
+      <span class={cn('svadmin-statistic__affix text-sm font-medium text-muted-foreground', slotMap.classes.prefix)} style={slotMap.styles.prefix}>
+        {#if typeof prefix === 'string'}{prefix}{:else}{@render prefix()}{/if}
+      </span>
     {/if}
     {#if loading}
-      <span class="svadmin-statistic__skeleton" aria-hidden="true"></span>
-      <span class="svadmin-statistic__sr">{display}</span>
+      <span class="svadmin-statistic__skeleton inline-block h-6 w-20 animate-pulse rounded-[2px] bg-[var(--svadmin-fill-2)] motion-reduce:animate-none" aria-hidden="true"></span>
+      <span class="sr-only">{display}</span>
     {:else if formatter}
       {@render formatter({ value: activeValue, formatted: String(display) })}
     {:else}
       {display}
     {/if}
     {#if suffix}
-      <span class={cn("svadmin-statistic__affix", slotMap.classes.suffix)} style={slotMap.styles.suffix}>{#if typeof suffix === 'string'}{suffix}{:else}{@render suffix()}{/if}</span>
+      <span class={cn('svadmin-statistic__affix text-sm font-medium text-muted-foreground', slotMap.classes.suffix)} style={slotMap.styles.suffix}>
+        {#if typeof suffix === 'string'}{suffix}{:else}{@render suffix()}{/if}
+      </span>
     {/if}
   </p>
   {#if trend || trendLabel}
-    <p class="svadmin-statistic__trend" data-trend={trend ?? 'neutral'}>
+    <p
+      class={cn(
+        'svadmin-statistic__trend mt-1 mb-0 flex items-center gap-1 text-xs tabular-nums',
+        trend === 'up' ? 'text-emerald-600 dark:text-emerald-400' : trend === 'down' ? 'text-destructive' : 'text-muted-foreground',
+      )}
+      data-trend={trend ?? 'neutral'}
+    >
       {#if trend === 'up'}↑{:else if trend === 'down'}↓{:else}→{/if}
       {#if trendLabel}<span>{trendLabel}</span>{/if}
     </p>
   {/if}
   {#if extra}
-    <div class="svadmin-statistic__extra">
+    <div class="svadmin-statistic__extra mt-2 text-xs text-muted-foreground">
       {#if typeof extra === 'string'}{extra}{:else}{@render extra()}{/if}
     </div>
   {/if}
   {@render children?.()}
 </div>
-
-<style>
-  .svadmin-statistic { display: grid; min-width: 0; gap: 0; line-height: 1.5715; color: var(--muted-foreground); }
-  .svadmin-statistic__title { display: flex; align-items: center; gap: var(--svadmin-space-1); margin: 0 0 8px; color: var(--svadmin-statistic-title-color, var(--muted-foreground)); font-size: var(--svadmin-statistic-title-font-size, var(--svadmin-text-body)); }
-  .svadmin-statistic__tip { display: inline-flex; align-items: center; justify-content: center; width: 0.875rem; height: 0.875rem; border-radius: 999px; background: var(--muted); color: var(--muted-foreground); font-size: 0.625rem; line-height: 1; }
-  .svadmin-statistic__value { display: flex; align-items: baseline; gap: var(--svadmin-space-1); margin: 0; color: var(--svadmin-statistic-value-color, var(--foreground)); font-size: var(--svadmin-statistic-value-font-size, 1.625rem); font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.5715; }
-  .svadmin-statistic__affix { color: var(--muted-foreground); font-size: var(--svadmin-text-body); font-weight: 500; }
-  .svadmin-statistic__trend { display: flex; align-items: center; gap: var(--svadmin-space-1); margin: 0; color: var(--muted-foreground); font-size: var(--svadmin-text-caption); }
-  .svadmin-statistic__trend[data-trend='up'] { color: var(--success, var(--primary)); }
-  .svadmin-statistic__trend[data-trend='down'] { color: var(--destructive); }
-  .svadmin-statistic__extra { margin-top: 8px; color: var(--muted-foreground); font-size: var(--svadmin-text-body); }
-  .svadmin-statistic__skeleton { width: 4.5rem; height: 1.5rem; border-radius: var(--radius-sm); background: var(--muted); animation: svadmin-statistic-pulse 1.4s ease-in-out infinite; }
-  .svadmin-statistic__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  @keyframes svadmin-statistic-pulse { 50% { opacity: 0.5; } }
-  @media (prefers-reduced-motion: reduce) { .svadmin-statistic__skeleton { animation: none; } }
-</style>

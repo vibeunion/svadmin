@@ -16,6 +16,8 @@ export type AIComponentName =
   | 'BubbleList'
   | 'Sender'
   | 'Suggestion'
+  | 'Attachments'
+  | 'ConfirmationCard'
   | 'FeedbackActions'
   | 'AIFileTree'
   | 'Welcome'

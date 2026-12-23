@@ -31,6 +31,7 @@
   const linkId = $derived(id ?? (href?.startsWith('#') ? href.slice(1) : href) ?? '');
   const linkLabel = $derived(title ?? label ?? linkId);
   const isActive = $derived(Boolean(anchorCtx && linkId && anchorCtx.active === linkId));
+  const isHorizontal = $derived(anchorCtx?.direction === 'horizontal');
 
   let registeredId = '';
   $effect(() => {
@@ -52,15 +53,27 @@
 </script>
 
 <li
-  class={cn('svadmin-anchor__item', className)}
+  class={cn('svadmin-anchor__item list-none', className)}
   data-slot="anchor-link"
   data-active={isActive ? 'true' : undefined}
-  style:padding-inline-start={`${Math.max(0, resolvedLevel - 1) * 0.75}rem`}
+  style:padding-inline-start={!isHorizontal ? `${Math.max(0, resolvedLevel - 1) * 0.75}rem` : undefined}
 >
   <a
     href={`#${linkId}`}
-    class="svadmin-anchor__link"
-    class:is-active={isActive}
+    data-anchor-target={linkId}
+    class={cn(
+      'svadmin-anchor__link block rounded-[2px] px-2 py-1 text-[13px] leading-5 no-underline transition-colors cursor-pointer focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none',
+      isHorizontal
+        ? cn(
+            '-mb-[5px] w-auto rounded-none border-b-2 pb-1.5',
+            isActive
+              ? 'is-active border-primary font-medium text-primary'
+              : 'border-transparent text-muted-foreground hover:text-foreground',
+          )
+        : isActive
+          ? 'is-active bg-[var(--svadmin-fill-2)] font-medium text-primary'
+          : 'text-muted-foreground hover:bg-[var(--svadmin-fill-2)] hover:text-foreground',
+    )}
     aria-current={isActive ? 'location' : undefined}
     onclick={(e) => {
       e.preventDefault();
@@ -70,16 +83,8 @@
     {linkLabel}
   </a>
   {#if children}
-    <ul class="svadmin-anchor__sublist">
+    <ul class="svadmin-anchor__sublist m-0 flex list-none flex-col gap-0.5 p-0">
       {@render children()}
     </ul>
   {/if}
 </li>
-
-<style>
-  a.svadmin-anchor__link.is-active {
-    border-inline-start-color: var(--primary);
-    color: var(--primary);
-    font-weight: 600;
-  }
-</style>
