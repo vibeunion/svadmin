@@ -572,4 +572,3 @@ export async function* adaptVendorChatStream(
   }
   yield* emit(parser.flush());
 }
-

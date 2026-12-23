@@ -140,7 +140,7 @@ describe('R6-2B: Complex Primitives, ChartContainer & DevTools Panel', () => {
     cleanup();
     const num = render(NumericInput, { props: { controlsMode: 'button', disabled: true } });
     const stepBtn = num.container.querySelector('[data-numeric-step="up"]') as HTMLButtonElement;
-    expect(stepBtn.className).toContain('bg-card');
+    expect(stepBtn.className).toContain('bg-[var(--svadmin-fill-2)]');
     expect(stepBtn.className).toContain('rounded-[2px]');
     expect(stepBtn.className).toContain('disabled:bg-[var(--svadmin-fill-2)]');
 

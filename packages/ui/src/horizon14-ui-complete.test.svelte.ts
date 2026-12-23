@@ -133,7 +133,7 @@ describe('Horizon-14 h14-1: semantic anatomy closure and Modal blur classNames m
         open: true,
         title: 'Fn Modal',
         mask: { blur: true },
-        classNames: ({ props }) => ({
+        classNames: ({ props }: { props: Readonly<Record<string, unknown>> }) => ({
           header: props['title'] ? 'h14-fn-header' : '',
           body: 'h14-fn-body',
         }),

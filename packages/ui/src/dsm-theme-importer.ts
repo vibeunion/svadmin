@@ -28,8 +28,22 @@ export interface ParsedExternalDsmTheme {
   readonly warnings: readonly string[];
 }
 
+export interface ConvertedExternalDsmThemeConfig extends ThemeConfig {
+  readonly token: Record<string, string>;
+  readonly components: Record<string, Record<string, string | number | boolean>>;
+  readonly algorithm: readonly ['default'];
+  readonly cssOverrides: Record<string, string>;
+  readonly colorPreset: {
+    readonly name: string;
+    readonly label: string;
+    readonly color: string;
+    readonly light: Record<string, string>;
+    readonly dark: Record<string, string>;
+  };
+}
+
 export interface ConvertedExternalDsmTheme {
-  readonly themeConfig: ThemeConfig;
+  readonly themeConfig: ConvertedExternalDsmThemeConfig;
   readonly cssVariables: Record<string, string>;
   readonly darkCssVariables: Record<string, string>;
   readonly warnings: string[];
@@ -276,13 +290,7 @@ function convertFromParsed(parsed: ParsedExternalDsmTheme, warnings: string[]): 
     borderRadius: `${parsed.borderRadiusPx ?? 4}px`,
     fontSize: `${parsed.fontSizePx ?? 14}px`,
   };
-  const themeConfig: ThemeConfig & {
-    token: Record<string, string>;
-    components: Record<string, Record<string, string | number | boolean>>;
-    algorithm: readonly ['default'];
-    cssOverrides: Record<string, string>;
-    colorPreset: { name: string; label: string; color: string; light: Record<string, string>; dark: Record<string, string> };
-  } = {
+  const themeConfig: ConvertedExternalDsmThemeConfig = {
     cssOverrides: cssVariables,
     token,
     components: parsed.borderRadiusPx !== undefined ? { Button: { borderRadius: parsed.borderRadiusPx } } : {},
