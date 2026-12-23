@@ -171,11 +171,9 @@
   const activeColorClass = $derived(
     currentGrade === 'low'
       ? 'text-destructive'
-      : currentGrade === 'mid'
-        ? 'text-amber-500'
-        : currentGrade === 'high'
-          ? 'text-emerald-500'
-          : 'text-amber-400',
+      : currentGrade === 'high'
+        ? 'text-success'
+        : 'text-warning',
   );
 
   function choose(next: number): void {

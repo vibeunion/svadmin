@@ -46,7 +46,7 @@ describe('Horizon-19 Lane 1: Pure-Tailwind 0-<style> Display, Navigation & Micro
 
   it('renders Timeline default hollow micro-pixel ring dots, solid dot mode, dashed/dotted connectors, and relative labels (h19-1)', () => {
     expect(resolveTimelineDotClass({ tone: 'success', dotType: 'hollow' })).toContain('bg-card');
-    expect(resolveTimelineDotClass({ tone: 'success', dotType: 'hollow' })).toContain('border-emerald-500');
+    expect(resolveTimelineDotClass({ tone: 'success', dotType: 'hollow' })).toContain('border-success');
     expect(resolveTimelineDotClass({ tone: 'danger', dotType: 'solid' })).toContain('bg-destructive');
     expect(resolveTimelineLineBorderStyle('dashed')).toBe('border-dashed');
     expect(resolveTimelineLineBorderStyle('dotted')).toBe('border-dotted');

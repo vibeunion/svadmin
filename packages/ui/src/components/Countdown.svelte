@@ -152,7 +152,7 @@
   {#if title}
     <div
       data-slot="countdown-label"
-      class={cn('svadmin-countdown__title m-0 text-xs text-muted-foreground', anatomy.classes.label)}
+      class={cn('svadmin-countdown__title m-0 text-sm text-muted-foreground', anatomy.classes.label)}
       style={anatomy.styles.label}
     >
       {#if typeof title === 'string'}{title}{:else}{@render title()}{/if}
@@ -181,5 +181,5 @@
       </span>
     {/if}
   </div>
-  <span class="sr-only" aria-live="polite">{finished ? finishedLabel : ''}</span>
+  <span class="svadmin-countdown__sr sr-only" aria-live="polite">{finished ? finishedLabel : ''}</span>
 </div>

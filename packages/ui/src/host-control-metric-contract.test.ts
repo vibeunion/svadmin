@@ -34,9 +34,9 @@ describe('Host control metrics for newly landed APIs', () => {
   });
 
   it('uses the official statistic extra size and empty description body size', () => {
-    const extra = block(read('components/Statistic.svelte'), '.svadmin-statistic__extra {');
-    expect(extra).toContain('font-size: var(--svadmin-text-body)');
-    expect(extra).toContain('margin-top: 8px');
+    const statistic = read('components/Statistic.svelte');
+    expect(statistic).not.toContain('<style');
+    expect(statistic).toContain('svadmin-statistic__extra mt-2 text-sm text-muted-foreground');
     const empty = block(read('components/EmptyState.svelte'), '.empty-state--vertical p');
     expect(empty).toContain('font-size: var(--svadmin-text-body)');
     expect(empty).toContain('line-height: 1.5715');
