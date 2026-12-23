@@ -46,7 +46,7 @@
 </script>
 
 {#snippet dataProfile()}
-  <div class="svadmin-template-stack">
+  <div class="svadmin-template-stack grid min-w-0 gap-[var(--svadmin-space-4)]">
     {#if profileData}
       <Card.Card>
         <Card.CardContent class="flex flex-wrap items-center gap-4 p-5">
@@ -75,7 +75,7 @@
 {/snippet}
 
 {#snippet secondaryContent()}
-  <div class="svadmin-template-stack">
+  <div class="svadmin-template-stack grid min-w-0 gap-[var(--svadmin-space-4)]">
     {#if activity}
       {@render activity()}
     {:else if activityItems?.length}
@@ -104,7 +104,3 @@
   primaryLabel={isZh ? '个人资料' : 'Profile'}
   secondaryLabel={isZh ? '近期动态' : 'Activity'}
 />
-
-<style>
-  .svadmin-template-stack { display: grid; gap: var(--svadmin-space-4); min-width: 0; }
-</style>

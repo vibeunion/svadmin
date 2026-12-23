@@ -79,13 +79,13 @@
     {/if}
   {:else}
   {#if metrics}
-    <div class="page-pattern__metrics" data-page-pattern-metrics>
+    <div class="page-pattern__metrics grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-[var(--svadmin-space-4)]" data-page-pattern-metrics>
       {@render metrics()}
     </div>
   {/if}
 
   {#if toolbar}
-    <div class="page-pattern__toolbar" data-page-pattern-toolbar>
+    <div class="page-pattern__toolbar min-w-0" data-page-pattern-toolbar>
       {@render toolbar()}
     </div>
   {/if}
@@ -93,45 +93,16 @@
   {#if secondary}
     <WorkspaceLayout primary={children} {...definedOptions({ secondary })} />
   {:else}
-    <div class="page-pattern__content" data-page-pattern-content={kind}>
+    <div class="page-pattern__content grid min-w-0 gap-[var(--svadmin-space-5)]" data-page-pattern-content={kind}>
       {@render children()}
     </div>
   {/if}
 
   {#if footer}
-    <footer class="page-pattern__footer" data-page-pattern-footer>
+    <footer class="page-pattern__footer mt-[var(--svadmin-space-5)] flex flex-wrap items-center justify-end gap-[var(--svadmin-space-2)] border-t border-border pt-[var(--svadmin-space-3)]" data-page-pattern-footer>
       {@render footer()}
     </footer>
   {/if}
   {/if}
   </div>
 </ContentPageShell>
-
-<style>
-  .page-pattern__metrics {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-    gap: var(--svadmin-space-4);
-  }
-
-  .page-pattern__toolbar,
-  .page-pattern__content {
-    min-width: 0;
-  }
-
-  .page-pattern__content {
-    display: grid;
-    gap: var(--svadmin-space-5);
-  }
-
-  .page-pattern__footer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--svadmin-space-2);
-    margin-top: var(--svadmin-space-5);
-    padding-top: var(--svadmin-space-3);
-    border-top: 1px solid var(--border);
-  }
-</style>

@@ -265,6 +265,34 @@ function summarizeWidgetLines(widgets: readonly SurfaceWidget[]): {
       const cmd = typeof p['command'] === 'string' ? p['command'] : '';
       markdownLines.push(`**${title}**: \`${cmd}\``);
       htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: <code>${escapeNotificationHtml(cmd)}</code>`);
+    } else if (w.type === 'select-filter') {
+      const opts = Array.isArray(p['options']) ? p['options'] : [];
+      const labels = opts
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => String(it['label'] ?? it['value'] ?? ''));
+      markdownLines.push(`**${title}**: [${labels.join(' | ')}]`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: [${escapeNotificationHtml(labels.join(' | '))}]`);
+    } else if (w.type === 'log-stream') {
+      const entries = Array.isArray(p['entries']) ? p['entries'] : [];
+      const lines = entries
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .slice(0, 4)
+        .map((it) => `[${String(it['level'] ?? 'info').toUpperCase()}] ${String(it['message'] ?? '')}`);
+      markdownLines.push(`**${title}** — ${lines.join(' · ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(lines.join(' · '))}`);
+    } else if (w.type === 'score-gauge') {
+      const val = typeof p['value'] === 'number' ? p['value'] : 0;
+      const unit = typeof p['unit'] === 'string' ? p['unit'] : '';
+      const targetStr = typeof p['target'] === 'number' ? ` (target ${p['target']}${unit})` : '';
+      markdownLines.push(`**${title}**: ${val}${unit}${targetStr}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: ${escapeNotificationHtml(`${val}${unit}${targetStr}`)}`);
+    } else if (w.type === 'property-card') {
+      const fields = Array.isArray(p['fields']) ? p['fields'] : [];
+      const pairs = fields
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => `${String(it['label'] ?? '')}: ${String(it['value'] ?? '—')}`);
+      markdownLines.push(`**${title}** — ${pairs.join(' | ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(pairs.join(' | '))}`);
     } else if (w.type === 'segmented-filter' || w.type === 'filter-pills') {
       const opts = Array.isArray(p['options']) ? p['options'] : [];
       const labels = opts

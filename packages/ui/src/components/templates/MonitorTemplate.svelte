@@ -72,7 +72,7 @@
 {/snippet}
 
 {#snippet primaryContent()}
-  <div class="svadmin-monitor-template__primary">
+  <div class="svadmin-monitor-template__primary grid min-w-0 gap-[var(--svadmin-space-4)]">
     {#if chart}{@render chart()}{/if}
     {#if alerts}
       {@render alerts()}
@@ -98,7 +98,7 @@
 {/snippet}
 
 {#snippet context()}
-  <div class="svadmin-monitor-template__context">
+  <div class="svadmin-monitor-template__context grid min-w-0 gap-[var(--svadmin-space-4)]">
     {#if chat}{@render chat()}{/if}
     {#if activity}
       {@render activity()}
@@ -131,11 +131,5 @@
 />
 
 {#snippet fallback()}
-  <p class="svadmin-monitor-template__empty">{isZh ? '暂无实时监控内容。' : 'No live monitor content.'}</p>
+  <p class="svadmin-monitor-template__empty m-0 rounded-[var(--radius-md)] border border-dashed border-border p-[var(--svadmin-space-5)] text-center text-muted-foreground">{isZh ? '暂无实时监控内容。' : 'No live monitor content.'}</p>
 {/snippet}
-
-<style>
-  .svadmin-monitor-template__primary,
-  .svadmin-monitor-template__context { display: grid; gap: var(--svadmin-space-4); min-width: 0; }
-  .svadmin-monitor-template__empty { margin: 0; padding: var(--svadmin-space-5); border: 1px dashed var(--border); border-radius: var(--radius-md); color: var(--muted-foreground); text-align: center; }
-</style>

@@ -530,6 +530,21 @@ export const HORIZON_COMPONENT_CATALOG: readonly HorizonDesignSpec[] = [
     ['title', 'subtitle', 'agents', 'layout', 'collapsible', 'defaultExpanded', 'onInspectAgent', 'onRetryAgent', 'computeSubagentGroupSummary'],
     [], [], ['root', 'header', 'progress', 'list', 'agent', 'actions'], '--svadmin-ai-',
     ['Render `SubagentTaskCard` inside multi-agent assistant turns to track parallel subagent fan-out progress, surface blocked confirmation states, and inspect or retry individual subagent threads.']),
+  spec('TelemetryControlWidgets', '@svadmin/surface', '@svadmin/surface/rich', SURFACE_STYLE, 'generative-surface',
+    'Zero-`<style>` pure-Tailwind in-canvas OpenUI telemetry & standalone filter widgets (`SelectFilter`, `LogStream` + `summarizeLogStreamCounts`, `ScoreGauge` + `normalizeScoreGaugePercent`, `PropertyCard`) with zero-round-trip `$param` bindings across Rich/Chat catalogs, Svelte 5 codegen, and 8-channel IM compilers.',
+    ['SelectFilter', 'LogStream', 'ScoreGauge', 'PropertyCard', 'param', 'options', 'entries', 'value', 'target', 'items', 'actionParam'],
+    [], [], ['surface', 'select-filter', 'log-stream', 'score-gauge', 'property-card'], '--svadmin-surface-',
+    ['Use `SelectFilter` in `openuiChatSurfaceCatalog` for standalone `$param` dropdown filtering without `surface-form`, and stream runtime diagnostics with `LogStream` and `ScoreGauge`.']),
+  spec('OpenUIGroupDateStdlib', '@svadmin/surface', '@svadmin/surface/openui', SURFACE_STYLE, 'generative-surface',
+    'Zero-eval OpenUI grouping, numeric normalization & relative date stdlib (`@CountBy`, `@SumBy`, `@IndexBy`, `@PluckUnique`, `@DateDiff`, `@FormatSigned`, `@ClampPercent`, `@ToNumber`) in `BUILTIN_GROUP_DATE_STDLIB_FUNCTIONS`.',
+    ['@CountBy', '@SumBy', '@IndexBy', '@PluckUnique', '@DateDiff', '@FormatSigned', '@ClampPercent', '@ToNumber'],
+    [], [], ['surface', 'expression'], '--svadmin-surface-',
+    ['Use `@CountBy(rows, "status")`, `@SumBy(rows, "region", "amount")`, `@DateDiff(endTs, startTs, "minutes")`, `@FormatSigned(delta, 1, "%")`, and `@ClampPercent(score)` inside zero-eval OpenUI expressions.']),
+  spec('McpServerStatusCard', '@svadmin/ai-elements', '@svadmin/ai-elements', AI_STYLE, 'ai-workspace',
+    'Zero-`<style>` pure-Tailwind MCP server fleet & tool registry inspector card (`connected | connecting | degraded | disconnected`, `stdio | sse | streamable-http`, `computeMcpFleetSummary`, expandable tool inventory pills, `onReconnectServer`, `onToggleServer`, and `AIProvider` telemetry).',
+    ['title', 'subtitle', 'servers', 'collapsible', 'defaultExpanded', 'onReconnectServer', 'onToggleServer', 'computeMcpFleetSummary'],
+    [], [], ['root', 'header', 'list', 'server', 'tools', 'actions'], '--svadmin-ai-',
+    ['Mount `McpServerStatusCard` in AI workbenches or tool drawers to monitor live MCP server health, inspect discovered tool registries, and reconnect or toggle individual servers.']),
 ];
 
 export const HORIZON_SEMANTIC_GUIDANCE: readonly string[] = [

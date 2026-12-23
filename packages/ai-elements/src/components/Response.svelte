@@ -211,42 +211,42 @@
     />
   {:else}
     <div
-      class="svadmin-ai__openui-live"
+      class="svadmin-ai__openui-live flex flex-col gap-2"
       data-testid="live-openui-stream-canvas"
       data-openui-surface-id={snap.surfaceId}
       data-openui-complete={snap.complete ? 'true' : 'false'}
     >
-      <div class="svadmin-ai__openui-head">
-        <span class="svadmin-ai__fence-skeleton-title">{snap.title}</span>
-        <span class="svadmin-ai__fence-skeleton-meta">
+      <div class="svadmin-ai__openui-head flex items-center justify-between gap-2 text-xs">
+        <span class="svadmin-ai__fence-skeleton-title font-semibold text-foreground">{snap.title}</span>
+        <span class="svadmin-ai__fence-skeleton-meta font-mono text-[11px] text-muted-foreground">
           {snap.language} · {snap.nodes.length} mounted{#if snap.pendingSlots.length > 0} · {snap.pendingSlots.length} pending{/if}
         </span>
       </div>
       {#if snap.params.length > 0}
-        <div class="svadmin-ai__openui-params" data-testid="live-openui-params">
+        <div class="svadmin-ai__openui-params flex flex-wrap gap-1" data-testid="live-openui-params">
           {#each snap.params as param (param.name)}
-            <span class="svadmin-ai__openui-param-pill">${param.name}={param.defaultValue}</span>
+            <span class="svadmin-ai__openui-param-pill rounded-full bg-muted px-1.5 py-0.5 font-mono text-[10px] text-foreground">${param.name}={param.defaultValue}</span>
           {/each}
         </div>
       {/if}
       {#if snap.nodes.length > 0 || snap.pendingSlots.length > 0}
-        <div class="svadmin-ai__openui-grid">
+        <div class="svadmin-ai__openui-grid grid grid-cols-12 gap-1.5">
           {#each snap.nodes as node (node.statementId)}
             <div
-              class="svadmin-ai__openui-node"
+              class="svadmin-ai__openui-node flex flex-col gap-0.5 rounded-[4px] border border-border bg-background px-2.5 py-2"
               style="grid-column: span {node.columnSpan} / span {node.columnSpan};"
               data-testid="live-openui-node-{node.statementId}"
               data-openui-statement-id={node.statementId}
               data-openui-kind={node.kind}
               data-openui-chart-ready={node.chartDataReady ? 'true' : 'false'}
             >
-              <div class="svadmin-ai__openui-node-head">
-                <span class="svadmin-ai__openui-node-kind">{node.callee}</span>
+              <div class="svadmin-ai__openui-node-head flex justify-between gap-1.5 font-mono text-[10px] text-muted-foreground">
+                <span class="svadmin-ai__openui-node-kind font-semibold text-primary">{node.callee}</span>
                 <span class="svadmin-ai__openui-node-id">{node.widgetId}</span>
               </div>
-              <div class="svadmin-ai__openui-node-title">{node.title}</div>
+              <div class="svadmin-ai__openui-node-title text-xs font-medium text-foreground">{node.title}</div>
               {#if node.kind === 'chart' && !node.chartDataReady}
-                <div class="svadmin-ai__openui-chart-guard" data-testid="live-openui-chart-guard">
+                <div class="svadmin-ai__openui-chart-guard text-[11px] italic text-muted-foreground" data-testid="live-openui-chart-guard">
                   Awaiting series data…
                 </div>
               {/if}
@@ -254,18 +254,18 @@
           {/each}
           {#each snap.pendingSlots as slotRef (slotRef)}
             <div
-              class="svadmin-ai__openui-node svadmin-ai__openui-node--pending"
+              class="svadmin-ai__openui-node svadmin-ai__openui-node--pending flex animate-pulse flex-col gap-0.5 rounded-[4px] border border-dashed border-border bg-background px-2.5 py-2 opacity-75"
               style="grid-column: span 6 / span 6;"
               data-testid="live-openui-pending-{slotRef}"
             >
-              <span class="svadmin-ai__fence-skeleton-meta">Pending {slotRef}…</span>
+              <span class="svadmin-ai__fence-skeleton-meta font-mono text-[11px] text-muted-foreground">Pending {slotRef}…</span>
             </div>
           {/each}
         </div>
       {:else}
-        <div class="svadmin-ai__fence-skeleton-bars">
-          <div class="svadmin-ai__fence-bar svadmin-ai__fence-bar--lg"></div>
-          <div class="svadmin-ai__fence-bar svadmin-ai__fence-bar--md"></div>
+        <div class="svadmin-ai__fence-skeleton-bars flex flex-col gap-1.5">
+          <div class="svadmin-ai__fence-bar svadmin-ai__fence-bar--lg h-6 w-[88%] animate-pulse rounded-[2px] bg-muted"></div>
+          <div class="svadmin-ai__fence-bar svadmin-ai__fence-bar--md h-3 w-[62%] animate-pulse rounded-[2px] bg-muted"></div>
         </div>
       {/if}
     </div>
@@ -375,7 +375,7 @@
 
   {#if pendingFence}
     <div
-      class="svadmin-ai__fence-skeleton"
+      class="svadmin-ai__fence-skeleton mt-2 flex flex-col gap-2 rounded-[4px] border border-dashed border-border bg-card px-3.5 py-3"
       role="status"
       aria-live="polite"
       aria-busy="true"
@@ -386,45 +386,20 @@
       {#if liveOpenUISnapshot}
         {@render renderOpenUICanvas(liveOpenUISnapshot)}
       {:else}
-        <div class="svadmin-ai__fence-skeleton-head">
-          <span class="svadmin-ai__fence-skeleton-title">
+        <div class="svadmin-ai__fence-skeleton-head flex items-center justify-between gap-2 text-xs">
+          <span class="svadmin-ai__fence-skeleton-title font-semibold text-foreground">
             {pendingFence.previewTitle ?? pendingFence.skeletonKind.toUpperCase()}
           </span>
-          <span class="svadmin-ai__fence-skeleton-meta">
+          <span class="svadmin-ai__fence-skeleton-meta font-mono text-[11px] text-muted-foreground">
             {pendingFence.language || pendingFence.skeletonKind} · {pendingFence.bufferedLines}L
           </span>
         </div>
-        <div class="svadmin-ai__fence-skeleton-bars">
-          <div class="svadmin-ai__fence-bar svadmin-ai__fence-bar--lg"></div>
-          <div class="svadmin-ai__fence-bar svadmin-ai__fence-bar--md"></div>
+        <div class="svadmin-ai__fence-skeleton-bars flex flex-col gap-1.5">
+          <div class="svadmin-ai__fence-bar svadmin-ai__fence-bar--lg h-6 w-[88%] animate-pulse rounded-[2px] bg-muted"></div>
+          <div class="svadmin-ai__fence-bar svadmin-ai__fence-bar--md h-3 w-[62%] animate-pulse rounded-[2px] bg-muted"></div>
         </div>
       {/if}
     </div>
   {/if}
 {/if}
 </div>
-
-<style>
-  .svadmin-ai__fence-skeleton { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; padding: 0.75rem 0.875rem; border: 1px dashed var(--border); border-radius: 0.5rem; background: var(--card); }
-  .svadmin-ai__fence-skeleton-head, .svadmin-ai__openui-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.75rem; }
-  .svadmin-ai__fence-skeleton-title { font-weight: 600; color: var(--foreground); }
-  .svadmin-ai__fence-skeleton-meta { font-family: ui-monospace, monospace; font-size: 0.6875rem; color: var(--muted-foreground); }
-  .svadmin-ai__fence-skeleton-bars { display: flex; flex-direction: column; gap: 0.375rem; }
-  .svadmin-ai__fence-bar { height: 0.75rem; border-radius: 0.25rem; background: var(--muted, rgba(127, 127, 127, 0.16)); animation: svadmin-fence-pulse 1.4s ease-in-out infinite; }
-  .svadmin-ai__fence-bar--lg { width: 88%; height: 1.5rem; }
-  .svadmin-ai__fence-bar--md { width: 62%; }
-  .svadmin-ai__openui-live { display: flex; flex-direction: column; gap: 0.5rem; }
-  .svadmin-ai__openui-params { display: flex; flex-wrap: wrap; gap: 0.25rem; }
-  .svadmin-ai__openui-param-pill { padding: 0.125rem 0.375rem; border-radius: 999px; background: var(--muted); color: var(--foreground); font-family: ui-monospace, monospace; font-size: 0.625rem; }
-  .svadmin-ai__openui-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0.375rem; }
-  .svadmin-ai__openui-node { padding: 0.5rem 0.625rem; border: 1px solid var(--border); border-radius: 0.375rem; background: var(--background, transparent); display: flex; flex-direction: column; gap: 0.1875rem; }
-  .svadmin-ai__openui-node--pending { border-style: dashed; opacity: 0.72; animation: svadmin-fence-pulse 1.4s ease-in-out infinite; }
-  .svadmin-ai__openui-node-head { display: flex; justify-content: space-between; gap: 0.375rem; font-family: ui-monospace, monospace; font-size: 0.625rem; color: var(--muted-foreground); }
-  .svadmin-ai__openui-node-kind { font-weight: 600; color: var(--primary); }
-  .svadmin-ai__openui-node-title { font-size: 0.75rem; font-weight: 500; color: var(--foreground); }
-  .svadmin-ai__openui-chart-guard { font-size: 0.6875rem; color: var(--muted-foreground); font-style: italic; }
-  @keyframes svadmin-fence-pulse {
-    0%, 100% { opacity: 0.45; }
-    50% { opacity: 0.95; }
-  }
-</style>

@@ -22,6 +22,7 @@ export type AIComponentName =
   | 'ToolCallCard'
   | 'ContextBudgetBar'
   | 'SubagentTaskCard'
+  | 'McpServerStatusCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

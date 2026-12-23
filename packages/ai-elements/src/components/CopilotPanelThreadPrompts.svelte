@@ -28,7 +28,12 @@
 {:else if provider && suggestions.length > 0}
   <div class="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Suggested prompts" data-testid="copilot-suggestions">
     {#each suggestions as suggestion (suggestion)}
-      <button type="button" class="svadmin-copilot-chip" data-copilot-suggestion={suggestion} onclick={() => onSelectPrompt(suggestion)}>{suggestion}</button>
+      <button
+        type="button"
+        class="svadmin-copilot-chip cursor-pointer rounded-full border border-border bg-card px-2 py-1 text-start text-[11px] text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+        data-copilot-suggestion={suggestion}
+        onclick={() => onSelectPrompt(suggestion)}
+      >{suggestion}</button>
     {/each}
   </div>
 {/if}

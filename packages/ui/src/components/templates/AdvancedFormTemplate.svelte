@@ -143,7 +143,7 @@
 {/snippet}
 
 {#snippet secondaryContent()}
-  <div class="svadmin-template-stack">
+  <div class="svadmin-template-stack grid min-w-0 gap-[var(--svadmin-space-4)]">
     {#if summary}
       {@render summary()}
     {:else if summaryItems?.length}
@@ -173,7 +173,3 @@
   primaryLabel={isZh ? '高级表单' : 'Form'}
   secondaryLabel={isZh ? '摘要信息' : 'Summary'}
 />
-
-<style>
-  .svadmin-template-stack { display: grid; gap: var(--svadmin-space-4); min-width: 0; }
-</style>

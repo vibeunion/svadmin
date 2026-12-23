@@ -150,15 +150,15 @@
   });
 </script>
 
-<div class="svadmin-surface-hd-chart" data-surface-widget={widgetType} data-widget-id={widgetId}>
-  <h3 class="svadmin-surface-hd-chart__title">{title}</h3>
+<div class="svadmin-surface-hd-chart min-w-0 rounded-[4px] border border-border bg-card p-4" data-surface-widget={widgetType} data-widget-id={widgetId}>
+  <h3 class="svadmin-surface-hd-chart__title mt-0 mb-3 text-[15px] font-semibold text-foreground">{title}</h3>
 
   {#if data.status === 'loading'}
-    <p class="svadmin-surface-hd-chart__status" role="status">{messages?.chartLoading ?? 'Loading…'}</p>
+    <p class="svadmin-surface-hd-chart__status m-0 text-[13px] text-muted-foreground" role="status">{messages?.chartLoading ?? 'Loading…'}</p>
   {:else if data.status === 'error'}
-    <p class="svadmin-surface-hd-chart__error" role="alert">{data.error.message}</p>
+    <p class="svadmin-surface-hd-chart__error m-0 text-[13px] text-destructive" role="alert">{data.error.message}</p>
   {:else if rows.length === 0}
-    <p class="svadmin-surface-hd-chart__status">{messages?.chartNoData ?? 'No chart data'}</p>
+    <p class="svadmin-surface-hd-chart__status m-0 text-[13px] text-muted-foreground">{messages?.chartNoData ?? 'No chart data'}</p>
   {:else if widgetType === 'heatmap-chart'}
     {@const p = props as unknown as HeatmapChartWidgetProps}
     <HeatmapChart
@@ -205,8 +205,8 @@
   {:else if widgetType === 'sparkline-metric'}
     {@const p = props as unknown as SparklineMetricWidgetProps}
     {@const latest = sparklineValues.length > 0 ? sparklineValues[sparklineValues.length - 1] : null}
-    <div class="svadmin-surface-hd-chart__sparkline-row">
-      <strong class="svadmin-surface-hd-chart__headline" data-testid="surface-sparkline-headline">
+    <div class="svadmin-surface-hd-chart__sparkline-row flex items-center justify-between gap-3">
+      <strong class="svadmin-surface-hd-chart__headline text-[22px] font-bold tabular-nums text-foreground" data-testid="surface-sparkline-headline">
         {p.prefix ?? ''}{latest !== null && latest !== undefined ? latest.toLocaleString(locale) : '—'}{p.unit ?? ''}
       </strong>
       <TinySparkline
@@ -245,41 +245,3 @@
     />
   {/if}
 </div>
-
-<style>
-  .svadmin-surface-hd-chart {
-    padding: 1rem;
-    border: 1px solid var(--border);
-    border-radius: 0.75rem;
-    background: var(--card);
-    min-width: 0;
-  }
-  .svadmin-surface-hd-chart__title {
-    margin: 0 0 0.75rem;
-    color: var(--foreground);
-    font-size: 0.9375rem;
-    font-weight: 600;
-  }
-  .svadmin-surface-hd-chart__status {
-    margin: 0;
-    color: var(--muted-foreground);
-    font-size: 0.8125rem;
-  }
-  .svadmin-surface-hd-chart__error {
-    margin: 0;
-    color: var(--destructive);
-    font-size: 0.8125rem;
-  }
-  .svadmin-surface-hd-chart__sparkline-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-  }
-  .svadmin-surface-hd-chart__headline {
-    font-size: 1.375rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    color: var(--foreground);
-  }
-</style>

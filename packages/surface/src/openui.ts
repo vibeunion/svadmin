@@ -742,3 +742,5 @@ export * from './control-inspection-definitions.js';
 export * from './openui-object-set-stdlib.js';
 export * from './operational-matrix-definitions.js';
 export * from './openui-stat-array-stdlib.js';
+export * from './telemetry-control-definitions.js';
+export * from './openui-group-date-stdlib.js';

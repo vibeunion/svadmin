@@ -266,8 +266,8 @@
   onDestroy(() => clearTimeout(timer));
 </script>
 
-<div class="svadmin-relation-picker">
-  <div class="gap-1 flex">
+<div class="svadmin-relation-picker min-w-0">
+  <div class="gap-1 flex flex-wrap items-center">
     {#each selectedLabels as label, index (selectedValues[index])}
       <Badge variant="secondary">
         {label}
@@ -296,19 +296,19 @@
         <Dialog.Description>{i18n.t('common.selectedItems', { count: draftValues.length })}</Dialog.Description>
       </Dialog.Header>
       {#if searchable}
-        <div class="flex">
-          <Search class="h-3 w-3" />
+        <div class="flex items-center gap-1.5">
+          <Search class="h-3 w-3 shrink-0 text-muted-foreground" />
           <Input value={searchText} oninput={search} placeholder={i18n.t('common.search')} aria-label={i18n.t('common.search')} />
         </div>
       {/if}
-      <div class="svadmin-relation-picker__table">
+      <div class="svadmin-relation-picker__table max-h-96 overflow-auto">
         {#if select.isError}
-          <div role="alert">{i18n.t('select.loadFailed')}</div>
+          <div role="alert" class="text-sm text-destructive">{i18n.t('select.loadFailed')}</div>
           <Button type="button" variant="outline" onclick={() => { void select.refetch(); }}>{i18n.t('common.retry')}</Button>
         {:else if select.isFetching && availableOptions.length === 0}
-          <div aria-live="polite"><Loader2 class="h-3 w-3" /> {i18n.t('common.loading')}</div>
+          <div aria-live="polite" class="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><Loader2 class="h-3 w-3 animate-spin" /> {i18n.t('common.loading')}</div>
         {:else if availableOptions.length === 0}
-          <div>{i18n.t('common.noData')}</div>
+          <div class="text-sm text-muted-foreground">{i18n.t('common.noData')}</div>
         {:else}
           <Table.Root>
             <Table.Header>
@@ -326,9 +326,13 @@
                       onCheckedChange={() => toggle(option.value)} />
                   </Table.Cell>
                   <Table.Cell>
-                    <button type="button" class="svadmin-relation-picker__option"
-                      disabled={select.isFetching || searchText !== appliedSearch} onclick={() => toggle(option.value)}>
-                      {#if visibleValues.includes(option.value)}<Check class="h-3 w-3" />{/if}
+                    <button
+                      type="button"
+                      class="svadmin-relation-picker__option inline-flex max-w-full cursor-pointer items-center gap-2 text-start [overflow-wrap:anywhere] focus-visible:outline focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-ring"
+                      disabled={select.isFetching || searchText !== appliedSearch}
+                      onclick={() => toggle(option.value)}
+                    >
+                      {#if visibleValues.includes(option.value)}<Check class="h-3 w-3 shrink-0 text-primary" />{/if}
                       {option.label}
                     </button>
                   </Table.Cell>
@@ -350,20 +354,3 @@
     </Dialog.Content>
   </Dialog.Root>
 </div>
-
-<style>
-  .svadmin-relation-picker { min-width: 0; }
-  .svadmin-relation-picker__table { max-height: 24rem; overflow: auto; }
-  .svadmin-relation-picker__option {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    text-align: start;
-    overflow-wrap: anywhere;
-    max-width: 100%;
-  }
-  .svadmin-relation-picker__option:focus-visible {
-    outline: var(--svadmin-focus-width) solid var(--ring);
-    outline-offset: var(--svadmin-focus-offset);
-  }
-</style>

@@ -100,11 +100,16 @@
       ontabchange: tabs && tabs.length > 0 ? handleTabChange : undefined,
     })}
   />
-  {#if metrics}<section class="svadmin-template-page__metrics" aria-label={resolvedMetricsLabel}>{@render metrics()}</section>{/if}
-  {#if toolbar}<div class="svadmin-template-page__toolbar">{@render toolbar()}</div>{/if}
-  <div class="svadmin-template-page__body" class:has-secondary={Boolean(secondary)}>
-    <div class="svadmin-template-page__primary" aria-label={primaryLabel}>{@render primary?.()}</div>
-    {#if secondary}<aside class="svadmin-template-page__secondary" aria-label={secondaryLabel}>{@render secondary()}</aside>{/if}
+  {#if metrics}<section class="svadmin-template-page__metrics grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-[var(--svadmin-space-4)]" aria-label={resolvedMetricsLabel}>{@render metrics()}</section>{/if}
+  {#if toolbar}<div class="svadmin-template-page__toolbar flex flex-wrap items-center justify-between gap-[var(--svadmin-space-3)] border-y border-border py-[var(--svadmin-space-3)]">{@render toolbar()}</div>{/if}
+  <div
+    class={cn(
+      'svadmin-template-page__body grid min-w-0 gap-[var(--svadmin-space-5)]',
+      Boolean(secondary) && 'has-secondary grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)] md:items-start min-[90rem]:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]',
+    )}
+  >
+    <div class="svadmin-template-page__primary grid min-w-0 gap-[var(--svadmin-space-4)]" aria-label={primaryLabel}>{@render primary?.()}</div>
+    {#if secondary}<aside class="svadmin-template-page__secondary grid min-w-0 gap-[var(--svadmin-space-4)] max-md:order-2" aria-label={secondaryLabel}>{@render secondary()}</aside>{/if}
   </div>
   {#if footer}
     {#if stickyFooter}
@@ -112,65 +117,8 @@
         {@render footer()}
       </FooterToolbar>
     {:else}
-      <footer class="svadmin-template-page__footer">{@render footer()}</footer>
+      <footer class="svadmin-template-page__footer sticky bottom-0 z-[5] flex flex-wrap justify-end gap-[var(--svadmin-space-2)] border-t border-border bg-card/95 py-[var(--svadmin-space-3)]">{@render footer()}</footer>
     {/if}
   {/if}
 </ContentPageShell>
 </div>
-
-<style>
-  .svadmin-template-page__metrics {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-    gap: var(--svadmin-space-4);
-  }
-  .svadmin-template-page__toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--svadmin-space-3);
-    padding-block: var(--svadmin-space-3);
-    border-block: 1px solid var(--border);
-  }
-  .svadmin-template-page__body {
-    display: grid;
-    min-width: 0;
-    gap: var(--svadmin-space-5);
-  }
-  .svadmin-template-page__body.has-secondary {
-    grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
-    align-items: start;
-  }
-  .svadmin-template-page__primary,
-  .svadmin-template-page__secondary {
-    display: grid;
-    min-width: 0;
-    gap: var(--svadmin-space-4);
-  }
-  @media (min-width: 90rem) {
-    .svadmin-template-page__body.has-secondary {
-      grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
-    }
-  }
-  .svadmin-template-page__footer {
-    position: sticky;
-    inset-block-end: 0;
-    z-index: 5;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: var(--svadmin-space-2);
-    padding-block: var(--svadmin-space-3);
-    border-block-start: 1px solid var(--border);
-    background: color-mix(in srgb, var(--card) 96%, var(--background));
-  }
-  @media (max-width: 48rem) {
-    .svadmin-template-page__body.has-secondary {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .svadmin-template-page__secondary {
-      order: 2;
-    }
-  }
-</style>

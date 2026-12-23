@@ -149,13 +149,18 @@
 {/snippet}
 
 {#snippet toolbar()}
-  <div class="svadmin-user-settings-template__tabs" role="tablist" aria-label={isZh ? '设置分组' : 'Settings sections'}>
+  <div class="svadmin-user-settings-template__tabs flex flex-wrap gap-[var(--svadmin-space-2)]" role="tablist" aria-label={isZh ? '设置分组' : 'Settings sections'}>
     {#each tabs as tab (tab.value)}
       <button
         type="button"
         role="tab"
         aria-selected={active === tab.value}
-        class={cn('svadmin-user-settings-template__tab', active === tab.value && 'is-active')}
+        class={cn(
+          'svadmin-user-settings-template__tab cursor-pointer rounded-[2px] border px-3.5 py-1.5 text-[length:var(--svadmin-text-label)] transition-colors',
+          active === tab.value
+            ? 'is-active border-primary bg-primary text-primary-foreground'
+            : 'border-border bg-card text-muted-foreground hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-foreground',
+        )}
         onclick={() => { active = tab.value; }}
       >
         {tab.label}
@@ -300,9 +305,3 @@
   {width}
   primaryLabel={tabs.find((item) => item.value === active)?.label ?? (isZh ? '个人设置' : 'Settings')}
 />
-
-<style>
-  .svadmin-user-settings-template__tabs { display: flex; flex-wrap: wrap; gap: var(--svadmin-space-2); }
-  .svadmin-user-settings-template__tab { padding: 0.45rem 0.85rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: transparent; color: var(--muted-foreground); font: inherit; font-size: var(--svadmin-text-label); cursor: pointer; }
-  .svadmin-user-settings-template__tab.is-active { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
-</style>

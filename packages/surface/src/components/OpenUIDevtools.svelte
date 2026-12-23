@@ -32,17 +32,12 @@
   }
 
   export interface OpenUIDevtoolsProps {
-    /** 完整或流式输入的 OpenUI Lang 程序文本 */
     readonly dsl: string;
-    /** 权限与资源契约策略 */
     readonly policy: SurfacePolicy;
     readonly catalog?: SurfaceRenderCatalog | undefined;
-    /** 流式分片粒度：按语句行（`'line'`）或按固定字符块（`'char'`） */
     readonly chunkMode?: 'line' | 'char' | undefined;
     readonly chunkSize?: number | undefined;
-    /** 沙箱 Mock 查询数据集（按 `resource` 名称映射记录列表） */
     readonly mockDatasets?: Readonly<Record<string, readonly JsonObject[]>> | undefined;
-    /** 沙箱写回操作默认审批策略（默认 `'approve'`） */
     readonly mockMutationDecision?: 'approve' | 'reject' | undefined;
     readonly initialTab?: OpenUIDevtoolsTab | undefined;
     readonly telemetrySnapshot?: OpenUIQualityTelemetrySnapshot | undefined;
@@ -79,7 +74,6 @@
     untrack(() => getSurfaceTelemetryBus().getRecentSpans()),
   );
   let eventSeq = 0;
-
 
   onMount(() => {
     const bus = getSurfaceTelemetryBus();
@@ -231,27 +225,32 @@
       // ignore malformed draft until user fixes JSON
     }
   }
+
+  const ctrlClass = 'rounded-[2px] border border-border bg-card px-2 py-0.5 text-xs text-foreground';
+  const btnClass = `${ctrlClass} cursor-pointer hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50`;
+  const codePaneClass = 'm-0 max-h-72 overflow-auto rounded-[2px] border border-border bg-muted p-2 font-mono text-[11px] whitespace-pre-wrap text-foreground';
+  const paneTitleClass = 'flex items-center justify-between gap-2 font-semibold text-muted-foreground';
 </script>
 
 <section
-  class="svadmin-openui-devtools {className}"
+  class="svadmin-openui-devtools flex flex-col overflow-hidden rounded-[4px] border border-border bg-card text-xs text-foreground {className}"
   data-svadmin-component="OpenUIDevtools"
   data-testid="openui-devtools"
 >
-  <header class="svadmin-openui-devtools__header">
-    <div class="svadmin-openui-devtools__brand">
+  <header class="svadmin-openui-devtools__header flex flex-wrap items-center justify-between gap-2 border-b border-border bg-[var(--svadmin-fill-1,var(--muted))] px-3 py-2">
+    <div class="svadmin-openui-devtools__brand flex items-center gap-2">
       <strong>OpenUI DevTools</strong>
-      <span class="svadmin-openui-devtools__badge" data-streaming={isReplayingStream ? 'true' : 'false'}>
+      <span class="svadmin-openui-devtools__badge rounded-full border border-border bg-card px-1.5 py-0.5 font-mono text-[11px]" data-streaming={isReplayingStream ? 'true' : 'false'}>
         {isReplayingStream ? `Streaming ${currentStep}/${chunks.length}` : `Complete (${chunks.length} chunks)`}
       </span>
       {#if sanitizedReport.issues.length > 0}
-        <span class="svadmin-openui-devtools__badge is-warn" data-testid="openui-devtools-repair-count">
+        <span class="svadmin-openui-devtools__badge is-warn rounded-full border border-warning bg-warning/12 px-1.5 py-0.5 font-mono text-[11px] text-warning" data-testid="openui-devtools-repair-count">
           {sanitizedReport.issues.length} autofix
         </span>
       {/if}
     </div>
 
-    <nav class="svadmin-openui-devtools__tabs" aria-label="OpenUI DevTools Tabs">
+    <nav class="svadmin-openui-devtools__tabs flex flex-wrap gap-1" aria-label="OpenUI DevTools Tabs">
       {#each [
         { id: 'replay', label: 'Stream Replay' },
         { id: 'self-heal', label: 'Self-Heal & Themes' },
@@ -262,13 +261,13 @@
         { id: 'telemetry', label: `OTel Spans (${telemetrySpans.length})` },
         { id: 'eject', label: 'Eject .svelte' },
       ] as tab (tab.id)}
+        {@const active = activeTab === tab.id}
         <button
           type="button"
           role="tab"
-          aria-selected={activeTab === tab.id}
+          aria-selected={active}
           data-testid={`openui-devtools-tab-${tab.id}`}
-          class="svadmin-openui-devtools__tab"
-          class:is-active={activeTab === tab.id}
+          class="svadmin-openui-devtools__tab cursor-pointer rounded-[2px] border px-2 py-1 text-xs transition-colors {active ? 'is-active border-border bg-card font-semibold text-foreground' : 'border-transparent bg-transparent text-muted-foreground hover:text-foreground'}"
           onclick={() => { activeTab = tab.id as OpenUIDevtoolsTab; }}
         >
           {tab.label}
@@ -278,7 +277,7 @@
   </header>
 
   {#if telemetrySnapshot}
-    <div class="svadmin-openui-devtools__quality" data-testid="openui-devtools-quality-telemetry">
+    <div class="svadmin-openui-devtools__quality flex flex-wrap gap-3 border-b border-border bg-muted px-3 py-1.5 font-mono text-[11px] text-muted-foreground" data-testid="openui-devtools-quality-telemetry">
       <span data-testid="openui-quality-ttfc">TTFC {telemetrySnapshot.firstWidgetMountMs ?? '—'} ms</span>
       <span data-testid="openui-quality-tokens">Tokens {telemetrySnapshot.estimatedDslTokens} / {telemetrySnapshot.estimatedEquivalentJsonTokens} ({telemetrySnapshot.tokenCompressionRatio}×)</span>
       <span data-testid="openui-quality-repairs">Repairs {telemetrySnapshot.sanitizerRepairCount}</span>
@@ -287,10 +286,10 @@
     </div>
   {/if}
 
-  <div class="svadmin-openui-devtools__replay-bar">
+  <div class="svadmin-openui-devtools__replay-bar flex items-center gap-2 border-b border-border px-3 py-1.5">
     <button
       type="button"
-      class="svadmin-openui-devtools__btn"
+      class="svadmin-openui-devtools__btn {btnClass}"
       data-testid="openui-devtools-reset"
       onclick={() => { stepCursor = 0; }}
     >
@@ -298,7 +297,7 @@
     </button>
     <button
       type="button"
-      class="svadmin-openui-devtools__btn"
+      class="svadmin-openui-devtools__btn {btnClass}"
       data-testid="openui-devtools-prev"
       disabled={currentStep <= 0}
       onclick={() => { stepCursor = Math.max(0, currentStep - 1); }}
@@ -312,12 +311,12 @@
       value={currentStep}
       aria-label="Stream Replay Chunk Cursor"
       data-testid="openui-devtools-slider"
-      class="svadmin-openui-devtools__slider"
+      class="svadmin-openui-devtools__slider min-w-24 flex-1 accent-primary"
       oninput={(e) => { stepCursor = Number((e.currentTarget as HTMLInputElement).value); }}
     />
     <button
       type="button"
-      class="svadmin-openui-devtools__btn"
+      class="svadmin-openui-devtools__btn {btnClass}"
       data-testid="openui-devtools-next"
       disabled={currentStep >= chunks.length}
       onclick={() => { stepCursor = Math.min(chunks.length, currentStep + 1); }}
@@ -326,7 +325,7 @@
     </button>
     <button
       type="button"
-      class="svadmin-openui-devtools__btn"
+      class="svadmin-openui-devtools__btn {btnClass}"
       data-testid="openui-devtools-end"
       onclick={() => { stepCursor = chunks.length; }}
     >
@@ -335,7 +334,7 @@
     <select
       aria-label="Chunk Mode"
       data-testid="openui-devtools-chunk-mode"
-      class="svadmin-openui-devtools__select"
+      class="svadmin-openui-devtools__select {ctrlClass}"
       value={mode}
       onchange={(e) => {
         mode = (e.currentTarget as HTMLSelectElement).value as 'line' | 'char';
@@ -347,15 +346,15 @@
     </select>
   </div>
 
-  <div class="svadmin-openui-devtools__body">
+  <div class="svadmin-openui-devtools__body p-3">
     {#if activeTab === 'replay'}
-      <div class="svadmin-openui-devtools__split">
-        <div class="svadmin-openui-devtools__pane">
-          <div class="svadmin-openui-devtools__pane-title">Active Stream Prefix ({activePrefix.length} chars)</div>
-          <pre class="svadmin-openui-devtools__code" data-testid="openui-devtools-prefix"><code>{activePrefix || '// Step 0: stream buffer empty'}</code></pre>
+      <div class="svadmin-openui-devtools__split grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-3">
+        <div class="svadmin-openui-devtools__pane flex min-w-0 flex-col gap-1.5">
+          <div class="svadmin-openui-devtools__pane-title {paneTitleClass}">Active Stream Prefix ({activePrefix.length} chars)</div>
+          <pre class="svadmin-openui-devtools__code {codePaneClass}" data-testid="openui-devtools-prefix"><code>{activePrefix || '// Step 0: stream buffer empty'}</code></pre>
         </div>
-        <div class="svadmin-openui-devtools__pane">
-          <div class="svadmin-openui-devtools__pane-title">Live Progressive Surface Canvas</div>
+        <div class="svadmin-openui-devtools__pane flex min-w-0 flex-col gap-1.5">
+          <div class="svadmin-openui-devtools__pane-title {paneTitleClass}">Live Progressive Surface Canvas</div>
           <LiveOpenUISurfaceBridge
             dsl={activePrefix}
             streaming={isReplayingStream}
@@ -384,14 +383,14 @@
         </div>
       </div>
     {:else if activeTab === 'live-edit'}
-      <div class="svadmin-openui-devtools__split" data-testid="openui-devtools-live-edit">
-        <div class="svadmin-openui-devtools__pane">
-          <div class="svadmin-openui-devtools__pane-title">
+      <div class="svadmin-openui-devtools__split grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-3" data-testid="openui-devtools-live-edit">
+        <div class="svadmin-openui-devtools__pane flex min-w-0 flex-col gap-1.5">
+          <div class="svadmin-openui-devtools__pane-title {paneTitleClass}">
             <span>Bidirectional OpenUI Source (Query/Comments Preserved)</span>
             {#if (parsedAst?.spec?.widgets.length ?? 0) > 0}
               <select
                 aria-label="Inspect Widget Span"
-                class="svadmin-openui-devtools__select"
+                class="svadmin-openui-devtools__select {ctrlClass}"
                 bind:value={selectedEditWidgetId}
               >
                 <option value="">Select widget…</option>
@@ -402,12 +401,12 @@
             {/if}
           </div>
           {#if selectedEditWidgetId}
-            <div class="svadmin-openui-devtools__span-bar">
+            <div class="svadmin-openui-devtools__span-bar flex flex-wrap items-center gap-1.5">
               <span>Column Span for <code>{selectedEditWidgetId}</code>:</span>
               {#each [4, 6, 8, 12] as const as sp (sp)}
                 <button
                   type="button"
-                  class="svadmin-openui-devtools__btn"
+                  class="svadmin-openui-devtools__btn {btnClass}"
                   data-testid="openui-devtools-set-span-{sp}"
                   onclick={() => applyCanvasSpanPatch(selectedEditWidgetId, sp)}
                 >
@@ -420,7 +419,7 @@
             rows={10}
             aria-label="Live OpenUI Lang Editor"
             data-testid="openui-devtools-live-textarea"
-            class="svadmin-openui-devtools__textarea"
+            class="svadmin-openui-devtools__textarea {codePaneClass}"
             value={editableDsl}
             oninput={(e) => {
               editableDsl = (e.currentTarget as HTMLTextAreaElement).value;
@@ -428,8 +427,8 @@
             }}
           ></textarea>
         </div>
-        <div class="svadmin-openui-devtools__pane">
-          <div class="svadmin-openui-devtools__pane-title">Synced Live Surface Preview</div>
+        <div class="svadmin-openui-devtools__pane flex min-w-0 flex-col gap-1.5">
+          <div class="svadmin-openui-devtools__pane-title {paneTitleClass}">Synced Live Surface Preview</div>
           <LiveOpenUISurfaceBridge
             dsl={editableDsl}
             streaming={false}
@@ -442,21 +441,21 @@
         </div>
       </div>
     {:else if activeTab === 'ast-diff'}
-      <div class="svadmin-openui-devtools__split">
-        <div class="svadmin-openui-devtools__pane">
-          <div class="svadmin-openui-devtools__pane-title">Autofix & Sanitizer Line Diff</div>
-          <div class="svadmin-openui-devtools__diff" data-testid="openui-devtools-diff">
+      <div class="svadmin-openui-devtools__split grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-3">
+        <div class="svadmin-openui-devtools__pane flex min-w-0 flex-col gap-1.5">
+          <div class="svadmin-openui-devtools__pane-title {paneTitleClass}">Autofix & Sanitizer Line Diff</div>
+          <div class="svadmin-openui-devtools__diff {codePaneClass}" data-testid="openui-devtools-diff">
             {#each lineDiff as entry, idx (`${entry.kind}:${entry.line}:${idx}`)}
-              <div class="svadmin-openui-devtools__diff-line is-{entry.kind}">
-                <span class="svadmin-openui-devtools__diff-num">{entry.line}</span>
+              <div class="svadmin-openui-devtools__diff-line is-{entry.kind} flex gap-2 {entry.kind === 'added' ? 'text-success' : entry.kind === 'removed' ? 'text-destructive' : ''}">
+                <span class="svadmin-openui-devtools__diff-num w-7 text-end opacity-60">{entry.line}</span>
                 <span>{entry.kind === 'added' ? '+ ' : entry.kind === 'removed' ? '- ' : '  '}{entry.text}</span>
               </div>
             {/each}
           </div>
         </div>
-        <div class="svadmin-openui-devtools__pane">
-          <div class="svadmin-openui-devtools__pane-title">Parsed Surface AST Summary</div>
-          <pre class="svadmin-openui-devtools__code" data-testid="openui-devtools-ast"><code>{JSON.stringify(
+        <div class="svadmin-openui-devtools__pane flex min-w-0 flex-col gap-1.5">
+          <div class="svadmin-openui-devtools__pane-title {paneTitleClass}">Parsed Surface AST Summary</div>
+          <pre class="svadmin-openui-devtools__code {codePaneClass}" data-testid="openui-devtools-ast"><code>{JSON.stringify(
             {
               complete: parsedAst?.complete ?? false,
               recoveredStatements: parsedAst?.recoveredStatements ?? 0,
@@ -473,19 +472,19 @@
         </div>
       </div>
     {:else if activeTab === 'params'}
-      <div class="svadmin-openui-devtools__pane" data-testid="openui-devtools-params">
-        <div class="svadmin-openui-devtools__pane-title">Reactive $params State Inspector</div>
+      <div class="svadmin-openui-devtools__pane flex min-w-0 flex-col gap-1.5" data-testid="openui-devtools-params">
+        <div class="svadmin-openui-devtools__pane-title {paneTitleClass}">Reactive $params State Inspector</div>
         {#if (parsedAst?.paramBindings.params.length ?? 0) === 0 && Object.keys(paramOverrides).length === 0}
-          <p class="svadmin-openui-devtools__empty">No reactive $params declared in current OpenUI program.</p>
+          <p class="svadmin-openui-devtools__empty my-2 text-muted-foreground">No reactive $params declared in current OpenUI program.</p>
         {:else}
-          <div class="svadmin-openui-devtools__param-grid">
+          <div class="svadmin-openui-devtools__param-grid flex flex-col gap-1.5">
             {#each parsedAst?.paramBindings.params ?? [] as pDef (pDef.name)}
               {@const curVal = paramOverrides[pDef.name] ?? pDef.defaultValue}
-              <label class="svadmin-openui-devtools__param-row">
-                <span class="svadmin-openui-devtools__param-name">${pDef.name} <em>({pDef.kind})</em></span>
+              <label class="svadmin-openui-devtools__param-row flex items-center gap-2">
+                <span class="svadmin-openui-devtools__param-name min-w-36 font-mono">${pDef.name} <em>({pDef.kind})</em></span>
                 <input
                   type="text"
-                  class="svadmin-openui-devtools__input"
+                  class="svadmin-openui-devtools__input {ctrlClass}"
                   data-testid={`openui-devtools-param-${pDef.name}`}
                   value={curVal === null ? '' : String(curVal)}
                   oninput={(e) => {
@@ -505,14 +504,14 @@
         {/if}
       </div>
     {:else if activeTab === 'tools'}
-      <div class="svadmin-openui-devtools__split" data-testid="openui-devtools-tools">
-        <div class="svadmin-openui-devtools__pane">
-          <div class="svadmin-openui-devtools__pane-title">
+      <div class="svadmin-openui-devtools__split grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-3" data-testid="openui-devtools-tools">
+        <div class="svadmin-openui-devtools__pane flex min-w-0 flex-col gap-1.5">
+          <div class="svadmin-openui-devtools__pane-title {paneTitleClass}">
             Mock Query Sandbox
             {#if knownResources.length > 0}
               <select
                 aria-label="Mock Resource"
-                class="svadmin-openui-devtools__select"
+                class="svadmin-openui-devtools__select {ctrlClass}"
                 value={selectedMockResource}
                 onchange={(e) => selectMockResource((e.currentTarget as HTMLSelectElement).value)}
               >
@@ -526,21 +525,21 @@
             rows={8}
             aria-label="Mock Query Rows JSON"
             data-testid="openui-devtools-mock-json"
-            class="svadmin-openui-devtools__textarea"
+            class="svadmin-openui-devtools__textarea {codePaneClass}"
             bind:value={datasetJsonDraft}
           ></textarea>
-          <button type="button" class="svadmin-openui-devtools__btn" onclick={applyMockDatasetDraft}>
+          <button type="button" class="svadmin-openui-devtools__btn self-start {btnClass}" onclick={applyMockDatasetDraft}>
             Apply Mock Rows
           </button>
         </div>
 
-        <div class="svadmin-openui-devtools__pane">
-          <div class="svadmin-openui-devtools__pane-title">
+        <div class="svadmin-openui-devtools__pane flex min-w-0 flex-col gap-1.5">
+          <div class="svadmin-openui-devtools__pane-title {paneTitleClass}">
             Controlled Mutation HITL Gate:
             <select
               aria-label="Mutation Gate Policy"
               data-testid="openui-devtools-mutation-policy"
-              class="svadmin-openui-devtools__select"
+              class="svadmin-openui-devtools__select {ctrlClass}"
               bind:value={mutationDecision}
             >
               <option value="approve">Auto-Approve in Sandbox</option>
@@ -548,9 +547,9 @@
             </select>
           </div>
           {#if mutationEvents.length === 0}
-            <p class="svadmin-openui-devtools__empty">No Mutation tool calls intercepted yet.</p>
+            <p class="svadmin-openui-devtools__empty my-2 text-muted-foreground">No Mutation tool calls intercepted yet.</p>
           {:else}
-            <ul class="svadmin-openui-devtools__log">
+            <ul class="svadmin-openui-devtools__log m-0 flex flex-col gap-1 ps-4">
               {#each mutationEvents as ev (ev.id)}
                 <li>
                   <strong>[{ev.decision.toUpperCase()}]</strong> {ev.action} <code>{ev.resource}</code> via <code>{ev.widgetId}</code>:
@@ -562,12 +561,12 @@
         </div>
       </div>
     {:else if activeTab === 'telemetry'}
-      <div class="svadmin-openui-devtools__pane" data-testid="openui-devtools-telemetry">
-        <div class="svadmin-openui-devtools__pane-title">
+      <div class="svadmin-openui-devtools__pane flex min-w-0 flex-col gap-1.5" data-testid="openui-devtools-telemetry">
+        <div class="svadmin-openui-devtools__pane-title {paneTitleClass}">
           <span>W3C Traceparent & OpenTelemetry Spans ({telemetrySpans.length})</span>
           <button
             type="button"
-            class="svadmin-openui-devtools__btn"
+            class="svadmin-openui-devtools__btn {btnClass}"
             onclick={() => {
               getSurfaceTelemetryBus().clear();
               telemetrySpans = [];
@@ -575,9 +574,9 @@
           >Clear Spans</button>
         </div>
         {#if telemetrySpans.length === 0}
-          <p class="svadmin-openui-devtools__empty">No telemetry spans captured yet.</p>
+          <p class="svadmin-openui-devtools__empty my-2 text-muted-foreground">No telemetry spans captured yet.</p>
         {:else}
-          <ul class="svadmin-openui-devtools__log">
+          <ul class="svadmin-openui-devtools__log m-0 flex flex-col gap-1 ps-4">
             {#each telemetrySpans.slice(-25).reverse() as sp (`${sp.spanId}:${sp.startTimeMs}`)}
               <li>
                 <strong>[{sp.kind}]</strong> {sp.durationMs} ms · <code>{sp.traceparent}</code> · <code>{JSON.stringify(sp.attributes)}</code>
@@ -587,16 +586,16 @@
         {/if}
       </div>
     {:else if activeTab === 'eject'}
-      <div class="svadmin-openui-devtools__split" data-testid="openui-devtools-eject">
-        <div class="svadmin-openui-devtools__pane">
-          <div class="svadmin-openui-devtools__pane-title">
+      <div class="svadmin-openui-devtools__split grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-3" data-testid="openui-devtools-eject">
+        <div class="svadmin-openui-devtools__pane flex min-w-0 flex-col gap-1.5">
+          <div class="svadmin-openui-devtools__pane-title {paneTitleClass}">
             Compiled Svelte 5 Component ({ejectedSvelte?.fileName ?? 'Unavailable'})
           </div>
-          <pre class="svadmin-openui-devtools__code" data-testid="openui-devtools-eject-svelte"><code>{ejectedSvelte?.svelteCode ?? '// Complete Surface required before ejecting .svelte'}</code></pre>
+          <pre class="svadmin-openui-devtools__code {codePaneClass}" data-testid="openui-devtools-eject-svelte"><code>{ejectedSvelte?.svelteCode ?? '// Complete Surface required before ejecting .svelte'}</code></pre>
         </div>
-        <div class="svadmin-openui-devtools__pane">
-          <div class="svadmin-openui-devtools__pane-title">svadmin-block-registry/v1 Manifest Item</div>
-          <pre class="svadmin-openui-devtools__code" data-testid="openui-devtools-eject-block"><code>{ejectedRegistryBlock ? JSON.stringify(ejectedRegistryBlock, null, 2) : '// Unavailable'}</code></pre>
+        <div class="svadmin-openui-devtools__pane flex min-w-0 flex-col gap-1.5">
+          <div class="svadmin-openui-devtools__pane-title {paneTitleClass}">svadmin-block-registry/v1 Manifest Item</div>
+          <pre class="svadmin-openui-devtools__code {codePaneClass}" data-testid="openui-devtools-eject-block"><code>{ejectedRegistryBlock ? JSON.stringify(ejectedRegistryBlock, null, 2) : '// Unavailable'}</code></pre>
         </div>
       </div>
     {:else if activeTab === 'self-heal'}
@@ -611,136 +610,3 @@
     {/if}
   </div>
 </section>
-
-<style>
-  .svadmin-openui-devtools {
-    display: flex;
-    flex-direction: column;
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
-    background: var(--card);
-    color: var(--foreground);
-    font-size: 0.75rem;
-    overflow: hidden;
-  }
-  .svadmin-openui-devtools__header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.5rem 0.75rem;
-    border-bottom: 1px solid var(--border);
-    background: var(--muted);
-  }
-  .svadmin-openui-devtools__brand {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  .svadmin-openui-devtools__badge {
-    padding: 0.125rem 0.375rem;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    background: var(--card);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.6875rem;
-  }
-  .svadmin-openui-devtools__badge.is-warn {
-    border-color: var(--warning, #d97706);
-  }
-  .svadmin-openui-devtools__tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-  }
-  .svadmin-openui-devtools__tab {
-    padding: 0.25rem 0.5rem;
-    border: 1px solid transparent;
-    border-radius: 0.25rem;
-    background: transparent;
-    color: var(--muted-foreground);
-    font-size: 0.75rem;
-    cursor: pointer;
-  }
-  .svadmin-openui-devtools__tab.is-active {
-    border-color: var(--border);
-    background: var(--card);
-    color: var(--foreground);
-    font-weight: 600;
-  }
-  .svadmin-openui-devtools__replay-bar {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.375rem 0.75rem;
-    border-bottom: 1px solid var(--border);
-  }
-  .svadmin-openui-devtools__span-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.375rem;
-  }
-  .svadmin-openui-devtools__slider {
-    flex: 1;
-    min-width: 6rem;
-  }
-  .svadmin-openui-devtools__btn,
-  .svadmin-openui-devtools__select,
-  .svadmin-openui-devtools__input {
-    padding: 0.2rem 0.5rem;
-    border: 1px solid var(--border);
-    border-radius: 0.25rem;
-    background: var(--card);
-    color: var(--foreground);
-    font-size: 0.75rem;
-  }
-  .svadmin-openui-devtools__btn { cursor: pointer; }
-  .svadmin-openui-devtools__btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  .svadmin-openui-devtools__body { padding: 0.75rem; }
-  .svadmin-openui-devtools__split {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-    gap: 0.75rem;
-  }
-  .svadmin-openui-devtools__pane {
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-    min-width: 0;
-  }
-  .svadmin-openui-devtools__pane-title {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    font-weight: 600;
-    color: var(--muted-foreground);
-  }
-  .svadmin-openui-devtools__code,
-  .svadmin-openui-devtools__diff,
-  .svadmin-openui-devtools__textarea {
-    margin: 0;
-    max-height: 18rem;
-    overflow: auto;
-    padding: 0.5rem;
-    border: 1px solid var(--border);
-    border-radius: 0.375rem;
-    background: var(--muted);
-    color: var(--foreground);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.6875rem;
-    white-space: pre-wrap;
-  }
-  .svadmin-openui-devtools__diff-line { display: flex; gap: 0.5rem; }
-  .svadmin-openui-devtools__diff-line.is-added { color: var(--success, #16a34a); }
-  .svadmin-openui-devtools__diff-line.is-removed { color: var(--destructive, #dc2626); }
-  .svadmin-openui-devtools__diff-num { width: 1.75rem; opacity: 0.6; text-align: end; }
-  .svadmin-openui-devtools__param-grid { display: flex; flex-direction: column; gap: 0.375rem; }
-  .svadmin-openui-devtools__param-row { display: flex; align-items: center; gap: 0.5rem; }
-  .svadmin-openui-devtools__param-name { min-width: 9rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .svadmin-openui-devtools__empty { color: var(--muted-foreground); margin: 0.5rem 0; }
-  .svadmin-openui-devtools__log { margin: 0; padding-inline-start: 1rem; display: flex; flex-direction: column; gap: 0.25rem; }
-  .svadmin-openui-devtools__quality { display: flex; flex-wrap: wrap; gap: 0.75rem; padding: 0.375rem 0.75rem; border-bottom: 1px solid var(--border); background: var(--muted); color: var(--muted-foreground); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.6875rem; }
-</style>

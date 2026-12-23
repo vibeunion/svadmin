@@ -84,64 +84,48 @@
     setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
     ondownload?.(content);
   }
+
+  const iconBtnClass = 'svadmin-ai-artifact__icon-button inline-flex size-[30px] cursor-pointer items-center justify-center rounded-[2px] border border-border bg-transparent text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 </script>
 
-<article class={cn('svadmin-ai-artifact', className)} aria-labelledby={children ? undefined : `${artifactId}-title`} data-slot="artifact">
+<article
+  class={cn('svadmin-ai-artifact grid gap-3 overflow-hidden rounded-[4px] border border-border bg-card text-card-foreground', className)}
+  aria-labelledby={children ? undefined : `${artifactId}-title`}
+  data-slot="artifact"
+>
   {#if children}
     {@render children()}
   {:else}
-  <header class="svadmin-ai-artifact__header">
-    <div class="svadmin-ai-artifact__heading">
-      <span class="svadmin-ai-artifact__icon" aria-hidden="true">{#if isCodeLike}<Code2 size={16} />{:else if kind === 'image'}<ExternalLink size={16} />{:else}<FileText size={16} />{/if}</span>
-      <div><h3 id={`${artifactId}-title`} title={title ?? 'Artifact'}>{title ?? 'Artifact'}</h3>{#if description}<p>{description}</p>{/if}</div>
+  <header class="svadmin-ai-artifact__header flex flex-col items-start justify-between gap-3 px-3.5 py-3 sm:flex-row">
+    <div class="svadmin-ai-artifact__heading flex min-w-0 items-start gap-2">
+      <span class="svadmin-ai-artifact__icon inline-flex flex-none text-primary" aria-hidden="true">{#if isCodeLike}<Code2 size={16} />{:else if kind === 'image'}<ExternalLink size={16} />{:else}<FileText size={16} />{/if}</span>
+      <div class="min-w-0">
+        <h3 id={`${artifactId}-title`} class="m-0 truncate text-[13.5px] font-semibold text-foreground" title={title ?? 'Artifact'}>{title ?? 'Artifact'}</h3>
+        {#if description}<p class="m-0 mt-0.5 text-xs leading-snug text-muted-foreground">{description}</p>{/if}
+      </div>
     </div>
-    <div class="svadmin-ai-artifact__actions">
-      {#if content && isCodeLike || content && kind === 'text'}<button class="svadmin-ai-artifact__icon-button" type="button" aria-label={copied ? 'Copied' : 'Copy artifact'} title={copied ? 'Copied' : 'Copy artifact'} onclick={copyContent}>{#if copied}<Check size={15} aria-hidden="true" />{:else}<Copy size={15} aria-hidden="true" />{/if}</button>{/if}
-      {#if content && kind !== 'image'}<button class="svadmin-ai-artifact__icon-button" type="button" aria-label="Download artifact" title="Download artifact" onclick={downloadContent}><Download size={15} aria-hidden="true" /></button>{/if}
-      <button class="svadmin-ai-artifact__icon-button" type="button" aria-expanded={open} aria-controls={`${artifactId}-body`} aria-label={open ? 'Collapse artifact' : 'Expand artifact'} title={open ? 'Collapse artifact' : 'Expand artifact'} onclick={() => { open = !open; }}>{#if open}<Minimize2 size={15} aria-hidden="true" />{:else}<Maximize2 size={15} aria-hidden="true" />{/if}</button>
+    <div class="svadmin-ai-artifact__actions flex flex-none gap-1 self-end sm:self-auto">
+      {#if (content && isCodeLike) || (content && kind === 'text')}<button class={iconBtnClass} type="button" aria-label={copied ? 'Copied' : 'Copy artifact'} title={copied ? 'Copied' : 'Copy artifact'} onclick={copyContent}>{#if copied}<Check size={15} aria-hidden="true" />{:else}<Copy size={15} aria-hidden="true" />{/if}</button>{/if}
+      {#if content && kind !== 'image'}<button class={iconBtnClass} type="button" aria-label="Download artifact" title="Download artifact" onclick={downloadContent}><Download size={15} aria-hidden="true" /></button>{/if}
+      <button class={iconBtnClass} type="button" aria-expanded={open} aria-controls={`${artifactId}-body`} aria-label={open ? 'Collapse artifact' : 'Expand artifact'} title={open ? 'Collapse artifact' : 'Expand artifact'} onclick={() => { open = !open; }}>{#if open}<Minimize2 size={15} aria-hidden="true" />{:else}<Maximize2 size={15} aria-hidden="true" />{/if}</button>
     </div>
   </header>
 
   {#if open}
-    <div id={`${artifactId}-body`} class="svadmin-ai-artifact__body">
+    <div id={`${artifactId}-body`} class="svadmin-ai-artifact__body relative grid gap-2 border-t border-border p-3.5">
       {#if kind === 'image' && safeImageUrl}
-        <img class="svadmin-ai-artifact__image" src={safeImageUrl} alt={title ?? 'Artifact'} />
+        <img class="svadmin-ai-artifact__image m-auto block max-h-[32rem] max-w-full rounded-[4px] object-contain" src={safeImageUrl} alt={title ?? 'Artifact'} />
       {:else if kind === 'html'}
-        <iframe class="svadmin-ai-artifact__html" title={title ?? 'Artifact'} srcdoc={content} sandbox=""></iframe>
+        <iframe class="svadmin-ai-artifact__html min-h-64 w-full rounded-[4px] border border-border bg-background" title={title ?? 'Artifact'} srcdoc={content} sandbox=""></iframe>
       {:else if safeArtifactUrl}
-        <a class="svadmin-ai-artifact__link" href={safeArtifactUrl} target="_blank" rel="external noreferrer">Open artifact <ExternalLink size={14} aria-hidden="true" /></a>
+        <a class="svadmin-ai-artifact__link inline-flex items-center gap-1.5 text-[13px] text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" href={safeArtifactUrl} target="_blank" rel="external noreferrer">Open artifact <ExternalLink size={14} aria-hidden="true" /></a>
       {:else if content}
-        <pre class={cn('svadmin-ai-artifact__content', isCodeLike && 'svadmin-ai-artifact__content--code')}><code>{content}</code></pre>
+        <pre class={cn('svadmin-ai-artifact__content m-0 max-h-[28rem] overflow-auto rounded-[2px] bg-[var(--svadmin-fill-1,var(--muted))] p-3 text-[13px] leading-relaxed text-foreground [overflow-wrap:anywhere]', isCodeLike ? 'svadmin-ai-artifact__content--code border border-border whitespace-pre' : 'whitespace-pre-wrap')}><code class="font-mono">{content}</code></pre>
       {:else}
-        <p class="svadmin-ai-artifact__empty">No artifact content.</p>
+        <p class="svadmin-ai-artifact__empty m-0 text-center text-xs text-muted-foreground">No artifact content.</p>
       {/if}
-      {#if language && isCodeLike}<span class="svadmin-ai-artifact__language">{language}</span>{/if}
+      {#if language && isCodeLike}<span class="svadmin-ai-artifact__language absolute right-4 bottom-4 rounded-[2px] bg-background px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">{language}</span>{/if}
     </div>
   {/if}
   {/if}
 </article>
-
-<style>
-  .svadmin-ai-artifact { display: grid; gap: .75rem; overflow: hidden; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .5rem); background: var(--card, var(--background, transparent)); color: var(--card-foreground, var(--foreground, currentColor)); }
-  .svadmin-ai-artifact__header { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; padding: .8rem .9rem; }
-  .svadmin-ai-artifact__heading { display: flex; min-width: 0; align-items: flex-start; gap: .5rem; }
-  .svadmin-ai-artifact__icon { display: inline-flex; flex: none; color: var(--primary, currentColor); }
-  h3 { margin: 0; overflow: hidden; font-size: .85rem; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
-  p { margin: .2rem 0 0; color: var(--muted-foreground, currentColor); font-size: .75rem; line-height: 1.4; }
-  .svadmin-ai-artifact__actions { display: flex; flex: none; gap: .25rem; }
-  .svadmin-ai-artifact__icon-button { display: inline-flex; width: 1.9rem; height: 1.9rem; align-items: center; justify-content: center; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .5rem); background: transparent; color: var(--muted-foreground, currentColor); cursor: pointer; }
-  .svadmin-ai-artifact__icon-button:hover { background: var(--muted, transparent); color: var(--foreground, currentColor); }
-  .svadmin-ai-artifact__icon-button:focus-visible, .svadmin-ai-artifact__link:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-  .svadmin-ai-artifact__body { position: relative; display: grid; gap: .5rem; border-top: 1px solid var(--border, currentColor); padding: .9rem; }
-  .svadmin-ai-artifact__content { max-height: 28rem; overflow: auto; margin: 0; padding: .75rem; border-radius: min(var(--radius, .5rem), .5rem); background: var(--muted, transparent); color: var(--foreground, currentColor); font-size: .8rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .svadmin-ai-artifact__content--code { background: var(--muted, #F2F3F5); color: var(--foreground, #1D2129); border: 1px solid var(--border, #E5E6EB); white-space: pre; }
-  :global(.dark) .svadmin-ai-artifact__content--code,
-  :global([data-color-scheme="dark"]) .svadmin-ai-artifact__content--code { background: #1E1E22; color: #E6E6E6; border-color: var(--border, #484849); }
-  .svadmin-ai-artifact__content code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .svadmin-ai-artifact__image { display: block; max-width: 100%; max-height: 32rem; margin: auto; object-fit: contain; border-radius: min(var(--radius, .5rem), .5rem); }
-  .svadmin-ai-artifact__html { width: 100%; min-height: 16rem; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .5rem); background: var(--background, transparent); }
-  .svadmin-ai-artifact__link { display: inline-flex; align-items: center; gap: .35rem; color: var(--primary, currentColor); font-size: .8rem; }
-  .svadmin-ai-artifact__language { position: absolute; right: 1.1rem; bottom: 1.1rem; padding: .15rem .35rem; border-radius: .25rem; background: var(--background, transparent); color: var(--muted-foreground, currentColor); font-size: .68rem; }
-  .svadmin-ai-artifact__empty { margin: 0; text-align: center; }
-  @media (max-width: 36rem) { .svadmin-ai-artifact__header { flex-direction: column; } .svadmin-ai-artifact__actions { align-self: flex-end; } }
-</style>

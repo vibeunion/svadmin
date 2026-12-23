@@ -489,3 +489,15 @@ export {
   type SubagentTaskSemanticSlot,
   type SubagentTaskStatus,
 } from './components/SubagentTaskCard.svelte';
+
+// Horizon-24 Lane 3: pure-Tailwind McpServerStatusCard.
+export {
+  default as McpServerStatusCard,
+  computeMcpFleetSummary,
+  type McpFleetSummary,
+  type McpServerConnectionStatus,
+  type McpServerEntry,
+  type McpServerSemanticSlot,
+  type McpServerStatusCardProps,
+  type McpServerTransportKind,
+} from './components/McpServerStatusCard.svelte';

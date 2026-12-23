@@ -674,6 +674,38 @@ export function renderSurfaceWidgetMarkup(
   } else if (widget.type === 'command-snippet') {
     const cmd = typeof p['command'] === 'string' ? p['command'] : '';
     lines.push(`${innerIndent}  <Card.Root data-surface-widget="command-snippet"><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header><Card.Content><pre class="rounded-[2px] bg-muted px-3 py-2 font-mono text-xs"><code>${escapeSvelteText(cmd)}</code></pre></Card.Content></Card.Root>`);
+  } else if (widget.type === 'select-filter') {
+    const paramKey = typeof p['param'] === 'string' ? p['param'].replace(/^\$/u, '') : 'filter';
+    const opts = Array.isArray(p['options']) ? p['options'] : [];
+    lines.push(`${innerIndent}  <label data-surface-widget="select-filter" class="flex flex-col gap-1.5 rounded-[4px] border border-border bg-card px-3.5 py-3 text-xs"><span class="font-semibold">${escapeSvelteText(title)}</span><select class="h-8 rounded-[2px] bg-muted px-2" onchange={(ev) => { params[${JSON.stringify(paramKey)}] = (ev.currentTarget as HTMLSelectElement).value; }}>`);
+    for (const rawOpt of opts) {
+      if (!rawOpt || typeof rawOpt !== 'object') continue;
+      const opt = rawOpt as Record<string, unknown>;
+      lines.push(`${innerIndent}    <option value=${JSON.stringify(String(opt['value'] ?? ''))}>${escapeSvelteText(String(opt['label'] ?? opt['value'] ?? ''))}</option>`);
+    }
+    lines.push(`${innerIndent}  </select></label>`);
+  } else if (widget.type === 'log-stream') {
+    const entries = Array.isArray(p['entries']) ? p['entries'] : [];
+    lines.push(`${innerIndent}  <Card.Root data-surface-widget="log-stream"><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header><Card.Content><ul class="flex flex-col gap-1 font-mono text-xs">`);
+    for (const rawEntry of entries) {
+      if (!rawEntry || typeof rawEntry !== 'object') continue;
+      const en = rawEntry as Record<string, unknown>;
+      lines.push(`${innerIndent}    <li>[${escapeSvelteText(String(en['level'] ?? 'info'))}] ${escapeSvelteText(String(en['timestamp'] ?? ''))} ${escapeSvelteText(String(en['message'] ?? ''))}</li>`);
+    }
+    lines.push(`${innerIndent}  </ul></Card.Content></Card.Root>`);
+  } else if (widget.type === 'score-gauge') {
+    const val = typeof p['value'] === 'number' ? p['value'] : 0;
+    const unit = typeof p['unit'] === 'string' ? p['unit'] : '';
+    lines.push(`${innerIndent}  <Card.Root data-surface-widget="score-gauge"><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header><Card.Content><strong class="text-lg font-bold tabular-nums">${escapeSvelteText(`${val}${unit}`)}</strong></Card.Content></Card.Root>`);
+  } else if (widget.type === 'property-card') {
+    const fields = Array.isArray(p['fields']) ? p['fields'] : [];
+    lines.push(`${innerIndent}  <Card.Root data-surface-widget="property-card"><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header><Card.Content><dl class="grid gap-2 sm:grid-cols-2">`);
+    for (const rawFld of fields) {
+      if (!rawFld || typeof rawFld !== 'object') continue;
+      const fld = rawFld as Record<string, unknown>;
+      lines.push(`${innerIndent}    <div class="text-xs"><dt class="text-muted-foreground">${escapeSvelteText(String(fld['label'] ?? ''))}</dt><dd class="font-medium">${escapeSvelteText(String(fld['value'] ?? '—'))}</dd></div>`);
+    }
+    lines.push(`${innerIndent}  </dl></Card.Content></Card.Root>`);
   } else {
     lines.push(
       `${innerIndent}  <Card.Root><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header></Card.Root>`,

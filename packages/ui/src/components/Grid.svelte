@@ -144,7 +144,11 @@
 </script>
 
 <div
-  class={cn('svadmin-grid', collapsed && 'svadmin-grid--collapsed', className)}
+  class={cn(
+    'svadmin-grid grid min-w-0 grid-cols-[var(--svadmin-grid-columns,repeat(auto-fit,minmax(min(100%,12rem),1fr)))] sm:grid-cols-[var(--svadmin-grid-sm-columns,var(--svadmin-grid-columns))] md:grid-cols-[var(--svadmin-grid-md-columns,var(--svadmin-grid-sm-columns,var(--svadmin-grid-columns)))] lg:grid-cols-[var(--svadmin-grid-lg-columns,var(--svadmin-grid-md-columns,var(--svadmin-grid-sm-columns,var(--svadmin-grid-columns))))] xl:grid-cols-[var(--svadmin-grid-xl-columns,var(--svadmin-grid-lg-columns,var(--svadmin-grid-md-columns,var(--svadmin-grid-sm-columns,var(--svadmin-grid-columns)))))] 2xl:grid-cols-[var(--svadmin-grid-xxl-columns,var(--svadmin-grid-xl-columns))] [&>[data-grid-suffix=true]]:col-end-[-1] [&>[data-grid-suffix=true]]:justify-self-end',
+    collapsed && 'svadmin-grid--collapsed [&>[data-grid-hidden=true]]:hidden',
+    className,
+  )}
   data-svadmin-component="Grid"
   data-collapsed={collapsed ? 'true' : undefined}
   data-collapsed-rows={collapsed ? collapsedRows : undefined}
@@ -157,14 +161,3 @@
 >
   {@render children?.()}
 </div>
-
-<style>
-  .svadmin-grid { display: grid; min-width: 0; grid-template-columns: var(--svadmin-grid-columns, repeat(auto-fit, minmax(min(100%, 12rem), 1fr))); }
-  .svadmin-grid > :global([data-grid-suffix="true"]) { grid-column-end: -1; justify-self: end; }
-  .svadmin-grid--collapsed > :global([data-grid-hidden="true"]) { display: none; }
-  @media (min-width: 40rem) { .svadmin-grid { grid-template-columns: var(--svadmin-grid-sm-columns, var(--svadmin-grid-columns)); } }
-  @media (min-width: 48rem) { .svadmin-grid { grid-template-columns: var(--svadmin-grid-md-columns, var(--svadmin-grid-sm-columns, var(--svadmin-grid-columns))); } }
-  @media (min-width: 64rem) { .svadmin-grid { grid-template-columns: var(--svadmin-grid-lg-columns, var(--svadmin-grid-md-columns, var(--svadmin-grid-sm-columns, var(--svadmin-grid-columns)))); } }
-  @media (min-width: 80rem) { .svadmin-grid { grid-template-columns: var(--svadmin-grid-xl-columns, var(--svadmin-grid-lg-columns, var(--svadmin-grid-md-columns, var(--svadmin-grid-sm-columns, var(--svadmin-grid-columns))))); } }
-  @media (min-width: 96rem) { .svadmin-grid { grid-template-columns: var(--svadmin-grid-xxl-columns, var(--svadmin-grid-xl-columns)); } }
-</style>
