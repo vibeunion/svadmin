@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.75.1](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.75.0...create-svadmin-v0.75.1) (2026-12-23)
+
+
+### 🐛 Bug Fixes
+
+* **ci:** clear horizon14 type, test, whitespace, and summary selector failures ([#1049](https://github.com/vibeunion/svadmin/issues/1049)) ([b4099d9](https://github.com/vibeunion/svadmin/commit/b4099d9fda929b0c4575a0e55ad6251aa9a92ce9))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/mcp bumped to 0.14.0
+    * @svadmin/surface bumped to 0.33.0
+
 ## [0.75.0](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.74.1...create-svadmin-v0.75.0) (2026-12-22)
 
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.14.0](https://github.com/vibeunion/svadmin/compare/mcp-v0.13.0...mcp-v0.14.0) (2026-12-23)
+
+
+### 🚀 Features
+
+* **horizon14:** micro-pixel anatomy closure, OpenUI Web Component & multi-vendor AI ([#1048](https://github.com/vibeunion/svadmin/issues/1048)) ([f09b86c](https://github.com/vibeunion/svadmin/commit/f09b86cd26c2f3f386ed345c4ad80a91b9eb7424))
+* **horizon15-18:** pure-Tailwind flat controls, OpenUI 1.3 MCP/stdlib & AI workbench closure ([96d735b](https://github.com/vibeunion/svadmin/commit/96d735bb0186f6e32ed30306e5a94d67b93828a7))
+* **horizon19:** pure-Tailwind flat display/nav controls, OpenUI filter/date stdlib & AI HITL cards ([6fcecee](https://github.com/vibeunion/svadmin/commit/6fceceedf9631858fd31129dbddae69c4ee876a0))
+* **horizon20:** pure-Tailwind style elimination, OpenUI feedback/metric stdlib & AI execution plan ([28810be](https://github.com/vibeunion/svadmin/commit/28810be93863c7faa0949fbc8bb1d3e0b1d99a1c))
+
 ## [0.13.0](https://github.com/vibeunion/svadmin/compare/mcp-v0.12.0...mcp-v0.13.0) (2026-12-22)
 
 
