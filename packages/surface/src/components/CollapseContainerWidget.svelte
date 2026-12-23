@@ -21,33 +21,46 @@
   }
 </script>
 
-<div class="svadmin-surface-collapse" data-surface-widget="collapse-container" data-widget-id={widgetId}>
+<div
+  class="svadmin-surface-collapse rounded-[4px] border border-border bg-card p-4"
+  data-surface-widget="collapse-container"
+  data-widget-id={widgetId}
+>
   {#if typed.title}
-    <h3 class="svadmin-surface-collapse__heading">{typed.title}</h3>
+    <h3 class="svadmin-surface-collapse__heading mt-0 mb-2.5 text-[15px] font-semibold text-foreground">
+      {typed.title}
+    </h3>
   {/if}
-  <div class="svadmin-surface-collapse__list">
+  <div class="svadmin-surface-collapse__list flex flex-col gap-1.5">
     {#each panels as panel (panel.key)}
       {@const expanded = openKeys.includes(panel.key)}
-      <div class="svadmin-surface-collapse__item" data-surface-panel={panel.key} data-open={expanded ? 'true' : undefined}>
+      <div
+        class="svadmin-surface-collapse__item overflow-hidden rounded-[4px] border border-border"
+        data-surface-panel={panel.key}
+        data-open={expanded ? 'true' : undefined}
+      >
         <button
           type="button"
-          class="svadmin-surface-collapse__trigger"
+          class="svadmin-surface-collapse__trigger flex w-full cursor-pointer items-center justify-between gap-2 border-0 bg-[var(--svadmin-fill-1,var(--muted))] px-3.5 py-2.5 text-start text-[13px] font-medium text-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))]"
           aria-expanded={expanded}
           aria-controls="{widgetId}-collapse-{panel.key}"
           onclick={() => togglePanel(panel.key, panel.title)}
         >
           <span class="svadmin-surface-collapse__title">{panel.title}</span>
           {#if panel.meta}
-            <span class="svadmin-surface-collapse__meta">{panel.meta}</span>
+            <span class="svadmin-surface-collapse__meta text-xs text-muted-foreground">{panel.meta}</span>
           {/if}
         </button>
         {#if expanded}
-          <div id="{widgetId}-collapse-{panel.key}" class="svadmin-surface-collapse__body">
+          <div
+            id="{widgetId}-collapse-{panel.key}"
+            class="svadmin-surface-collapse__body flex flex-col gap-3 border-t border-border bg-card px-3.5 py-3 text-[13px] leading-normal text-muted-foreground"
+          >
             {#if panel.body}
-              <p>{panel.body}</p>
+              <p class="m-0">{panel.body}</p>
             {/if}
             {#if renderChildWidgets && panel.widgetIds && panel.widgetIds.length > 0}
-              <div class="svadmin-surface-collapse__children" data-surface-panel-children={panel.key}>
+              <div class="svadmin-surface-collapse__children min-w-0" data-surface-panel-children={panel.key}>
                 {@render renderChildWidgets(panel.widgetIds)}
               </div>
             {/if}
@@ -57,59 +70,3 @@
     {/each}
   </div>
 </div>
-
-<style>
-  .svadmin-surface-collapse {
-    padding: 1rem;
-    border: 1px solid var(--border);
-    border-radius: 0.75rem;
-    background: var(--card);
-  }
-  .svadmin-surface-collapse__heading {
-    margin: 0 0 0.625rem;
-    color: var(--foreground);
-    font-size: 0.9375rem;
-    font-weight: 600;
-  }
-  .svadmin-surface-collapse__list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-  }
-  .svadmin-surface-collapse__item {
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
-    overflow: hidden;
-  }
-  .svadmin-surface-collapse__trigger {
-    display: flex;
-    width: 100%;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.625rem 0.875rem;
-    border: 0;
-    background: var(--muted);
-    color: var(--foreground);
-    font-size: 0.8125rem;
-    font-weight: 500;
-    text-align: start;
-    cursor: pointer;
-  }
-  .svadmin-surface-collapse__meta {
-    color: var(--muted-foreground);
-    font-size: 0.75rem;
-  }
-  .svadmin-surface-collapse__body {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    padding: 0.75rem 0.875rem;
-    background: var(--card);
-    color: var(--muted-foreground);
-    font-size: 0.8125rem;
-    line-height: 1.5;
-  }
-  .svadmin-surface-collapse__children { min-width: 0; }
-  .svadmin-surface-collapse__body p { margin: 0; }
-</style>

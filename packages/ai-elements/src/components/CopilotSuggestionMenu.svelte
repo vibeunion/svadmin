@@ -12,7 +12,7 @@
 
 {#if items.length > 0}
   <div
-    class="svadmin-copilot-suggest"
+    class="svadmin-copilot-suggest flex max-h-44 flex-col gap-0.5 overflow-y-auto rounded-[4px] border border-border bg-card p-1 shadow-md"
     role="listbox"
     aria-label="Copilot commands and mentions"
     data-testid="copilot-suggestion-menu"
@@ -22,8 +22,7 @@
         type="button"
         role="option"
         aria-selected={idx === activeIndex}
-        class="svadmin-copilot-suggest__item"
-        class:svadmin-copilot-suggest__item--active={idx === activeIndex}
+        class="svadmin-copilot-suggest__item flex w-full cursor-pointer items-center justify-between gap-2 rounded-[2px] border-0 px-2 py-1.5 text-start text-xs transition-colors {idx === activeIndex ? 'svadmin-copilot-suggest__item--active bg-[var(--svadmin-fill-2,var(--muted))] text-primary' : 'bg-transparent text-foreground hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-primary'}"
         data-testid="copilot-suggestion-option-{item.id}"
         data-suggestion-label={item.label}
         onmousedown={(e) => {
@@ -32,56 +31,9 @@
           onSelect(item);
         }}
       >
-        <span class="svadmin-copilot-suggest__label">{item.label}</span>
-        <span class="svadmin-copilot-suggest__desc">{item.description}</span>
+        <span class="svadmin-copilot-suggest__label shrink-0 font-mono font-semibold">{item.label}</span>
+        <span class="svadmin-copilot-suggest__desc truncate text-[11px] text-muted-foreground">{item.description}</span>
       </button>
     {/each}
   </div>
 {/if}
-
-<style>
-  .svadmin-copilot-suggest {
-    display: flex;
-    flex-direction: column;
-    max-height: 11rem;
-    overflow-y: auto;
-    border: 1px solid var(--border);
-    border-radius: 0.375rem;
-    background: var(--card);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
-    padding: 0.25rem;
-    gap: 0.125rem;
-  }
-  .svadmin-copilot-suggest__item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    width: 100%;
-    padding: 0.3125rem 0.5rem;
-    border: 0;
-    border-radius: 0.25rem;
-    background: transparent;
-    color: var(--foreground);
-    font-size: 0.75rem;
-    text-align: start;
-    cursor: pointer;
-  }
-  .svadmin-copilot-suggest__item:hover,
-  .svadmin-copilot-suggest__item--active {
-    background: var(--muted);
-    color: var(--primary);
-  }
-  .svadmin-copilot-suggest__label {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-weight: 600;
-    flex-shrink: 0;
-  }
-  .svadmin-copilot-suggest__desc {
-    color: var(--muted-foreground);
-    font-size: 0.6875rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-</style>

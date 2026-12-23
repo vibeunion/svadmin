@@ -197,7 +197,7 @@
 					data-slot="badge-dot"
 					data-color={color}
 					class={cn(
-						'svadmin-badge-ring absolute top-0 end-0 z-10 h-1.5 w-1.5 rounded-full transform translate-x-1/2 rtl:-translate-x-1/2 -translate-y-1/2',
+						'svadmin-badge-ring ring-1 ring-[var(--color-bg-2,var(--popover))] absolute top-0 end-0 z-10 h-1.5 w-1.5 rounded-full transform translate-x-1/2 rtl:-translate-x-1/2 -translate-y-1/2',
 						status ? statusColorClass : 'bg-destructive',
 						anatomy.classes.dot,
 					)}
@@ -208,7 +208,7 @@
 					data-slot="badge-count"
 					data-color={color}
 					class={cn(
-						'svadmin-badge-ring svadmin-badge-count absolute top-0 end-0 z-10 flex items-center justify-center rounded-full leading-none shadow-xs transform translate-x-1/2 rtl:-translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-medium',
+						'svadmin-badge-ring svadmin-badge-count ring-1 ring-[var(--color-bg-2,var(--popover))] [font-size:var(--svadmin-text-caption,0.75rem)] tabular-nums absolute top-0 end-0 z-10 flex items-center justify-center rounded-full leading-none shadow-xs transform translate-x-1/2 rtl:-translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-medium',
 						isSmall ? 'min-w-3.5 h-3.5 px-1' : 'min-w-5 h-5 px-1.5',
 						status ? cn(statusColorClass, 'text-primary-foreground') : 'bg-destructive text-destructive-foreground',
 						anatomy.classes.dot,
@@ -242,7 +242,7 @@
 		{:else if displayCount !== null}
 			<span
 				class={cn(
-					'svadmin-badge-count flex items-center justify-center rounded-full leading-none shadow-xs whitespace-nowrap font-medium',
+					'svadmin-badge-count [font-size:var(--svadmin-text-caption,0.75rem)] tabular-nums flex items-center justify-center rounded-full leading-none shadow-xs whitespace-nowrap font-medium',
 					isSmall ? 'min-w-3.5 h-3.5 px-1' : 'min-w-5 h-5 px-1.5',
 					status ? cn(statusColorClass, 'text-primary-foreground') : 'bg-destructive text-destructive-foreground',
 					anatomy.classes.dot,
@@ -271,13 +271,3 @@
 		{@render children?.()}
 	</svelte:element>
 {/if}
-
-<style>
-	.svadmin-badge-ring {
-		box-shadow: 0 0 0 1px var(--color-bg-2, var(--popover));
-	}
-	.svadmin-badge-count {
-		font-size: var(--svadmin-text-caption);
-		font-variant-numeric: tabular-nums;
-	}
-</style>

@@ -45,7 +45,8 @@ const textSnippet = (text: string) => createRawSnippet(() => ({ render: () => `<
 describe('R4-2B Typography, Watermark, ImagePreview & Calendar', () => {
   it('TypographyText supports keyboard (<kbd>), --svadmin-text-body size, wrapped autoSize & maxRows, and Text wraps it', async () => {
     const src = readComp('TypographyText.svelte');
-    expect(src).toContain('font-size: var(--svadmin-text-body);');
+    expect(src).not.toContain('<style');
+    expect(src).toContain('[font-size:var(--svadmin-text-body)]');
 
     const kbdView = render(TypographyText, { text: 'Ctrl+K', keyboard: true });
     const kbd = kbdView.container.querySelector('kbd');

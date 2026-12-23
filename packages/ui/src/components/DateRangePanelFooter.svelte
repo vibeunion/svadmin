@@ -57,16 +57,16 @@
 </script>
 
 {#if requiresConfirm || (allowClear && hasValue && !disabled)}
-  <div class="svadmin-date-range-panel__footer">
+  <div class="svadmin-date-range-panel__footer flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2">
     {#if withTime}
-      <div class="svadmin-date-range-panel__times grid grid-cols-2 gap-3 pt-1" data-range-time-panels>
+      <div class="svadmin-date-range-panel__times grid w-full grid-cols-2 gap-3 pt-1" data-range-time-panels>
         <div
-          class="svadmin-date-range-panel__time-col"
+          class="svadmin-date-range-panel__time-col {startTimeDisabled ? 'rounded-[2px] p-1 outline outline-1 outline-destructive' : ''}"
           data-range-time="start"
           data-time-disabled={startTimeDisabled ? 'true' : undefined}
           aria-invalid={startTimeDisabled || undefined}
         >
-          <div class="svadmin-date-range-panel__time-label">
+          <div class="svadmin-date-range-panel__time-label mb-1 flex items-center justify-between text-xs {startTimeDisabled ? 'text-destructive' : 'text-muted-foreground'}">
             <span>{copy.startTime}</span>
             <span class="font-mono text-foreground">{draftStartTime}</span>
           </div>
@@ -82,12 +82,12 @@
           />
         </div>
         <div
-          class="svadmin-date-range-panel__time-col"
+          class="svadmin-date-range-panel__time-col {endTimeDisabled ? 'rounded-[2px] p-1 outline outline-1 outline-destructive' : ''}"
           data-range-time="end"
           data-time-disabled={endTimeDisabled ? 'true' : undefined}
           aria-invalid={endTimeDisabled || undefined}
         >
-          <div class="svadmin-date-range-panel__time-label">
+          <div class="svadmin-date-range-panel__time-label mb-1 flex items-center justify-between text-xs {endTimeDisabled ? 'text-destructive' : 'text-muted-foreground'}">
             <span>{copy.endTime}</span>
             <span class="font-mono text-foreground">{draftEndTime}</span>
           </div>
@@ -104,7 +104,7 @@
         </div>
       </div>
     {/if}
-    <div class="svadmin-date-range-panel__actions">
+    <div class="svadmin-date-range-panel__actions ms-auto flex items-center gap-1">
       {#if allowClear && hasValue && !disabled}
         <Button type="button" variant="ghost" size="sm" onclick={onclear}>{copy.clear}</Button>
       {/if}
@@ -121,40 +121,3 @@
     </div>
   </div>
 {/if}
-
-<style>
-  .svadmin-date-range-panel__time-col[aria-invalid='true'] {
-    outline: 1px solid var(--destructive);
-    border-radius: var(--border-radius-small, 2px);
-    padding: 0.25rem;
-  }
-  .svadmin-date-range-panel__time-col[aria-invalid='true'] .svadmin-date-range-panel__time-label {
-    color: var(--destructive);
-  }
-  .svadmin-date-range-panel__footer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--svadmin-space-2, 0.5rem);
-    padding: var(--svadmin-space-2, 0.5rem) var(--svadmin-space-3, 0.75rem);
-    border-top: 1px solid var(--border);
-  }
-  .svadmin-date-range-panel__times {
-    width: 100%;
-  }
-  .svadmin-date-range-panel__time-label {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 0.25rem;
-    font-size: var(--svadmin-text-caption, 0.75rem);
-    color: var(--muted-foreground);
-  }
-  .svadmin-date-range-panel__actions {
-    display: flex;
-    align-items: center;
-    gap: var(--svadmin-space-1, 0.25rem);
-    margin-inline-start: auto;
-  }
-</style>

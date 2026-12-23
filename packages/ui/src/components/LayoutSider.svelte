@@ -126,7 +126,9 @@
   style={`width:${resolvedWidth};min-width:${resolvedWidth};`}
   class={cn(
     'relative flex shrink-0 flex-col border-e border-border transition-all',
-    theme === 'dark' ? 'svadmin-layout-sider--dark' : 'bg-sidebar text-sidebar-foreground',
+    theme === 'dark'
+      ? 'svadmin-layout-sider--dark [--sidebar:var(--svadmin-menu-dark-bg)] [--sidebar-foreground:var(--svadmin-menu-dark-fg)] [--sidebar-border:var(--svadmin-menu-dark-border)] [--sidebar-accent:var(--svadmin-menu-dark-hover)] [--sidebar-accent-foreground:var(--color-bg-white)] [--muted-foreground:var(--svadmin-menu-dark-muted)] bg-[var(--svadmin-menu-dark-bg)] text-[var(--svadmin-menu-dark-fg)] border-[var(--svadmin-menu-dark-border)]'
+      : 'bg-sidebar text-sidebar-foreground',
     className
   )}
 >
@@ -187,17 +189,3 @@
     ></div>
   {/if}
 </aside>
-
-<style>
-  .svadmin-layout-sider--dark {
-    --sidebar: var(--svadmin-menu-dark-bg);
-    --sidebar-foreground: var(--svadmin-menu-dark-fg);
-    --sidebar-border: var(--svadmin-menu-dark-border);
-    --sidebar-accent: var(--svadmin-menu-dark-hover);
-    --sidebar-accent-foreground: var(--color-bg-white);
-    --muted-foreground: var(--svadmin-menu-dark-muted);
-    background: var(--svadmin-menu-dark-bg);
-    color: var(--svadmin-menu-dark-fg);
-    border-color: var(--svadmin-menu-dark-border);
-  }
-</style>

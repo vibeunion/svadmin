@@ -77,8 +77,7 @@
 
 {#if hasVisibleDrawer}
   <section
-    class="svadmin-copilot-ref-drawer"
-    class:is-drop-hover={dropHover}
+    class="svadmin-copilot-ref-drawer overflow-hidden rounded-[4px] border bg-[var(--svadmin-fill-2,var(--muted))] text-[11px] {dropHover ? 'is-drop-hover border-primary ring-1 ring-primary' : 'border-border'}"
     data-testid="copilot-reference-drawer"
     data-open={open ? 'true' : 'false'}
     aria-label="Composer context references"
@@ -98,10 +97,10 @@
       }
     }}
   >
-    <div class="svadmin-copilot-ref-drawer__bar">
+    <div class="svadmin-copilot-ref-drawer__bar flex items-center justify-between px-2 py-1">
       <button
         type="button"
-        class="svadmin-copilot-ref-drawer__toggle"
+        class="svadmin-copilot-ref-drawer__toggle inline-flex w-full cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-start font-semibold text-muted-foreground hover:text-foreground"
         aria-expanded={open}
         data-testid="copilot-reference-toggle"
         onclick={() => { open = !open; }}
@@ -117,24 +116,24 @@
     </div>
 
     {#if open}
-      <div class="svadmin-copilot-ref-drawer__body" data-testid="copilot-reference-body">
+      <div class="svadmin-copilot-ref-drawer__body flex flex-wrap gap-1.5 border-t border-border bg-card px-2 pt-1 pb-1.5" data-testid="copilot-reference-body">
         {#if selectedRecordId !== undefined}
-          <div class="svadmin-copilot-ref-pill" data-reference-record={String(selectedRecordId)}>
+          <div class="svadmin-copilot-ref-pill inline-flex max-w-48 items-center gap-1 rounded-full border px-2 py-0.5 text-foreground border-border bg-[var(--svadmin-fill-2,var(--muted))]" data-reference-record={String(selectedRecordId)}>
             <FileText size={11} aria-hidden="true" />
-            <span class="svadmin-copilot-ref-pill__title">
+            <span class="svadmin-copilot-ref-pill__title truncate">
               {currentResource ?? 'Record'}#{selectedRecordId}
             </span>
           </div>
         {/if}
 
         {#each references as ref (ref.id)}
-          <div class="svadmin-copilot-ref-pill" class:is-active={activeKey === ref.id} role="button" tabindex="0" data-copilot-reference={ref.id} data-source-key={ref.id} data-source-active={activeKey === ref.id ? 'true' : undefined} title={ref.snippet} onmouseenter={() => selectReference(ref.id)} onfocusin={() => selectReference(ref.id)} onclick={() => selectReference(ref.id)} onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectReference(ref.id); } }}>
+          <div class="svadmin-copilot-ref-pill inline-flex max-w-48 items-center gap-1 rounded-full border px-2 py-0.5 text-foreground {activeKey === ref.id ? 'is-active border-primary bg-primary/12' : 'border-border bg-[var(--svadmin-fill-2,var(--muted))]'}" role="button" tabindex="0" data-copilot-reference={ref.id} data-source-key={ref.id} data-source-active={activeKey === ref.id ? 'true' : undefined} title={ref.snippet} onmouseenter={() => selectReference(ref.id)} onfocusin={() => selectReference(ref.id)} onclick={() => selectReference(ref.id)} onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectReference(ref.id); } }}>
             <Quote size={11} aria-hidden="true" />
-            <span class="svadmin-copilot-ref-pill__title">{ref.title}</span>
+            <span class="svadmin-copilot-ref-pill__title truncate">{ref.title}</span>
             {#if ref.closable !== false && onRemoveReference}
               <button
                 type="button"
-                class="svadmin-copilot-ref-pill__close"
+                class="svadmin-copilot-ref-pill__close inline-flex cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-muted-foreground hover:text-destructive"
                 aria-label="Remove reference {ref.title}"
                 onclick={() => onRemoveReference(ref.id)}
               >
@@ -145,17 +144,17 @@
         {/each}
 
         {#each attachments as att (att.id)}
-          <div class="svadmin-copilot-ref-pill" data-copilot-attachment={att.name}>
+          <div class="svadmin-copilot-ref-pill inline-flex max-w-48 items-center gap-1 rounded-full border px-2 py-0.5 text-foreground border-border bg-[var(--svadmin-fill-2,var(--muted))]" data-copilot-attachment={att.name}>
             {#if att.imageDataUrl}
-              <img src={att.imageDataUrl} alt={att.name} class="svadmin-copilot-ref-pill__thumb" />
+              <img src={att.imageDataUrl} alt={att.name} class="svadmin-copilot-ref-pill__thumb size-4 rounded-[2px] object-cover" />
             {:else}
               <FileText size={11} aria-hidden="true" />
             {/if}
-            <span class="svadmin-copilot-ref-pill__title">{att.name}</span>
+            <span class="svadmin-copilot-ref-pill__title truncate">{att.name}</span>
             {#if onRemoveAttachment}
               <button
                 type="button"
-                class="svadmin-copilot-ref-pill__close"
+                class="svadmin-copilot-ref-pill__close inline-flex cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-muted-foreground hover:text-destructive"
                 aria-label="Remove {att.name}"
                 onclick={() => onRemoveAttachment(att.id)}
               >
@@ -168,80 +167,3 @@
     {/if}
   </section>
 {/if}
-
-<style>
-  .svadmin-copilot-ref-drawer {
-    border: 1px solid var(--border);
-    border-radius: 0.375rem;
-    background: var(--muted);
-    overflow: hidden;
-    font-size: 0.6875rem;
-  }
-  .svadmin-copilot-ref-drawer.is-drop-hover {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 1px var(--primary);
-  }
-  .svadmin-copilot-ref-drawer__bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.25rem 0.5rem;
-  }
-  .svadmin-copilot-ref-drawer__toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    width: 100%;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--muted-foreground);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-    text-align: start;
-  }
-  .svadmin-copilot-ref-drawer__toggle:hover { color: var(--foreground); }
-  .svadmin-copilot-ref-drawer__body {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.3rem;
-    padding: 0.25rem 0.5rem 0.4rem;
-    border-top: 1px solid var(--border);
-    background: var(--card);
-  }
-  .svadmin-copilot-ref-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    max-width: 12rem;
-    padding: 0.125rem 0.4rem;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--muted);
-    color: var(--foreground);
-  }
-  .svadmin-copilot-ref-pill.is-active { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, transparent); }
-  .svadmin-copilot-ref-pill__title {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .svadmin-copilot-ref-pill__thumb {
-    width: 1rem;
-    height: 1rem;
-    object-fit: cover;
-    border-radius: 0.1875rem;
-  }
-  .svadmin-copilot-ref-pill__close {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--muted-foreground);
-    cursor: pointer;
-  }
-  .svadmin-copilot-ref-pill__close:hover { color: var(--destructive); }
-</style>

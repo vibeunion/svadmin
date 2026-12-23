@@ -77,16 +77,16 @@
 </script>
 
 <section
-  class={cn('svadmin-collapse__item', collapseCtx?.anatomy?.classes.item, !collapseCtx && 'svadmin-collapse-item--standalone', className)}
+  class={cn('svadmin-collapse__item', collapseCtx?.anatomy?.classes.item, !collapseCtx && 'svadmin-collapse-item--standalone overflow-hidden rounded-[4px] border border-border bg-card', className)}
   style={collapseCtx?.anatomy?.styles.item}
   data-slot="collapse-item"
   data-collapse-item-id={itemId}
   data-state={isOpen ? 'open' : 'closed'}
 >
-  <div class={cn("svadmin-collapse-item__header", collapseCtx?.anatomy?.classes.header)} style={collapseCtx?.anatomy?.styles.header} data-state={isOpen ? 'open' : 'closed'}>
+  <div class={cn("svadmin-collapse-item__header", !collapseCtx && "flex w-full items-center bg-[var(--svadmin-fill-1,var(--card))]", collapseCtx?.anatomy?.classes.header)} style={collapseCtx?.anatomy?.styles.header} data-state={isOpen ? 'open' : 'closed'}>
     <button
       type="button"
-      class={cn('svadmin-collapse__trigger', collapseCtx?.anatomy?.classes.trigger, isOpen && 'is-open')}
+      class={cn('svadmin-collapse__trigger', !collapseCtx && 'flex min-w-0 flex-1 cursor-pointer items-center gap-2 border-0 bg-transparent px-3.25 py-2 text-start text-foreground [font-size:var(--svadmin-text-body)] [line-height:var(--svadmin-leading-body)] transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))] focus-visible:bg-[var(--svadmin-fill-2,var(--muted))] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50', collapseCtx?.anatomy?.classes.trigger, isOpen && 'is-open')}
       style={collapseCtx?.anatomy?.styles.trigger}
       aria-expanded={isOpen}
       aria-controls={panelDomId}
@@ -94,24 +94,24 @@
       onclick={handleToggle}
     >
       {#if effectiveShowIcon && effectiveIconPos === 'left'}
-        <span class={cn("svadmin-collapse__icon", collapseCtx?.anatomy?.classes.icon)} style={collapseCtx?.anatomy?.styles.icon} aria-hidden="true">
+        <span class={cn("svadmin-collapse__icon", !collapseCtx && cn("inline-flex shrink-0 text-muted-foreground transition-transform duration-150", isOpen && "rotate-180"), collapseCtx?.anatomy?.classes.icon)} style={collapseCtx?.anatomy?.styles.icon} aria-hidden="true">
           {#if effectiveExpandIcon}{@render effectiveExpandIcon()}{:else}<ChevronDown class="svadmin-collapse__chevron" size={16} />{/if}
         </span>
       {/if}
-      <span class="svadmin-collapse__label">
+      <span class={cn("svadmin-collapse__label", !collapseCtx && "grid min-w-0 flex-1 gap-0.5")}>
         <strong>
           {#if typeof header === 'function'}{@render header()}{:else}{header ?? title ?? ''}{/if}
         </strong>
         {#if description}<small>{description}</small>{/if}
       </span>
       {#if effectiveShowIcon && effectiveIconPos === 'right'}
-        <span class={cn("svadmin-collapse__icon", collapseCtx?.anatomy?.classes.icon)} style={collapseCtx?.anatomy?.styles.icon} aria-hidden="true">
+        <span class={cn("svadmin-collapse__icon", !collapseCtx && cn("inline-flex shrink-0 text-muted-foreground transition-transform duration-150", isOpen && "rotate-180"), collapseCtx?.anatomy?.classes.icon)} style={collapseCtx?.anatomy?.styles.icon} aria-hidden="true">
           {#if effectiveExpandIcon}{@render effectiveExpandIcon()}{:else}<ChevronDown class="svadmin-collapse__chevron" size={16} />{/if}
         </span>
       {/if}
     </button>
     {#if extra}
-      <div class="svadmin-collapse__extra">
+      <div class={cn("svadmin-collapse__extra", !collapseCtx && "me-3 inline-flex shrink-0 items-center text-xs text-muted-foreground")}>
         {@render extra()}
       </div>
     {/if}
@@ -120,97 +120,15 @@
   {#if shouldMount}
     <div
       id={panelDomId}
-      class={cn("svadmin-collapse__content", collapseCtx?.anatomy?.classes.content)}
+      class={cn("svadmin-collapse__content", !collapseCtx && cn("grid border-t text-muted-foreground [font-size:var(--svadmin-text-body)] [line-height:var(--svadmin-leading-body)]", isOpen ? "grid-rows-[1fr] border-border" : "grid-rows-[0fr] border-transparent"), collapseCtx?.anatomy?.classes.content)}
       style={collapseCtx?.anatomy?.styles.content}
       data-state={isOpen ? 'open' : 'closed'}
       inert={!isOpen}
       aria-hidden={!isOpen}
     >
-      <div class={cn("svadmin-collapse__content-inner", collapseCtx?.anatomy?.classes.body)} style={collapseCtx?.anatomy?.styles.body}>
+      <div class={cn("svadmin-collapse__content-inner", !collapseCtx && cn("min-h-0 overflow-hidden px-4", isOpen && "pt-3 pb-4"), collapseCtx?.anatomy?.classes.body)} style={collapseCtx?.anatomy?.styles.body}>
         {@render children?.()}
       </div>
     </div>
   {/if}
 </section>
-
-<style>
-  /* Standalone disclosure fallback styles when used outside <Collapse> */
-  .svadmin-collapse-item--standalone {
-    overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--card);
-  }
-  .svadmin-collapse-item--standalone .svadmin-collapse-item__header {
-    display: flex;
-    align-items: center;
-    width: 100%;
-    background: var(--card);
-  }
-  .svadmin-collapse-item--standalone .svadmin-collapse__trigger {
-    display: flex;
-    align-items: center;
-    gap: var(--svadmin-space-2, 0.5rem);
-    flex: 1;
-    min-width: 0;
-    padding: 0.5rem 0.8125rem;
-    font-size: var(--svadmin-text-body);
-    line-height: var(--svadmin-leading-body);
-    border: 0;
-    background: var(--card);
-    color: var(--foreground);
-    text-align: start;
-    cursor: pointer;
-  }
-  .svadmin-collapse-item--standalone .svadmin-collapse__trigger:hover {
-    background: var(--svadmin-fill-2, var(--muted));
-  }
-  .svadmin-collapse-item--standalone .svadmin-collapse__trigger:focus-visible {
-    background: var(--svadmin-fill-2, var(--muted));
-    outline: var(--svadmin-focus-width, 2px) solid var(--ring);
-    outline-offset: -2px;
-  }
-  .svadmin-collapse-item--standalone .svadmin-collapse__extra {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    margin-inline-end: var(--svadmin-space-3, 0.75rem);
-    color: var(--muted-foreground);
-    font-size: var(--svadmin-text-caption, 0.75rem);
-  }
-  .svadmin-collapse-item--standalone .svadmin-collapse__label {
-    display: grid;
-    flex: 1;
-    gap: 0.1rem;
-    min-width: 0;
-  }
-  .svadmin-collapse-item--standalone .svadmin-collapse__icon {
-    display: inline-flex;
-    flex: 0 0 auto;
-    color: var(--muted-foreground);
-    transition: transform var(--svadmin-motion-fast, 120ms) var(--svadmin-motion-easing, ease);
-  }
-  .svadmin-collapse-item--standalone .svadmin-collapse__trigger.is-open .svadmin-collapse__icon {
-    transform: rotate(180deg);
-  }
-  .svadmin-collapse-item--standalone .svadmin-collapse__content {
-    display: grid;
-    grid-template-rows: 0fr;
-    border-block-start: 1px solid transparent;
-    color: var(--muted-foreground);
-    font-size: var(--svadmin-text-body);
-    line-height: var(--svadmin-leading-body);
-  }
-  .svadmin-collapse-item--standalone .svadmin-collapse__content[data-state='open'] {
-    grid-template-rows: 1fr;
-    border-block-start-color: var(--border);
-  }
-  .svadmin-collapse-item--standalone .svadmin-collapse__content-inner {
-    min-height: 0;
-    overflow: hidden;
-    padding-inline: var(--svadmin-space-4, 1rem);
-  }
-  .svadmin-collapse-item--standalone .svadmin-collapse__content[data-state='open'] .svadmin-collapse__content-inner {
-    padding-block: var(--svadmin-space-3, 0.75rem) var(--svadmin-space-4, 1rem);
-  }
-</style>

@@ -402,7 +402,10 @@ function evaluateOpenUILexerSnapshot(
               createdNode.type === 'ranked-list' ||
               createdNode.type === 'tag-group' ||
               createdNode.type === 'checklist-card' ||
-              createdNode.type === 'step-tracker'
+              createdNode.type === 'step-tracker' ||
+              createdNode.type === 'search-box' ||
+              createdNode.type === 'toggle-card' ||
+              createdNode.type === 'tree-outline'
             ? createdNode.props['param']
             : undefined;
     if (typeof boundParamRaw === 'string') {

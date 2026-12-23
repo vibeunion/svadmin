@@ -11,13 +11,7 @@
 </script>
 
 {#if open}
-  <div class="svadmin-copilot-artifact-dock" data-testid="copilot-artifact-dock">
+  <div class="svadmin-copilot-artifact-dock flex max-h-[50%] min-h-0 overflow-auto border-t border-border bg-background p-2 [&_.svadmin-artifact-workspace]:grid-cols-[minmax(0,1fr)] [&_.svadmin-artifact-workspace__chat]:hidden" data-testid="copilot-artifact-dock">
     <ArtifactWorkspace {artifacts} onClose={() => onClose?.()} />
   </div>
 {/if}
-
-<style>
-  .svadmin-copilot-artifact-dock { display: flex; min-height: 0; max-height: 50%; overflow: auto; padding: 0.5rem; border-top: 1px solid var(--border); background: var(--background, transparent); }
-  .svadmin-copilot-artifact-dock :global(.svadmin-artifact-workspace) { grid-template-columns: minmax(0, 1fr); }
-  .svadmin-copilot-artifact-dock :global(.svadmin-artifact-workspace__chat) { display: none; }
-</style>

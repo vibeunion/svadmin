@@ -34,12 +34,12 @@
 
 {#if groups.length > 0}
   <section
-    class="svadmin-copilot-playbook"
+    class="svadmin-copilot-playbook mb-3 flex flex-col gap-1.5"
     data-testid="copilot-prompt-playbook"
     aria-label="Prompt playbooks"
   >
     {#if groups.length > 1}
-      <div class="svadmin-copilot-playbook__tabs" role="tablist">
+      <div class="svadmin-copilot-playbook__tabs flex flex-wrap gap-1" role="tablist">
         {#each groups as grp (grp.key)}
           {@const isActive = activeGroup?.key === grp.key}
           <button
@@ -47,13 +47,12 @@
             role="tab"
             aria-selected={isActive}
             data-playbook-group={grp.key}
-            class="svadmin-copilot-playbook__tab"
-            class:is-active={isActive}
+            class="svadmin-copilot-playbook__tab inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors {isActive ? 'is-active border-primary bg-card text-primary' : 'border-border bg-[var(--svadmin-fill-2,var(--muted))] text-muted-foreground hover:text-foreground'}"
             onclick={() => { selectedGroupKey = grp.key; }}
           >
             <span>{grp.label}</span>
             {#if grp.badge}
-              <span class="svadmin-copilot-playbook__badge">{grp.badge}</span>
+              <span class="svadmin-copilot-playbook__badge rounded-full bg-background px-1 text-[10px]">{grp.badge}</span>
             {/if}
           </button>
         {/each}
@@ -61,18 +60,18 @@
     {/if}
 
     {#if activeGroup}
-      <div class="svadmin-copilot-playbook__items" role="group" aria-label={activeGroup.label}>
+      <div class="svadmin-copilot-playbook__items grid gap-1.5" role="group" aria-label={activeGroup.label}>
         {#each activeGroup.children as item (item.key)}
           <button
             type="button"
-            class="svadmin-copilot-playbook__card"
+            class="svadmin-copilot-playbook__card flex cursor-pointer flex-col items-start gap-0.5 rounded-[4px] border border-border bg-card px-2.5 py-1.5 text-start text-foreground transition-colors hover:enabled:border-primary disabled:cursor-not-allowed disabled:opacity-50"
             data-playbook-item={item.key}
             disabled={disabled || item.disabled}
             onclick={() => onSelectPrompt(item)}
           >
-            <span class="svadmin-copilot-playbook__item-title">{item.label}</span>
+            <span class="svadmin-copilot-playbook__item-title text-xs font-semibold">{item.label}</span>
             {#if item.description}
-              <span class="svadmin-copilot-playbook__item-desc">{item.description}</span>
+              <span class="svadmin-copilot-playbook__item-desc text-[11px] text-muted-foreground">{item.description}</span>
             {/if}
           </button>
         {/each}
@@ -80,73 +79,3 @@
     {/if}
   </section>
 {/if}
-
-<style>
-  .svadmin-copilot-playbook {
-    margin-bottom: 0.75rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-  }
-  .svadmin-copilot-playbook__tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-  }
-  .svadmin-copilot-playbook__tab {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.1875rem 0.5rem;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--muted);
-    color: var(--muted-foreground);
-    font-size: 0.6875rem;
-    font-weight: 500;
-    cursor: pointer;
-  }
-  .svadmin-copilot-playbook__tab.is-active {
-    border-color: var(--primary);
-    background: var(--card);
-    color: var(--primary);
-  }
-  .svadmin-copilot-playbook__badge {
-    padding: 0 0.25rem;
-    border-radius: 999px;
-    background: var(--background);
-    font-size: 0.625rem;
-  }
-  .svadmin-copilot-playbook__items {
-    display: grid;
-    gap: 0.35rem;
-  }
-  .svadmin-copilot-playbook__card {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.125rem;
-    padding: 0.4rem 0.55rem;
-    border: 1px solid var(--border);
-    border-radius: 0.375rem;
-    background: var(--card);
-    color: var(--foreground);
-    text-align: start;
-    cursor: pointer;
-  }
-  .svadmin-copilot-playbook__card:hover:not(:disabled) {
-    border-color: var(--primary);
-  }
-  .svadmin-copilot-playbook__card:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-  .svadmin-copilot-playbook__item-title {
-    font-size: 0.75rem;
-    font-weight: 600;
-  }
-  .svadmin-copilot-playbook__item-desc {
-    font-size: 0.6875rem;
-    color: var(--muted-foreground);
-  }
-</style>

@@ -738,3 +738,5 @@ export * from './structured-feedback-definitions.js';
 export * from './openui-record-metric-stdlib.js';
 export * from './workflow-comparison-definitions.js';
 export * from './openui-string-predicate-stdlib.js';
+export * from './control-inspection-definitions.js';
+export * from './openui-object-set-stdlib.js';

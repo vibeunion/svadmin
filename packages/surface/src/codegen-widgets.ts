@@ -645,6 +645,16 @@ export function renderSurfaceWidgetMarkup(
   } else if (widget.type === 'quote-callout') {
     const quote = typeof p['quote'] === 'string' ? p['quote'] : '';
     lines.push(`${innerIndent}  <figure data-surface-widget="quote-callout" class="rounded-[2px] border border-border border-s-2 border-s-primary px-3.5 py-2.5 text-xs"><blockquote>${escapeSvelteText(quote)}</blockquote></figure>`);
+  } else if (widget.type === 'search-box') {
+    const ph = typeof p['placeholder'] === 'string' ? p['placeholder'] : 'Search…';
+    lines.push(`${innerIndent}  <div data-surface-widget="search-box" class="rounded-[2px] bg-muted px-2.5 py-1.5 text-xs"><input type="search" placeholder=${JSON.stringify(ph)} class="w-full bg-transparent outline-none" /></div>`);
+  } else if (widget.type === 'toggle-card') {
+    const lbl = typeof p['label'] === 'string' ? p['label'] : title;
+    lines.push(`${innerIndent}  <div data-surface-widget="toggle-card" class="flex items-center justify-between rounded-[4px] border border-border bg-card px-3.5 py-2.5 text-xs"><span>${escapeSvelteText(lbl)}</span></div>`);
+  } else if (widget.type === 'code-diff') {
+    lines.push(`${innerIndent}  <Card.Root data-surface-widget="code-diff"><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header></Card.Root>`);
+  } else if (widget.type === 'tree-outline') {
+    lines.push(`${innerIndent}  <Card.Root data-surface-widget="tree-outline"><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header></Card.Root>`);
   } else {
     lines.push(
       `${innerIndent}  <Card.Root><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header></Card.Root>`,

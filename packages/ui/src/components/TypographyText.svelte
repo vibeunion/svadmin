@@ -238,7 +238,20 @@
 </script>
 
 <span
-  class={cn('svadmin-typography-text', disabled && 'is-disabled cursor-not-allowed select-none', className)}
+  class={cn(
+    'svadmin-typography-text inline-flex max-w-full items-center gap-1 text-foreground [font-size:var(--svadmin-text-body)] [line-height:var(--svadmin-leading-body)]',
+    spacing === 'close' && 'leading-[1.35]',
+    type === 'primary' && 'text-primary',
+    type === 'secondary' && 'text-muted-foreground',
+    type === 'success' && 'text-success',
+    type === 'warning' && 'text-warning',
+    type === 'danger' && 'text-destructive',
+    isStrong && 'font-semibold',
+    italic && 'italic',
+    blockquote && 'border-s-2 border-border ps-3 text-muted-foreground',
+    disabled && 'is-disabled cursor-not-allowed select-none text-[var(--svadmin-text-4,var(--muted-foreground))]',
+    className,
+  )}
   data-type={type}
   data-disabled={disabled || undefined}
   data-keyboard={keyboard ? 'true' : undefined}
@@ -255,11 +268,12 @@
   class:is-blockquote={blockquote}
 >
   {#if isEditing}
-    <span class="svadmin-typography-text__editor" bind:this={editorEl}>
+    <span class="svadmin-typography-text__editor inline-flex items-center gap-1" bind:this={editorEl}>
       {#if multiline || editConfig?.autoSize}
         <textarea
           bind:this={input}
           bind:value={draft}
+          class="min-w-32 rounded-[2px] border border-transparent bg-[var(--svadmin-fill-2,var(--muted))] px-2 py-1 text-inherit text-foreground outline-none transition-colors hover:bg-[var(--svadmin-fill-3,var(--accent))] focus:border-[var(--ring)] focus:bg-card"
           rows={autoSizeRows}
           maxlength={editConfig?.maxLength}
           oninput={() => editConfig?.onChange?.(draft)}
@@ -272,6 +286,7 @@
         <input
           bind:this={input}
           bind:value={draft}
+          class="min-w-32 rounded-[2px] border border-transparent bg-[var(--svadmin-fill-2,var(--muted))] px-2 py-1 text-inherit text-foreground outline-none transition-colors hover:bg-[var(--svadmin-fill-3,var(--accent))] focus:border-[var(--ring)] focus:bg-card"
           maxlength={editConfig?.maxLength}
           oninput={() => editConfig?.onChange?.(draft)}
           oncompositionstart={() => { composing = true; }}
@@ -280,14 +295,14 @@
           onkeydown={keydown}
         />
       {/if}
-      <button type="button" class="svadmin-typography-text__action" aria-label={resolvedSaveLabel} onmousedown={(e) => e.preventDefault()} onclick={save}>
+      <button type="button" class="svadmin-typography-text__action inline-flex size-5 cursor-pointer items-center justify-center rounded-[2px] border-0 bg-transparent text-muted-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--accent))] hover:text-foreground" aria-label={resolvedSaveLabel} onmousedown={(e) => e.preventDefault()} onclick={save}>
         {#if editConfig?.enterIcon}
           {@render editConfig.enterIcon()}
         {:else}
           <Check size={13} />
         {/if}
       </button>
-      <button type="button" class="svadmin-typography-text__action" aria-label={resolvedCancelLabel} onmousedown={(e) => e.preventDefault()} onclick={cancel}>
+      <button type="button" class="svadmin-typography-text__action inline-flex size-5 cursor-pointer items-center justify-center rounded-[2px] border-0 bg-transparent text-muted-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--accent))] hover:text-foreground" aria-label={resolvedCancelLabel} onmousedown={(e) => e.preventDefault()} onclick={cancel}>
         <X size={13} />
       </button>
     </span>
@@ -313,16 +328,26 @@
         {#if keyboard}
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
           <kbd
-            class="svadmin-typography-text__content svadmin-typography-text__kbd"
-            class:truncate={isSingleEllipsis}
+            class={cn(
+              'svadmin-typography-text__content svadmin-typography-text__kbd min-w-0 [overflow-wrap:anywhere] rounded-[2px] border border-border border-b-2 bg-[var(--svadmin-fill-1,var(--muted))] px-[0.35em] py-[0.08em] font-mono text-[0.85em] leading-[1.4] text-foreground',
+              isSingleEllipsis && 'truncate',
+              underline && 'underline',
+              strikethrough && 'line-through',
+            )}
             title={ellipsisTooltip}
             onclick={() => { if (isEditable && (editableTriggerType === 'text' || editableTriggerType === 'both')) void startEditing(); }}
           >{#if children}{@render children()}{:else}{text}{/if}</kbd>
         {:else}
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
           <span
-            class="svadmin-typography-text__content"
-            class:truncate={isSingleEllipsis}
+            class={cn(
+              'svadmin-typography-text__content min-w-0 [overflow-wrap:anywhere]',
+              isSingleEllipsis && 'truncate',
+              underline && 'underline',
+              strikethrough && 'line-through',
+              mark && 'rounded-[2px] bg-[var(--warning-subtle,var(--accent))] px-[0.2em]',
+              code && 'rounded-[2px] bg-[var(--svadmin-fill-2,var(--muted))] px-[0.3em] font-mono text-[0.9em]',
+            )}
             title={ellipsisTooltip}
             onclick={() => { if (isEditable && (editableTriggerType === 'text' || editableTriggerType === 'both')) void startEditing(); }}
           >{#if children}{@render children()}{:else}{text}{/if}</span>
@@ -347,7 +372,7 @@
       {#if copyConfig?.icon}
         <button
           type="button"
-          class="svadmin-typography-text__action"
+          class="svadmin-typography-text__action inline-flex size-5 cursor-pointer items-center justify-center rounded-[2px] border-0 bg-transparent text-muted-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--accent))] hover:text-foreground"
           data-svadmin-copy-button
           data-state={customCopied ? 'copied' : 'idle'}
           aria-label={customCopied ? (resolvedCopiedLabel ?? resolvedCopyLabel ?? 'Copied') : (resolvedCopyLabel ?? 'Copy')}
@@ -373,14 +398,14 @@
             oncopied?.(copied);
             copyConfig?.onCopy?.(copied);
           }}
-          class="svadmin-typography-text__action"
+          class="svadmin-typography-text__action inline-flex size-5 cursor-pointer items-center justify-center rounded-[2px] border-0 bg-transparent text-muted-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--accent))] hover:text-foreground"
         />
       {/if}
     {/if}
     {#if isEditable && editableTriggerType !== 'text'}
       <button
         type="button"
-        class="svadmin-typography-text__action"
+        class="svadmin-typography-text__action inline-flex size-5 cursor-pointer items-center justify-center rounded-[2px] border-0 bg-transparent text-muted-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--accent))] hover:text-foreground"
         aria-label={resolvedEditTooltip}
         title={resolvedEditTooltip}
         onclick={(e) => { e.stopPropagation(); void startEditing(); }}
@@ -390,85 +415,3 @@
     {/if}
   {/if}
 </span>
-
-<style>
-  .svadmin-typography-text {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--svadmin-space-1);
-    max-width: 100%;
-    color: var(--foreground);
-    font-size: var(--svadmin-text-body);
-    line-height: var(--svadmin-leading-body);
-  }
-  .svadmin-typography-text.is-disabled { color: var(--svadmin-text-4); opacity: 1; }
-  .svadmin-typography-text[data-type='primary'] { color: var(--primary); }
-  .svadmin-typography-text[data-type='secondary'] { color: var(--muted-foreground); }
-  .svadmin-typography-text[data-type='success'] { color: var(--success); }
-  .svadmin-typography-text[data-type='warning'] { color: var(--warning); }
-  .svadmin-typography-text[data-type='danger'] { color: var(--destructive); }
-  .svadmin-typography-text.is-strong { font-weight: 600; }
-  .svadmin-typography-text.is-italic { font-style: italic; }
-  .svadmin-typography-text.is-underline .svadmin-typography-text__content { text-decoration: underline; }
-  .svadmin-typography-text.is-delete .svadmin-typography-text__content { text-decoration: line-through; }
-  .svadmin-typography-text.is-mark .svadmin-typography-text__content {
-    padding-inline: 0.2em;
-    background: var(--warning-subtle, var(--accent));
-    border-radius: var(--radius-sm);
-  }
-  .svadmin-typography-text.is-code .svadmin-typography-text__content {
-    padding-inline: 0.3em;
-    border-radius: var(--radius-sm);
-    background: var(--muted);
-    font-family: var(--svadmin-font-mono, ui-monospace, monospace);
-    font-size: 0.9em;
-  }
-  .svadmin-typography-text.is-keyboard .svadmin-typography-text__kbd,
-  .svadmin-typography-text__kbd {
-    padding: 0.08em 0.35em;
-    border: 1px solid var(--border);
-    border-bottom-width: 2px;
-    border-radius: var(--radius-sm);
-    background: var(--svadmin-fill-1, var(--muted));
-    color: var(--foreground);
-    font-family: var(--svadmin-font-mono, ui-monospace, monospace);
-    font-size: 0.85em;
-    line-height: 1.4;
-  }
-  .svadmin-typography-text[data-spacing='close'] { line-height: 1.35; }
-  .svadmin-typography-text.is-blockquote {
-    padding-inline-start: var(--svadmin-space-3, 12px);
-    border-inline-start: 2px solid var(--border);
-    color: var(--muted-foreground);
-  }
-  .svadmin-typography-text__content { min-width: 0; overflow-wrap: anywhere; }
-  .svadmin-typography-text__editor { display: inline-flex; align-items: center; gap: 0.25rem; }
-  .svadmin-typography-text__editor input,
-  .svadmin-typography-text__editor textarea {
-    min-width: 8rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.1875rem 0.375rem;
-    background: var(--background);
-    color: var(--foreground);
-    font: inherit;
-  }
-  .svadmin-typography-text__editor input:focus,
-  .svadmin-typography-text__editor textarea:focus {
-    outline: var(--svadmin-focus-width) solid var(--ring);
-    outline-offset: var(--svadmin-focus-offset, 2px);
-  }
-  .svadmin-typography-text__action {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.25rem;
-    height: 1.25rem;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--muted-foreground);
-    cursor: pointer;
-  }
-  .svadmin-typography-text__action:hover { color: var(--foreground); background: var(--accent); }
-</style>

@@ -87,17 +87,17 @@
 </script>
 
 <div
-  class={cn('svadmin-slot-composer', className)}
+  class={cn('svadmin-slot-composer flex min-h-9 items-center gap-1.5 rounded-[2px] border border-transparent bg-[var(--svadmin-fill-2,var(--muted))] px-2 py-1 transition-colors hover:bg-[var(--svadmin-fill-3,var(--accent))] focus-within:border-[var(--ring)] focus-within:bg-card', className)}
   role="group"
   aria-label="Structured inline slot composer"
   data-testid="copilot-structured-slot-composer"
 >
-  <div class="svadmin-slot-composer__flow">
+  <div class="svadmin-slot-composer__flow flex min-w-0 flex-1 flex-wrap items-center gap-1">
     {#each activeSegments as seg, idx (seg.id)}
       {#if seg.kind === 'text'}
         <input
           type="text"
-          class="svadmin-slot-composer__text"
+          class="svadmin-slot-composer__text min-w-10 max-w-full flex-auto border-0 bg-transparent text-[13px] text-foreground outline-none"
           data-slot-segment-text={seg.id}
           aria-label={`Prompt segment ${idx + 1}`}
           placeholder={activeSegments.length === 1 && !seg.text ? placeholder : ''}
@@ -118,15 +118,15 @@
         />
       {:else}
         <span
-          class="svadmin-slot-composer__capsule"
+          class="svadmin-slot-composer__capsule inline-flex h-6 items-center gap-1 rounded-[2px] border border-primary/35 bg-primary/10 px-1.5 text-xs text-foreground"
           data-slot-capsule-key={seg.key}
           data-slot-capsule-kind={seg.kind}
           data-required={seg.required ? 'true' : undefined}
         >
-          <span class="svadmin-slot-composer__label">{seg.label}</span>
+          <span class="svadmin-slot-composer__label whitespace-nowrap font-medium text-muted-foreground">{seg.label}</span>
           {#if (seg.kind === 'select' || seg.kind === 'resource') && seg.options && seg.options.length > 0}
             <select
-              class="svadmin-slot-composer__control"
+              class="svadmin-slot-composer__control border-0 bg-transparent text-xs font-semibold text-primary outline-none"
               aria-label={seg.label}
               value={seg.value}
               {disabled}
@@ -142,7 +142,7 @@
           {:else}
             <input
               type="text"
-              class="svadmin-slot-composer__control svadmin-slot-composer__capsule-input"
+              class="svadmin-slot-composer__control svadmin-slot-composer__capsule-input w-22 border-0 bg-transparent text-xs font-semibold text-primary outline-none"
               aria-label={seg.label}
               placeholder={seg.placeholder ?? seg.key}
               value={seg.value}
@@ -162,7 +162,7 @@
           {#if !disabled}
             <button
               type="button"
-              class="svadmin-slot-composer__remove"
+              class="svadmin-slot-composer__remove cursor-pointer border-0 bg-transparent px-0.5 leading-none text-muted-foreground hover:text-foreground"
               aria-label={`Remove ${seg.label}`}
               onclick={() => {
                 controller.removeCapsule(seg.id);
@@ -183,76 +183,3 @@
     />
   {/if}
 </div>
-
-<style>
-  .svadmin-slot-composer {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    min-height: 2.25rem;
-    padding: 0.25rem 0.5rem;
-    border: 1px solid var(--border);
-    border-radius: 0.25rem;
-    background: var(--card);
-  }
-  .svadmin-slot-composer:focus-within {
-    border-color: var(--primary);
-  }
-  .svadmin-slot-composer__flow {
-    display: flex;
-    flex: 1;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem;
-    min-width: 0;
-  }
-  .svadmin-slot-composer__text {
-    min-width: 2.5rem;
-    max-width: 100%;
-    flex: 1 1 auto;
-    border: 0;
-    background: transparent;
-    color: var(--foreground);
-    font-size: 0.8125rem;
-    outline: none;
-  }
-  .svadmin-slot-composer__capsule {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    height: 1.5rem;
-    padding: 0 0.375rem;
-    border: 1px solid color-mix(in oklch, var(--primary) 35%, var(--border));
-    border-radius: 0.25rem;
-    background: color-mix(in oklch, var(--primary) 10%, var(--card));
-    color: var(--foreground);
-    font-size: 0.75rem;
-  }
-  .svadmin-slot-composer__label {
-    color: var(--muted-foreground);
-    font-weight: 500;
-    white-space: nowrap;
-  }
-  .svadmin-slot-composer__control {
-    border: 0;
-    background: transparent;
-    color: var(--primary);
-    font-size: 0.75rem;
-    font-weight: 600;
-    outline: none;
-  }
-  .svadmin-slot-composer__capsule-input {
-    width: 5.5rem;
-  }
-  .svadmin-slot-composer__remove {
-    border: 0;
-    padding: 0 0.125rem;
-    background: transparent;
-    color: var(--muted-foreground);
-    cursor: pointer;
-    line-height: 1;
-  }
-  .svadmin-slot-composer__remove:hover {
-    color: var(--foreground);
-  }
-</style>

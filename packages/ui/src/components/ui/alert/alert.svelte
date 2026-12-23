@@ -147,7 +147,7 @@
 	data-center={center ? "true" : undefined}
 	data-closable={closable || undefined}
 	style={joinInlineStyles(typeof styleProp === 'string' ? styleProp : undefined, anatomy.styles.root)}
-	class={cn(anatomy.classes.root, className)}
+	class={cn(anatomy.classes.root, center && 'flex flex-wrap items-center justify-center gap-2 text-center [&>.svadmin-alert-description]:basis-full', closable && 'relative pe-10', className)}
 	{...restProps}
 >
 	{#if icon}
@@ -179,7 +179,7 @@
 	{#if closable}
 		<button
 			type="button"
-			class={cn("svadmin-alert__close", (closeText || closeElement) && "svadmin-alert__close--text w-auto h-auto px-1.5 py-0.5 text-xs font-medium")}
+			class={cn("svadmin-alert__close absolute top-2 end-2 inline-grid size-6 cursor-pointer place-items-center rounded-[2px] border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", (closeText || closeElement) && "svadmin-alert__close--text w-auto h-auto px-1.5 py-0.5 text-xs font-medium")}
 			data-slot="alert-close"
 			aria-label={resolvedCloseLabel}
 			onclick={handleClose}
@@ -195,38 +195,3 @@
 	{/if}
 </div>
 {/if}
-
-<style>
-	[data-slot="alert"][data-center="true"] {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: center;
-		gap: 0.5rem;
-		text-align: center;
-	}
-	[data-slot="alert"][data-center="true"] > .svadmin-alert-description {
-		flex-basis: 100%;
-	}
-	[data-closable] {
-		position: relative;
-		padding-inline-end: 2.5rem;
-	}
-	.svadmin-alert__close {
-		position: absolute;
-		inset-block-start: 0.5rem;
-		inset-inline-end: 0.5rem;
-		display: inline-grid;
-		place-items: center;
-		width: 1.5rem;
-		height: 1.5rem;
-		padding: 0;
-		border: 0;
-		border-radius: var(--radius-sm);
-		background: transparent;
-		color: var(--muted-foreground);
-		cursor: pointer;
-	}
-	.svadmin-alert__close:hover { background: var(--muted); color: var(--foreground); }
-	.svadmin-alert__close:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
-</style>

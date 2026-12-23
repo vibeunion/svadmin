@@ -500,6 +500,21 @@ export const HORIZON_COMPONENT_CATALOG: readonly HorizonDesignSpec[] = [
     ['callId', 'toolName', 'serverName', 'status', 'durationMs', 'arguments', 'result', 'errorText', 'collapsible', 'defaultExpanded', 'onRerun'],
     [], [], ['root', 'header', 'badge', 'body', 'section', 'actions'], '--svadmin-ai-',
     ['Render `ToolCallCard` inline inside assistant turns or tool timelines to expose MCP server namespace, arguments, latency, and one-click rerun/copy.']),
+  spec('ControlInspectionWidgets', '@svadmin/surface', '@svadmin/surface/rich', SURFACE_STYLE, 'generative-surface',
+    'Zero-`<style>` pure-Tailwind in-canvas OpenUI controls & inspection widgets (`SearchBox`, `ToggleCard`, `CodeDiff` + `computeUnifiedDiffLines`, `TreeOutline`) with zero-round-trip `$param` filtering across Rich/Chat catalogs, Svelte 5 codegen, and 8-channel IM compilers.',
+    ['SearchBox', 'ToggleCard', 'CodeDiff', 'TreeOutline', 'param', 'placeholder', 'defaultChecked', 'before', 'after', 'nodes'],
+    [], [], ['surface', 'search-box', 'toggle-card', 'code-diff', 'tree-outline'], '--svadmin-surface-',
+    ['Bind `SearchBox` `param="$keyword"` or `ToggleCard` `param="$onlyDegraded"` to `BindFilter` for instant zero-round-trip in-canvas filtering.']),
+  spec('OpenUIObjectSetStdlib', '@svadmin/surface', '@svadmin/surface/openui', SURFACE_STYLE, 'generative-surface',
+    'Zero-eval OpenUI object inspection, array set & percentage ratio stdlib (`@Keys`, `@Values`, `@Entries`, `@Has`, `@Compact`, `@Reverse`, `@PercentOf`, `@Default`) in `BUILTIN_OBJECT_SET_STDLIB_FUNCTIONS`.',
+    ['@Keys', '@Values', '@Entries', '@Has', `@Compact`, `@Reverse`, `@PercentOf`, `@Default`],
+    [], [], ['surface', 'expression'], '--svadmin-surface-',
+    ['Use `@Entries(record)` with `@Each`, `@PercentOf(done, total, 1)`, `@Compact(tags)`, and `@Default(text, "N/A")` in zero-eval OpenUI expressions.']),
+  spec('ContextBudgetBar', '@svadmin/ai-elements', '@svadmin/ai-elements', AI_STYLE, 'ai-workspace',
+    'Zero-`<style>` pure-Tailwind context window utilization & compaction bar visualizing `ContextTokenBudgetSnapshot` (`estimateContextTokenBudget`), multi-segment token meter, `normal | warning | critical` status pill, collapsible segment breakdown, and `onCompact` trigger with `AIProvider` telemetry.',
+    ['snapshot', 'budgetInput', 'segments', 'title', 'compactLabel', 'defaultShowBreakdown', 'compacting', 'onCompact'],
+    [], [], ['root', 'header', 'meter', 'breakdown', 'actions'], '--svadmin-ai-',
+    ['Mount `ContextBudgetBar` above `Sender` with `onCompact` so operators see 75%/90% token pressure and trigger context compaction proactively.']),
 ];
 
 export const HORIZON_SEMANTIC_GUIDANCE: readonly string[] = [

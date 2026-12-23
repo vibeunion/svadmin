@@ -14,12 +14,19 @@
   let { props, data, locale = 'en-US', messages }: SurfaceWidgetRendererProps = $props();
   const baseProps = $derived(Object.fromEntries(Object.entries(props).filter(([key]) => key !== 'appearance')));
   const p = $derived(Value.Decode(resourceDetailPropsSchema, baseProps));
-  const appearance = $derived(typeof props['appearance'] === 'object' && props['appearance'] !== null ? props['appearance'] as { tone?: typeof p.tone } : undefined);
+  const appearance = $derived(
+    typeof props['appearance'] === 'object' && props['appearance'] !== null
+      ? (props['appearance'] as { tone?: typeof p.tone })
+      : undefined,
+  );
   const tone = $derived(appearance?.tone ?? p.tone ?? 'neutral');
   const classes = $derived(surfaceMetric({ tone }));
   const text = $derived(resolveSurfaceMessages(locale, messages));
-  const record = $derived(data.status === 'ready' && data.value !== null && typeof data.value === 'object' && !Array.isArray(data.value)
-    ? data.value as JsonObject : null);
+  const record = $derived(
+    data.status === 'ready' && data.value !== null && typeof data.value === 'object' && !Array.isArray(data.value)
+      ? (data.value as JsonObject)
+      : null,
+  );
 </script>
 
 <Card class={classes.root + ' ' + classes.card} data-surface-business="resource-detail">
@@ -32,11 +39,13 @@
     {:else if data.status === 'error'}
       <p role="alert">{surfaceErrorMessage(data.error, text, text.detailUnavailable, text.detailInvalidData)}</p>
     {:else if record}
-      <dl aria-label={p.title}>
+      <dl class="m-0 grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-4" aria-label={p.title}>
         {#each p.fields as item, index (`${index}:${item.field}`)}
-          <div>
-            <dt>{item.label}</dt>
-            <dd>{displayTableValue(record[item.field], { format: item.format, locale, messages: text })}</dd>
+          <div class="min-w-0">
+            <dt class="text-[13px] text-muted-foreground">{item.label}</dt>
+            <dd class="mt-1 mb-0 tabular-nums text-foreground [overflow-wrap:anywhere]">
+              {displayTableValue(record[item.field], { format: item.format, locale, messages: text })}
+            </dd>
           </div>
         {/each}
       </dl>
@@ -45,10 +54,3 @@
     {/if}
   </CardContent>
 </Card>
-
-<style>
-  dl { display: grid; gap: 1rem; margin: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
-  dl > div { min-width: 0; }
-  dt { color: var(--muted-foreground); font-size: .8125rem; }
-  dd { margin: .25rem 0 0; color: var(--foreground); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-</style>

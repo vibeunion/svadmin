@@ -42,7 +42,7 @@
   const adminContext = captureAdminContext();
 </script>
 
-<nav class={cn('svadmin-top-navigation', inline && 'svadmin-top-navigation--inline')} aria-label={title} data-svadmin-top-nav>
+<nav class={cn('svadmin-top-navigation flex min-w-0 items-center gap-1 overflow-x-auto overscroll-x-contain', inline ? 'svadmin-top-navigation--inline flex-auto border-b-0 bg-transparent p-0' : 'border-b border-border bg-background px-5 py-2')} aria-label={title} data-svadmin-top-nav>
   {#snippet topNavItem(menuItem: MenuItem)}
     {@const isMixActive = navigation === 'mix' && activeMixRoot?.name === menuItem.name}
     {@const isPathActive = hasActiveMenuDescendant(menuItem, getPath(), activeParentKeys)}
@@ -52,7 +52,7 @@
       <DropdownMenu.Root>
         <DropdownMenu.Trigger>
           {#snippet child({ props }: { props: Record<string, unknown> })}
-            <button type="button" class="svadmin-top-navigation__item" class:is-active={active} {...props}>
+            <button type="button" class={cn("svadmin-top-navigation__item shrink-0 whitespace-nowrap rounded-[2px] px-3 py-1.5 text-sm no-underline transition-colors hover:bg-[var(--svadmin-fill-2,var(--accent))] hover:text-accent-foreground", active ? "is-active bg-[var(--svadmin-fill-2,var(--accent))] font-semibold text-accent-foreground" : "font-medium text-muted-foreground")} {...props}>
               {#if subMenuItemRender}
                 {@render subMenuItemRender({ item: menuItem, isActive: active, collapsed: false })}
               {:else}
@@ -93,8 +93,7 @@
       </DropdownMenu.Root>
     {:else}
       <a
-        class="svadmin-top-navigation__item"
-        class:is-active={active}
+        class={cn("svadmin-top-navigation__item shrink-0 whitespace-nowrap rounded-[2px] px-3 py-1.5 text-sm no-underline transition-colors hover:bg-[var(--svadmin-fill-2,var(--accent))] hover:text-accent-foreground", active ? "is-active bg-[var(--svadmin-fill-2,var(--accent))] font-semibold text-accent-foreground" : "font-medium text-muted-foreground")}
         href={formatMenuHref(targetHref)}
         onclick={(event) => {
           event.preventDefault();
@@ -130,22 +129,3 @@
     <overflowListModule.default items={[...items]} {...(maxTopNavItems !== undefined ? { maxVisible: maxTopNavItems } : {})} overflowLabel="•••" item={topNavItem} />
   {/await}
 </nav>
-
-<style>
-  .svadmin-top-navigation {
-    display: flex; align-items: center; gap: var(--svadmin-space-1); min-width: 0;
-    padding: var(--svadmin-space-2) var(--svadmin-space-5); overflow-x: auto;
-    -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
-    border-block-end: 1px solid var(--border); background: var(--background);
-  }
-  .svadmin-top-navigation--inline {
-    flex: 1 1 auto; padding: 0; border-block-end: 0; background: transparent;
-  }
-  .svadmin-top-navigation__item {
-    flex: 0 0 auto; padding: var(--svadmin-space-2) var(--svadmin-space-3); border-radius: var(--radius-sm);
-    color: var(--muted-foreground); font-size: var(--svadmin-text-label); font-weight: 500;
-    text-decoration: none; white-space: nowrap;
-  }
-  .svadmin-top-navigation__item:hover { background: var(--accent); color: var(--accent-foreground); }
-  .svadmin-top-navigation__item.is-active { background: var(--accent); color: var(--accent-foreground); font-weight: 600; }
-</style>

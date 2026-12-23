@@ -61,23 +61,14 @@
     {#if action}<div class="mt-3">{@render action()}</div>{/if}
   </Alert.Root>
 {:else}
-  <div data-svadmin-data-state={state} class={'empty-state ' + className} role="status" aria-live="polite">
-    <span class="empty-state__icon" aria-hidden="true">
+  <div data-svadmin-data-state={state} class={'empty-state flex items-start gap-3 p-4 text-left text-foreground ' + className} role="status" aria-live="polite">
+    <span class="empty-state__icon flex size-8 shrink-0 items-center justify-center rounded-[4px] bg-[var(--svadmin-fill-2,var(--muted))] text-muted-foreground" aria-hidden="true">
       <Inbox size={16} />
     </span>
-    <div class="empty-state__body">
-      <h3>{resolvedTitle}</h3>
-      {#if resolvedDescription}<p>{resolvedDescription}</p>{/if}
-      {#if action}<div class="empty-state__action">{@render action()}</div>{/if}
+    <div class="empty-state__body min-w-0 flex-1 [overflow-wrap:anywhere]">
+      <h3 class="m-0 font-medium leading-[1.5715] [font-size:var(--svadmin-text-body)]">{resolvedTitle}</h3>
+      {#if resolvedDescription}<p class="mt-1 mb-0 leading-[1.5715] text-muted-foreground [font-size:var(--svadmin-text-body)]">{resolvedDescription}</p>{/if}
+      {#if action}<div class="empty-state__action mt-3">{@render action()}</div>{/if}
     </div>
   </div>
 {/if}
-
-<style>
-  .empty-state { display: flex; align-items: flex-start; gap: 12px; padding: 16px; text-align: left; color: var(--foreground); }
-  .empty-state__icon { display: flex; align-items: center; justify-content: center; flex: 0 0 32px; height: 32px; border-radius: 6px; background: var(--muted); color: var(--muted-foreground); }
-  .empty-state__body { min-width: 0; flex: 1; overflow-wrap: anywhere; }
-  .empty-state h3 { margin: 0; font-size: var(--svadmin-text-body); line-height: 1.5715; font-weight: 500; letter-spacing: 0; }
-  .empty-state p { margin: 4px 0 0; font-size: var(--svadmin-text-body); line-height: 1.5715; color: var(--muted-foreground); }
-  .empty-state__action { margin-top: 12px; }
-</style>

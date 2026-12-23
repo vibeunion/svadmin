@@ -469,3 +469,12 @@ export {
   type ToolCallSemanticSlot,
   type ToolCallStatus,
 } from './components/ToolCallCard.svelte';
+
+// Horizon-22 Lane 3: pure-Tailwind ContextBudgetBar.
+export {
+  default as ContextBudgetBar,
+  formatCompactTokenCount,
+  type ContextBudgetBarProps,
+  type ContextBudgetSegment,
+  type ContextBudgetSemanticSlot,
+} from './components/ContextBudgetBar.svelte';

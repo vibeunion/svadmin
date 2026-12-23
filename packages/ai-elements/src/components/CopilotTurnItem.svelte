@@ -151,17 +151,17 @@
 
 {#if activeBranch}
   <article
-    class="svadmin-copilot-turn"
+    class="svadmin-copilot-turn flex flex-col gap-1.5"
     data-testid="copilot-turn"
     data-copilot-turn-id={turn.id}
     data-copilot-turn-status={activeBranch.status}
   >
-    <div class="svadmin-copilot-user-bubble">
+    <div class="svadmin-copilot-user-bubble self-end max-w-[92%] rounded-[4px] bg-[var(--svadmin-fill-2,var(--muted))] px-2.5 py-1.5 text-xs text-foreground">
       {#if editing}
-        <div class="svadmin-copilot-edit-box" data-testid="copilot-edit-box">
+        <div class="svadmin-copilot-edit-box flex items-center gap-1" data-testid="copilot-edit-box">
           <input
             type="text"
-            class="svadmin-copilot-edit-input"
+            class="svadmin-copilot-edit-input h-6.5 min-w-32 flex-1 rounded-[2px] border border-border bg-card px-1.5 text-xs text-foreground outline-none focus:border-[var(--ring)]"
             aria-label="Edit message prompt"
             bind:value={editDraft}
             onkeydown={(e) => {
@@ -173,22 +173,22 @@
               }
             }}
           />
-          <div class="svadmin-copilot-edit-actions">
-            <button type="button" class="svadmin-copilot-mini-btn" aria-label="Confirm edit" onclick={confirmEdit}>
+          <div class="svadmin-copilot-edit-actions flex gap-1">
+            <button type="button" class="svadmin-copilot-mini-btn inline-flex h-5.5 min-w-5.5 cursor-pointer items-center justify-center rounded-[2px] border border-transparent bg-transparent px-1 text-[11px] text-muted-foreground transition-colors hover:border-border hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-primary aria-pressed:border-border aria-pressed:bg-[var(--svadmin-fill-2,var(--muted))] aria-pressed:text-primary" aria-label="Confirm edit" onclick={confirmEdit}>
               <Check size={11} aria-hidden="true" />
             </button>
-            <button type="button" class="svadmin-copilot-mini-btn" aria-label="Cancel edit" onclick={cancelEdit}>
+            <button type="button" class="svadmin-copilot-mini-btn inline-flex h-5.5 min-w-5.5 cursor-pointer items-center justify-center rounded-[2px] border border-transparent bg-transparent px-1 text-[11px] text-muted-foreground transition-colors hover:border-border hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-primary aria-pressed:border-border aria-pressed:bg-[var(--svadmin-fill-2,var(--muted))] aria-pressed:text-primary" aria-label="Cancel edit" onclick={cancelEdit}>
               <X size={11} aria-hidden="true" />
             </button>
           </div>
         </div>
       {:else}
-        <div class="svadmin-copilot-user-head">
+        <div class="svadmin-copilot-user-head flex items-start justify-between gap-1.5">
           <span>{activeBranch.prompt}</span>
           {#if canEditTurn && effectiveEditSubmit && activeBranch.status !== 'streaming'}
             <button
               type="button"
-              class="svadmin-copilot-mini-btn"
+              class="svadmin-copilot-mini-btn inline-flex h-5.5 min-w-5.5 cursor-pointer items-center justify-center rounded-[2px] border border-transparent bg-transparent px-1 text-[11px] text-muted-foreground transition-colors hover:border-border hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-primary aria-pressed:border-border aria-pressed:bg-[var(--svadmin-fill-2,var(--muted))] aria-pressed:text-primary"
               aria-label="Edit message and branch"
               data-testid="copilot-edit-turn"
               onclick={beginEdit}
@@ -205,7 +205,7 @@
               <img
                 src={att.imageDataUrl}
                 alt={att.name}
-                class="svadmin-copilot-att-thumb"
+                class="svadmin-copilot-att-thumb size-10 rounded-[2px] border border-border object-cover"
                 data-testid="copilot-turn-image-preview"
               />
             {:else}
@@ -217,7 +217,7 @@
     </div>
 
     {#if turn.branches.length > 1}
-      <div class="svadmin-copilot-branch-bar" data-testid="copilot-branch-switcher">
+      <div class="svadmin-copilot-branch-bar flex items-center self-end [&_.svadmin-ai-message-branch]:inline-flex [&_.svadmin-ai-message-branch]:w-auto [&_.svadmin-ai-message-branch]:items-center [&_.svadmin-ai-message-branch]:gap-1" data-testid="copilot-branch-switcher">
         <MessageBranch
           currentBranch={turn.activeBranchIndex}
           total={turn.branches.length}
@@ -225,7 +225,7 @@
         />
       </div>
     {:else if (siblingCount ?? 0) > 1 && onSwitchBranch}
-      <div class="svadmin-copilot-branch-bar" data-testid="copilot-branch-switcher">
+      <div class="svadmin-copilot-branch-bar flex items-center self-end [&_.svadmin-ai-message-branch]:inline-flex [&_.svadmin-ai-message-branch]:w-auto [&_.svadmin-ai-message-branch]:items-center [&_.svadmin-ai-message-branch]:gap-1" data-testid="copilot-branch-switcher">
         <Bubble
           from="user"
           variant="borderless"
@@ -249,13 +249,13 @@
     {/if}
 
     {#if activeBranch.status === 'queued'}
-      <div class="svadmin-copilot-queued-row" data-testid="copilot-queued-turn">
+      <div class="svadmin-copilot-queued-row flex items-center justify-between gap-2 rounded-[4px] border border-dashed border-border px-2 py-1.5" data-testid="copilot-queued-turn">
         <span class="text-xs text-muted-foreground">Queued next in stream…</span>
-        <div class="svadmin-copilot-actions">
+        <div class="svadmin-copilot-actions flex items-center gap-1">
           {#if onPromoteQueued}
             <button
               type="button"
-              class="svadmin-copilot-mini-btn px-2"
+              class="svadmin-copilot-mini-btn inline-flex h-5.5 min-w-5.5 cursor-pointer items-center justify-center rounded-[2px] border border-transparent bg-transparent px-1 text-[11px] text-muted-foreground transition-colors hover:border-border hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-primary aria-pressed:border-border aria-pressed:bg-[var(--svadmin-fill-2,var(--muted))] aria-pressed:text-primary px-2"
               data-testid="copilot-promote-queued"
               onclick={() => onPromoteQueued(activeBranch.requestId)}
             >
@@ -264,7 +264,7 @@
           {/if}
           <button
             type="button"
-            class="svadmin-copilot-mini-btn px-2"
+            class="svadmin-copilot-mini-btn inline-flex h-5.5 min-w-5.5 cursor-pointer items-center justify-center rounded-[2px] border border-transparent bg-transparent px-1 text-[11px] text-muted-foreground transition-colors hover:border-border hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-primary aria-pressed:border-border aria-pressed:bg-[var(--svadmin-fill-2,var(--muted))] aria-pressed:text-primary px-2"
             data-testid="copilot-cancel-queued"
             onclick={() => onCancelQueued?.(activeBranch.requestId)}
           >
@@ -283,14 +283,14 @@
           {#if showArtifactStudioTrigger}
             <button
               type="button"
-              class="svadmin-copilot-studio-chip"
+              class="svadmin-copilot-studio-chip inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-semibold text-primary transition-colors hover:border-primary"
               data-testid="copilot-open-artifact-studio"
               aria-label="Open in Studio"
               onclick={() => onOpenArtifactStudio?.({ turnId: turn.id, artifacts: turnArtifacts, selectedArtifactId: turnArtifacts[turnArtifacts.length - 1]?.id ?? '' })}
             >
               <Maximize2 size={10} aria-hidden="true" />
               <span>Open in Studio</span>
-              <span class="svadmin-copilot-studio-count">{turnArtifacts.length}</span>
+              <span class="svadmin-copilot-studio-count inline-flex min-w-4 items-center justify-center rounded-full bg-primary/14 px-1 font-mono text-[9px]">{turnArtifacts.length}</span>
             </button>
           {/if}
           {#if activeBranch.artifactStatusPill}
@@ -307,10 +307,10 @@
         />
       </div>
       {#if activeBranch.status === 'complete' || activeBranch.status === 'error'}
-        <div class="svadmin-copilot-actions" role="toolbar" aria-label="Message actions" data-testid="copilot-turn-actions">
+        <div class="svadmin-copilot-actions flex items-center gap-1" role="toolbar" aria-label="Message actions" data-testid="copilot-turn-actions">
           <button
             type="button"
-            class="svadmin-copilot-mini-btn"
+            class="svadmin-copilot-mini-btn inline-flex h-5.5 min-w-5.5 cursor-pointer items-center justify-center rounded-[2px] border border-transparent bg-transparent px-1 text-[11px] text-muted-foreground transition-colors hover:border-border hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-primary aria-pressed:border-border aria-pressed:bg-[var(--svadmin-fill-2,var(--muted))] aria-pressed:text-primary"
             aria-label="Helpful response"
             aria-pressed={activeBranch.feedback === 'like'}
             data-testid="copilot-feedback-like"
@@ -320,7 +320,7 @@
           </button>
           <button
             type="button"
-            class="svadmin-copilot-mini-btn"
+            class="svadmin-copilot-mini-btn inline-flex h-5.5 min-w-5.5 cursor-pointer items-center justify-center rounded-[2px] border border-transparent bg-transparent px-1 text-[11px] text-muted-foreground transition-colors hover:border-border hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-primary aria-pressed:border-border aria-pressed:bg-[var(--svadmin-fill-2,var(--muted))] aria-pressed:text-primary"
             aria-label="Unhelpful response"
             aria-pressed={activeBranch.feedback === 'dislike'}
             data-testid="copilot-feedback-dislike"
@@ -330,7 +330,7 @@
           </button>
           <button
             type="button"
-            class="svadmin-copilot-mini-btn"
+            class="svadmin-copilot-mini-btn inline-flex h-5.5 min-w-5.5 cursor-pointer items-center justify-center rounded-[2px] border border-transparent bg-transparent px-1 text-[11px] text-muted-foreground transition-colors hover:border-border hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-primary aria-pressed:border-border aria-pressed:bg-[var(--svadmin-fill-2,var(--muted))] aria-pressed:text-primary"
             aria-label={speaking ? 'Stop reading aloud' : 'Read response aloud'}
             aria-pressed={speaking}
             data-testid="copilot-action-audio"
@@ -344,7 +344,7 @@
           </button>
           <button
             type="button"
-            class="svadmin-copilot-mini-btn"
+            class="svadmin-copilot-mini-btn inline-flex h-5.5 min-w-5.5 cursor-pointer items-center justify-center rounded-[2px] border border-transparent bg-transparent px-1 text-[11px] text-muted-foreground transition-colors hover:border-border hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-primary aria-pressed:border-border aria-pressed:bg-[var(--svadmin-fill-2,var(--muted))] aria-pressed:text-primary"
             aria-label="Copy response"
             data-testid="copilot-action-copy"
             onclick={() => void copyAnswer()}
@@ -358,7 +358,7 @@
           {#if onRegenerate}
             <button
               type="button"
-              class="svadmin-copilot-mini-btn"
+              class="svadmin-copilot-mini-btn inline-flex h-5.5 min-w-5.5 cursor-pointer items-center justify-center rounded-[2px] border border-transparent bg-transparent px-1 text-[11px] text-muted-foreground transition-colors hover:border-border hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-primary aria-pressed:border-border aria-pressed:bg-[var(--svadmin-fill-2,var(--muted))] aria-pressed:text-primary"
               aria-label="Regenerate response"
               data-testid="copilot-action-regenerate"
               onclick={() => onRegenerate(turn.id)}
@@ -371,22 +371,3 @@
     {/if}
   </article>
 {/if}
-
-<style>
-  .svadmin-copilot-turn { display: flex; flex-direction: column; gap: 0.375rem; }
-  .svadmin-copilot-user-bubble { align-self: flex-end; max-width: 92%; padding: 0.375rem 0.625rem; border-radius: 0.5rem; background: var(--muted); color: var(--foreground); font-size: 0.75rem; }
-  .svadmin-copilot-user-head { display: flex; align-items: flex-start; gap: 0.375rem; justify-content: space-between; }
-  .svadmin-copilot-edit-box { display: flex; align-items: center; gap: 0.25rem; }
-  .svadmin-copilot-edit-input { flex: 1; min-width: 8rem; height: 1.625rem; padding: 0 0.375rem; border: 1px solid var(--border); border-radius: 0.25rem; background: var(--background, transparent); color: var(--foreground); font-size: 0.75rem; }
-  .svadmin-copilot-edit-actions { display: flex; gap: 0.1875rem; }
-  .svadmin-copilot-att-thumb { width: 2.5rem; height: 2.5rem; object-fit: cover; border-radius: 0.25rem; border: 1px solid var(--border); }
-  .svadmin-copilot-branch-bar { align-self: flex-end; display: flex; align-items: center; }
-  .svadmin-copilot-branch-bar :global(.svadmin-ai-message-branch) { display: inline-flex; width: auto; align-items: center; gap: 0.25rem; }
-  .svadmin-copilot-queued-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.375rem 0.5rem; border: 1px dashed var(--border); border-radius: 0.375rem; }
-  .svadmin-copilot-actions { display: flex; align-items: center; gap: 0.25rem; }
-  .svadmin-copilot-mini-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 1.375rem; height: 1.375rem; padding: 0 0.25rem; border: 1px solid transparent; border-radius: 0.25rem; background: transparent; color: var(--muted-foreground); font-size: 0.6875rem; cursor: pointer; }
-  .svadmin-copilot-mini-btn:hover, .svadmin-copilot-mini-btn[aria-pressed='true'] { border-color: var(--border); background: var(--muted); color: var(--primary); }
-  .svadmin-copilot-studio-chip { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem 0.5rem; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--primary); font-size: 0.625rem; font-weight: 600; cursor: pointer; }
-  .svadmin-copilot-studio-chip:hover { border-color: var(--primary); }
-  .svadmin-copilot-studio-count { display: inline-flex; align-items: center; justify-content: center; min-width: 1rem; padding: 0 0.1875rem; border-radius: 999px; background: color-mix(in srgb, var(--primary) 14%, transparent); font-family: ui-monospace, monospace; font-size: 0.5625rem; }
-</style>

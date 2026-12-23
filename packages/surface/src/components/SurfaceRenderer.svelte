@@ -290,7 +290,10 @@
           widget.type === 'ranked-list' ||
           widget.type === 'tag-group' ||
           widget.type === 'checklist-card' ||
-          widget.type === 'step-tracker') &&
+          widget.type === 'step-tracker' ||
+          widget.type === 'search-box' ||
+          widget.type === 'toggle-card' ||
+          widget.type === 'tree-outline') &&
         typeof p['param'] === 'string' &&
         p['param'].length > 0
       ) {
@@ -703,7 +706,7 @@
   .surface-dropped-slot { border-color: var(--destructive); }
   .surface-dropped-title { font-size: 0.8125rem; color: var(--foreground); }
   .surface-dropped-caption { font-size: 0.75rem; color: var(--muted-foreground); }
-  .surface-pending-bar { border-radius: 0.25rem; background: var(--muted, rgba(127, 127, 127, 0.14)); }
+  .surface-pending-bar { border-radius: 0.25rem; background: var(--muted); }
   .surface-pending-bar-title { width: 38%; height: 0.875rem; }
   .surface-pending-bar-body { width: 76%; height: 1.5rem; }
   .surface-pending-caption { color: var(--muted-foreground); font-size: 0.75rem; line-height: 1.25; }

@@ -4,59 +4,36 @@
 
   let { widgetId, props }: SurfaceWidgetRendererProps = $props();
   const typed = $derived(props as unknown as CalloutWidgetProps);
-  const tone = $derived(typed.tone ?? 'neutral');
+  const tone = $derived(String(typed.tone ?? 'neutral'));
+
+  const toneBorderClass = $derived(
+    tone === 'info'
+      ? 'border-s-primary'
+      : tone === 'success' || tone === 'positive'
+        ? 'border-s-success'
+        : tone === 'warning'
+          ? 'border-s-warning'
+          : tone === 'danger' || tone === 'negative'
+            ? 'border-s-destructive'
+            : 'border-s-border',
+  );
 </script>
 
 <aside
-  class="svadmin-surface-callout svadmin-surface-callout--{tone}"
+  class="svadmin-surface-callout svadmin-surface-callout--{tone} flex flex-col gap-1.5 rounded-[4px] border border-border border-s-4 bg-card px-4 py-3.5 text-foreground {toneBorderClass}"
   data-surface-widget="callout"
   data-widget-id={widgetId}
   data-tone={tone}
 >
-  <div class="svadmin-surface-callout__head">
-    <strong class="svadmin-surface-callout__title">{typed.title}</strong>
+  <div class="svadmin-surface-callout__head flex items-center justify-between gap-2">
+    <strong class="svadmin-surface-callout__title text-sm font-semibold">{typed.title}</strong>
     {#if typed.badge}
-      <span class="svadmin-surface-callout__badge">{typed.badge}</span>
+      <span class="svadmin-surface-callout__badge rounded-[2px] bg-[var(--svadmin-fill-2,var(--muted))] px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+        {typed.badge}
+      </span>
     {/if}
   </div>
-  <p class="svadmin-surface-callout__body">{typed.body}</p>
+  <p class="svadmin-surface-callout__body m-0 text-[13px] leading-normal text-muted-foreground">
+    {typed.body}
+  </p>
 </aside>
-
-<style>
-  .svadmin-surface-callout {
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-    padding: 0.875rem 1rem;
-    border: 1px solid var(--border);
-    border-inline-start-width: 4px;
-    border-radius: 0.625rem;
-    background: var(--card);
-    color: var(--foreground);
-  }
-  .svadmin-surface-callout--info { border-inline-start-color: var(--primary); }
-  .svadmin-surface-callout--success { border-inline-start-color: var(--success, #16a34a); }
-  .svadmin-surface-callout--warning { border-inline-start-color: var(--warning, #d97706); }
-  .svadmin-surface-callout--danger { border-inline-start-color: var(--destructive, #dc2626); }
-  .svadmin-surface-callout__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-  .svadmin-surface-callout__title { font-size: 0.875rem; font-weight: 600; }
-  .svadmin-surface-callout__badge {
-    padding: 0.125rem 0.5rem;
-    border-radius: 9999px;
-    background: var(--muted);
-    color: var(--muted-foreground);
-    font-size: 0.6875rem;
-    font-weight: 500;
-  }
-  .svadmin-surface-callout__body {
-    margin: 0;
-    color: var(--muted-foreground);
-    font-size: 0.8125rem;
-    line-height: 1.5;
-  }
-</style>

@@ -20,6 +20,7 @@ export type AIComponentName =
   | 'ConfirmationCard'
   | 'ExecutionPlanCard'
   | 'ToolCallCard'
+  | 'ContextBudgetBar'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

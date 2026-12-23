@@ -16,12 +16,14 @@ import ExecutiveSummarySurfaceWidget from './components/ExecutiveSummarySurfaceW
 import InteractiveSurfaceWidget from './components/InteractiveSurfaceWidget.svelte';
 import StructuredFeedbackSurfaceWidget from './components/StructuredFeedbackSurfaceWidget.svelte';
 import WorkflowComparisonSurfaceWidget from './components/WorkflowComparisonSurfaceWidget.svelte';
+import ControlInspectionSurfaceWidget from './components/ControlInspectionSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
 import { interactiveFilterWidgetDefinitions } from './interactive-filter-definitions.js';
 import { structuredFeedbackWidgetDefinitions } from './structured-feedback-definitions.js';
 import { workflowComparisonWidgetDefinitions } from './workflow-comparison-definitions.js';
+import { controlInspectionWidgetDefinitions } from './control-inspection-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -152,6 +154,9 @@ export function createRichSurfaceCatalog(
   }
   for (const wc of workflowComparisonWidgetDefinitions) {
     components.set(wc.type, WorkflowComparisonSurfaceWidget);
+  }
+  for (const ci of controlInspectionWidgetDefinitions) {
+    components.set(ci.type, ControlInspectionSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

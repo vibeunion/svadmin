@@ -55,7 +55,7 @@
 </script>
 
 <div
-  class={cn('svadmin-grid-item', className)}
+  class={cn('svadmin-grid-item min-w-0', className)}
   data-svadmin-component="GridCell"
   data-grid-suffix={suffix ? 'true' : undefined}
   data-grid-hidden={!isVisible ? 'true' : undefined}
@@ -66,9 +66,3 @@
 >
   {@render children?.()}
 </div>
-
-<style>
-  .svadmin-grid-item {
-    min-width: 0;
-  }
-</style>

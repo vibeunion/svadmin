@@ -217,6 +217,25 @@ function summarizeWidgetLines(widgets: readonly SurfaceWidget[]): {
       const author = typeof p['author'] === 'string' && p['author'] ? ` — ${p['author']}` : '';
       markdownLines.push(`> "${quote}"${author}`);
       htmlLines.push(`<i>"${escapeNotificationHtml(quote)}"${escapeNotificationHtml(author)}</i>`);
+    } else if (w.type === 'search-box') {
+      const lbl = typeof p['label'] === 'string' ? p['label'] : 'Search';
+      markdownLines.push(`**${lbl}**: [${String(p['param'] ?? '')}]`);
+      htmlLines.push(`<b>${escapeNotificationHtml(lbl)}</b>: [${escapeNotificationHtml(String(p['param'] ?? ''))}]`);
+    } else if (w.type === 'toggle-card') {
+      const lbl = typeof p['label'] === 'string' ? p['label'] : title;
+      const on = p['defaultChecked'] === true ? 'ON' : 'OFF';
+      markdownLines.push(`**${lbl}**: ${on}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(lbl)}</b>: ${on}`);
+    } else if (w.type === 'code-diff') {
+      markdownLines.push(`**${title}** (Code Diff)`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> (Code Diff)`);
+    } else if (w.type === 'tree-outline') {
+      const nodes = Array.isArray(p['nodes']) ? p['nodes'] : [];
+      const labels = nodes
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => String(it['label'] ?? ''));
+      markdownLines.push(`**${title}** — ${labels.join(', ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(labels.join(', '))}`);
     } else if (w.type === 'segmented-filter' || w.type === 'filter-pills') {
       const opts = Array.isArray(p['options']) ? p['options'] : [];
       const labels = opts

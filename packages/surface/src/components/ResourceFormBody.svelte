@@ -63,7 +63,7 @@
   {#if errors.length}
     <div role="alert"><ul>{#each errors as error, index (`${index}:${error}`)}<li>{error}</li>{/each}</ul></div>
   {/if}
-  <fieldset disabled={!scope.enabled || formState.busy || !!formState.proposal} class="form-fields">
+  <fieldset disabled={!scope.enabled || formState.busy || !!formState.proposal} class="form-fields m-0 min-w-0 border-0 p-0">
     <JsonSchemaForm {schema} {locale} bind:value onsubmit={submit} submitText={labels.submit} idPrefix={`surface-${widgetId}-${instanceId}`} />
   </fieldset>
   {#if formState.error}<p role="alert">{labels.error}</p>{/if}
@@ -72,7 +72,7 @@
     <section aria-label={p.actionLabel}>
       <p role="status" data-workflow-status={p.status}>{labels[p.status]}</p>
       <strong>{p.actionLabel}</strong>
-      <details><summary>{labels.args}</summary><pre>{JSON.stringify(p.args, null, 2)}</pre></details>
+      <details><summary>{labels.args}</summary><pre class="max-h-64 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere]">{JSON.stringify(p.args, null, 2)}</pre></details>
       <div data-part="actions">
         {#if p.status === 'pending' && p.approval === 'confirm'}
           <button class={editorButtonClasses.secondary} disabled={formState.busy || !scope.enabled} onclick={() => controller.confirm()}>{labels.confirm}</button>
@@ -90,8 +90,3 @@
     </section>
   {/if}
 </section>
-
-<style>
-  .form-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
-  pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 16rem; overflow: auto; }
-</style>

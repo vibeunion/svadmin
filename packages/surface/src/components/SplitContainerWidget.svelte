@@ -19,22 +19,36 @@
   );
 </script>
 
-<div class="svadmin-surface-split" data-surface-widget="split-container" data-widget-id={widgetId} data-ratio={ratio}>
+<div
+  class="svadmin-surface-split rounded-[4px] border border-border bg-card p-4"
+  data-surface-widget="split-container"
+  data-widget-id={widgetId}
+  data-ratio={ratio}
+>
   {#if typed.title}
-    <h3 class="svadmin-surface-split__heading">{typed.title}</h3>
+    <h3 class="svadmin-surface-split__heading mt-0 mb-3 text-[15px] font-semibold text-foreground">
+      {typed.title}
+    </h3>
   {/if}
-  <div class="svadmin-surface-split__panes" style:--svadmin-split-cols={gridTemplate}>
-    <div class="svadmin-surface-split__pane" data-surface-split-pane="left">
+  <div
+    class="svadmin-surface-split__panes grid grid-cols-1 gap-3.5 md:[grid-template-columns:var(--svadmin-split-cols,minmax(0,1fr)_minmax(0,1fr))]"
+    style:--svadmin-split-cols={gridTemplate}
+  >
+    <div class="svadmin-surface-split__pane flex min-w-0 flex-col gap-2.5" data-surface-split-pane="left">
       {#if typed.leftTitle}
-        <h4 class="svadmin-surface-split__pane-title">{typed.leftTitle}</h4>
+        <h4 class="svadmin-surface-split__pane-title m-0 text-xs font-semibold tracking-wide uppercase text-muted-foreground">
+          {typed.leftTitle}
+        </h4>
       {/if}
       {#if renderChildWidgets && typed.leftWidgetIds.length > 0}
         {@render renderChildWidgets(typed.leftWidgetIds)}
       {/if}
     </div>
-    <div class="svadmin-surface-split__pane" data-surface-split-pane="right">
+    <div class="svadmin-surface-split__pane flex min-w-0 flex-col gap-2.5" data-surface-split-pane="right">
       {#if typed.rightTitle}
-        <h4 class="svadmin-surface-split__pane-title">{typed.rightTitle}</h4>
+        <h4 class="svadmin-surface-split__pane-title m-0 text-xs font-semibold tracking-wide uppercase text-muted-foreground">
+          {typed.rightTitle}
+        </h4>
       {/if}
       {#if renderChildWidgets && typed.rightWidgetIds.length > 0}
         {@render renderChildWidgets(typed.rightWidgetIds)}
@@ -42,42 +56,3 @@
     </div>
   </div>
 </div>
-
-<style>
-  .svadmin-surface-split {
-    padding: 1rem;
-    border: 1px solid var(--border);
-    border-radius: 0.75rem;
-    background: var(--card);
-  }
-  .svadmin-surface-split__heading {
-    margin: 0 0 0.75rem;
-    color: var(--foreground);
-    font-size: 0.9375rem;
-    font-weight: 600;
-  }
-  .svadmin-surface-split__panes {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 0.875rem;
-  }
-  .svadmin-surface-split__pane {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.625rem;
-  }
-  .svadmin-surface-split__pane-title {
-    margin: 0;
-    color: var(--muted-foreground);
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-  }
-  @media (min-width: 48rem) {
-    .svadmin-surface-split__panes {
-      grid-template-columns: var(--svadmin-split-cols, minmax(0, 1fr) minmax(0, 1fr));
-    }
-  }
-</style>

@@ -214,10 +214,10 @@
       </div>
     </AlertDialog.Header>
     {#if children}
-      <div class="svadmin-confirm-dialog__body">{@render children()}</div>
+      <div class="svadmin-confirm-dialog__body px-6 pt-3">{@render children()}</div>
     {/if}
     {#if resolvedError}
-      <p class="svadmin-confirm-dialog__error" role="alert">{resolvedError}</p>
+      <p class="svadmin-confirm-dialog__error m-0 px-6 pt-2 text-sm leading-[1.4] text-destructive" role="alert">{resolvedError}</p>
     {/if}
     {#if footer !== null}
       <AlertDialog.Footer>
@@ -270,17 +270,3 @@
     {/if}
   </AlertDialog.Content>
 </AlertDialog.Root>
-
-<style>
-  .svadmin-confirm-dialog__body {
-    padding: 0.75rem 1.5rem 0;
-  }
-
-  .svadmin-confirm-dialog__error {
-    margin: 0;
-    padding: 0.5rem 1.5rem 0;
-    color: var(--destructive);
-    font-size: 0.875rem;
-    line-height: 1.4;
-  }
-</style>
