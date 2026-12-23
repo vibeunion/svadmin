@@ -293,13 +293,14 @@
           widget.type === 'step-tracker' ||
           widget.type === 'search-box' ||
           widget.type === 'toggle-card' ||
-          widget.type === 'tree-outline') &&
+          widget.type === 'tree-outline' ||
+          widget.type === 'range-filter') &&
         typeof p['param'] === 'string' &&
         p['param'].length > 0
       ) {
         return true;
       }
-      if (widget.type === 'alert-banner' && typeof p['actionParam'] === 'string' && p['actionParam'].length > 0) {
+      if ((widget.type === 'alert-banner' || widget.type === 'command-snippet') && typeof p['actionParam'] === 'string' && p['actionParam'].length > 0) {
         return true;
       }
       if (widget.type === 'empty-placeholder' && typeof p['resetParam'] === 'string' && p['resetParam'].length > 0) {

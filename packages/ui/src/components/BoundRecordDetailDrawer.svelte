@@ -137,8 +137,8 @@
     {#key `${resourceName}:${recordId}`}
       {#each fieldGroups as group, index (group.label)}
         {#if group.label}
-          <details open={index === 0} class="record-detail-group">
-            <summary>{group.label}</summary>
+          <details open={index === 0} class="record-detail-group border-b border-border">
+            <summary class="cursor-pointer py-3 font-medium focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-[var(--ring)]">{group.label}</summary>
             {@render fieldsList(group.fields)}
           </details>
         {:else}
@@ -175,9 +175,3 @@
     {/if}
   {/snippet}
 </DetailDrawer>
-
-<style>
-  .record-detail-group { border-bottom: 1px solid var(--border); }
-  .record-detail-group summary { cursor: pointer; padding: 12px 0; font-weight: 500; }
-  .record-detail-group summary:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
-</style>

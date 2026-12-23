@@ -251,5 +251,8 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('CodeDiff').components.some((c) => c.name === 'ControlInspectionWidgets')).toBe(true);
     expect(searchCatalog('@PercentOf').components.some((c) => c.name === 'OpenUIObjectSetStdlib')).toBe(true);
     expect(searchCatalog('ContextBudgetBar').components.some((c) => c.name === 'ContextBudgetBar')).toBe(true);
+    expect(searchCatalog('StatusMatrix').components.some((c) => c.name === 'OperationalMatrixWidgets')).toBe(true);
+    expect(searchCatalog('@Percentile').components.some((c) => c.name === 'OpenUIStatArrayStdlib')).toBe(true);
+    expect(searchCatalog('SubagentTaskCard').components.some((c) => c.name === 'SubagentTaskCard')).toBe(true);
   });
 });

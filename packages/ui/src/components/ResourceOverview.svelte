@@ -15,7 +15,7 @@
 
 <ContentPageShell title={title ?? i18n.t('common.dashboard')} pageId="resource-overview" width="wide">
   {#if resources.length}
-    <div class="svadmin-resource-overview-grid">
+    <div class="svadmin-resource-overview-grid grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] items-start gap-4">
       {#each resources as resource (resource.identifier ?? resource.name)}
         <ResourceOverviewCard {resource} />
       {/each}
@@ -24,13 +24,3 @@
     <DataState state="empty" />
   {/if}
 </ContentPageShell>
-
-<style>
-  .svadmin-resource-overview-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-    align-items: start;
-    gap: 1rem;
-    min-width: 0;
-  }
-</style>

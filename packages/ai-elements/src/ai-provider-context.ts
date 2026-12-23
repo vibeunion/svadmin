@@ -21,6 +21,7 @@ export type AIComponentName =
   | 'ExecutionPlanCard'
   | 'ToolCallCard'
   | 'ContextBudgetBar'
+  | 'SubagentTaskCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

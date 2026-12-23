@@ -12,17 +12,7 @@
   const id = $props.id();
 </script>
 
-<section class="svadmin-page-section" aria-labelledby={id} data-svadmin-page-section>
+<section class="svadmin-page-section grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-[var(--svadmin-space-4)]" aria-labelledby={id} data-svadmin-page-section>
   <SectionHeader {id} {title} {...definedOptions({ description, actions })} />
   {@render children()}
 </section>
-
-<style>
-  .svadmin-page-section {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    gap: var(--svadmin-space-4);
-    min-width: 0;
-  }
-</style>

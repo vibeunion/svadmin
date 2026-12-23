@@ -182,7 +182,7 @@
 </script>
 
 <form
-  class="svadmin-surface-form"
+  class="svadmin-surface-form flex flex-col gap-3 rounded-[4px] border border-border bg-card p-4"
   data-surface-widget="surface-form"
   data-live-submit={typed.liveSubmit ? 'true' : undefined}
   data-widget-id={widgetId}
@@ -190,14 +190,20 @@
   novalidate
 >
   <div class="svadmin-surface-form__head">
-    <h3 class="svadmin-surface-form__title">{typed.title}</h3>
+    <h3 class="svadmin-surface-form__title m-0 text-[15px] font-semibold text-foreground">{typed.title}</h3>
     {#if typed.description}
-      <p class="svadmin-surface-form__desc">{typed.description}</p>
+      <p class="svadmin-surface-form__desc m-0 mt-1 text-xs text-muted-foreground">{typed.description}</p>
     {/if}
     {#if isWizard}
-      <ol class="svadmin-surface-form__steps" aria-label="Form steps" data-testid="surface-form-wizard-steps">
+      <ol class="svadmin-surface-form__steps m-0 mt-2 flex list-none flex-wrap gap-1.5 p-0" aria-label="Form steps" data-testid="surface-form-wizard-steps">
         {#each wizardSteps as stepLabel, sIdx (`${widgetId}:step:${sIdx}`)}
-          <li class="svadmin-surface-form__step" class:is-active={sIdx === currentStep} class:is-done={sIdx < currentStep}>
+          <li
+            class="svadmin-surface-form__step rounded-full border px-2 py-[3px] text-[11px] {sIdx === currentStep
+              ? 'is-active border-primary font-semibold text-primary'
+              : sIdx < currentStep
+                ? 'is-done border-border bg-[var(--svadmin-fill-2,var(--muted))] text-foreground'
+                : 'border-border text-muted-foreground'}"
+          >
             <span>{sIdx + 1}. {stepLabel}</span>
           </li>
         {/each}
@@ -205,29 +211,31 @@
     {/if}
   </div>
 
-  <div class="svadmin-surface-form__grid">
+  <div class="svadmin-surface-form__grid grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2.5">
     {#each visibleFields as field (`${widgetId}::${field.name}`)}
       {@const rawCfg = (typed.fields ?? []).find((f) => f.name === field.name)}
       {@const err = fieldErrors[field.name]}
       {@const isReq = Boolean(field.required) || (field.requiredWhen !== undefined && evaluateSurfaceFormFieldCondition(field.requiredWhen, draft))}
+      {@const isWide = field.kind === 'textarea' || field.kind === 'segmented' || field.kind === 'date-range' || field.kind === 'file'}
+      {@const controlSurfaceClass = 'rounded-[2px] border border-transparent bg-[var(--svadmin-fill-2,var(--muted))] px-2.5 text-[13px] text-foreground outline-none transition-colors hover:bg-[var(--svadmin-fill-3,var(--accent))] focus:border-[var(--ring)] focus:bg-card aria-[invalid=true]:bg-[var(--danger-light-1,var(--destructive-subtle,var(--muted)))] aria-[invalid=true]:focus:border-destructive aria-[invalid=true]:focus:bg-card'}
       <div
-        class="svadmin-surface-form__field"
-        class:svadmin-surface-form__field--wide={field.kind === 'textarea' || field.kind === 'segmented' || field.kind === 'date-range' || field.kind === 'file'}
+        class="svadmin-surface-form__field flex flex-col gap-1 text-xs text-muted-foreground {isWide ? 'svadmin-surface-form__field--wide col-span-full' : ''}"
         data-scoped-field-id={`${widgetId}::${field.name}`}
       >
-        <span class="svadmin-surface-form__label">
-          {field.label}{#if isReq}<span class="svadmin-surface-form__req" aria-hidden="true"> *</span>{/if}
+        <span class="svadmin-surface-form__label font-medium text-foreground">
+          {field.label}{#if isReq}<span class="svadmin-surface-form__req text-destructive" aria-hidden="true"> *</span>{/if}
         </span>
         {#if field.kind === 'segmented' && rawCfg?.options}
-          <div class="svadmin-surface-form__segmented" role="radiogroup" aria-label={field.label} data-surface-form-field={field.name}>
+          <div class="svadmin-surface-form__segmented inline-flex flex-wrap gap-1 rounded-[2px] bg-[var(--svadmin-fill-2,var(--muted))] p-[3px]" role="radiogroup" aria-label={field.label} data-surface-form-field={field.name}>
             {#each rawCfg.options as opt (`${field.name}:${opt.value}`)}
               {@const active = String(draft[field.name] ?? '') === String(opt.value)}
               <button
                 type="button"
                 role="radio"
                 aria-checked={active}
-                class="svadmin-surface-form__seg-btn"
-                class:is-active={active}
+                class="svadmin-surface-form__seg-btn cursor-pointer rounded-[2px] border-0 px-2.5 py-1 text-xs font-medium transition-colors {active
+                  ? 'is-active bg-card font-semibold text-foreground'
+                  : 'bg-transparent text-muted-foreground hover:text-foreground'}"
                 data-surface-segmented-option={String(opt.value)}
                 onclick={() => {
                   updateField(field.name, opt.value);
@@ -239,10 +247,10 @@
             {/each}
           </div>
         {:else if field.kind === 'slider'}
-          <div class="svadmin-surface-form__slider-row">
+          <div class="svadmin-surface-form__slider-row flex items-center gap-2">
             <input
               type="range"
-              class="svadmin-surface-form__slider"
+              class="svadmin-surface-form__slider flex-1 accent-[var(--primary)]"
               aria-label={field.label}
               data-surface-form-field={field.name}
               min={field.min ?? 0}
@@ -255,11 +263,11 @@
                 validateSingleField(field, val);
               }}
             />
-            <output class="svadmin-surface-form__slider-val">{String(draft[field.name] ?? field.min ?? 0)}</output>
+            <output class="svadmin-surface-form__slider-val min-w-9 text-end font-semibold tabular-nums text-foreground">{String(draft[field.name] ?? field.min ?? 0)}</output>
           </div>
         {:else if field.kind === 'select' && rawCfg?.options}
           <select
-            class="svadmin-surface-form__control"
+            class="svadmin-surface-form__control h-8 {controlSurfaceClass}"
             aria-label={field.label}
             data-surface-form-field={field.name}
             aria-invalid={err ? 'true' : undefined}
@@ -279,6 +287,7 @@
         {:else if field.kind === 'boolean'}
           <input
             type="checkbox"
+            class="size-4 accent-[var(--primary)]"
             aria-label={field.label}
             data-surface-form-field={field.name}
             checked={draft[field.name] === true}
@@ -290,7 +299,7 @@
           />
         {:else if field.kind === 'textarea'}
           <textarea
-            class="svadmin-surface-form__textarea"
+            class="svadmin-surface-form__textarea resize-y py-1.5 {controlSurfaceClass}"
             aria-label={field.label}
             data-surface-form-field={field.name}
             aria-invalid={err ? 'true' : undefined}
@@ -303,7 +312,7 @@
         {:else if field.kind === 'date'}
           <input
             type="date"
-            class="svadmin-surface-form__control"
+            class="svadmin-surface-form__control h-8 {controlSurfaceClass}"
             aria-label={field.label}
             data-surface-form-field={field.name}
             aria-invalid={err ? 'true' : undefined}
@@ -313,10 +322,10 @@
           />
         {:else if field.kind === 'date-range'}
           {@const pair = Array.isArray(draft[field.name]) ? (draft[field.name] as readonly string[]) : ['', '']}
-          <div class="svadmin-surface-form__range-row" data-surface-form-field={field.name}>
+          <div class="svadmin-surface-form__range-row flex flex-wrap items-center gap-1.5" data-surface-form-field={field.name}>
             <input
               type="date"
-              class="svadmin-surface-form__control"
+              class="svadmin-surface-form__control h-8 min-w-32 flex-1 {controlSurfaceClass}"
               aria-label={`${field.label} start`}
               data-surface-date-start={field.name}
               aria-invalid={err ? 'true' : undefined}
@@ -326,7 +335,7 @@
             <span aria-hidden="true">–</span>
             <input
               type="date"
-              class="svadmin-surface-form__control"
+              class="svadmin-surface-form__control h-8 min-w-32 flex-1 {controlSurfaceClass}"
               aria-label={`${field.label} end`}
               data-surface-date-end={field.name}
               aria-invalid={err ? 'true' : undefined}
@@ -336,7 +345,7 @@
           </div>
         {:else if field.kind === 'file'}
           {@const handle = isSurfaceFileHandle(draft[field.name]) ? draft[field.name] : null}
-          <div class="svadmin-surface-form__file-row">
+          <div class="svadmin-surface-form__file-row flex flex-wrap items-center gap-1.5">
             <input
               type="file"
               aria-label={field.label}
@@ -348,7 +357,7 @@
               }}
             />
             {#if handle && isSurfaceFileHandle(handle)}
-              <span class="svadmin-surface-form__file-chip" data-testid="surface-file-handle-chip">
+              <span class="svadmin-surface-form__file-chip rounded-[2px] bg-[var(--svadmin-fill-2,var(--muted))] px-2 py-0.5 font-mono text-[11px] text-foreground" data-testid="surface-file-handle-chip">
                 {handle.name} ({handle.size} B)
               </span>
             {/if}
@@ -357,7 +366,7 @@
           <input
             type="text"
             inputmode="decimal"
-            class="svadmin-surface-form__control"
+            class="svadmin-surface-form__control h-8 {controlSurfaceClass}"
             aria-label={field.label}
             data-surface-form-field={field.name}
             aria-invalid={err ? 'true' : undefined}
@@ -372,7 +381,7 @@
         {:else}
           <input
             type="text"
-            class="svadmin-surface-form__control"
+            class="svadmin-surface-form__control h-8 {controlSurfaceClass}"
             aria-label={field.label}
             data-surface-form-field={field.name}
             aria-invalid={err ? 'true' : undefined}
@@ -383,65 +392,51 @@
           />
         {/if}
         {#if err}
-          <span class="svadmin-surface-form__err" role="alert" data-surface-form-error={field.name}>{err}</span>
+          <span class="svadmin-surface-form__err text-[11px] text-destructive" role="alert" data-surface-form-error={field.name}>{err}</span>
         {/if}
       </div>
     {/each}
   </div>
 
   {#if onSubmitValues && (!typed.liveSubmit || typed.submitLabel || typed.resetLabel || isWizard)}
-    <div class="svadmin-surface-form__actions">
+    <div class="svadmin-surface-form__actions flex items-center gap-2">
       {#if isWizard && currentStep > 0}
-        <button type="button" class="svadmin-surface-form__reset" data-surface-wizard-prev onclick={stepPrev}>
+        <button
+          type="button"
+          class="svadmin-surface-form__reset h-8 cursor-pointer rounded-[2px] border border-border bg-transparent px-3 text-[13px] text-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))]"
+          data-surface-wizard-prev
+          onclick={stepPrev}
+        >
           Back
         </button>
       {/if}
       {#if isWizard && currentStep < wizardSteps.length - 1}
-        <button type="button" class="svadmin-surface-form__submit" data-surface-wizard-next onclick={stepNext}>
+        <button
+          type="button"
+          class="svadmin-surface-form__submit h-8 cursor-pointer rounded-[2px] border-0 bg-primary px-3.5 text-[13px] font-medium text-primary-foreground transition-opacity hover:opacity-90"
+          data-surface-wizard-next
+          onclick={stepNext}
+        >
           Next
         </button>
       {:else if !typed.liveSubmit || typed.submitLabel}
-        <button type="submit" class="svadmin-surface-form__submit" data-surface-form-submit>
+        <button
+          type="submit"
+          class="svadmin-surface-form__submit h-8 cursor-pointer rounded-[2px] border-0 bg-primary px-3.5 text-[13px] font-medium text-primary-foreground transition-opacity hover:opacity-90"
+          data-surface-form-submit
+        >
           {typed.submitLabel ?? 'Apply'}
         </button>
       {/if}
       {#if typed.resetLabel}
-        <button type="button" class="svadmin-surface-form__reset" onclick={handleReset}>
+        <button
+          type="button"
+          class="svadmin-surface-form__reset h-8 cursor-pointer rounded-[2px] border border-border bg-transparent px-3 text-[13px] text-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))]"
+          onclick={handleReset}
+        >
           {typed.resetLabel}
         </button>
       {/if}
     </div>
   {/if}
 </form>
-
-<style>
-  .svadmin-surface-form { display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--card); }
-  .svadmin-surface-form__title { margin: 0; color: var(--foreground); font-size: 0.9375rem; font-weight: 600; }
-  .svadmin-surface-form__desc { margin: 0.25rem 0 0; color: var(--muted-foreground); font-size: 0.75rem; }
-  .svadmin-surface-form__steps { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
-  .svadmin-surface-form__step { padding: 0.1875rem 0.5rem; border: 1px solid var(--border); border-radius: 999px; font-size: 0.6875rem; color: var(--muted-foreground); }
-  .svadmin-surface-form__step.is-active { border-color: var(--primary); color: var(--primary); font-weight: 600; }
-  .svadmin-surface-form__step.is-done { background: var(--muted); color: var(--foreground); }
-  .svadmin-surface-form__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.625rem; }
-  .svadmin-surface-form__field { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.75rem; color: var(--muted-foreground); }
-  .svadmin-surface-form__field--wide { grid-column: 1 / -1; }
-  .svadmin-surface-form__label { font-weight: 500; color: var(--foreground); }
-  .svadmin-surface-form__req { color: var(--destructive); }
-  .svadmin-surface-form__control, .svadmin-surface-form__textarea { padding: 0 0.5rem; border: 1px solid var(--border); border-radius: 0.375rem; background: var(--background); color: var(--foreground); font-size: 0.8125rem; }
-  .svadmin-surface-form__control { height: 2rem; }
-  .svadmin-surface-form__textarea { padding: 0.375rem 0.5rem; resize: vertical; }
-  .svadmin-surface-form__control[aria-invalid='true'], .svadmin-surface-form__textarea[aria-invalid='true'] { border-color: var(--destructive); }
-  .svadmin-surface-form__range-row, .svadmin-surface-form__file-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
-  .svadmin-surface-form__range-row .svadmin-surface-form__control { flex: 1; min-width: 8rem; }
-  .svadmin-surface-form__file-chip { padding: 0.125rem 0.5rem; border-radius: 0.25rem; background: var(--muted); color: var(--foreground); font-family: ui-monospace, monospace; font-size: 0.6875rem; }
-  .svadmin-surface-form__segmented { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.1875rem; border: 1px solid var(--border); border-radius: 0.375rem; background: var(--muted); }
-  .svadmin-surface-form__seg-btn { padding: 0.25rem 0.625rem; border: 0; border-radius: 0.25rem; background: transparent; color: var(--muted-foreground); font-size: 0.75rem; font-weight: 500; cursor: pointer; }
-  .svadmin-surface-form__seg-btn.is-active { background: var(--card); color: var(--foreground); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
-  .svadmin-surface-form__slider-row { display: flex; align-items: center; gap: 0.5rem; }
-  .svadmin-surface-form__slider { flex: 1; accent-color: var(--primary); }
-  .svadmin-surface-form__slider-val { min-width: 2.25rem; text-align: end; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--foreground); }
-  .svadmin-surface-form__err { color: var(--destructive); font-size: 0.6875rem; }
-  .svadmin-surface-form__actions { display: flex; align-items: center; gap: 0.5rem; }
-  .svadmin-surface-form__submit { height: 2rem; padding: 0 0.875rem; border: 0; border-radius: 0.375rem; background: var(--primary); color: var(--primary-foreground, #fff); font-size: 0.8125rem; font-weight: 500; cursor: pointer; }
-  .svadmin-surface-form__reset { height: 2rem; padding: 0 0.75rem; border: 1px solid var(--border); border-radius: 0.375rem; background: transparent; color: var(--foreground); font-size: 0.8125rem; cursor: pointer; }
-</style>

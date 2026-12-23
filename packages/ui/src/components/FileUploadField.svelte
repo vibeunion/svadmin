@@ -110,11 +110,11 @@
 </script>
 
 {#if displayedBaseline.length > 0}
-  <ul class="svadmin-upload-reference-list" aria-label={field.label}>
+  <ul class="svadmin-upload-reference-list m-0 mb-2 grid list-none gap-1 p-0" aria-label={field.label}>
     {#each displayedBaseline as reference, index (uploadReferenceKey(reference) + index)}
       {@const label = uploadReferenceLabel(reference)}
-      <li class="svadmin-upload-reference">
-        <span class="svadmin-upload-reference-text">{label}</span>
+      <li class="svadmin-upload-reference flex min-w-0 items-center gap-2 rounded-[2px] border border-border bg-[var(--svadmin-fill-1,var(--card))] px-2 py-1">
+        <span class="svadmin-upload-reference-text flex-1 truncate text-foreground">{label}</span>
         <Button
           type="button"
           variant="ghost"
@@ -162,9 +162,3 @@
 {#if missingReference}
   <p role="alert">{i18n.t('common.operationFailed')}</p>
 {/if}
-
-<style>
-  .svadmin-upload-reference-list { display: grid; gap: 4px; margin: 0 0 8px; padding: 0; list-style: none; }
-  .svadmin-upload-reference { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; }
-  .svadmin-upload-reference-text { overflow: hidden; flex: 1; color: var(--foreground); text-overflow: ellipsis; white-space: nowrap; }
-</style>

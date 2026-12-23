@@ -27,13 +27,17 @@
   </CardHeader>
   <CardContent>
     {#if data.status === 'loading'}
-      <div class="chart-state chart-loading" role="status" aria-label={formatSurfaceMessage(activeMessages.chartLoading, { title: chartProps.title })}></div>
+      <div
+        class="chart-state chart-loading m-0 grid min-h-48 animate-pulse place-items-center rounded-[4px] bg-[var(--svadmin-fill-2,var(--muted))] text-muted-foreground motion-reduce:animate-none"
+        role="status"
+        aria-label={formatSurfaceMessage(activeMessages.chartLoading, { title: chartProps.title })}
+      ></div>
     {:else if data.status === 'empty'}
-      <p class="chart-state" role="status">{activeMessages.chartNoData}</p>
+      <p class="chart-state m-0 grid min-h-48 place-items-center text-muted-foreground" role="status">{activeMessages.chartNoData}</p>
     {:else if data.status === 'error'}
-      <p class="chart-state" role="alert">{surfaceErrorMessage(data.error, activeMessages, activeMessages.chartUnavailable, activeMessages.chartInvalidData)}</p>
+      <p class="chart-state m-0 grid min-h-48 place-items-center text-muted-foreground" role="alert">{surfaceErrorMessage(data.error, activeMessages, activeMessages.chartUnavailable, activeMessages.chartInvalidData)}</p>
     {:else if data.status === 'ready' && points?.ok}
-      <div class="chart-frame" role="img" aria-label={chartProps.title}>
+      <div class="chart-frame [&_svg]:!min-w-0" role="img" aria-label={chartProps.title}>
         <LineChart
           data={chartData}
           showDots={chartProps.showDots ?? true}
@@ -47,36 +51,7 @@
         />
       </div>
     {:else}
-      <p class="chart-state" role="alert">{points && !points.ok ? activeMessages.chartInvalidData : activeMessages.chartUnavailable}</p>
+      <p class="chart-state m-0 grid min-h-48 place-items-center text-muted-foreground" role="alert">{points && !points.ok ? activeMessages.chartInvalidData : activeMessages.chartUnavailable}</p>
     {/if}
   </CardContent>
 </Card>
-
-<style>
-  .chart-state {
-    display: grid;
-    min-height: 12rem;
-    margin: 0;
-    place-items: center;
-    color: var(--muted-foreground);
-  }
-
-  .chart-frame :global(svg) {
-    min-width: 0 !important;
-  }
-
-  .chart-loading {
-    border-radius: 0.5rem;
-    background: linear-gradient(90deg, var(--muted), var(--card), var(--muted));
-    background-size: 200% 100%;
-    animation: surface-pulse 1.5s ease-in-out infinite;
-  }
-
-  @keyframes surface-pulse {
-    to { background-position: -200% 0; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .chart-loading { animation: none; }
-  }
-</style>

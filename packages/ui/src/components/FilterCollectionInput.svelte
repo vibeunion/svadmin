@@ -19,12 +19,12 @@
   }
 </script>
 
-<div class="filter-collection" role="group" aria-labelledby={labelledby} aria-describedby={describedby}>
+<div class="filter-collection flex min-w-0 flex-wrap gap-2" role="group" aria-labelledby={labelledby} aria-describedby={describedby}>
   {#each values as item, index (index)}
     {@const label = range
       ? i18n.t(index === 0 ? 'filter.rangeStart' : 'filter.rangeEnd')
       : i18n.t('filter.collectionItem', { number: String(index + 1) })}
-    <div class="filter-collection-item">
+    <div class="filter-collection-item flex w-[180px] max-w-full items-center gap-1">
       {#if field.type === 'select'}
         <Select aria-label={label} aria-invalid={invalid} aria-describedby={describedby} value={String(field.options?.findIndex(option => option.value === item) ?? -1)}
           onchange={(event: Event) => {
@@ -75,8 +75,3 @@
     </Button>
   {/if}
 </div>
-
-<style>
-  .filter-collection { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
-  .filter-collection-item { display: flex; gap: 4px; align-items: center; width: 180px; max-width: 100%; }
-</style>

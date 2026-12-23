@@ -242,58 +242,83 @@
   open={effectiveOpen}
   onClose={handleClose}
   closeLabel={componentText(i18n, i18n.locale, 'notificationDrawer.closeLabel')}
-  class="svadmin-notification-drawer {className}"
+  class="svadmin-notification-drawer flex w-[min(30rem,100vw)] max-w-[100vw] flex-col bg-card p-0 text-foreground {className}"
   data-svadmin-component="NotificationDrawer"
   data-dnd-enabled={effectiveDnd}
   role="dialog"
   aria-modal="true"
   aria-label={componentText(i18n, i18n.locale, 'notificationDrawer.ariaLabel')}
 >
-  <header class="notification-header">
+  <header class="notification-header flex items-center justify-between gap-4 border-b border-border py-4" style="padding-inline: 1rem 3rem;">
     <div>
-      <h2>{componentText(i18n, i18n.locale, 'notificationDrawer.title')}</h2>
-      <p>{componentText(i18n, i18n.locale, (unreadCounts['ALL'] ?? 0) === 1 ? 'notificationDrawer.unreadSingle' : 'notificationDrawer.unreadPlural').replace('{count}', String(unreadCounts['ALL'] ?? 0))}</p>
+      <h2 class="m-0 text-[length:var(--svadmin-text-section)] font-medium">{componentText(i18n, i18n.locale, 'notificationDrawer.title')}</h2>
+      <p class="m-0 mt-1 text-[length:var(--svadmin-text-caption)] text-muted-foreground">{componentText(i18n, i18n.locale, (unreadCounts['ALL'] ?? 0) === 1 ? 'notificationDrawer.unreadSingle' : 'notificationDrawer.unreadPlural').replace('{count}', String(unreadCounts['ALL'] ?? 0))}</p>
     </div>
-    <button class="notification-dnd" type="button" aria-pressed={effectiveDnd} disabled={pendingOperation !== null}
-      title={componentText(i18n, i18n.locale, 'notificationDrawer.dndTitle')} onclick={toggleDndMode}>
+    <button
+      class="notification-dnd cursor-pointer whitespace-nowrap rounded-[2px] border border-border bg-background px-2 py-1.5 text-[length:var(--svadmin-text-caption)] text-muted-foreground transition-colors aria-pressed:bg-accent aria-pressed:text-primary focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-[var(--ring)] disabled:cursor-default disabled:opacity-50"
+      type="button"
+      aria-pressed={effectiveDnd}
+      disabled={pendingOperation !== null}
+      title={componentText(i18n, i18n.locale, 'notificationDrawer.dndTitle')}
+      onclick={toggleDndMode}
+    >
       {componentText(i18n, i18n.locale, effectiveDnd ? 'notificationDrawer.dndOn' : 'notificationDrawer.dndOff')}
     </button>
   </header>
 
   {#if effectiveDnd}
-    <p class="notification-quiet-status" role="status">{componentText(i18n, i18n.locale, 'notificationDrawer.quietStatus')}</p>
+    <p class="notification-quiet-status m-0 bg-muted px-4 py-3 text-[length:var(--svadmin-text-caption)] text-muted-foreground" role="status">{componentText(i18n, i18n.locale, 'notificationDrawer.quietStatus')}</p>
   {/if}
-  <nav class="notification-categories" aria-label={componentText(i18n, i18n.locale, 'notificationDrawer.categoriesAria')}>
+  <nav class="notification-categories flex flex-wrap gap-1 border-b border-border p-2" aria-label={componentText(i18n, i18n.locale, 'notificationDrawer.categoriesAria')}>
     {#each categories as category (category.key)}
-      <button type="button" aria-pressed={activeTab === category.key} onclick={() => (activeTab = category.key)}>
+      <button
+        type="button"
+        class="inline-flex cursor-pointer items-center gap-1 rounded-[2px] border-0 bg-transparent p-2 text-[length:var(--svadmin-text-caption)] text-muted-foreground transition-colors aria-pressed:bg-accent aria-pressed:text-primary focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-[var(--ring)]"
+        aria-pressed={activeTab === category.key}
+        onclick={() => (activeTab = category.key)}
+      >
         {category.label}
         {#if (unreadCounts[category.key] ?? 0) > 0}
           {@const securityTab = isSecurityNotificationCategory(category.key)}
-          <span class="notification-count" data-security={securityTab} data-muted={effectiveDnd && !securityTab}>
+          <span
+            class="notification-count inline-grid min-w-4 place-items-center rounded-full bg-primary px-1 py-0.5 text-[length:var(--svadmin-text-caption)] text-primary-foreground data-[muted=true]:bg-muted data-[muted=true]:text-muted-foreground data-[security=true]:bg-destructive data-[security=true]:text-destructive-foreground"
+            data-security={securityTab}
+            data-muted={effectiveDnd && !securityTab}
+          >
             {(unreadCounts[category.key] ?? 0) > 99 ? '99+' : unreadCounts[category.key]}
           </span>
         {/if}
       </button>
     {/each}
   </nav>
-  <div class="notification-toolbar">
-    <span>{componentText(i18n, i18n.locale, filteredItems.length === 1 ? 'notificationDrawer.itemSingle' : 'notificationDrawer.itemPlural').replace('{count}', String(filteredItems.length))}</span>
+  <div class="notification-toolbar flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 text-[length:var(--svadmin-text-caption)]">
+    <span class="me-auto text-muted-foreground" style="margin-inline-end: auto;">{componentText(i18n, i18n.locale, filteredItems.length === 1 ? 'notificationDrawer.itemSingle' : 'notificationDrawer.itemPlural').replace('{count}', String(filteredItems.length))}</span>
     <button
       type="button"
-      class="notification-unread-toggle"
+      class="notification-unread-toggle cursor-pointer rounded-full border border-border bg-transparent px-2 py-[0.1875rem] text-muted-foreground transition-colors aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:font-medium aria-pressed:text-primary focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-[var(--ring)]"
       data-notification-unread-only
       aria-pressed={unreadOnly}
       onclick={() => { unreadOnly = !unreadOnly; }}
     >
       {resolveLocalizedText(i18n, 'notificationDrawer.unreadOnly', 'Unread only', '仅看未读')}
     </button>
-    <button type="button" disabled={pendingOperation !== null || (unreadCounts['ALL'] ?? 0) === 0} onclick={handleMarkAllAsRead}>{componentText(i18n, i18n.locale, 'notificationDrawer.markAllRead')}</button>
-    <button type="button" disabled={pendingOperation !== null || !effectiveItems.some(item => item.read)} onclick={handleClearRead}>{componentText(i18n, i18n.locale, 'notificationCenter.clear')}</button>
+    <button
+      type="button"
+      class="cursor-pointer border-0 bg-transparent p-0 text-primary focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-[var(--ring)] disabled:cursor-default disabled:opacity-50"
+      disabled={pendingOperation !== null || (unreadCounts['ALL'] ?? 0) === 0}
+      onclick={handleMarkAllAsRead}
+    >{componentText(i18n, i18n.locale, 'notificationDrawer.markAllRead')}</button>
+    <button
+      type="button"
+      class="cursor-pointer border-0 bg-transparent p-0 text-primary focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-[var(--ring)] disabled:cursor-default disabled:opacity-50"
+      disabled={pendingOperation !== null || !effectiveItems.some(item => item.read)}
+      onclick={handleClearRead}
+    >{componentText(i18n, i18n.locale, 'notificationCenter.clear')}</button>
   </div>
-  {#if errorMessage}<p class="notification-error" role="alert">{errorMessage}</p>{/if}
-  <div class="notification-list" aria-busy={pendingOperation !== null}>
+  {#if errorMessage}<p class="notification-error m-0 bg-card px-4 py-3 text-[length:var(--svadmin-text-label)] text-destructive" role="alert">{errorMessage}</p>{/if}
+  <div class="notification-list min-h-0 flex-1 overflow-y-auto p-2" aria-busy={pendingOperation !== null}>
     {#if filteredItems.length === 0}
-      <p class="notification-empty">{componentText(i18n, i18n.locale, 'notificationDrawer.emptyCategory')}</p>
+      <p class="notification-empty m-0 px-4 py-12 text-center text-[length:var(--svadmin-text-label)] text-muted-foreground">{componentText(i18n, i18n.locale, 'notificationDrawer.emptyCategory')}</p>
     {:else}
       {#each filteredItems as item, index (item.id)}
         {#if customItem}
@@ -301,29 +326,53 @@
         {:else}
           {@const formattedTime = formatTimestamp(item)}
           {@const isSecurityItem = isSecurityNotificationCategory(item.category)}
-          <article class="notification-item" data-read={Boolean(item.read)} data-tone={itemTone(item)} data-security={isSecurityItem}>
-            <button class="notification-item-open" type="button" disabled={pendingOperation !== null} onclick={() => markSingleRead(item)}>
-              <span class="notification-dot" data-read={Boolean(item.read)} data-tone={itemTone(item)} data-muted={effectiveDnd && !isSecurityItem} data-security={isSecurityItem} aria-hidden="true"></span>
-              <span class="notification-copy">
-                <strong>{item.title}</strong>
-                {#if item.description}<span>{item.description}</span>{/if}
-                {#if formattedTime}<time>{formattedTime}</time>{/if}
+          <article class="notification-item border-b border-border px-2 py-3" data-read={Boolean(item.read)} data-tone={itemTone(item)} data-security={isSecurityItem}>
+            <button
+              class="notification-item-open flex w-full cursor-pointer gap-2 rounded-[2px] border-0 bg-transparent p-1 text-start text-foreground transition-colors hover:bg-accent focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-[var(--ring)] disabled:cursor-default disabled:opacity-50"
+              type="button"
+              disabled={pendingOperation !== null}
+              onclick={() => markSingleRead(item)}
+            >
+              <span
+                class="notification-dot mt-1.5 size-2 shrink-0 rounded-full bg-primary data-[muted=true]:bg-muted-foreground data-[tone=success]:bg-success data-[tone=warning]:bg-warning data-[tone=danger]:bg-destructive data-[security=true]:bg-destructive data-[read=true]:bg-transparent"
+                data-read={Boolean(item.read)}
+                data-tone={itemTone(item)}
+                data-muted={effectiveDnd && !isSecurityItem}
+                data-security={isSecurityItem}
+                aria-hidden="true"
+              ></span>
+              <span class="notification-copy flex min-w-0 flex-1 flex-col gap-1.5 text-[length:var(--svadmin-text-label)]">
+                <strong class="font-semibold">{item.title}</strong>
+                {#if item.description}<span class="text-[length:var(--svadmin-text-caption)] leading-normal text-muted-foreground [overflow-wrap:anywhere]">{item.description}</span>{/if}
+                {#if formattedTime}<time class="text-[length:var(--svadmin-text-caption)] leading-normal text-muted-foreground [overflow-wrap:anywhere]">{formattedTime}</time>{/if}
               </span>
-              {#if item.badge}<span class="notification-badge">{item.badge}</span>{/if}
+              {#if item.badge}<span class="notification-badge self-start rounded-[2px] border border-border px-1 py-0.5 text-[length:var(--svadmin-text-caption)]">{item.badge}</span>{/if}
             </button>
             {#if (item.actions && item.actions.length > 0) || item.actionLabel || item.href}
-              <div class="notification-actions">
+              <div class="notification-actions flex flex-wrap gap-2 ps-4 pt-2">
                 {#if item.actions && item.actions.length > 0}
                   {#each item.actions as action (action.id)}
-                    <button type="button" data-notification-action={action.id} data-variant={action.variant ?? 'default'} disabled={pendingOperation !== null}
-                      onclick={() => handleActionClick(action, item)}>
+                    <button
+                      type="button"
+                      class="cursor-pointer rounded-[2px] border border-border bg-background px-2 py-1.5 text-[length:var(--svadmin-text-caption)] text-foreground transition-colors data-[variant=primary]:border-primary data-[variant=primary]:bg-primary data-[variant=primary]:text-primary-foreground data-[variant=destructive]:border-destructive data-[variant=destructive]:text-destructive focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-[var(--ring)] disabled:cursor-default disabled:opacity-50"
+                      data-notification-action={action.id}
+                      data-variant={action.variant ?? 'default'}
+                      disabled={pendingOperation !== null}
+                      onclick={() => handleActionClick(action, item)}
+                    >
                       {pendingOperation === `action:${item.id}:${action.id}` ? componentText(i18n, i18n.locale, 'notificationDrawer.working') : action.label}
                     </button>
                   {/each}
                 {/if}
                 {#if item.actionLabel || item.href}
-                  <button type="button" data-notification-primary-action data-variant="primary" disabled={pendingOperation !== null}
-                    onclick={() => handlePrimaryHrefAction(item)}>
+                  <button
+                    type="button"
+                    class="cursor-pointer rounded-[2px] border border-primary bg-primary px-2 py-1.5 text-[length:var(--svadmin-text-caption)] text-primary-foreground transition-colors focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-[var(--ring)] disabled:cursor-default disabled:opacity-50"
+                    data-notification-primary-action
+                    data-variant="primary"
+                    disabled={pendingOperation !== null}
+                    onclick={() => handlePrimaryHrefAction(item)}
+                  >
                     {item.actionLabel ?? resolveLocalizedText(i18n, 'common.view', 'View', '查看')}
                   </button>
                 {/if}
@@ -334,9 +383,10 @@
       {/each}
     {/if}
     {#if hasMore && loadMore}
-      <div class="notification-load-more">
+      <div class="notification-load-more border-t border-border px-4 py-3 text-center">
         <button
           type="button"
+          class="w-full cursor-pointer rounded-[2px] border border-border bg-background px-3 py-2 text-[length:var(--svadmin-text-label)] text-primary transition-colors hover:enabled:bg-accent focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-[var(--ring)] disabled:cursor-default disabled:opacity-50"
           data-notification-drawer-load-more
           disabled={loadingMore || pendingOperation !== null}
           onclick={() => runOperation('load-more', () => loadMore())}
@@ -347,59 +397,3 @@
     {/if}
   </div>
 </Sheet>
-
-<style>
-  :global(.svadmin-notification-drawer) {
-    display: flex;
-    flex-direction: column;
-    width: min(30rem, 100vw);
-    max-width: 100vw;
-    padding: 0;
-    color: var(--foreground);
-    background: var(--card);
-  }
-  .notification-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1rem; padding-inline: 1rem 3rem; border-bottom: 1px solid var(--border); }
-  .notification-header h2 { margin: 0; font-size: var(--svadmin-text-section); font-weight: 500; }
-  .notification-header p { margin: 0.25rem 0 0; color: var(--muted-foreground); font-size: var(--svadmin-text-caption); }
-  button { font: inherit; cursor: pointer; }
-  button:disabled { cursor: default; opacity: 0.5; }
-  button:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
-  .notification-dnd { padding: 0.375rem 0.5rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--background); color: var(--muted-foreground); font-size: var(--svadmin-text-caption); white-space: nowrap; }
-  .notification-dnd[aria-pressed='true'] { color: var(--primary); background: var(--accent); }
-  .notification-categories { display: flex; flex-wrap: wrap; padding: 0.5rem; gap: 0.25rem; border-bottom: 1px solid var(--border); }
-  .notification-categories > button { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.5rem; border: 0; border-radius: var(--radius); background: transparent; color: var(--muted-foreground); font-size: var(--svadmin-text-caption); }
-  .notification-categories > button[aria-pressed='true'] { color: var(--primary); background: var(--accent); }
-  .notification-count { display: inline-grid; place-items: center; min-width: 1rem; padding: 0.125rem 0.25rem; border-radius: 1rem; background: var(--primary); color: var(--primary-foreground); font-size: var(--svadmin-text-caption); }
-  .notification-count[data-muted='true'] { background: var(--muted); color: var(--muted-foreground); }
-  .notification-count[data-security='true'] { background: var(--destructive); color: var(--destructive-foreground); }
-  .notification-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); font-size: var(--svadmin-text-caption); }
-  .notification-toolbar > span { margin-inline-end: auto; color: var(--muted-foreground); }
-  .notification-toolbar > button { padding: 0; border: 0; background: transparent; color: var(--primary); }
-  .notification-toolbar > button.notification-unread-toggle { padding: 0.1875rem 0.5rem; border: 1px solid var(--border); border-radius: 999px; color: var(--muted-foreground); }
-  .notification-toolbar > button.notification-unread-toggle[aria-pressed='true'] { border-color: var(--primary); background: var(--accent); color: var(--primary); font-weight: 500; }
-  .notification-list { flex: 1; overflow-y: auto; padding: 0.5rem; min-height: 0; }
-  .notification-item { border-bottom: 1px solid var(--border); padding: 0.75rem 0.5rem; }
-  .notification-item-open { display: flex; gap: 0.5rem; width: 100%; padding: 0.25rem; border: 0; text-align: start; background: transparent; color: var(--foreground); }
-  .notification-item-open:hover { background: var(--accent); }
-  .notification-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 0.375rem; font-size: var(--svadmin-text-label); }
-  .notification-copy strong { font-weight: 600; }
-  .notification-copy > span, .notification-copy time { color: var(--muted-foreground); font-size: var(--svadmin-text-caption); line-height: 1.5; overflow-wrap: anywhere; }
-  .notification-dot { width: 0.5rem; height: 0.5rem; margin-top: 0.375rem; border-radius: 50%; flex-shrink: 0; background: var(--primary); }
-  .notification-dot[data-muted='true'] { background: var(--muted-foreground); }
-  .notification-dot[data-tone='success'] { background: var(--success); }
-  .notification-dot[data-tone='warning'] { background: var(--warning); }
-  .notification-dot[data-tone='danger'] { background: var(--destructive); }
-  .notification-dot[data-security='true'] { background: var(--destructive); }
-  .notification-dot[data-read='true'] { background: transparent; }
-  .notification-badge { align-self: flex-start; border: 1px solid var(--border); border-radius: var(--radius); padding: 0.125rem 0.25rem; font-size: var(--svadmin-text-caption); }
-  .notification-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-block: 0.5rem 0; padding-inline: 1rem 0; }
-  .notification-actions button { padding: 0.375rem 0.5rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--background); color: var(--foreground); font-size: var(--svadmin-text-caption); }
-  .notification-actions button[data-variant='primary'] { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
-  .notification-actions button[data-variant='destructive'] { color: var(--destructive); border-color: var(--destructive); }
-  .notification-error { margin: 0; padding: 0.75rem 1rem; color: var(--destructive); background: var(--card); font-size: var(--svadmin-text-label); }
-  .notification-empty { padding: 3rem 1rem; margin: 0; color: var(--muted-foreground); text-align: center; font-size: var(--svadmin-text-label); }
-  .notification-quiet-status { margin: 0; padding: 0.75rem 1rem; color: var(--muted-foreground); background: var(--muted); font-size: var(--svadmin-text-caption); }
-  .notification-load-more { padding: 0.75rem 1rem; border-top: 1px solid var(--border); text-align: center; }
-  .notification-load-more > button { width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--background); color: var(--primary); font-size: var(--svadmin-text-label); }
-  .notification-load-more > button:hover:not(:disabled) { background: var(--accent); }
-</style>

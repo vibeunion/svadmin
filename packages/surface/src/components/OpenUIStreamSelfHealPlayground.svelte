@@ -107,12 +107,12 @@
   onDestroy(stopPlayback);
 </script>
 
-<div class="svadmin-openui-selfheal" data-testid="openui-self-heal-playground">
-  <div class="svadmin-openui-selfheal__toolbar">
-    <div class="svadmin-openui-selfheal__controls">
+<div class="svadmin-openui-selfheal flex flex-col gap-3" data-testid="openui-self-heal-playground">
+  <div class="svadmin-openui-selfheal__toolbar flex flex-wrap items-center justify-between gap-2">
+    <div class="svadmin-openui-selfheal__controls flex flex-wrap items-center gap-1.5">
       <button
         type="button"
-        class="svadmin-openui-selfheal__btn"
+        class="svadmin-openui-selfheal__btn cursor-pointer rounded-[2px] border border-border bg-card px-2 py-0.5 text-xs text-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))]"
         data-testid="openui-selfheal-play"
         onclick={togglePlayback}
       >
@@ -120,7 +120,7 @@
       </button>
       <button
         type="button"
-        class="svadmin-openui-selfheal__btn"
+        class="svadmin-openui-selfheal__btn cursor-pointer rounded-[2px] border border-border bg-card px-2 py-0.5 text-xs text-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))] disabled:cursor-not-allowed disabled:opacity-50"
         data-testid="openui-selfheal-step"
         disabled={activeFrame >= frames.length}
         onclick={() => { stopPlayback(); frameIndex = Math.min(frames.length, activeFrame + 1); }}
@@ -129,7 +129,7 @@
       </button>
       <button
         type="button"
-        class="svadmin-openui-selfheal__btn"
+        class="svadmin-openui-selfheal__btn cursor-pointer rounded-[2px] border border-border bg-card px-2 py-0.5 text-xs text-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))]"
         data-testid="openui-selfheal-load-fault"
         onclick={() => { stopPlayback(); workingSource = SMALL_MODEL_FAULT_PRESET; frameIndex = frames.length; }}
       >
@@ -138,19 +138,19 @@
       {#if onApplyHealedDsl && lineHealResult.hadRepairs}
         <button
           type="button"
-          class="svadmin-openui-selfheal__btn is-primary"
+          class="svadmin-openui-selfheal__btn is-primary cursor-pointer rounded-[2px] border border-primary bg-card px-2 py-0.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/10"
           data-testid="openui-selfheal-apply"
           onclick={() => onApplyHealedDsl(lineHealResult.program)}
         >
           Commit Healed DSL
         </button>
       {/if}
-      <span class="svadmin-openui-selfheal__stat" data-testid="openui-selfheal-frame-label">
+      <span class="svadmin-openui-selfheal__stat font-mono text-[11px] text-muted-foreground" data-testid="openui-selfheal-frame-label">
         Frame {activeFrame}/{frames.length} · {lineHealResult.repairs.length} line repairs
       </span>
     </div>
 
-    <div class="svadmin-openui-selfheal__themes" role="group" aria-label="Multi-theme preview matrix">
+    <div class="svadmin-openui-selfheal__themes flex flex-wrap items-center gap-1.5" role="group" aria-label="Multi-theme preview matrix">
       {#each ([
         { id: 'light', label: 'Light' },
         { id: 'dark', label: 'Dark' },
@@ -158,7 +158,7 @@
       ] as const) as pane (pane.id)}
         <button
           type="button"
-          class="svadmin-openui-selfheal__btn"
+          class="svadmin-openui-selfheal__btn cursor-pointer rounded-[2px] border border-border bg-card px-2 py-0.5 text-xs text-foreground transition-colors aria-pressed:border-primary aria-pressed:font-semibold aria-pressed:text-primary"
           aria-pressed={visibleThemes.includes(pane.id)}
           data-testid="openui-selfheal-theme-toggle-{pane.id}"
           onclick={() => toggleThemePane(pane.id)}
@@ -169,36 +169,36 @@
     </div>
   </div>
 
-  <div class="svadmin-openui-selfheal__diff-grid">
-    <div class="svadmin-openui-selfheal__pane">
-      <div class="svadmin-openui-selfheal__title">Raw Small-Model Stream Input</div>
+  <div class="svadmin-openui-selfheal__diff-grid grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-3">
+    <div class="svadmin-openui-selfheal__pane flex min-w-0 flex-col gap-1.5">
+      <div class="svadmin-openui-selfheal__title text-xs font-semibold text-muted-foreground">Raw Small-Model Stream Input</div>
       <textarea
         rows={5}
         aria-label="Small-Model Stream Input"
         data-testid="openui-selfheal-raw-input"
-        class="svadmin-openui-selfheal__editor"
+        class="svadmin-openui-selfheal__editor m-0 rounded-[4px] border border-border bg-[var(--svadmin-fill-2,var(--muted))] p-2 font-mono text-[11px] text-foreground outline-none focus:border-[var(--ring)] focus:bg-card"
         bind:value={workingSource}
       ></textarea>
     </div>
 
-    <div class="svadmin-openui-selfheal__pane">
-      <div class="svadmin-openui-selfheal__title">
+    <div class="svadmin-openui-selfheal__pane flex min-w-0 flex-col gap-1.5">
+      <div class="svadmin-openui-selfheal__title text-xs font-semibold text-muted-foreground">
         In-Flight Line-Edit Repair Diff ({lineHealResult.repairs.length})
       </div>
       {#if lineHealResult.repairs.length === 0}
-        <pre class="svadmin-openui-selfheal__code" data-testid="openui-selfheal-clean"><code>All streamed lines are valid OpenUI Lang.</code></pre>
+        <pre class="svadmin-openui-selfheal__code m-0 rounded-[4px] border border-border bg-[var(--svadmin-fill-2,var(--muted))] p-2 font-mono text-[11px] text-foreground" data-testid="openui-selfheal-clean"><code>All streamed lines are valid OpenUI Lang.</code></pre>
       {:else}
-        <ul class="svadmin-openui-selfheal__repairs" data-testid="openui-selfheal-repairs">
+        <ul class="svadmin-openui-selfheal__repairs m-0 flex max-h-44 list-none flex-col gap-2 overflow-auto rounded-[4px] border border-border bg-[var(--svadmin-fill-2,var(--muted))] p-2 font-mono text-[11px] text-foreground" data-testid="openui-selfheal-repairs">
           {#each lineHealResult.repairs as rep (rep.lineNumber)}
             <li data-repair-line={rep.lineNumber}>
-              <div class="svadmin-openui-selfheal__rules">
+              <div class="svadmin-openui-selfheal__rules mb-0.5 flex flex-wrap items-center gap-1">
                 <strong>L{rep.lineNumber}</strong>
                 {#each rep.rules as rule (rule)}
-                  <span class="svadmin-openui-selfheal__rule-chip">{rule}</span>
+                  <span class="svadmin-openui-selfheal__rule-chip rounded-[2px] border border-border bg-card px-1 text-[10px]">{rule}</span>
                 {/each}
               </div>
-              <div class="svadmin-openui-selfheal__before">- {rep.original}</div>
-              <div class="svadmin-openui-selfheal__after">+ {rep.repaired}</div>
+              <div class="svadmin-openui-selfheal__before text-destructive">- {rep.original}</div>
+              <div class="svadmin-openui-selfheal__after text-success">+ {rep.repaired}</div>
             </li>
           {/each}
         </ul>
@@ -207,22 +207,22 @@
   </div>
 
   <div
-    class="svadmin-openui-selfheal__matrix"
+    class="svadmin-openui-selfheal__matrix grid gap-3"
     style="grid-template-columns: repeat({visibleThemes.length}, minmax(0, 1fr));"
     data-testid="openui-selfheal-theme-matrix"
   >
     {#each visibleThemes as themeMode (themeMode)}
       <div
-        class="svadmin-openui-selfheal__theme-card {themeMode === 'dark' ? 'dark svadmin-theme-dark' : ''}"
+        class="svadmin-openui-selfheal__theme-card overflow-hidden rounded-[4px] border border-border bg-background text-foreground {themeMode === 'dark' ? 'dark svadmin-theme-dark' : ''}"
         data-theme-preview={themeMode}
         data-color-scheme={themeMode === 'dark' ? 'dark' : 'light'}
         data-size={themeMode === 'mini' ? 'mini' : 'default'}
         data-svadmin-density={themeMode === 'mini' ? 'compact' : 'default'}
       >
-        <div class="svadmin-openui-selfheal__theme-head">
+        <div class="svadmin-openui-selfheal__theme-head border-b border-border bg-[var(--svadmin-fill-1,var(--muted))] px-2.5 py-1.5 text-[11px] font-semibold">
           {themeMode === 'light' ? 'Light Surface' : themeMode === 'dark' ? 'Dark Surface' : 'Mini 24px High-Density'}
         </div>
-        <div class="svadmin-openui-selfheal__theme-body">
+        <div class="svadmin-openui-selfheal__theme-body p-2.5">
           <LiveOpenUISurfaceBridge
             dsl={structuralResult.program}
             streaming={isStreamingFrame}
@@ -236,26 +236,3 @@
     {/each}
   </div>
 </div>
-
-<style>
-  .svadmin-openui-selfheal { display: flex; flex-direction: column; gap: 0.75rem; }
-  .svadmin-openui-selfheal__toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
-  .svadmin-openui-selfheal__controls, .svadmin-openui-selfheal__themes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
-  .svadmin-openui-selfheal__btn { padding: 0.2rem 0.5rem; border: 1px solid var(--border); border-radius: 0.25rem; background: var(--card); color: var(--foreground); font-size: 0.75rem; cursor: pointer; }
-  .svadmin-openui-selfheal__btn[aria-pressed='true'], .svadmin-openui-selfheal__btn.is-primary { border-color: var(--primary); color: var(--primary); font-weight: 600; }
-  .svadmin-openui-selfheal__stat { color: var(--muted-foreground); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.6875rem; }
-  .svadmin-openui-selfheal__diff-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.75rem; }
-  .svadmin-openui-selfheal__pane { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; }
-  .svadmin-openui-selfheal__title { font-weight: 600; color: var(--muted-foreground); }
-  .svadmin-openui-selfheal__editor, .svadmin-openui-selfheal__code, .svadmin-openui-selfheal__repairs { margin: 0; padding: 0.5rem; border: 1px solid var(--border); border-radius: 0.375rem; background: var(--muted); color: var(--foreground); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.6875rem; }
-  .svadmin-openui-selfheal__repairs { list-style: none; max-height: 11rem; overflow: auto; display: flex; flex-direction: column; gap: 0.5rem; }
-  .svadmin-openui-selfheal__rules { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; margin-bottom: 0.125rem; }
-  .svadmin-openui-selfheal__rule-chip { padding: 0 0.3rem; border-radius: 0.2rem; background: var(--card); border: 1px solid var(--border); font-size: 0.625rem; }
-  .svadmin-openui-selfheal__before { color: var(--destructive, #dc2626); }
-  .svadmin-openui-selfheal__after { color: var(--success, #16a34a); }
-  .svadmin-openui-selfheal__matrix { display: grid; gap: 0.75rem; }
-  .svadmin-openui-selfheal__theme-card { border: 1px solid var(--border); border-radius: 0.375rem; background: var(--background, var(--card)); color: var(--foreground); overflow: hidden; }
-  .svadmin-openui-selfheal__theme-card.dark { --background: #17171A; --card: #232324; --popover: #373739; --foreground: #E6E6E6; --muted: #2A2A2B; --muted-foreground: #B3B3B3; --border: #333335; background: #17171A; color: #E6E6E6; }
-  .svadmin-openui-selfheal__theme-head { padding: 0.35rem 0.625rem; border-bottom: 1px solid var(--border); font-size: 0.6875rem; font-weight: 600; background: var(--muted); }
-  .svadmin-openui-selfheal__theme-body { padding: 0.625rem; }
-</style>

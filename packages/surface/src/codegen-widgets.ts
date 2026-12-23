@@ -655,6 +655,25 @@ export function renderSurfaceWidgetMarkup(
     lines.push(`${innerIndent}  <Card.Root data-surface-widget="code-diff"><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header></Card.Root>`);
   } else if (widget.type === 'tree-outline') {
     lines.push(`${innerIndent}  <Card.Root data-surface-widget="tree-outline"><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header></Card.Root>`);
+  } else if (widget.type === 'range-filter') {
+    const paramKey = typeof p['param'] === 'string' ? p['param'].replace(/^\$/u, '') : 'range';
+    const minVal = typeof p['min'] === 'number' ? p['min'] : 0;
+    const maxVal = typeof p['max'] === 'number' ? p['max'] : 100;
+    lines.push(`${innerIndent}  <div data-surface-widget="range-filter" class="flex items-center justify-between gap-2 rounded-[4px] border border-border bg-card px-3.5 py-2.5 text-xs"><span>${escapeSvelteText(title)}</span><input type="range" min={${minVal}} max={${maxVal}} oninput={(ev) => { params[${JSON.stringify(paramKey)}] = Number((ev.currentTarget as HTMLInputElement).value); }} /></div>`);
+  } else if (widget.type === 'key-value-grid') {
+    const items = Array.isArray(p['items']) ? p['items'] : [];
+    lines.push(`${innerIndent}  <Card.Root data-surface-widget="key-value-grid"><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header><Card.Content><dl class="grid gap-2 sm:grid-cols-2">`);
+    for (const rawItem of items) {
+      if (!rawItem || typeof rawItem !== 'object') continue;
+      const item = rawItem as Record<string, unknown>;
+      lines.push(`${innerIndent}    <div class="rounded-[2px] border border-border px-2.5 py-1.5 text-xs"><dt class="text-muted-foreground">${escapeSvelteText(String(item['key'] ?? ''))}</dt><dd class="font-medium">${escapeSvelteText(String(item['value'] ?? '—'))}</dd></div>`);
+    }
+    lines.push(`${innerIndent}  </dl></Card.Content></Card.Root>`);
+  } else if (widget.type === 'status-matrix') {
+    lines.push(`${innerIndent}  <Card.Root data-surface-widget="status-matrix"><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header></Card.Root>`);
+  } else if (widget.type === 'command-snippet') {
+    const cmd = typeof p['command'] === 'string' ? p['command'] : '';
+    lines.push(`${innerIndent}  <Card.Root data-surface-widget="command-snippet"><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header><Card.Content><pre class="rounded-[2px] bg-muted px-3 py-2 font-mono text-xs"><code>${escapeSvelteText(cmd)}</code></pre></Card.Content></Card.Root>`);
   } else {
     lines.push(
       `${innerIndent}  <Card.Root><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header></Card.Root>`,

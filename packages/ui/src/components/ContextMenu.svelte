@@ -395,7 +395,7 @@
           <div
             use:positionSubmenu
             data-svadmin-context-menu-submenu="true"
-            class="svadmin-context-menu-submenu absolute start-full top-0 ms-1 min-w-[160px] rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none animate-in fade-in-80 zoom-in-95"
+            class="svadmin-context-menu-submenu absolute start-full top-0 ms-1 min-w-[160px] rounded-[4px] border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none animate-in fade-in-80 zoom-in-95 data-[flip-x=true]:start-auto data-[flip-x=true]:end-full data-[flip-x=true]:ms-0 data-[flip-x=true]:me-1 data-[flip-y=true]:top-auto data-[flip-y=true]:bottom-0"
             role="menu"
             tabindex="-1"
             onkeydown={(e) => handleMenuKeydown(e, depth + 1)}
@@ -425,7 +425,7 @@
   <div
     bind:this={menuEl}
     use:measureMenuPosition
-    class={cn("fixed z-50 min-w-[180px] rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none animate-in fade-in-80 zoom-in-95", slotMap.classes.content)}
+    class={cn("fixed z-50 min-w-[180px] rounded-[4px] border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none animate-in fade-in-80 zoom-in-95", slotMap.classes.content)}
     style={slotMap.styles.content}
     style:left="{menuX}px"
     style:top="{menuY}px"
@@ -448,17 +448,3 @@
     {@render contextMenuPopup()}
   {/if}
 {/if}
-
-<style>
-  .svadmin-context-menu-submenu:global([data-flip-x='true']) {
-    inset-inline-start: auto;
-    inset-inline-end: 100%;
-    margin-inline-start: 0;
-    margin-inline-end: 0.25rem;
-  }
-
-  .svadmin-context-menu-submenu:global([data-flip-y='true']) {
-    top: auto;
-    bottom: 0;
-  }
-</style>

@@ -234,7 +234,7 @@
               role="menuitem"
               tabindex={-1}
               title={actionTitle(action)}
-              class="h-auto w-full justify-start rounded-md px-2 py-1.5 text-sm font-normal"
+              class="h-auto w-full justify-start rounded-[2px] px-2 py-1.5 text-sm font-normal"
             >
               {#if action.icon}
                 {@const Icon = action.icon}
@@ -255,10 +255,10 @@
                 {@const Icon = action.icon}
                 <Icon class="size-3.5" />
               {/if}
-              <span class="row-action-label">
-                <span>{action.label}</span>
+              <span class="row-action-label inline-flex min-w-0 flex-col items-start gap-0.5">
+                <span class="truncate">{action.label}</span>
                 {#if action.disabled && action.disabledReason}
-                  <span class="row-action-reason">{action.disabledReason}</span>
+                  <span class="row-action-reason whitespace-normal text-[0.75em] leading-[1.3] opacity-75">{action.disabledReason}</span>
                 {/if}
               </span>
             </DropdownMenu.Item>
@@ -271,9 +271,3 @@
     </DropdownMenu.Root>
   {/if}
 </div>
-
-<style>
-  .row-action-label { display: inline-flex; flex-direction: column; align-items: flex-start; gap: .125rem; min-width: 0; }
-  .row-action-label > span:first-child { overflow: hidden; text-overflow: ellipsis; }
-  .row-action-reason { font-size: .75em; line-height: 1.3; opacity: .72; white-space: normal; }
-</style>

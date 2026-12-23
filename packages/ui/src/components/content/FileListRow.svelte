@@ -54,17 +54,17 @@
   }
 </script>
 
-<div class="file-list-row flex items-center gap-3 px-4 py-3"
+<div class="file-list-row flex items-center gap-3 px-4 py-3 [&_button]:shrink-0"
   role="listitem" aria-label={file.name} aria-busy={Boolean(pending)}>
-  <span class="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground" aria-hidden="true"><File class="size-4" /></span>
+  <span class="flex size-9 shrink-0 items-center justify-center rounded-[2px] bg-muted text-muted-foreground" aria-hidden="true"><File class="size-4" /></span>
   <div class="min-w-0 flex-1">
     <p class="truncate text-sm font-medium text-foreground" title={file.name}>{file.name}</p>
     {#if pending}
       <p class="text-xs text-muted-foreground" role="status">{i18n.t('common.loading')}</p>
     {:else}
-      <p class="file-list-row-meta text-xs text-muted-foreground">{file.size ?? file.type ?? i18n.t('common.file')}{file.updatedAt ? ' / ' + file.updatedAt : ''}</p>
+      <p class="file-list-row-meta text-xs text-muted-foreground [overflow-wrap:anywhere]">{file.size ?? file.type ?? i18n.t('common.file')}{file.updatedAt ? ' / ' + file.updatedAt : ''}</p>
     {/if}
-    {#if failed}<p class="file-list-row-error" role="alert" id={errorId}>{label(failed)}: {i18n.t('common.error')}</p>{/if}
+    {#if failed}<p class="file-list-row-error mt-[var(--svadmin-space-1)] mb-0 text-[length:var(--svadmin-text-label)] leading-[var(--svadmin-leading-body)] text-destructive [overflow-wrap:anywhere]" role="alert" id={errorId}>{label(failed)}: {i18n.t('common.error')}</p>{/if}
   </div>
   {#if onpreview}<Button type="button" variant="ghost" size="icon-sm"
     aria-label={`${label('preview')} ${file.name}`} title={`${label('preview')} ${file.name}`}
@@ -79,9 +79,3 @@
     aria-describedby={failed ? errorId : undefined} disabled={Boolean(pending)}
     onclick={() => { void run('remove'); }}><Trash2 aria-hidden="true" class="size-4" /></Button>{/if}
 </div>
-
-<style>
-  .file-list-row-error { margin: var(--svadmin-space-1) 0 0; font-size: var(--svadmin-text-label); line-height: var(--svadmin-leading-body); color: var(--destructive); overflow-wrap: anywhere; }
-  .file-list-row-meta { overflow-wrap: anywhere; }
-  .file-list-row :global(button) { flex-shrink: 0; }
-</style>

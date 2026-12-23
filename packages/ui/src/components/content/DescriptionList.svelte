@@ -252,7 +252,7 @@
       {#if item.valueType === 'select' && item.options && item.options.length > 0}
         <select
           data-slot="descriptions-inline-input"
-          class="h-7 rounded border border-border bg-card px-1.5 text-xs text-foreground outline-none focus-visible:border-[var(--ring)]"
+          class="h-7 rounded-[2px] border border-transparent bg-[var(--svadmin-fill-2,var(--muted))] px-1.5 text-xs text-foreground outline-none transition-colors hover:bg-[var(--svadmin-fill-3,var(--accent))] focus-visible:border-[var(--ring)] focus-visible:bg-card"
           aria-label={item.label}
           bind:value={currentEditing.draft}
           onkeydown={handleEditorKeydown}
@@ -264,7 +264,7 @@
       {:else}
         <input
           data-slot="descriptions-inline-input"
-          class="h-7 min-w-24 rounded border border-border bg-card px-1.5 text-xs text-foreground outline-none focus-visible:border-[var(--ring)]"
+          class="h-7 min-w-24 rounded-[2px] border border-transparent bg-[var(--svadmin-fill-2,var(--muted))] px-1.5 text-xs text-foreground outline-none transition-colors hover:bg-[var(--svadmin-fill-3,var(--accent))] focus-visible:border-[var(--ring)] focus-visible:bg-card"
           type={item.valueType === 'date' ? 'date' : item.valueType === 'number' ? 'number' : 'text'}
           aria-label={item.label}
           value={currentEditing.draft}
@@ -275,14 +275,14 @@
       <button
         type="button"
         data-slot="descriptions-inline-save"
-        class="inline-flex h-7 items-center rounded bg-primary px-2 text-xs text-primary-foreground hover:opacity-90"
+        class="inline-flex h-7 items-center rounded-[2px] bg-primary px-2 text-xs text-primary-foreground hover:opacity-90"
         disabled={savingCellId === cellId}
         onclick={() => void commitEdit()}
       >Save</button>
       <button
         type="button"
         data-slot="descriptions-inline-cancel"
-        class="inline-flex h-7 items-center rounded border border-border px-2 text-xs text-muted-foreground hover:text-foreground"
+        class="inline-flex h-7 items-center rounded-[2px] border border-border bg-card px-2 text-xs text-muted-foreground hover:text-foreground"
         onclick={cancelEdit}
       >Cancel</button>
     </div>
@@ -300,7 +300,7 @@
           type="button"
           data-slot="descriptions-edit-trigger"
           aria-label={`Edit ${item.label}`}
-          class="inline-flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+          class="inline-flex size-5 shrink-0 items-center justify-center rounded-[2px] text-muted-foreground hover:bg-muted hover:text-foreground"
           onclick={(event) => { event.stopPropagation(); startEdit(item, idx); }}
         >
           <svg viewBox="0 0 16 16" class="size-3" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
@@ -323,7 +323,7 @@
     </div>
   {/if}
   {#if bordered}
-    <div class={cn("overflow-hidden rounded-lg border border-border bg-card text-foreground", anatomy.classes.table)} style={anatomy.styles.table} data-slot="description-list-bordered">
+    <div class={cn("overflow-hidden rounded-[4px] border border-border bg-card text-foreground", anatomy.classes.table)} style={anatomy.styles.table} data-slot="description-list-bordered">
       <dl
         class="grid divide-y divide-border/60 sm:divide-y-0"
         style={`grid-template-columns: repeat(${resolvedColumns}, minmax(0, 1fr));`}
@@ -340,16 +340,16 @@
           >
             <dt
               class={cn(
-                "svadmin-description-list__label shrink-0 border-b border-border/30 bg-muted/30",
+                "svadmin-description-list__label flex-none min-w-20 shrink-0 border-b border-border/30 bg-[var(--svadmin-fill-1,var(--muted))] text-[length:var(--svadmin-text-body)] leading-[1.5715] font-medium text-[var(--svadmin-descriptions-label-color,var(--muted-foreground))]",
                 sizePadding,
                 isHorizontal ? "sm:w-1/3 sm:border-b-0 sm:border-e" : "",
                 anatomy.classes.label,
               )}
               style={joinInlineStyles(labelStyle, anatomy.styles.label)}
             >
-              {item.label}{#if colon}<span class="svadmin-description-list__colon">:</span>{/if}
+              {item.label}{#if colon}<span class="svadmin-description-list__colon ms-0.5 me-1 text-muted-foreground">:</span>{/if}
             </dt>
-            <dd class={cn("svadmin-description-list__value bg-card", sizePadding, anatomy.classes.content)} style={joinInlineStyles(resolvedValueStyle, anatomy.styles.content)}>
+            <dd class={cn("svadmin-description-list__value min-w-0 flex-1 bg-card text-[length:var(--svadmin-text-body)] leading-[1.5715] font-normal text-[var(--svadmin-descriptions-content-color,var(--foreground))] [overflow-wrap:anywhere]", sizePadding, anatomy.classes.content)} style={joinInlineStyles(resolvedValueStyle, anatomy.styles.content)}>
               {@render valueCellContent(item, idx)}
               {#if item.description}
                 <p class="mt-0.5 text-xs font-normal text-muted-foreground">{item.description}</p>
@@ -378,10 +378,10 @@
           )}
           style={joinInlineStyles(!isInline ? spanStyle(item.span) : undefined, anatomy.styles.row)}
         >
-          <dt class={cn("svadmin-description-list__label", anatomy.classes.label)} style={joinInlineStyles(labelStyle, anatomy.styles.label)}>
-            {item.label}{#if colon}<span class="svadmin-description-list__colon">:</span>{/if}
+          <dt class={cn("svadmin-description-list__label text-[length:var(--svadmin-text-body)] leading-[1.5715] font-medium text-[var(--svadmin-descriptions-label-color,var(--muted-foreground))]", isHorizontal ? "flex-none min-w-20" : "", anatomy.classes.label)} style={joinInlineStyles(labelStyle, anatomy.styles.label)}>
+            {item.label}{#if colon}<span class="svadmin-description-list__colon ms-0.5 me-1 text-muted-foreground">:</span>{/if}
           </dt>
-          <dd class={cn("svadmin-description-list__value", anatomy.classes.content)} style={joinInlineStyles(resolvedValueStyle, anatomy.styles.content)}>
+          <dd class={cn("svadmin-description-list__value min-w-0 flex-1 text-[length:var(--svadmin-text-body)] leading-[1.5715] font-normal text-[var(--svadmin-descriptions-content-color,var(--foreground))] [overflow-wrap:anywhere]", !isHorizontal && !isInline ? "mt-1" : "", anatomy.classes.content)} style={joinInlineStyles(resolvedValueStyle, anatomy.styles.content)}>
             {@render valueCellContent(item, idx)}
             {#if item.description}
               <p class="mt-1 text-xs font-normal text-muted-foreground">{item.description}</p>
@@ -392,27 +392,3 @@
     </dl>
   {/if}
 </div>
-
-<style>
-  .svadmin-description-list__label {
-    color: var(--svadmin-descriptions-label-color, var(--muted-foreground));
-    font-size: var(--svadmin-text-body);
-    font-weight: 500;
-    line-height: 1.5715;
-  }
-  .svadmin-description-list__value {
-    min-width: 0;
-    flex: 1;
-    color: var(--svadmin-descriptions-content-color, var(--foreground));
-    font-size: var(--svadmin-text-body);
-    font-weight: 400;
-    line-height: 1.5715;
-    overflow-wrap: anywhere;
-  }
-  .svadmin-description-list__colon {
-    margin-inline: 2px 4px;
-    color: var(--muted-foreground);
-  }
-  div.flex > .svadmin-description-list__label { flex: none; min-width: 5rem; }
-  div:not(.flex) > .svadmin-description-list__value { margin-top: 4px; }
-</style>

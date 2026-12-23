@@ -740,3 +740,5 @@ export * from './workflow-comparison-definitions.js';
 export * from './openui-string-predicate-stdlib.js';
 export * from './control-inspection-definitions.js';
 export * from './openui-object-set-stdlib.js';
+export * from './operational-matrix-definitions.js';
+export * from './openui-stat-array-stdlib.js';

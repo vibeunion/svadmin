@@ -17,14 +17,14 @@
   });
 </script>
 
-<div class="svadmin-surface-chart-card" data-surface-widget="gauge-chart" data-widget-id={widgetId}>
-  <h3 class="svadmin-surface-chart-card__title">{typed.title}</h3>
+<div class="svadmin-surface-chart-card rounded-[4px] border border-border bg-card p-4" data-surface-widget="gauge-chart" data-widget-id={widgetId}>
+  <h3 class="svadmin-surface-chart-card__title m-0 mb-3 text-[15px] font-semibold text-foreground">{typed.title}</h3>
   {#if data.status === 'loading'}
-    <p class="svadmin-surface-chart-card__status" role="status">{messages?.chartLoading ?? 'Loading…'}</p>
+    <p class="svadmin-surface-chart-card__status m-0 text-[13px] text-muted-foreground" role="status">{messages?.chartLoading ?? 'Loading…'}</p>
   {:else if data.status === 'error'}
-    <p class="svadmin-surface-chart-card__error" role="alert">{data.error.message}</p>
+    <p class="svadmin-surface-chart-card__error m-0 text-[13px] text-destructive" role="alert">{data.error.message}</p>
   {:else if numericValue === null}
-    <p class="svadmin-surface-chart-card__status">{messages?.chartNoData ?? 'No chart data'}</p>
+    <p class="svadmin-surface-chart-card__status m-0 text-[13px] text-muted-foreground">{messages?.chartNoData ?? 'No chart data'}</p>
   {:else}
     <GaugeChart
       value={numericValue}
@@ -37,20 +37,3 @@
     />
   {/if}
 </div>
-
-<style>
-  .svadmin-surface-chart-card {
-    padding: 1rem;
-    border: 1px solid var(--border);
-    border-radius: 0.75rem;
-    background: var(--card);
-  }
-  .svadmin-surface-chart-card__title {
-    margin: 0 0 0.75rem;
-    color: var(--foreground);
-    font-size: 0.9375rem;
-    font-weight: 600;
-  }
-  .svadmin-surface-chart-card__status { margin: 0; color: var(--muted-foreground); font-size: 0.8125rem; }
-  .svadmin-surface-chart-card__error { margin: 0; color: var(--destructive); font-size: 0.8125rem; }
-</style>

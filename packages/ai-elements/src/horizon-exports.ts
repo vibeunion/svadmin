@@ -478,3 +478,14 @@ export {
   type ContextBudgetSegment,
   type ContextBudgetSemanticSlot,
 } from './components/ContextBudgetBar.svelte';
+
+// Horizon-23 Lane 3: pure-Tailwind parallel SubagentTaskCard.
+export {
+  default as SubagentTaskCard,
+  computeSubagentGroupSummary,
+  type SubagentGroupSummary,
+  type SubagentTaskCardProps,
+  type SubagentTaskItem,
+  type SubagentTaskSemanticSlot,
+  type SubagentTaskStatus,
+} from './components/SubagentTaskCard.svelte';

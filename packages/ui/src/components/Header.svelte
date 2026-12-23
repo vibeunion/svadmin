@@ -239,7 +239,7 @@
   }
 </script>
 
-<header data-svadmin-topbar class="{fixedHeader ? 'sticky top-0' : 'static'} z-30 flex w-full shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-4 md:px-6">
+<header data-svadmin-topbar class="{fixedHeader ? 'sticky top-0' : 'static'} z-30 flex h-[var(--svadmin-shell-topbar-h)] min-h-[var(--svadmin-shell-topbar-h)] w-full shrink-0 items-center justify-between gap-2 border-b border-border bg-card py-0 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] md:ps-[max(1.5rem,env(safe-area-inset-left,0px))] md:pe-[max(1.5rem,env(safe-area-inset-right,0px))] [&_.svadmin-breadcrumbs--spaced]:mb-0">
   <div class="flex items-center gap-2 sm:gap-4 min-w-0">
     {#if appList && appList.length > 0}
       <span bind:this={appListHostEl} class="inline-flex">
@@ -379,7 +379,7 @@
           onopendrawer={() => sharedInbox?.setDrawerOpen(true)}
         />
       {:else}
-        <span class="svadmin-notification-center__trigger-wrap" data-svadmin-component="NotificationCenter">
+        <span class="svadmin-notification-center__trigger-wrap relative inline-flex" data-svadmin-component="NotificationCenter">
           <Button
             variant="ghost"
             size="icon-sm"
@@ -391,7 +391,7 @@
           >
             <Bell size={16} aria-hidden="true" />
             {#if fallbackNotificationUnread > 0}
-              <span class="svadmin-notification-center__count" aria-hidden="true">
+              <span class="svadmin-notification-center__count absolute -top-1 -end-1 h-4 min-w-4 rounded-full bg-destructive px-[0.2rem] text-center text-[10px] leading-4 font-bold text-destructive-foreground" aria-hidden="true">
                 {fallbackNotificationUnread > 99 ? '99+' : fallbackNotificationUnread}
               </span>
             {/if}
@@ -491,47 +491,3 @@
     {/if}
   </div>
 </header>
-
-<style>
-  header[data-svadmin-topbar] {
-    height: var(--svadmin-shell-topbar-h);
-    min-height: var(--svadmin-shell-topbar-h);
-    padding-block: 0;
-    padding-inline: max(1rem, env(safe-area-inset-left, 0px)) max(1rem, env(safe-area-inset-right, 0px));
-  }
-
-  @media (min-width: 768px) {
-    header[data-svadmin-topbar] {
-      padding-inline: max(1.5rem, env(safe-area-inset-left, 0px)) max(1.5rem, env(safe-area-inset-right, 0px));
-    }
-  }
-
-  header[data-svadmin-topbar] > div:first-child {
-    min-width: 0;
-  }
-
-  header[data-svadmin-topbar] :global(.svadmin-breadcrumbs--spaced) {
-    margin-bottom: 0;
-  }
-
-  .svadmin-notification-center__trigger-wrap {
-    position: relative;
-    display: inline-flex;
-  }
-
-  .svadmin-notification-center__count {
-    position: absolute;
-    inset-block-start: -0.25rem;
-    inset-inline-end: -0.25rem;
-    min-width: 1rem;
-    height: 1rem;
-    padding-inline: 0.2rem;
-    border-radius: 999px;
-    background: var(--destructive);
-    color: var(--destructive-foreground);
-    font-size: 0.625rem;
-    font-weight: 700;
-    line-height: 1rem;
-    text-align: center;
-  }
-</style>

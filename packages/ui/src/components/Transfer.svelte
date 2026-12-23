@@ -429,11 +429,11 @@
       props: { disabled, size: resolvedSize, status, oneWay, simple, searchable: effectiveSearchable },
       baseClasses: {
         root: 'flex flex-col sm:flex-row items-center gap-3 w-full',
-        panel: 'svadmin-transfer-panel flex-1 w-full rounded-lg border border-border bg-card shadow-xs flex flex-col h-72',
-        header: 'flex items-center justify-between border-b border-border/80 px-3 py-2 bg-muted/30',
+        panel: 'svadmin-transfer-panel flex-1 w-full rounded-[4px] border border-border bg-card flex flex-col h-72',
+        header: 'flex items-center justify-between border-b border-border/80 px-3 py-2 bg-[var(--svadmin-fill-1,var(--muted))]',
         search: 'p-2 border-b border-border/40',
         list: 'flex-1 overflow-y-auto p-1 space-y-0.5',
-        item: 'svadmin-transfer-item svadmin-transfer-row flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs transition-colors select-none',
+        item: 'svadmin-transfer-item svadmin-transfer-row flex items-center gap-2 rounded-[2px] px-2.5 py-1.5 text-xs transition-colors select-none data-[drop-position=before]:shadow-[inset_0_2px_0_0_var(--primary)] data-[drop-position=after]:shadow-[inset_0_-2px_0_0_var(--primary)]',
         operations: 'flex sm:flex-col gap-1.5 shrink-0 justify-center',
       },
       configClassNames: config.semanticClassNames,
@@ -768,8 +768,3 @@
 
   {@render renderTransferPanel('right')}
 </div>
-
-<style>
-  [data-transfer-row][data-drop-position='before'] { box-shadow: inset 0 2px 0 0 var(--primary); }
-  [data-transfer-row][data-drop-position='after'] { box-shadow: inset 0 -2px 0 0 var(--primary); }
-</style>

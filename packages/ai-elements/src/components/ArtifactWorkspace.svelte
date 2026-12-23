@@ -220,19 +220,24 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <section
-  class={cn(applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-artifact-workspace'), collapsed && 'is-collapsed', className)}
+  class={cn(
+    applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-artifact-workspace'),
+    'grid min-h-0 w-full gap-3',
+    collapsed ? 'is-collapsed grid-cols-[minmax(0,1fr)]' : 'grid-cols-[minmax(0,1fr)_minmax(20rem,42%)]',
+    className,
+  )}
   dir={defaults.direction}
   data-locale={defaults.localeTag}
   data-testid="artifact-workspace"
   data-collapsed={collapsed ? 'true' : 'false'}
   data-selected-artifact-id={selectedArtifact?.id ?? ''}
 >
-  <div class="svadmin-artifact-workspace__chat" data-testid="artifact-workspace-chat">
+  <div class="svadmin-artifact-workspace__chat relative flex min-w-0 flex-col gap-2" data-testid="artifact-workspace-chat">
     {@render chat?.()}
     {#if collapsed && collapsible}
       <button
         type="button"
-        class="svadmin-artifact-workspace__expand"
+        class="svadmin-artifact-workspace__expand absolute top-2 end-2 inline-flex cursor-pointer items-center gap-1 rounded-[2px] border border-border bg-card px-2 py-1 text-xs text-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))]"
         data-testid="artifact-workspace-expand"
         aria-label="Expand artifact studio"
         onclick={() => setCollapsed(false)}
@@ -244,23 +249,25 @@
   </div>
 
   {#if !collapsed}
-    <aside class="svadmin-artifact-workspace__studio" data-testid="artifact-studio" aria-label="Artifact studio">
-      <header class="svadmin-artifact-workspace__header">
-        <div class="svadmin-artifact-workspace__heading">
-          <span class="svadmin-artifact-workspace__title">{selectedArtifact?.title ?? 'Artifact Studio'}</span>
+    <aside class="svadmin-artifact-workspace__studio flex min-w-0 flex-col overflow-hidden rounded-[4px] border border-border bg-card text-foreground" data-testid="artifact-studio" aria-label="Artifact studio">
+      <header class="svadmin-artifact-workspace__header flex items-center gap-2 border-b border-border bg-[var(--svadmin-fill-1,var(--muted))] px-2.5 py-2">
+        <div class="svadmin-artifact-workspace__heading flex min-w-0 flex-1 items-center gap-1.5">
+          <span class="svadmin-artifact-workspace__title truncate text-[13px] font-semibold">{selectedArtifact?.title ?? 'Artifact Studio'}</span>
           {#if selectedArtifact}
-            <span class="svadmin-artifact-workspace__kind" data-testid="artifact-kind">{selectedArtifact.kind}</span>
+            <span class="svadmin-artifact-workspace__kind rounded-full bg-[var(--svadmin-fill-2,var(--muted))] px-1.5 py-0.5 text-[10px] text-muted-foreground" data-testid="artifact-kind">{selectedArtifact.kind}</span>
           {/if}
         </div>
-        <div class="svadmin-artifact-workspace__versions" role="tablist" aria-label="Artifact versions">
+        <div class="svadmin-artifact-workspace__versions flex items-center gap-1" role="tablist" aria-label="Artifact versions">
           {#each artifacts as artifact (artifact.id)}
+            {@const isVerActive = selectedArtifact?.id === artifact.id}
             <button
               type="button"
-              class="svadmin-artifact-workspace__version-btn"
-              class:is-active={selectedArtifact?.id === artifact.id}
+              class="svadmin-artifact-workspace__version-btn inline-flex cursor-pointer items-center gap-1 rounded-[2px] border px-1.5 py-[3px] text-[11px] transition-colors {isVerActive
+                ? 'is-active border-primary bg-primary/12 font-semibold text-foreground'
+                : 'border-transparent bg-transparent text-muted-foreground hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-foreground'}"
               data-testid={`artifact-version-v${artifact.version}`}
               data-artifact-id={artifact.id}
-              aria-pressed={selectedArtifact?.id === artifact.id}
+              aria-pressed={isVerActive}
               onclick={() => selectArtifact(artifact.id)}
             >
               v{artifact.version}
@@ -270,7 +277,7 @@
         {#if collapsible}
           <button
             type="button"
-            class="svadmin-artifact-workspace__icon-btn"
+            class="svadmin-artifact-workspace__icon-btn inline-flex cursor-pointer items-center gap-1 rounded-[2px] border border-transparent bg-transparent p-1 text-[11px] text-muted-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-foreground"
             data-testid="artifact-workspace-collapse"
             aria-label="Collapse artifact studio"
             onclick={() => setCollapsed(true)}
@@ -280,14 +287,16 @@
         {/if}
       </header>
 
-      <div class="svadmin-artifact-workspace__tabs" role="tablist" aria-label="Artifact views">
+      <div class="svadmin-artifact-workspace__tabs flex items-center gap-1 border-b border-border px-2 py-1.5" role="tablist" aria-label="Artifact views">
         {#each tabs as tab (tab.id)}
+          {@const isTabActive = activeTab === tab.id}
           <button
             type="button"
             role="tab"
-            class="svadmin-artifact-workspace__tab"
-            class:is-active={activeTab === tab.id}
-            aria-selected={activeTab === tab.id}
+            class="svadmin-artifact-workspace__tab inline-flex cursor-pointer items-center gap-1 rounded-[2px] border px-2 py-[3px] text-[11px] transition-colors {isTabActive
+              ? 'is-active border-primary bg-primary/12 font-semibold text-foreground'
+              : 'border-transparent bg-transparent text-muted-foreground hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-foreground'}"
+            aria-selected={isTabActive}
             data-testid={`artifact-tab-${tab.id}`}
             onclick={() => {
               activeTab = tab.id;
@@ -306,52 +315,59 @@
       </div>
 
       {#if !selectedArtifact}
-        <div class="svadmin-artifact-workspace__empty" data-testid="artifact-empty">No artifact versions yet.</div>
+        <div class="svadmin-artifact-workspace__empty p-4 text-xs text-muted-foreground" data-testid="artifact-empty">No artifact versions yet.</div>
       {:else if activeTab === 'preview'}
-        <div class="svadmin-artifact-workspace__panel" role="tabpanel" data-testid="artifact-panel-preview">
+        <div class="svadmin-artifact-workspace__panel flex min-h-48 flex-1 flex-col gap-2 overflow-auto p-2.5" role="tabpanel" data-testid="artifact-panel-preview">
           {#if previewSnippet}
             {@render previewSnippet(selectedArtifact)}
           {:else if selectedArtifact.kind === 'openui' && openuiSnippet}
             {@render openuiSnippet(selectedArtifact)}
           {:else if selectedArtifact.kind === 'html'}
             <iframe
-              class="svadmin-artifact-workspace__frame"
+              class="svadmin-artifact-workspace__frame min-h-64 w-full flex-1 rounded-[4px] border border-border bg-card"
               data-testid="artifact-html-preview"
               title={selectedArtifact.title}
               sandbox="allow-scripts"
               srcdoc={selectedArtifact.source}
             ></iframe>
           {:else}
-            <pre class="svadmin-artifact-workspace__pre" data-testid="artifact-source-preview"><code>{selectedArtifact.source}</code></pre>
+            <pre class="svadmin-artifact-workspace__pre m-0 overflow-auto rounded-[4px] bg-[var(--svadmin-fill-2,var(--muted))] p-2 font-mono text-[11px] leading-normal whitespace-pre-wrap break-words text-foreground" data-testid="artifact-source-preview"><code>{selectedArtifact.source}</code></pre>
           {/if}
         </div>
       {:else if activeTab === 'diff'}
-        <div class="svadmin-artifact-workspace__panel" role="tabpanel" data-testid="artifact-panel-diff">
-          <div class="svadmin-artifact-workspace__diff-summary">
-            <span class="svadmin-artifact-workspace__badge svadmin-artifact-workspace__badge--added" data-testid="artifact-diff-added">+{activeDiff.added}</span>
-            <span class="svadmin-artifact-workspace__badge svadmin-artifact-workspace__badge--removed" data-testid="artifact-diff-removed">-{activeDiff.removed}</span>
+        <div class="svadmin-artifact-workspace__panel flex min-h-48 flex-1 flex-col gap-2 overflow-auto p-2.5" role="tabpanel" data-testid="artifact-panel-diff">
+          <div class="svadmin-artifact-workspace__diff-summary flex items-center gap-1.5">
+            <span class="svadmin-artifact-workspace__badge svadmin-artifact-workspace__badge--added rounded-full bg-success/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-success" data-testid="artifact-diff-added">+{activeDiff.added}</span>
+            <span class="svadmin-artifact-workspace__badge svadmin-artifact-workspace__badge--removed rounded-full bg-destructive/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-destructive" data-testid="artifact-diff-removed">-{activeDiff.removed}</span>
           </div>
           {#if selectedArtifact.previousSource === undefined}
-            <p class="svadmin-artifact-workspace__muted" data-testid="artifact-diff-empty">No previous version to compare.</p>
+            <p class="svadmin-artifact-workspace__muted m-0 text-xs text-muted-foreground" data-testid="artifact-diff-empty">No previous version to compare.</p>
           {:else}
-            <div class="svadmin-artifact-workspace__diff" data-testid="artifact-diff-view" data-added={activeDiff.added} data-removed={activeDiff.removed}>
+            <div class="svadmin-artifact-workspace__diff flex flex-col overflow-auto rounded-[4px] border border-border font-mono text-[11px]" data-testid="artifact-diff-view" data-added={activeDiff.added} data-removed={activeDiff.removed}>
               {#each activeDiff.rows as row, index (index)}
-                <div class="svadmin-artifact-workspace__diff-row" data-diff-type={row.type}>
-                  <span class="svadmin-artifact-workspace__diff-marker" aria-hidden="true">
+                <div
+                  class="svadmin-artifact-workspace__diff-row flex gap-1.5 px-1.5 py-0.5 whitespace-pre-wrap {row.type === 'added'
+                    ? 'bg-success/12 text-success'
+                    : row.type === 'removed'
+                      ? 'bg-destructive/12 text-destructive'
+                      : 'text-muted-foreground'}"
+                  data-diff-type={row.type}
+                >
+                  <span class="svadmin-artifact-workspace__diff-marker w-3 shrink-0 text-center" aria-hidden="true">
                     {row.type === 'added' ? '+' : row.type === 'removed' ? '-' : ' '}
                   </span>
-                  <span class="svadmin-artifact-workspace__diff-text">{row.text}</span>
+                  <span class="svadmin-artifact-workspace__diff-text min-w-0 flex-1">{row.text}</span>
                 </div>
               {/each}
             </div>
           {/if}
         </div>
       {:else}
-        <div class="svadmin-artifact-workspace__panel" role="tabpanel" data-testid="artifact-panel-source">
-          <div class="svadmin-artifact-workspace__actions">
+        <div class="svadmin-artifact-workspace__panel flex min-h-48 flex-1 flex-col gap-2 overflow-auto p-2.5" role="tabpanel" data-testid="artifact-panel-source">
+          <div class="svadmin-artifact-workspace__actions flex items-center gap-1">
             <button
               type="button"
-              class="svadmin-artifact-workspace__action-btn"
+              class="svadmin-artifact-workspace__action-btn inline-flex cursor-pointer items-center gap-1 rounded-[2px] border border-border bg-[var(--svadmin-fill-2,var(--muted))] px-2 py-1 text-[11px] text-foreground transition-colors hover:bg-[var(--svadmin-fill-3,var(--accent))]"
               data-testid="artifact-copy-source"
               onclick={() => void copySource(selectedArtifact)}
             >
@@ -366,7 +382,7 @@
             {#if onExportRoute}
               <button
                 type="button"
-                class="svadmin-artifact-workspace__action-btn"
+                class="svadmin-artifact-workspace__action-btn inline-flex cursor-pointer items-center gap-1 rounded-[2px] border border-border bg-[var(--svadmin-fill-2,var(--muted))] px-2 py-1 text-[11px] text-foreground transition-colors hover:bg-[var(--svadmin-fill-3,var(--accent))]"
                 data-testid="artifact-export-route"
                 onclick={() => onExportRoute(selectedArtifact)}
               >
@@ -377,7 +393,7 @@
             {#if onDownload}
               <button
                 type="button"
-                class="svadmin-artifact-workspace__action-btn"
+                class="svadmin-artifact-workspace__action-btn inline-flex cursor-pointer items-center gap-1 rounded-[2px] border border-border bg-[var(--svadmin-fill-2,var(--muted))] px-2 py-1 text-[11px] text-foreground transition-colors hover:bg-[var(--svadmin-fill-3,var(--accent))]"
                 data-testid="artifact-download"
                 onclick={() => onDownload(selectedArtifact)}
               >
@@ -386,42 +402,9 @@
               </button>
             {/if}
           </div>
-          <pre class="svadmin-artifact-workspace__pre" data-testid="artifact-source-code"><code>{selectedArtifact.source}</code></pre>
+          <pre class="svadmin-artifact-workspace__pre m-0 overflow-auto rounded-[4px] bg-[var(--svadmin-fill-2,var(--muted))] p-2 font-mono text-[11px] leading-normal whitespace-pre-wrap break-words text-foreground" data-testid="artifact-source-code"><code>{selectedArtifact.source}</code></pre>
         </div>
       {/if}
     </aside>
   {/if}
 </section>
-
-<style>
-  .svadmin-artifact-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(20rem, 42%); width: 100%; min-height: 0; gap: 0.75rem; }
-  .svadmin-artifact-workspace.is-collapsed { grid-template-columns: minmax(0, 1fr); }
-  .svadmin-artifact-workspace__chat { position: relative; display: flex; min-width: 0; flex-direction: column; gap: 0.5rem; }
-  .svadmin-artifact-workspace__expand { position: absolute; top: 0.5rem; right: 0.5rem; display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.25rem 0.5rem; border: 1px solid var(--border, currentColor); border-radius: 0.375rem; background: var(--card, transparent); color: inherit; font-size: 0.75rem; cursor: pointer; }
-  .svadmin-artifact-workspace__studio { display: flex; min-width: 0; flex-direction: column; border: 1px solid var(--border, currentColor); border-radius: 0.5rem; background: var(--card, transparent); overflow: hidden; }
-  .svadmin-artifact-workspace__header { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.625rem; border-bottom: 1px solid var(--border, currentColor); }
-  .svadmin-artifact-workspace__heading { display: flex; min-width: 0; flex: 1; align-items: center; gap: 0.375rem; }
-  .svadmin-artifact-workspace__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8125rem; font-weight: 600; }
-  .svadmin-artifact-workspace__kind { padding: 0.0625rem 0.375rem; border-radius: 999px; background: var(--muted, rgba(127, 127, 127, 0.12)); font-size: 0.625rem; color: var(--muted-foreground, inherit); }
-  .svadmin-artifact-workspace__versions, .svadmin-artifact-workspace__tabs, .svadmin-artifact-workspace__actions { display: flex; align-items: center; gap: 0.25rem; }
-  .svadmin-artifact-workspace__version-btn, .svadmin-artifact-workspace__tab, .svadmin-artifact-workspace__icon-btn, .svadmin-artifact-workspace__action-btn { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.1875rem 0.4375rem; border: 1px solid transparent; border-radius: 0.3125rem; background: transparent; color: var(--muted-foreground, inherit); font-size: 0.6875rem; cursor: pointer; }
-  .svadmin-artifact-workspace__version-btn.is-active, .svadmin-artifact-workspace__tab.is-active { border-color: var(--primary, currentColor); background: color-mix(in srgb, var(--primary, currentColor) 12%, transparent); color: var(--foreground, inherit); font-weight: 600; }
-  .svadmin-artifact-workspace__icon-btn { padding: 0.25rem; }
-  .svadmin-artifact-workspace__tabs { padding: 0.375rem 0.5rem; border-bottom: 1px solid var(--border, currentColor); }
-  .svadmin-artifact-workspace__panel { display: flex; min-height: 12rem; flex: 1; flex-direction: column; gap: 0.5rem; padding: 0.625rem; overflow: auto; }
-  .svadmin-artifact-workspace__frame { width: 100%; min-height: 16rem; flex: 1; border: 1px solid var(--border, currentColor); border-radius: 0.375rem; background: #fff; }
-  .svadmin-artifact-workspace__pre { margin: 0; padding: 0.5rem; border-radius: 0.375rem; background: var(--muted, rgba(127, 127, 127, 0.1)); font-family: ui-monospace, monospace; font-size: 0.6875rem; line-height: 1.5; overflow: auto; white-space: pre-wrap; word-break: break-word; }
-  .svadmin-artifact-workspace__diff-summary { display: flex; align-items: center; gap: 0.375rem; }
-  .svadmin-artifact-workspace__badge { padding: 0.0625rem 0.375rem; border-radius: 999px; font-family: ui-monospace, monospace; font-size: 0.6875rem; font-weight: 600; }
-  .svadmin-artifact-workspace__badge--added { background: color-mix(in srgb, #15803d 16%, transparent); color: #15803d; }
-  .svadmin-artifact-workspace__badge--removed { background: color-mix(in srgb, #b91c1c 16%, transparent); color: #b91c1c; }
-  .svadmin-artifact-workspace__diff { display: flex; flex-direction: column; border: 1px solid var(--border, currentColor); border-radius: 0.375rem; font-family: ui-monospace, monospace; font-size: 0.6875rem; overflow: auto; }
-  .svadmin-artifact-workspace__diff-row { display: flex; gap: 0.375rem; padding: 0.0625rem 0.375rem; white-space: pre-wrap; }
-  .svadmin-artifact-workspace__diff-row[data-diff-type='added'] { background: color-mix(in srgb, #15803d 12%, transparent); color: #15803d; }
-  .svadmin-artifact-workspace__diff-row[data-diff-type='removed'] { background: color-mix(in srgb, #b91c1c 12%, transparent); color: #b91c1c; }
-  .svadmin-artifact-workspace__diff-row[data-diff-type='context'] { color: var(--muted-foreground, inherit); }
-  .svadmin-artifact-workspace__diff-marker { width: 0.75rem; flex-shrink: 0; text-align: center; }
-  .svadmin-artifact-workspace__diff-text { min-width: 0; flex: 1; }
-  .svadmin-artifact-workspace__muted, .svadmin-artifact-workspace__empty { color: var(--muted-foreground, inherit); font-size: 0.75rem; }
-  .svadmin-artifact-workspace__empty { padding: 1rem; }
-</style>

@@ -28,23 +28,10 @@
 
 <ContentPageShell {title} {pageId} {headingLevel} width="wide" {...definedOptions({ eyebrow, description, actions })}>
   {#if metrics}
-    <div class="svadmin-dashboard-metrics" data-svadmin-dashboard-metrics>{@render metrics()}</div>
+    <div class="svadmin-dashboard-metrics grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-4" data-svadmin-dashboard-metrics>{@render metrics()}</div>
   {/if}
   {#if toolbar}
-    <div class="svadmin-dashboard-toolbar" data-svadmin-dashboard-toolbar>{@render toolbar()}</div>
+    <div class="svadmin-dashboard-toolbar min-w-0" data-svadmin-dashboard-toolbar>{@render toolbar()}</div>
   {/if}
   <WorkspaceLayout primary={children} {...definedOptions({ secondary, secondaryWidth, secondaryCollapsed })} />
 </ContentPageShell>
-
-<style>
-  .svadmin-dashboard-metrics {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-    gap: 1rem;
-    min-width: 0;
-  }
-
-  .svadmin-dashboard-toolbar {
-    min-width: 0;
-  }
-</style>

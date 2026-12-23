@@ -10,6 +10,7 @@ import { interactiveFilterWidgetDefinitions } from './interactive-filter-definit
 import { structuredFeedbackWidgetDefinitions } from './structured-feedback-definitions.js';
 import { workflowComparisonWidgetDefinitions } from './workflow-comparison-definitions.js';
 import { controlInspectionWidgetDefinitions } from './control-inspection-definitions.js';
+import { operationalMatrixWidgetDefinitions } from './operational-matrix-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -313,6 +314,7 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...structuredFeedbackWidgetDefinitions,
     ...workflowComparisonWidgetDefinitions,
     ...controlInspectionWidgetDefinitions,
+    ...operationalMatrixWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {

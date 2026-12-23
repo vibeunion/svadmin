@@ -171,7 +171,7 @@
   {@const displayDuration = resolveDisplayDuration(node)}
   {@const canRetry = Boolean(onRetry && (node.status === 'error' || node.status === 'abort'))}
   <div
-    class="svadmin-thought-chain__item { !showRail ? 'svadmin-thought-chain__item--lane' : '' } {slotMap.classes.item}"
+    class="svadmin-thought-chain__item {showRail ? 'grid grid-cols-[1rem_minmax(0,1fr)] gap-2' : 'svadmin-thought-chain__item--lane block'} {slotMap.classes.item}"
     style={slotMap.styles.item}
     data-slot="thought-chain-item"
     data-thought-node={node.key}
@@ -179,56 +179,66 @@
     data-thought-parents={node.parentIds?.length ? node.parentIds.join(',') : undefined}
   >
     {#if showRail}
-      <div class="svadmin-thought-chain__rail" aria-hidden="true">
-        <span class="svadmin-thought-chain__dot" data-status={node.status}></span>
+      <div class="svadmin-thought-chain__rail flex flex-col items-center pt-1" aria-hidden="true">
+        <span
+          class="svadmin-thought-chain__dot size-[0.55rem] shrink-0 rounded-full border-[1.5px] border-muted-foreground bg-background data-[status=running]:border-primary data-[status=running]:bg-primary data-[status=success]:border-primary data-[status=success]:bg-accent data-[status=error]:border-destructive data-[status=error]:bg-destructive data-[status=abort]:border-dashed data-[status=abort]:border-warning data-[status=abort]:bg-transparent"
+          data-status={node.status}
+        ></span>
         {#if hasNextLine}
-          <span class="svadmin-thought-chain__line"></span>
+          <span class="svadmin-thought-chain__line mt-1 min-h-3 w-px flex-1 bg-border"></span>
         {/if}
       </div>
     {/if}
 
-    <div class="svadmin-thought-chain__body">
-      <div class="svadmin-thought-chain__row">
-        <div class="svadmin-thought-chain__title-wrap">
+    <div class="svadmin-thought-chain__body flex min-w-0 flex-col gap-1 {showRail ? 'pb-2' : 'pb-0'}">
+      <div class="svadmin-thought-chain__row flex flex-wrap items-center justify-between gap-2">
+        <div class="svadmin-thought-chain__title-wrap inline-flex min-w-0 items-center gap-1.5">
           {#if !showRail}
-            <span class="svadmin-thought-chain__dot" data-status={node.status} aria-hidden="true"></span>
+            <span
+              class="svadmin-thought-chain__dot size-[0.55rem] shrink-0 rounded-full border-[1.5px] border-muted-foreground bg-background data-[status=running]:border-primary data-[status=running]:bg-primary data-[status=success]:border-primary data-[status=success]:bg-accent data-[status=error]:border-destructive data-[status=error]:bg-destructive data-[status=abort]:border-dashed data-[status=abort]:border-warning data-[status=abort]:bg-transparent"
+              data-status={node.status}
+              aria-hidden="true"
+            ></span>
           {/if}
           {#if expandable}
             <button
               type="button"
-              class="svadmin-thought-chain__trigger"
+              class="svadmin-thought-chain__trigger inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-start font-semibold text-inherit"
               data-thought-toggle={node.key}
               aria-expanded={isOpen}
               onclick={() => toggleNode(node.key)}
             >
-              <span class="svadmin-thought-chain__node-title">{node.title}</span>
-              <span class="svadmin-thought-chain__chevron">{isOpen ? '▾' : '▸'}</span>
+              <span class="svadmin-thought-chain__node-title font-semibold">{node.title}</span>
+              <span class="svadmin-thought-chain__chevron text-[11px] text-muted-foreground">{isOpen ? '▾' : '▸'}</span>
             </button>
           {:else}
-            <span class="svadmin-thought-chain__node-title">{node.title}</span>
+            <span class="svadmin-thought-chain__node-title font-semibold">{node.title}</span>
           {/if}
           {#if node.retryCount && node.retryCount > 0}
-            <span class="svadmin-thought-chain__retry-tag">#{node.retryCount}</span>
+            <span class="svadmin-thought-chain__retry-tag font-mono text-[10px] text-muted-foreground">#{node.retryCount}</span>
           {/if}
         </div>
 
-        <div class="svadmin-thought-chain__badges">
+        <div class="svadmin-thought-chain__badges inline-flex items-center gap-1.5">
           {#if displayDuration !== undefined}
             <span
-              class="svadmin-thought-chain__duration"
+              class="svadmin-thought-chain__duration font-mono text-[11px] tabular-nums text-muted-foreground"
               data-testid="thought-duration-{node.key}"
               data-live={node.durationMs === undefined && node.status === 'running' ? 'true' : undefined}
             >
               {formatThoughtDuration(displayDuration)}
             </span>
           {/if}
-          <span class="svadmin-thought-chain__badge" data-status={node.status}>
+          <span
+            class="svadmin-thought-chain__badge rounded-full border border-border bg-background px-1.5 py-[1px] text-[10px] text-muted-foreground data-[status=running]:border-primary data-[status=running]:text-primary data-[status=success]:border-primary data-[status=success]:text-primary data-[status=error]:border-destructive data-[status=error]:text-destructive data-[status=abort]:border-warning data-[status=abort]:text-warning"
+            data-status={node.status}
+          >
             {statusText(node.status)}
           </span>
           {#if canRetry}
             <button
               type="button"
-              class="svadmin-thought-chain__retry-btn"
+              class="svadmin-thought-chain__retry-btn cursor-pointer rounded-[2px] border border-border bg-card px-1.5 py-[1px] text-[10px] text-foreground transition-colors hover:border-primary hover:text-primary"
               data-thought-retry={node.key}
               aria-label={isZh ? `重试 ${node.title}` : `Retry ${node.title}`}
               onclick={() => onRetry?.(node)}
@@ -240,24 +250,24 @@
       </div>
 
       {#if node.description}
-        <p class="svadmin-thought-chain__desc">{node.description}</p>
+        <p class="svadmin-thought-chain__desc m-0 leading-[1.45] text-muted-foreground">{node.description}</p>
       {/if}
 
       {#if hasDetails(node) && (isOpen || !destroyOnCollapse)}
         <div
-          class="svadmin-thought-chain__details"
+          class="svadmin-thought-chain__details mt-1 flex flex-col gap-1.5 [&[hidden]]:hidden"
           data-testid="thought-details-{node.key}"
           hidden={!isOpen ? true : undefined}
         >
           {#if node.input !== undefined}
-            <div class="svadmin-thought-chain__payload">
-              <span class="svadmin-thought-chain__label">{isZh ? '输入参数' : 'Input'}</span>
-              <pre>{formatPayload(node.input)}</pre>
+            <div class="svadmin-thought-chain__payload rounded-[4px] border border-border bg-background px-2 py-1.5">
+              <span class="svadmin-thought-chain__label mb-0.5 block text-[10px] font-semibold text-muted-foreground">{isZh ? '输入参数' : 'Input'}</span>
+              <pre class="m-0 max-h-32 overflow-auto font-mono text-[11px] whitespace-pre-wrap break-words">{formatPayload(node.input)}</pre>
             </div>
           {/if}
           {#if node.output !== undefined}
-            <div class="svadmin-thought-chain__payload">
-              <span class="svadmin-thought-chain__label">{isZh ? '输出结果' : 'Output'}</span>
+            <div class="svadmin-thought-chain__payload rounded-[4px] border border-border bg-background px-2 py-1.5">
+              <span class="svadmin-thought-chain__label mb-0.5 block text-[10px] font-semibold text-muted-foreground">{isZh ? '输出结果' : 'Output'}</span>
               {#if toolRenderers || enableStructuredCards}
                 <ThoughtToolResultCard
                   {node}
@@ -266,26 +276,29 @@
                   {enableStructuredCards}
                 />
               {:else}
-                <pre>{formatPayload(node.output)}</pre>
+                <pre class="m-0 max-h-32 overflow-auto font-mono text-[11px] whitespace-pre-wrap break-words">{formatPayload(node.output)}</pre>
               {/if}
             </div>
           {/if}
           {#if node.error !== undefined}
-            <div class="svadmin-thought-chain__payload svadmin-thought-chain__payload--error" role="alert">
-              <span class="svadmin-thought-chain__label">
+            <div class="svadmin-thought-chain__payload svadmin-thought-chain__payload--error rounded-[4px] border border-destructive bg-background px-2 py-1.5 text-destructive" role="alert">
+              <span class="svadmin-thought-chain__label mb-0.5 block text-[10px] font-semibold text-muted-foreground">
                 {node.status === 'abort' ? (isZh ? '中断原因' : 'Aborted') : (isZh ? '异常详情' : 'Error')}
               </span>
-              <pre>{node.error}</pre>
+              <pre class="m-0 max-h-32 overflow-auto font-mono text-[11px] whitespace-pre-wrap break-words">{node.error}</pre>
             </div>
           {/if}
           {#if node.children && node.children.length > 0}
-            <ol class="svadmin-thought-chain__sublist">
+            <ol class="svadmin-thought-chain__sublist m-0 flex list-none flex-col gap-1 p-0 pt-0.5">
               {#each node.children as child (child.key)}
-                <li class="svadmin-thought-chain__subitem" data-thought-status={child.status}>
-                  <span class="svadmin-thought-chain__dot" data-status={child.status}></span>
+                <li class="svadmin-thought-chain__subitem flex items-center gap-1.5 text-muted-foreground" data-thought-status={child.status}>
+                  <span
+                    class="svadmin-thought-chain__dot size-[0.55rem] shrink-0 rounded-full border-[1.5px] border-muted-foreground bg-background data-[status=running]:border-primary data-[status=running]:bg-primary data-[status=success]:border-primary data-[status=success]:bg-accent data-[status=error]:border-destructive data-[status=error]:bg-destructive data-[status=abort]:border-dashed data-[status=abort]:border-warning data-[status=abort]:bg-transparent"
+                    data-status={child.status}
+                  ></span>
                   <span>{child.title}</span>
                   {#if child.durationMs !== undefined}
-                    <span class="svadmin-thought-chain__duration">{formatThoughtDuration(child.durationMs)}</span>
+                    <span class="svadmin-thought-chain__duration font-mono text-[11px] tabular-nums text-muted-foreground">{formatThoughtDuration(child.durationMs)}</span>
                   {/if}
                 </li>
               {/each}
@@ -298,7 +311,13 @@
 {/snippet}
 
 <section
-  class={cn(applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-thought-chain'), slotMap.classes.root, className)}
+  class={cn(
+    applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-thought-chain'),
+    'flex flex-col gap-2 rounded-[4px] border border-border bg-card text-foreground',
+    size === 'sm' ? 'px-2.5 py-2 text-[11px]' : 'p-3 text-xs',
+    slotMap.classes.root,
+    className,
+  )}
   style={slotMap.styles.root}
   dir={defaults.direction}
   data-svadmin-component="ThoughtChain"
@@ -310,31 +329,31 @@
   aria-label={title ?? (isZh ? '多步执行思维链' : 'Execution Thought Chain')}
 >
   {#if title}
-    <header class="svadmin-thought-chain__head {slotMap.classes.header}" style={slotMap.styles.header} data-slot="thought-chain-header">
-      <strong class="svadmin-thought-chain__title">{title}</strong>
-      <span class="svadmin-thought-chain__count">
+    <header class="svadmin-thought-chain__head flex items-center justify-between gap-2 border-b border-border pb-1.5 {slotMap.classes.header}" style={slotMap.styles.header} data-slot="thought-chain-header">
+      <strong class="svadmin-thought-chain__title text-[13px] font-semibold">{title}</strong>
+      <span class="svadmin-thought-chain__count font-mono text-[11px] tabular-nums text-muted-foreground">
         {items.filter((n) => n.status === 'success').length} / {items.length}
       </span>
     </header>
   {/if}
 
-  <ol class="svadmin-thought-chain__list">
+  <ol class="svadmin-thought-chain__list m-0 flex list-none flex-col p-0">
     {#each topologyStages as stage, stageIdx (stage.stageKey)}
       {@const hasNextStage = stageIdx < topologyStages.length - 1}
       {#if stage.kind === 'single'}
-        <li class="svadmin-thought-chain__stage">
+        <li class="svadmin-thought-chain__stage m-0 p-0">
           {@render renderNodeCard(stage.node, true, hasNextStage)}
         </li>
       {:else}
         <li
-          class="svadmin-thought-chain__stage svadmin-thought-chain__stage--parallel"
+          class="svadmin-thought-chain__stage svadmin-thought-chain__stage--parallel m-0 grid grid-cols-[1rem_minmax(0,1fr)] gap-2 p-0"
           data-thought-parallel-group={stage.groupId}
           data-parallel-count={stage.nodes.length}
           data-parallel-parents={stage.parentIds.length > 0 ? stage.parentIds.join(',') : undefined}
         >
-          <div class="svadmin-thought-chain__rail" aria-hidden="true">
+          <div class="svadmin-thought-chain__rail flex flex-col items-center pt-1" aria-hidden="true">
             <span
-              class="svadmin-thought-chain__dot"
+              class="svadmin-thought-chain__dot size-[0.55rem] shrink-0 rounded-full border-[1.5px] border-muted-foreground bg-background data-[status=running]:border-primary data-[status=running]:bg-primary data-[status=success]:border-primary data-[status=success]:bg-accent data-[status=error]:border-destructive data-[status=error]:bg-destructive data-[status=abort]:border-dashed data-[status=abort]:border-warning data-[status=abort]:bg-transparent"
               data-status={
                 stage.nodes.some((n) => n.status === 'running')
                   ? 'running'
@@ -346,23 +365,23 @@
               }
             ></span>
             {#if hasNextStage}
-              <span class="svadmin-thought-chain__line"></span>
+              <span class="svadmin-thought-chain__line mt-1 min-h-3 w-px flex-1 bg-border"></span>
             {/if}
           </div>
-          <div class="svadmin-thought-chain__parallel-wrap">
-            <div class="svadmin-thought-chain__parallel-bar">
-              <span class="svadmin-thought-chain__parallel-label">
+          <div class="svadmin-thought-chain__parallel-wrap flex min-w-0 flex-col gap-1.5 pb-2">
+            <div class="svadmin-thought-chain__parallel-bar flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+              <span class="svadmin-thought-chain__parallel-label font-semibold text-primary">
                 {isZh ? `并行执行 · ${stage.nodes.length} 路工具` : `Parallel Fan-out · ${stage.nodes.length} tools`}
               </span>
               {#if stage.parentIds.length > 0}
-                <span class="svadmin-thought-chain__parallel-deps">
+                <span class="svadmin-thought-chain__parallel-deps font-mono text-[10px]">
                   ← {stage.parentIds.join(', ')}
                 </span>
               {/if}
             </div>
-            <div class="svadmin-thought-chain__parallel-lanes">
+            <div class="svadmin-thought-chain__parallel-lanes grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-1.5">
               {#each stage.nodes as laneNode (laneNode.key)}
-                <div class="svadmin-thought-chain__lane-card">
+                <div class="svadmin-thought-chain__lane-card min-w-0 rounded-[4px] border border-dashed border-border bg-background px-2 py-1.5">
                   {@render renderNodeCard(laneNode, false, false)}
                 </div>
               {/each}
@@ -373,261 +392,3 @@
     {/each}
   </ol>
 </section>
-
-<style>
-  .svadmin-thought-chain {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    padding: 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
-    background: var(--card);
-    color: var(--foreground);
-    font-size: 0.75rem;
-  }
-  .svadmin-thought-chain[data-size='sm'] {
-    padding: 0.5rem 0.625rem;
-    font-size: 0.6875rem;
-  }
-  .svadmin-thought-chain__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding-bottom: 0.375rem;
-    border-bottom: 1px solid var(--border);
-  }
-  .svadmin-thought-chain__title { font-size: 0.8125rem; font-weight: 600; }
-  .svadmin-thought-chain__count {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    color: var(--muted-foreground);
-    font-size: 0.6875rem;
-  }
-  .svadmin-thought-chain__list,
-  .svadmin-thought-chain__sublist {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-  }
-  .svadmin-thought-chain__stage { margin: 0; padding: 0; }
-  .svadmin-thought-chain__stage--parallel {
-    display: grid;
-    grid-template-columns: 1rem minmax(0, 1fr);
-    gap: 0.5rem;
-  }
-  .svadmin-thought-chain__parallel-wrap {
-    padding-bottom: 0.5rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-    min-width: 0;
-  }
-  .svadmin-thought-chain__parallel-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    font-size: 0.6875rem;
-    color: var(--muted-foreground);
-  }
-  .svadmin-thought-chain__parallel-label {
-    font-weight: 600;
-    color: var(--primary);
-  }
-  .svadmin-thought-chain__parallel-deps {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.625rem;
-  }
-  .svadmin-thought-chain__parallel-lanes {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-    gap: 0.375rem;
-  }
-  .svadmin-thought-chain__lane-card {
-    padding: 0.375rem 0.5rem;
-    border: 1px dashed var(--border);
-    border-radius: 0.375rem;
-    background: var(--background);
-    min-width: 0;
-  }
-  .svadmin-thought-chain__item {
-    display: grid;
-    grid-template-columns: 1rem minmax(0, 1fr);
-    gap: 0.5rem;
-  }
-  .svadmin-thought-chain__item--lane {
-    display: block;
-  }
-  .svadmin-thought-chain__item--lane .svadmin-thought-chain__body {
-    padding-bottom: 0;
-  }
-  .svadmin-thought-chain__rail {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding-top: 0.25rem;
-  }
-  .svadmin-thought-chain__dot {
-    width: 0.55rem;
-    height: 0.55rem;
-    border-radius: 999px;
-    border: 1.5px solid var(--muted-foreground);
-    background: var(--background);
-    flex-shrink: 0;
-  }
-  .svadmin-thought-chain__dot[data-status='running'] {
-    border-color: var(--primary);
-    background: var(--primary);
-  }
-  .svadmin-thought-chain__dot[data-status='success'] {
-    border-color: var(--primary);
-    background: var(--accent);
-  }
-  .svadmin-thought-chain__dot[data-status='error'] {
-    border-color: var(--destructive);
-    background: var(--destructive);
-  }
-  .svadmin-thought-chain__dot[data-status='abort'] {
-    border-color: var(--warning, var(--muted-foreground));
-    background: transparent;
-    border-style: dashed;
-  }
-  .svadmin-thought-chain__line {
-    flex: 1;
-    width: 1px;
-    min-height: 0.75rem;
-    margin-top: 0.2rem;
-    background: var(--border);
-  }
-  .svadmin-thought-chain__body {
-    padding-bottom: 0.5rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    min-width: 0;
-  }
-  .svadmin-thought-chain__row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-  .svadmin-thought-chain__title-wrap {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    min-width: 0;
-  }
-  .svadmin-thought-chain__trigger {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-    text-align: start;
-  }
-  .svadmin-thought-chain__node-title { font-weight: 600; }
-  .svadmin-thought-chain__chevron { color: var(--muted-foreground); font-size: 0.6875rem; }
-  .svadmin-thought-chain__retry-tag {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.625rem;
-    color: var(--muted-foreground);
-  }
-  .svadmin-thought-chain__badges {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-  }
-  .svadmin-thought-chain__duration {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.6875rem;
-    color: var(--muted-foreground);
-  }
-  .svadmin-thought-chain__badge {
-    padding: 0.05rem 0.4rem;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    background: var(--background);
-    color: var(--muted-foreground);
-    font-size: 0.625rem;
-  }
-  .svadmin-thought-chain__badge[data-status='running'],
-  .svadmin-thought-chain__badge[data-status='success'] {
-    border-color: var(--primary);
-    color: var(--primary);
-  }
-  .svadmin-thought-chain__badge[data-status='error'] {
-    border-color: var(--destructive);
-    color: var(--destructive);
-  }
-  .svadmin-thought-chain__badge[data-status='abort'] {
-    border-color: var(--warning, var(--border));
-    color: var(--warning, var(--muted-foreground));
-  }
-  .svadmin-thought-chain__retry-btn {
-    padding: 0.05rem 0.375rem;
-    border-radius: 0.25rem;
-    border: 1px solid var(--border);
-    background: var(--card);
-    color: var(--foreground);
-    font-size: 0.625rem;
-    cursor: pointer;
-  }
-  .svadmin-thought-chain__retry-btn:hover {
-    border-color: var(--primary);
-    color: var(--primary);
-  }
-  .svadmin-thought-chain__desc {
-    margin: 0;
-    color: var(--muted-foreground);
-    line-height: 1.45;
-  }
-  .svadmin-thought-chain__details {
-    margin-top: 0.25rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-  }
-  .svadmin-thought-chain__details[hidden] {
-    display: none;
-  }
-  .svadmin-thought-chain__payload {
-    padding: 0.375rem 0.5rem;
-    border: 1px solid var(--border);
-    border-radius: 0.375rem;
-    background: var(--background);
-  }
-  .svadmin-thought-chain__payload--error { border-color: var(--destructive); color: var(--destructive); }
-  .svadmin-thought-chain__label {
-    display: block;
-    font-size: 0.625rem;
-    font-weight: 600;
-    color: var(--muted-foreground);
-    margin-bottom: 0.2rem;
-  }
-  .svadmin-thought-chain__payload pre {
-    margin: 0;
-    max-height: 8rem;
-    overflow: auto;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.6875rem;
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
-  .svadmin-thought-chain__sublist { gap: 0.25rem; padding-top: 0.2rem; }
-  .svadmin-thought-chain__subitem {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    color: var(--muted-foreground);
-  }
-</style>

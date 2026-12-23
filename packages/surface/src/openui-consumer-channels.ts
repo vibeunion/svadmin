@@ -236,6 +236,35 @@ function summarizeWidgetLines(widgets: readonly SurfaceWidget[]): {
         .map((it) => String(it['label'] ?? ''));
       markdownLines.push(`**${title}** — ${labels.join(', ')}`);
       htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(labels.join(', '))}`);
+    } else if (w.type === 'range-filter') {
+      const unit = typeof p['unit'] === 'string' ? p['unit'] : '';
+      const defVal = typeof p['defaultValue'] === 'number' ? `${p['defaultValue']}${unit}` : `${p['min'] ?? 0}${unit}`;
+      markdownLines.push(`**${title}**: ${defVal}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: ${escapeNotificationHtml(defVal)}`);
+    } else if (w.type === 'key-value-grid') {
+      const items = Array.isArray(p['items']) ? p['items'] : [];
+      const pairs = items
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => `${String(it['key'] ?? '')}: ${String(it['value'] ?? '—')}`);
+      markdownLines.push(`**${title}** — ${pairs.join(' | ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(pairs.join(' | '))}`);
+    } else if (w.type === 'status-matrix') {
+      const rows = Array.isArray(p['rows']) ? p['rows'] : [];
+      const rowSummaries = rows
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => {
+          const cells = Array.isArray(it['cells']) ? it['cells'] : [];
+          const texts = cells
+            .filter((c): c is Record<string, unknown> => Boolean(c && typeof c === 'object'))
+            .map((c) => String(c['text'] ?? ''));
+          return `${String(it['label'] ?? '')} [${texts.join('/')}]`;
+        });
+      markdownLines.push(`**${title}** — ${rowSummaries.join(' · ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(rowSummaries.join(' · '))}`);
+    } else if (w.type === 'command-snippet') {
+      const cmd = typeof p['command'] === 'string' ? p['command'] : '';
+      markdownLines.push(`**${title}**: \`${cmd}\``);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: <code>${escapeNotificationHtml(cmd)}</code>`);
     } else if (w.type === 'segmented-filter' || w.type === 'filter-pills') {
       const opts = Array.isArray(p['options']) ? p['options'] : [];
       const labels = opts

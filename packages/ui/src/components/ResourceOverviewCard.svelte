@@ -12,14 +12,14 @@
   const create = useCan(() => ({ resource: resource.name, action: 'create' }));
 </script>
 
-<section class="svadmin-resource-overview-card" aria-label={resource.label}>
-  <h2>{resource.label}</h2>
+<section class="svadmin-resource-overview-card grid min-w-0 content-start gap-4 rounded-[4px] border border-border bg-card p-4 text-card-foreground shadow-none" aria-label={resource.label}>
+  <h2 class="m-0 text-base font-semibold [overflow-wrap:anywhere]">{resource.label}</h2>
   {#if read.isLoading}
     <DataState state="loading" />
   {:else if !read.allowed}
     <DataState state="forbidden" />
   {:else}
-    <div class="svadmin-resource-overview-actions">
+    <div class="svadmin-resource-overview-actions flex flex-wrap gap-2">
       <Button variant="outline" onclick={() => navigation.list(resource.name)}>
         {i18n.t('profileSections.viewAll')}<ArrowRight aria-hidden="true" />
       </Button>
@@ -31,20 +31,3 @@
     </div>
   {/if}
 </section>
-
-<style>
-  .svadmin-resource-overview-card {
-    display: grid;
-    align-content: start;
-    gap: 1rem;
-    min-width: 0;
-    padding: 1rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--card);
-    color: var(--card-foreground);
-    box-shadow: none;
-  }
-  h2 { margin: 0; font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
-  .svadmin-resource-overview-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-</style>
