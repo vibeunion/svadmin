@@ -7,7 +7,7 @@
   import { componentText, resolveComponentLocale } from './component-messages.js';
   import { hasComponentConfig, resolveSizeToken, useComponentConfig, type ControlVariant } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
-  import { normalizeTimeRange } from './time-picker-utils.js';
+  import { normalizeTimeRange, parseTimeString } from './time-picker-utils.js';
   import { cn } from '../utils.js';
 
   export interface TimeRangeValue {
@@ -94,6 +94,32 @@
       draftEnd = value?.end ?? (showSecond ? '23:59:59' : '23:59');
     }
   });
+
+  const startParts = $derived(parseTimeString(draftStart));
+
+  function endDisabledHours(): number[] {
+    const base = new Set(disabledHours?.() ?? []);
+    if (order) {
+      for (let h = 0; h < startParts.hour; h += 1) base.add(h);
+    }
+    return [...base];
+  }
+
+  function endDisabledMinutes(selectedHour: number): number[] {
+    const base = new Set(disabledMinutes?.(selectedHour) ?? []);
+    if (order && selectedHour === startParts.hour) {
+      for (let m = 0; m < startParts.minute; m += 1) base.add(m);
+    }
+    return [...base];
+  }
+
+  function endDisabledSeconds(selectedHour: number, selectedMinute: number): number[] {
+    const base = new Set(disabledSeconds?.(selectedHour, selectedMinute) ?? []);
+    if (order && selectedHour === startParts.hour && selectedMinute === startParts.minute) {
+      for (let s = 0; s < startParts.second; s += 1) base.add(s);
+    }
+    return [...base];
+  }
 
   function emit(next: TimeRangeValue): void {
     value = next;
@@ -192,25 +218,29 @@
   </div>
 {:else}
   <Popover.Root bind:open>
-    <div class={cn('svadmin-time-range-wrap relative inline-flex w-full items-center', className)}>
+    <div class={cn('svadmin-time-range-wrap group/trigger relative inline-flex w-full items-center', className)}>
       <Popover.Trigger {disabled} class="w-full">
         {#snippet child({ props })}
           <button
             type="button"
             {...props}
             {disabled}
+            data-state={open ? 'open' : 'closed'}
             data-size={resolvedSize !== 'default' ? resolvedSize : undefined}
             data-variant={resolvedVariant}
             data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
             data-invalid={isInvalid ? 'true' : undefined}
             data-disabled={disabled ? 'true' : undefined}
             data-svadmin-component="TimeRangePicker"
-            class={cn('svadmin-date-picker__trigger', hasValue && allowClear && !disabled && 'pe-12')}
+            class={cn(
+              'svadmin-date-picker__trigger',
+              open && resolvedVariant !== 'borderless' && resolvedVariant !== 'underlined' && 'border-[var(--ring)] bg-card',
+            )}
           >
-            <span class={hasValue ? 'text-foreground font-mono text-xs' : 'text-muted-foreground text-xs'}>
+            <span class={hasValue ? 'font-mono text-sm text-foreground' : 'text-sm text-muted-foreground'}>
               {summaryText}
             </span>
-            <span class="inline-flex items-center gap-1">
+            <span class={cn('inline-flex size-4 items-center justify-center', hasValue && allowClear && !disabled && 'group-hover/trigger:opacity-0')}>
               <Clock class="h-3.5 w-3.5 opacity-60" />
             </span>
           </button>
@@ -219,6 +249,7 @@
       {#if hasValue && allowClear && !disabled}
         <button
           type="button"
+          data-time-range-clear
           aria-label={componentText(i18n, activeLocale, 'colorPicker.clear', config.localeMessages)}
           onclick={handleClear}
           onkeydown={(e) => {
@@ -227,13 +258,13 @@
               handleClear(e as unknown as MouseEvent);
             }
           }}
-          class="absolute inset-e-7 z-10 inline-flex items-center justify-center rounded p-0.5 hover:bg-muted"
+          class="absolute inset-e-3 z-10 inline-flex size-4 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover/trigger:opacity-100 focus-visible:opacity-100 cursor-pointer"
         >
-          <X class="h-3.5 w-3.5 opacity-60" />
+          <X class="h-3.5 w-3.5" />
         </button>
       {/if}
     </div>
-    <Popover.Content class="w-auto p-3" align="start">
+    <Popover.Content class="w-auto rounded-[4px] p-3" align="start">
       <div class="grid gap-3 sm:grid-cols-2" lang={activeLocale}>
         <div data-time-range-side="start">
           <div class="mb-1 text-xs font-medium text-muted-foreground">
@@ -272,9 +303,9 @@
             {secondStep}
             {use12Hours}
             locale={activeLocale}
-            {disabledHours}
-            {disabledMinutes}
-            {disabledSeconds}
+            disabledHours={endDisabledHours}
+            disabledMinutes={endDisabledMinutes}
+            disabledSeconds={endDisabledSeconds}
             hideFooter
             onchange={(v) => {
               draftEnd = v;

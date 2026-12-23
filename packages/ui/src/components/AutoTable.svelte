@@ -60,13 +60,12 @@
     sameScopeExceptIdentity, tableScopesEqual, type AutoTableScopeSnapshot,
   } from './auto-table-helpers.js';
   import { resolveUnifiedTableCapabilities } from '../table-ergonomics.js';
+  import { applyPersistedColumnLayout, resolveColumnLayoutStorageKey, resolveColumnReorderUpdate, resolveColumnResizeUpdate, savePersistedColumnLayout } from '../auto-table-column-layout.js';
   import { composeTableCellSpanResolvers, createAutoRowSpanResolver } from '../table-row-span-grouping.js';
   import { scrollAutoTableToTarget } from './auto-table-2d-grid.js';
-  import type { AutoTableProps } from './auto-table-types.js';
+  import type { AutoTableColumnField, AutoTableProps } from './auto-table-types.js';
   import { type BatchSelection, type TableRecord } from './table-contract';
-
   const i18n = useTranslation();
-
   let {
     resourceName = 'table', primaryKey: primaryKeyProp, rowKey: rowKeyProp, fieldDefs, dataSource,
     request, onLoad, onRequestError, postData, syncWithLocation = true, rendering, gridBody,
@@ -79,7 +78,7 @@
     initialListState, onListStateChange, deleteVariables, savedViewProvider, applyRemoteDefaultView = false,
     exportTaskName, exportTaskProvider, exportTaskIdempotencyKey, exportFormat = 'csv', exportMaxItemCount,
     detailWorkspace, columnPinning, defaultColumnPinning, onColumnPinningChange,
-    resizableColumns: resizableColumnsProp, columnGroups, cellSpan, autoRowSpan, selectionMode = 'checkbox', batchBarVariant = 'inline',
+    resizableColumns: resizableColumnsProp, reorderableColumns = false, columnLayoutStorageKey, onColumnWidthChange, onColumnOrderChange, columnGroups, cellSpan, autoRowSpan, selectionMode = 'checkbox', batchBarVariant = 'inline',
     getRowSelectable, rowDisabledReason, onSelectionChange, filterMode: filterModeProp,
     pollingInterval, polling, pollingInBackground = false, draggableRows = false, dragSortKey,
     dragSortHandlerRender, onRowReorder, actionRef, formRef,
@@ -93,7 +92,6 @@
     columnVirtualization = false, columnOverscan = 2, cellNavigation = false, cellRangeSelection = false, onCellCopy, classNames, styles,
     serverSummaryRow, serverSummaryLabel, savedViews: savedViewPresets, savedViewsStorageKey, enableSavedViews = false, onSavedViewsChange,
   }: AutoTableProps = $props();
-
   const editableCtrl = createAutoTableEditableController(
     () => editableConfig,
     () => primaryKey,
@@ -110,7 +108,6 @@
   const controlledPagination = $derived(paginationConfig && paginationConfig.current !== undefined ? { current: paginationConfig.current, pageSize: paginationConfig.pageSize ?? 10 } : undefined);
   const cardBorderFlags = $derived(resolveCardBorderFlags(cardBordered, ghost));
   const paginationPos = $derived(resolvePaginationPositions(paginationConfig?.position));
-
   function applyToolbarTab(tab: AutoTableToolbarTab): void {
     activeToolbarTab = tab.key;
     const snapshot = listState.captureState();
@@ -128,7 +125,6 @@
     }
     toolbarConfig?.tabs?.onChange?.(tab.key);
   }
-
   let customRowOrder = $state<string[] | null>(null);
   async function reorderVisibleRow(fromIndex: number, toIndex: number): Promise<void> {
     const res = computeReorderedRows(tableModel.tableView.rows.map((r) => copyTableRecordForKey(r.original, primaryKey)), fromIndex, toIndex, primaryKey);
@@ -139,7 +135,6 @@
   const displayTableRows = $derived.by(() =>
     resolveDraggableOrderedRows(tableModel.tableView.rows, customRowOrder, effectiveDraggableRows),
   );
-
   const componentConfig = useComponentConfig();
   const baseDensity = $derived(
     densityProp ?? normalizeTableDensityValue(tableSizeProp) ?? componentConfig.componentDefaults.Table?.density ?? 'comfortable',
@@ -150,7 +145,6 @@
     ?? (typeof searchConfig === 'object' && searchConfig.filterType ? (searchConfig.filterType === 'light' ? 'light' : 'bar') : undefined)
     ?? componentConfig.componentDefaults.Table?.filterMode ?? 'popover'
   );
-
   let tableRegion = $state<HTMLElement | undefined>(undefined); let fullscreenRoot = $state<HTMLElement | undefined>(undefined);
   let desktopTableEl = $state<HTMLElement | undefined>(undefined); let virtualScrollTop = $state(0);
   let virtualMeasuredHeights = $state<Record<string, number>>({});
@@ -177,7 +171,6 @@
   try { queryClient = useQueryClient(); } catch { queryClient = new QueryClient(); setQueryClientContext(queryClient); }
   const parsed = useParsed();
   const navigation = useNavigation();
-
   const fallbackResource = $derived<ResourceDefinition>({ name: resourceName, label: title ?? resourceName, fields: fieldDefs ?? [], canCreate: false, canEdit: false, canDelete: false, canShow: false });
   const resourceBinding = useResourceContract(() => resourceName);
   const resolvedAdminResource = $derived.by((): ResourceDefinition => { try { return adminContext.getResource(resourceName); } catch { return fallbackResource; } });
@@ -202,7 +195,6 @@
       ? preferenceIdentityReady ? `id:${preferenceIdentity.data?.id}` : `unresolved:${preferenceSession.cacheKey}`
       : undefined,
   }));
-
   const urlState: ReturnType<typeof readURLState> = untrack(() => syncWithLocation ? readURLState(adminContext) : {});
   const savedViewColumnIds = $derived(new Set([...resource.fields.map((field) => field.key), '_select', '_expand', '_actions']));
   const hasExplicitURLState = untrack(() => (
@@ -216,7 +208,6 @@
   function initialListStateApplies(scope: ListPreferenceScope): boolean {
     return !!initialListStateSnapshot && !initialListStateRetired && sameScopeExceptIdentity(scope, initialPreferenceScope);
   }
-
   const savedViewModel = createSavedListViews({
     scope: () => listPreferenceScope, columns: () => savedViewColumnIds, provider: () => savedViewProvider,
     isScopeLoaded: preferenceScopeIsLoaded,
@@ -231,7 +222,6 @@
   untrack(() => {
     if (initialViewState?.density && densityOverride === undefined) densityOverride = initialViewState.density;
   });
-
   let loadedPreferenceScopeId = $state(untrack(() => listPreferenceScopeId(listPreferenceScope)));
   const queryScopeReady = $derived(loadedPreferenceScopeId === listPreferenceScopeId(listPreferenceScope));
   const storedPageSize = parseInt(readLocalPreference('svadmin-default-page-size') ?? '', 10);
@@ -255,7 +245,6 @@
   const queryFilters = $derived(listState.queryFilters);
   const { clearFilters, setFilterValue, removeActiveFilter } = listState;
   const lightFilterItems = $derived.by(() => buildLightFilterItems(filterableFields));
-
   function scheduleSearch(event: Event) {
     if (event.currentTarget instanceof HTMLInputElement) listState.scheduleSearch(event.currentTarget.value);
   }
@@ -264,7 +253,6 @@
       setFilterValue(field, event.currentTarget.value);
     }
   }
-
   const dataController = createAutoTableDataController({
     request: () => request, dataSource: () => dataSource, postData: () => postData,
     onLoad: () => onLoad, onRequestError: () => onRequestError, paginationDisabled: () => paginationDisabled,
@@ -287,7 +275,6 @@
   const treeMetaMap = $derived(dataController.treeMetaMap);
   const expandedTreeKeys = $derived(dataController.expandedTreeKeys);
   const { toggleTreeRow, refreshList, retryList, refreshPermission } = dataController;
-
   const deletionModel = createListDeletion({
     canRequestSingle: () => canRead && pageRecords.ok && !query.isError && canDelete,
     canRequestBatch: () => canRead && pageRecords.ok && !query.isError && canBatchDelete,
@@ -323,7 +310,6 @@
     get enabled() { return deleteAllowed; },
   });
   const deleteManyMutation = deleteManyResult.mutation;
-
   const acEnabled = $derived(!!adminContext.accessControlProvider);
   const deleteResourcePermission = useCan(() => ({ resource: resourceName, action: 'delete', queryOptions: { enabled: acEnabled } }));
   const canCreatePerm = useCan(() => ({ resource: resourceName, action: 'create', queryOptions: { enabled: acEnabled } }));
@@ -336,7 +322,6 @@
   const canShow = $derived(resource.canShow !== false);
   const canDelete = $derived(resource.canDelete !== false);
   const canExport = $derived(!acEnabled || canExportPerm.allowed);
-
   const columnsBridge = createAutoTableColumnsBridge({
     listPreferenceScope: () => listPreferenceScope,
     savedViewColumnIds: () => savedViewColumnIds,
@@ -357,7 +342,6 @@
     handleSetColumnOrder, handleSetColumnSizing, handleResetColumnSizing,
     handleReorderColumns, handleUnpinColumn, handleResetColumns,
   } = columnsBridge;
-
   const selectionModel = createListSelection({
     filters: () => queryFilters, sorters: () => querySorters, total: () => query.data?.total ?? 0,
     selectable: () => selectable, allowAllMatching: () => allowSelectAllMatching && !!batchActions && selectionMode !== 'radio',
@@ -399,6 +383,28 @@
     setRowSelection: (next) => { selectionModel.rowSelection = next; }, markSavedViewDirty,
   });
   const { tbl, sortingAtom, expandedAtom, isColumnVisible, rowIsExpanded, toggleRowExpanded, toggleColumnSort, togglePinColumn, moveColumnOrder } = tableModel;
+  const resolvedColumnLayoutKey = $derived(resolveColumnLayoutStorageKey(columnLayoutStorageKey, savedViewsStorageKey));
+  let restoredColumnLayoutKey: string | undefined;
+  $effect(() => {
+    const key = resolvedColumnLayoutKey;
+    if (!key || key === restoredColumnLayoutKey) return;
+    restoredColumnLayoutKey = key;
+    untrack(() => applyPersistedColumnLayout(key, tableColumnSizing.current, table_getAllLeafColumns(tbl).map((column) => column.id), (next) => handleSetColumnSizing(next), (next) => handleSetColumnOrder(next)));
+  });
+  function handleAutoTableColumnResize(columnId: string, requestedWidth: number): void {
+    const { width, widths } = resolveColumnResizeUpdate(columnId, requestedWidth, tableColumnSizing.current, fieldsByKey.get(columnId) as AutoTableColumnField | undefined);
+    handleSetColumnSizing(widths);
+    savePersistedColumnLayout(resolvedColumnLayoutKey, { widths, order: tableColumnOrder.current });
+    onColumnWidthChange?.(columnId, width, widths);
+  }
+  function handleAutoTableColumnReorder(fromColumnId: string, toColumnId: string): void {
+    const baseOrder = tableColumnOrder.current.length > 0 ? tableColumnOrder.current : table_getAllLeafColumns(tbl).map((column) => column.id);
+    const update = resolveColumnReorderUpdate(baseOrder, fromColumnId, toColumnId);
+    if (!update) return;
+    handleSetColumnOrder(update.columns);
+    savePersistedColumnLayout(resolvedColumnLayoutKey, { widths: tableColumnSizing.current, order: update.order });
+    onColumnOrderChange?.(update.order);
+  }
 
   function rowIdValue(row: Row<TableFeatures, TableRecord>): string | number { return resolveRowId(row.original, primaryKey); }
   function isRowSelectableRecord(record: TableRecord): boolean {
@@ -744,7 +750,7 @@
           visibleLeafColumnIds={tableModel.visibleLeafColumnIds} firstDataColumnId={tableModel.firstDataColumnId}
           {columnEmptyText} {columnVirtualization} {columnOverscan} {cellNavigation} {cellRangeSelection} {tableAnatomy} overflowTooltip={tableCapabilities.useDelegatedOverflowTooltip ? overflowTooltipCfg : false}
           {writableFields} {stickyHeader} {bordered} tableSize={tableSizeProp === 'middle' ? 'default' : tableSizeProp} {stripe} {scrollStartEdge} {scrollEndEdge} virtual={effectiveVirtual} {virtualViewportHeight}
-          {virtualWindow} {currentDensity} {resizableColumns} stickyEdgeIds={tableModel.stickyEdgeIds} {selectionMode}
+          {virtualWindow} {currentDensity} {resizableColumns} {reorderableColumns} onColumnResize={handleAutoTableColumnResize} onColumnReorder={handleAutoTableColumnReorder} stickyEdgeIds={tableModel.stickyEdgeIds} {selectionMode}
           hasBatchSelectionHandler={Boolean(batchActions || typeof tableAlertRender === 'function' || tableAlertOptionRender || onSelectionChange)} {allMatchingSelected}
           {acEnabled} {canEdit} {canShow} {canDelete}
           deleteResourceLoading={deleteResourcePermission.isLoading} deleteResourceAllowed={deleteResourcePermission.allowed}

@@ -350,6 +350,7 @@
   data-reverse={reverse ? 'true' : undefined}
   data-vertical={vertical ? 'true' : undefined}
   data-draggable-track={draggableTrack ? 'true' : undefined}
+  data-dragging={draggingThumb !== null || draggingSegment ? 'true' : undefined}
 >
   <div class="svadmin-range-slider__control">
     {#if minName}<input type="hidden" name={minName} value={lower} {disabled} />{/if}
@@ -403,6 +404,7 @@
         tabindex={disabled ? -1 : 0}
         class="svadmin-range-slider__thumb"
         data-thumb="min"
+        data-dragging={draggingThumb === 'min' ? 'true' : undefined}
         data-value={lower}
         aria-label={ariaLabel ? `${ariaLabel} ${minLabelText}` : minLabelText}
         aria-valuemin={min}
@@ -428,6 +430,7 @@
         tabindex={disabled ? -1 : 0}
         class="svadmin-range-slider__thumb"
         data-thumb="max"
+        data-dragging={draggingThumb === 'max' ? 'true' : undefined}
         data-value={upper}
         aria-label={ariaLabel ? `${ariaLabel} ${maxLabelText}` : maxLabelText}
         aria-valuemin={min}
@@ -451,9 +454,9 @@
     </div>
     {#if showInput}
       <div class="flex items-center gap-1">
-        <input type="number" {min} max={upper} step={isMarksOnly ? 'any' : step} {disabled} value={lower} aria-label={minInputText} class="svadmin-input h-7 w-14 text-xs" onchange={(e) => update('min', (e.currentTarget as HTMLInputElement).value)} />
+        <input type="number" {min} max={upper} step={isMarksOnly ? 'any' : step} {disabled} value={lower} aria-label={minInputText} class="svadmin-input h-7 w-14 text-xs rounded-[2px] border-transparent bg-[var(--svadmin-fill-2)] hover:bg-[var(--svadmin-fill-3)] focus:bg-[var(--card)] focus:border-[var(--ring)]" onchange={(e) => update('min', (e.currentTarget as HTMLInputElement).value)} />
         <span class="text-xs text-muted-foreground">-</span>
-        <input type="number" min={lower} {max} step={isMarksOnly ? 'any' : step} {disabled} value={upper} aria-label={maxInputText} class="svadmin-input h-7 w-14 text-xs" onchange={(e) => update('max', (e.currentTarget as HTMLInputElement).value)} />
+        <input type="number" min={lower} {max} step={isMarksOnly ? 'any' : step} {disabled} value={upper} aria-label={maxInputText} class="svadmin-input h-7 w-14 text-xs rounded-[2px] border-transparent bg-[var(--svadmin-fill-2)] hover:bg-[var(--svadmin-fill-3)] focus:bg-[var(--card)] focus:border-[var(--ring)]" onchange={(e) => update('max', (e.currentTarget as HTMLInputElement).value)} />
       </div>
     {/if}
     {#if showValue}<output>{lower} - {upper}</output>{/if}
@@ -560,6 +563,18 @@
 
   .svadmin-range-slider__thumb:hover:not([aria-disabled='true']) {
     transform: translate(-50%, -50%) scale(1.15);
+  }
+
+  .svadmin-range-slider__thumb:hover:not([aria-disabled='true']),
+  .svadmin-range-slider__thumb:focus-visible,
+  .svadmin-range-slider__thumb[data-dragging='true'] {
+    box-shadow: var(--svadmin-shadow-control, 0 1px 2px rgb(0 0 0 / 0.1)), 0 0 0 4px var(--primary-light-2, color-mix(in srgb, var(--primary) 20%, transparent));
+  }
+
+  .svadmin-range-slider[data-invalid='true'] .svadmin-range-slider__thumb:hover:not([aria-disabled='true']),
+  .svadmin-range-slider[data-invalid='true'] .svadmin-range-slider__thumb:focus-visible,
+  .svadmin-range-slider[data-invalid='true'] .svadmin-range-slider__thumb[data-dragging='true'] {
+    box-shadow: var(--svadmin-shadow-control, 0 1px 2px rgb(0 0 0 / 0.1)), 0 0 0 4px var(--danger-light-2, color-mix(in srgb, var(--destructive) 20%, transparent));
   }
 
   .svadmin-range-slider__thumb:focus-visible {

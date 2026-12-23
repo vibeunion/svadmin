@@ -1,7 +1,6 @@
 <script module lang="ts">
   export type { CascaderOption, CascaderPath } from './cascader-utils.js';
 </script>
-
 <script lang="ts">
   import { Check, ChevronRight, Search } from '@lucide/svelte';
   import { SvelteMap, SvelteSet } from 'svelte/reactivity';
@@ -15,38 +14,9 @@
   import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
   import { hasComponentConfig, isRtlDirection, useComponentConfig, useRenderEmpty } from './component-config.js';
   import { componentText, resolveComponentLocale } from './component-messages.js';
-  import { splitHighlightSegments } from './text-highlight.js';
-  import {
-    expandCascaderCheckedPaths,
-    filterCascaderCheckedPaths,
-    filterTreeNodes,
-    normalizeCascaderNodes,
-    remapTreeFieldNames,
-    type CheckedStrategy,
-    type TreeFieldNames,
-  } from './tree-utils.js';
-  import {
-    buildCascaderColumns,
-    cascaderHasChildren as hasChildren,
-    cascaderNodeValue as nodeValue,
-    cascaderPathFromId as pathFromId,
-    cascaderPathId as pathId,
-    cascaderPathId as pathNodeId,
-    collectCascaderSearchExpandedKeys,
-    collectCascaderSearchLeaves,
-    computeCascaderOptionCheckState,
-    computeNextCascadedPathIds,
-    isCascaderNodeUnavailable,
-    isSameCascaderPath as samePath,
-    mergeCascaderLoadedChildren,
-    resolveCascaderOptionsForPath,
-    toCascaderTreeNode,
-    type CascaderLoadedChildren as LoadedChildren,
-    type CascaderOption as OptionItem,
-    type CascaderPath as PathValue,
-    type CascaderSearchLeaf as SearchLeaf,
-  } from './cascader-utils.js';
-
+  import SearchHighlightLabel from './SearchHighlightLabel.svelte';
+  import { expandCascaderCheckedPaths, filterCascaderCheckedPaths, filterTreeNodes, normalizeCascaderNodes, remapTreeFieldNames, type CheckedStrategy, type TreeFieldNames } from './tree-utils.js';
+  import { buildCascaderColumns, cascaderHasChildren as hasChildren, cascaderNodeValue as nodeValue, cascaderPathFromId as pathFromId, cascaderPathId as pathId, cascaderPathId as pathNodeId, collectCascaderSearchExpandedKeys, collectCascaderSearchLeaves, computeCascaderOptionCheckState, computeNextCascadedPathIds, isCascaderNodeUnavailable, isSameCascaderPath as samePath, mergeCascaderLoadedChildren, resolveCascaderOptionsForPath, toCascaderTreeNode, type CascaderLoadedChildren as LoadedChildren, type CascaderOption as OptionItem, type CascaderPath as PathValue, type CascaderSearchLeaf as SearchLeaf } from './cascader-utils.js';
   interface Props {
     id?: string | undefined;
     options?: OptionItem[] | undefined;
@@ -88,7 +58,6 @@
     onEscapeClose?: (() => void) | undefined;
     onResolvedOptions?: ((options: OptionItem[]) => void) | undefined;
   }
-
   let {
     id,
     options = [],
@@ -116,7 +85,7 @@
     panelRef = $bindable<HTMLDivElement | null>(null),
     virtual,
     virtualThreshold = 80,
-    virtualItemHeight = 32,
+    virtualItemHeight = 36,
     optionClass,
     optionStyle,
     class: className = '',
@@ -129,7 +98,6 @@
     onEscapeClose,
     onResolvedOptions,
   }: Props = $props();
-
   const i18n = useTranslation();
   const config = useComponentConfig();
   const provided = hasComponentConfig();
@@ -145,24 +113,9 @@
     return length >= virtualThreshold;
   }
   const multi = $derived(multiple || checkable || Boolean(showCheckboxes));
-  const panelAnatomy = $derived(
-    resolveSemanticAnatomy({
-      component: 'Cascader',
-      props: { disabled, multiple: multi, showSearch, open },
-      configClassNames: config.semanticClassNames,
-      configStyles: config.semanticStyles,
-      classNames,
-      styles: slotStyles,
-    }),
-  );
+  const panelAnatomy = $derived(resolveSemanticAnatomy({ component: 'Cascader', props: { disabled, multiple: multi, showSearch, open }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles: slotStyles }));
   function computeColumnWindow(colIndex: number, total: number) {
-    return computeVirtualRange({
-      count: total,
-      defaultItemSize: virtualItemHeight,
-      viewportSize: CASCADER_VIEWPORT_HEIGHT,
-      scrollOffset: colScrollTops[colIndex] ?? 0,
-      overscan: CASCADER_OVERSCAN,
-    });
+    return computeVirtualRange({ count: total, defaultItemSize: virtualItemHeight, viewportSize: CASCADER_VIEWPORT_HEIGHT, scrollOffset: colScrollTops[colIndex] ?? 0, overscan: CASCADER_OVERSCAN });
   }
   function panelText(key: string, en: string, zh: string): string {
     const override = config.localeMessages?.[key];
@@ -176,7 +129,6 @@
     }
     return normalizedTarget.startsWith('zh') ? zh : en;
   }
-
   let initialSync = false;
   $effect.pre(() => {
     if (!initialSync) {
@@ -186,10 +138,8 @@
       }
     }
   });
-
   const useMultiColumnCheckboxes = $derived(Boolean(showCheckboxes ?? multiple));
   const useLegacyTreeMulti = $derived(checkable && !useMultiColumnCheckboxes);
-
   const activeLoaderToken = $derived<unknown>(loadChildren ?? loadData);
   interface ChildLoad {
     node: OptionItem;
@@ -198,7 +148,6 @@
     treeEpoch: number;
     promise: Promise<boolean>;
   }
-
   const loads = new SvelteMap<string, ChildLoad>();
   let loadingValues = new SvelteSet<string>();
   let loadErrors = new SvelteMap<string, ChildLoad>();
@@ -206,34 +155,27 @@
   let treeEpoch = 0;
   const internalLoadedChildren = new SvelteMap<string, LoadedChildren>();
   const loadedChildren = $derived(loadedChildrenProp ?? internalLoadedChildren);
-
   const rawInputOptions = $derived(remapTreeFieldNames((data ?? options) as Record<string, unknown>[], fieldNames) as OptionItem[]);
   const normalizedRawOptions = $derived(normalizeCascaderNodes(rawInputOptions) as OptionItem[]);
   const effectiveOptions = $derived(mergeCascaderLoadedChildren(normalizedRawOptions, [], loadedChildren));
-
   let observedOptions = untrack(() => normalizedRawOptions);
   let observedLoader = untrack(() => activeLoaderToken);
   let focusSeq = 0;
   let restoringFocus = false;
   let displacedFocusElement: HTMLElement | null = null;
-
   onDestroy(() => {
     mounted = false;
     loads.clear();
   });
-
   $effect(() => {
     onResolvedOptions?.(effectiveOptions);
   });
-
   function getOptionsForPath(path: (string | number)[]): OptionItem[] {
     return resolveCascaderOptionsForPath(effectiveOptions, path);
   }
-
   function isNodeUnavailable(node: OptionItem, path: (string | number)[]): boolean {
     return isCascaderNodeUnavailable(effectiveOptions, disabled, node, path);
   }
-
   $effect.pre(() => {
     if (normalizedRawOptions !== observedOptions) {
       observedOptions = normalizedRawOptions;
@@ -280,7 +222,6 @@
       }
     }
   });
-
   async function ensureChildren(node: OptionItem, path: (string | number)[]): Promise<boolean> {
     const key = pathId(path);
     if (!mounted || isNodeUnavailable(node, path)) return false;
@@ -346,25 +287,14 @@
     })();
     return request.promise;
   }
-
   const columns = $derived(buildCascaderColumns(effectiveOptions, activePath));
-
   const selectedPaths = $derived.by<PathValue[]>(() => {
     if (!multi || !Array.isArray(value) || value.length === 0) return [];
     const raw = value as unknown[];
     return Array.isArray(raw[0]) ? (raw as PathValue[]) : [raw as PathValue];
   });
-
-  const displayedMultiPaths = $derived(
-    checkStrictly ? selectedPaths : filterCascaderCheckedPaths(selectedPaths, effectiveOptions, showCheckedStrategy),
-  );
-
-  const expandedCheckedPathIds = $derived(
-    new Set(
-      (checkStrictly ? selectedPaths : expandCascaderCheckedPaths(selectedPaths, effectiveOptions)).map(pathId),
-    ),
-  );
-
+  const displayedMultiPaths = $derived(checkStrictly ? selectedPaths : filterCascaderCheckedPaths(selectedPaths, effectiveOptions, showCheckedStrategy));
+  const expandedCheckedPathIds = $derived(new Set((checkStrictly ? selectedPaths : expandCascaderCheckedPaths(selectedPaths, effectiveOptions)).map(pathId)));
   $effect(() => {
     if (!multi && value && Array.isArray(value)) {
       activePath = [...(value as PathValue)];
@@ -372,22 +302,16 @@
       activePath = [];
     }
   });
-
   $effect(() => {
     void open;
     focusSeq += 1;
   });
-
   const treeNodes = $derived(effectiveOptions.map((option) => toCascaderTreeNode([], option)));
   const filteredTreeNodes = $derived(filterTreeNodes(treeNodes, searchTerm.trim()));
-  const searchExpandedKeys = $derived(
-    searchTerm.trim() ? collectCascaderSearchExpandedKeys(filteredTreeNodes) : undefined,
-  );
-
+  const searchExpandedKeys = $derived(searchTerm.trim() ? collectCascaderSearchExpandedKeys(filteredTreeNodes) : undefined);
   function treeChildren(path: PathValue): UiTreeNode[] {
     return (getOptionsForPath(path).at(-1)?.children ?? []).map((child) => toCascaderTreeNode(path, child));
   }
-
   async function treeLoadChildren(node: UiTreeNode): Promise<UiTreeNode[]> {
     if (node.id === undefined) return [];
     const path = pathFromId(node.id);
@@ -396,23 +320,17 @@
     await ensureChildren(current, path);
     return treeChildren(path);
   }
-
   function emitMulti(paths: PathValue[]): void {
     value = paths;
     const opts = paths.map((path) => getOptionsForPath(path));
     onchange?.(paths, opts);
     onChange?.(paths, opts);
   }
-
   function emitChecked(paths: PathValue[]): void {
     emitMulti(checkStrictly ? paths : filterCascaderCheckedPaths(paths, effectiveOptions, showCheckedStrategy));
   }
-
   const selectedTreeIds = $derived(displayedMultiPaths.map(pathNodeId));
-  const checkedTreeIds = $derived(
-    (checkStrictly ? selectedPaths : expandCascaderCheckedPaths(selectedPaths, effectiveOptions)).map(pathNodeId),
-  );
-
+  const checkedTreeIds = $derived((checkStrictly ? selectedPaths : expandCascaderCheckedPaths(selectedPaths, effectiveOptions)).map(pathNodeId));
   function selectSinglePath(path: PathValue): void {
     activePath = path;
     value = path;
@@ -421,28 +339,18 @@
     onChange?.(path, opts);
     onclose?.();
   }
-
   const searchLeaves = $derived<SearchLeaf[]>(collectCascaderSearchLeaves(effectiveOptions, searchTerm, separator));
-
   function isOptionDisabled(colIndex: number, option: OptionItem): boolean {
     const ancestors = getOptionsForPath(activePath.slice(0, colIndex));
-    return (
-      disabled
-      || option.disabled === true
-      || ancestors.length !== colIndex
-      || ancestors.some((ancestor) => ancestor.disabled)
-    );
+    return disabled || option.disabled === true || ancestors.length !== colIndex || ancestors.some((ancestor) => ancestor.disabled);
   }
-
   function columnParent(colIndex: number): OptionItem | undefined {
     if (colIndex === 0) return undefined;
     return getOptionsForPath(activePath.slice(0, colIndex)).at(-1);
   }
-
   function optionCheckState(option: OptionItem, path: PathValue): 'checked' | 'half' | 'none' {
     return computeCascaderOptionCheckState(option, path, expandedCheckedPathIds, checkStrictly);
   }
-
   function toggleMultiCheckbox(colIndex: number, option: OptionItem): void {
     if (isOptionDisabled(colIndex, option)) return;
     const path = [...activePath.slice(0, colIndex), nodeValue(option)];
@@ -454,12 +362,7 @@
     const nextIds = computeNextCascadedPathIds(effectiveOptions, option, path, expandedCheckedPathIds);
     emitChecked(nextIds.map(pathFromId));
   }
-
-  async function activateOption(
-    colIndex: number,
-    option: OptionItem,
-    commitSelection: boolean,
-  ): Promise<{ loaded: boolean; path: (string | number)[] }> {
+  async function activateOption(colIndex: number, option: OptionItem, commitSelection: boolean): Promise<{ loaded: boolean; path: (string | number)[] }> {
     if (isOptionDisabled(colIndex, option)) return { loaded: false, path: activePath };
     const nextPath = [...activePath.slice(0, colIndex), nodeValue(option)];
     activePath = nextPath;
@@ -485,12 +388,10 @@
     if (commitSelection && !multi && !currentHasChildren) onclose?.();
     return { loaded: true, path: nextPath };
   }
-
   async function handleSelectOption(colIndex: number, option: OptionItem): Promise<void> {
     focusSeq += 1;
     await activateOption(colIndex, option, true);
   }
-
   export function focusColumnButton(columnIndex: number, optionIndex?: number): void {
     if (!open || disabled) return;
     const column = panelRef?.querySelector<HTMLElement>(`[data-cascader-column="${columnIndex}"]`);
@@ -509,7 +410,6 @@
       restoringFocus = false;
     }
   }
-
   export function handlePanelFocusIn(): void {
     if (restoringFocus) return;
     if (displacedFocusElement && !displacedFocusElement.isConnected) {
@@ -519,7 +419,6 @@
     displacedFocusElement = null;
     focusSeq += 1;
   }
-
   async function retryColumn(colIndex: number, event: MouseEvent): Promise<void> {
     event.stopPropagation();
     const retryElement = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
@@ -536,27 +435,15 @@
     if (intent !== focusSeq || !open || !samePath(activePath.slice(0, colIndex), parentPath)) return;
     focusColumnButton(colIndex);
   }
-
   async function handleOptionKeydown(event: KeyboardEvent, colIndex: number, option: OptionItem): Promise<void> {
     const column = event.currentTarget as HTMLButtonElement;
-    if (
-      !open
-      || isOptionDisabled(colIndex, option)
-      || column.disabled
-      || event.altKey
-      || event.ctrlKey
-      || event.metaKey
-      || event.shiftKey
-    ) {
-      return;
-    }
+    if (!open || isOptionDisabled(colIndex, option) || column.disabled || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     focusSeq += 1;
     const intent = focusSeq;
     const colContainer = column.closest('[data-cascader-column]');
     const buttons = [...(colContainer?.querySelectorAll<HTMLButtonElement>('button[data-cascader-option]') ?? [])];
     const currentIndex = buttons.indexOf(column);
     if (currentIndex < 0) return;
-
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End') {
       event.preventDefault();
       const direction = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
@@ -571,7 +458,6 @@
       next?.button.focus();
       return;
     }
-
     const openKey = isRtlDirection(panelRef, config.direction) ? 'ArrowLeft' : 'ArrowRight';
     const closeKey = isRtlDirection(panelRef, config.direction) ? 'ArrowRight' : 'ArrowLeft';
     if (event.key === openKey) {
@@ -584,7 +470,6 @@
       focusColumnButton(colIndex + 1);
       return;
     }
-
     if (event.key === closeKey) {
       event.preventDefault();
       if (colIndex === 0) {
@@ -599,7 +484,6 @@
     }
   }
 </script>
-
 <div
   {id}
   bind:this={panelRef}
@@ -621,7 +505,6 @@
       />
     </div>
   {/if}
-
   {#if useLegacyTreeMulti}
     <div class="max-h-64 overflow-y-auto p-1">
       <Tree
@@ -643,7 +526,7 @@
     {@const searchWin = searchVirt ? computeVirtualRange({ count: searchLeaves.length, defaultItemSize: virtualItemHeight, viewportSize: CASCADER_VIEWPORT_HEIGHT, scrollOffset: searchScrollTop, overscan: CASCADER_OVERSCAN }) : null}
     {@const visibleSearchLeaves = searchWin ? searchLeaves.slice(searchWin.startIndex, searchWin.endIndex) : searchLeaves}
     <div
-      class="max-h-64 w-72 overflow-y-auto p-1"
+      class="max-h-64 w-72 overflow-y-auto py-1 px-0"
       data-cascader-search-virtual={searchVirt ? 'true' : undefined}
       onscroll={(e) => { if (searchVirt) searchScrollTop = e.currentTarget.scrollTop; }}
     >
@@ -651,7 +534,7 @@
       {#each visibleSearchLeaves as leaf (pathNodeId(leaf.path))}
         {#if useMultiColumnCheckboxes}
           {@const checked = expandedCheckedPathIds.has(pathId(leaf.path))}
-          <div class={cn("flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-start text-xs hover:bg-muted/60", optionClass, panelAnatomy.classes.option)} style={joinInlineStyles(optionStyle, panelAnatomy.styles.option)}>
+          <div class={cn("flex h-9 w-full items-center gap-2 rounded-none px-3 text-start text-sm hover:bg-[var(--svadmin-fill-2)]", optionClass, panelAnatomy.classes.option)} style={joinInlineStyles(optionStyle, panelAnatomy.styles.option)}>
             <Checkbox
               {checked}
               disabled={disabled || leaf.disabled}
@@ -666,32 +549,29 @@
               }}
             />
             <span class="truncate">
-              {#each splitHighlightSegments(leaf.labels.join(separator), searchTerm) as seg, sIdx (sIdx)}
-                {#if seg.match}<mark class="svadmin-highlight-mark bg-primary/15 text-primary rounded-xs">{seg.text}</mark>{:else}{seg.text}{/if}
-              {/each}
+              <SearchHighlightLabel text={leaf.labels.join(separator)} query={searchTerm} />
             </span>
           </div>
         {:else}
+          {@const isLeafSelected = Boolean(value && samePath(value as PathValue, leaf.path))}
           <button
             type="button"
-            class={cn("flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-start text-xs hover:bg-muted/60", optionClass, panelAnatomy.classes.option)}
+            class={cn("flex h-9 w-full items-center justify-between rounded-none px-3 text-start text-sm hover:bg-[var(--svadmin-fill-2)] cursor-pointer", isLeafSelected && "bg-[var(--svadmin-fill-2)] font-medium text-foreground", optionClass, panelAnatomy.classes.option)}
             style={joinInlineStyles(optionStyle, panelAnatomy.styles.option)}
             disabled={leaf.disabled}
             onclick={() => selectSinglePath(leaf.path)}
           >
             <span class="truncate">
-              {#each splitHighlightSegments(leaf.labels.join(separator), searchTerm) as seg, sIdx (sIdx)}
-                {#if seg.match}<mark class="svadmin-highlight-mark bg-primary/15 text-primary rounded-xs">{seg.text}</mark>{:else}{seg.text}{/if}
-              {/each}
+              <SearchHighlightLabel text={leaf.labels.join(separator)} query={searchTerm} />
             </span>
-            {#if value && samePath(value as PathValue, leaf.path)}<Check class="h-3.5 w-3.5 text-primary" />{/if}
+            {#if isLeafSelected}<Check class="h-3.5 w-3.5 text-primary" />{/if}
           </button>
         {/if}
       {:else}
         {#if renderEmpty}
-          <div class="px-2 py-4 text-center text-xs text-muted-foreground">{@render renderEmpty()}</div>
+          <div class="px-3 py-4 text-center text-xs text-muted-foreground">{@render renderEmpty()}</div>
         {:else}
-          <p class="px-2 py-4 text-center text-xs text-muted-foreground">{componentText(i18n, activeLocale, 'common.noData', config.localeMessages)}</p>
+          <p class="px-3 py-4 text-center text-xs text-muted-foreground">{componentText(i18n, activeLocale, 'common.noData', config.localeMessages)}</p>
         {/if}
       {/each}
       </div>
@@ -703,9 +583,9 @@
   {@const unavailable = isOptionDisabled(colIndex, option)}
   {@const optionPath = [...activePath.slice(0, colIndex), nodeValue(option)]}
   {@const checkState = useMultiColumnCheckboxes ? optionCheckState(option, optionPath) : 'none'}
-  <div class="flex items-center gap-1" style={rowHeight ? `height:${rowHeight}px;` : undefined}>
+  <div class={cn('flex h-9 items-center', isSelectedInPath ? 'bg-[var(--svadmin-fill-2)]' : !unavailable && 'hover:bg-[var(--svadmin-fill-2)]')} style={rowHeight ? `height:${rowHeight}px;` : undefined}>
     {#if useMultiColumnCheckboxes}
-      <div class="ps-1.5 flex items-center">
+      <div class="ps-3 flex items-center">
         <Checkbox
           checked={checkState === 'checked'}
           indeterminate={checkState === 'half'}
@@ -720,8 +600,9 @@
       data-cascader-option
       disabled={unavailable}
       class={cn(
-        'flex flex-1 min-w-0 items-center justify-between rounded-md px-2 py-1.5 text-xs text-start transition-colors',
-        isSelectedInPath ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/60 text-foreground',
+        'flex h-full flex-1 min-w-0 items-center justify-between rounded-none px-3 text-sm text-start transition-colors cursor-pointer',
+        useMultiColumnCheckboxes && 'ps-2',
+        isSelectedInPath ? 'text-foreground font-medium' : 'text-foreground',
         unavailable && 'cursor-not-allowed pointer-events-none text-[var(--svadmin-text-4)]',
         optionClass,
         panelAnatomy.classes.option,
@@ -748,7 +629,7 @@
         <div
           data-cascader-column={colIndex}
           data-cascader-virtual={colVirtualized ? 'true' : undefined}
-          class="w-40 min-w-[140px] max-h-64 overflow-y-auto p-1 space-y-0.5"
+          class="w-40 min-w-[140px] max-h-64 overflow-y-auto py-1 px-0"
           onscroll={(event) => { if (colVirtualized) colScrollTops = { ...colScrollTops, [colIndex]: event.currentTarget.scrollTop }; }}
         >
           {#if colVirtualized && colWindow}

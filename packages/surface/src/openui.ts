@@ -61,6 +61,10 @@ export {
   type OpenUIFieldValidationRules,
   type OpenUIFieldRuleValidationResult,
   type OpenUIFormValuesValidationResult,
+  type OpenUIFormRule,
+  type OpenUICustomRule,
+  type OpenUICustomRuleDescriptor,
+  type OpenUICustomRuleFn,
 } from './openui-form-runtime.js';
 export {
   attachOpenTelemetrySurfaceBridge,
@@ -545,10 +549,12 @@ export {
 } from './openui-live-query-bridge.js';
 export {
   escapeNotificationHtml,
+  projectOpenUIToDingTalkCard as projectEnterpriseDingTalkCard,
   projectOpenUIToEmailHtml,
   projectOpenUIToFeishuCardV2,
   projectOpenUIToSlackBlockKit,
   projectOpenUIToTeamsAdaptiveCard,
+  projectOpenUIToWeComCard as projectEnterpriseWeComCard,
   type EnterpriseChannelCompileOptions,
   type FeishuInteractiveCardV2,
   type SlackBlockKitPayload,
@@ -627,3 +633,85 @@ export {
   type ParseA2UIOpenUIOptions,
   type TranslatedA2UIUserAction,
 } from './openui-a2ui-bridge.js';
+
+export {
+  evaluateOpenUIGoldenSuite,
+  type OpenUIGoldenCase,
+  type OpenUIGoldenChunkReport,
+  type OpenUIGoldenCaseReport,
+  type OpenUIGoldenSuiteReport,
+  type OpenUIGoldenSuiteOptions,
+} from './openui-golden-eval.js';
+
+export {
+  spliceExpandedEachContainerWidgetIds,
+} from './openui-container-refs.js';
+export {
+  expandOpenUIEachStatementMap,
+  hoistOpenUIEachStatements,
+  type ExpandedOpenUIEachStatementMapResult,
+  type HoistedOpenUIEachProgram,
+} from './openui-each-expander.js';
+export {
+  formatSurfaceSpecToOpenUIProgram,
+  projectOpenUIToDingTalkCard,
+  projectOpenUIToWeComCard,
+  type DingTalkInteractiveCardPayload,
+  type WeComMarkdownCardPayload,
+} from './openui-rich-media-channels.js';
+export {
+  DESKTOP_ONLY_SURFACE_WIDGET_TYPES,
+  OPENUI_CHAT_CATALOG_VERSION,
+  createOpenUIChatSurfaceCatalog,
+  openuiChatSurfaceCatalog,
+  openuiChatSurfaceDefinitions,
+  type CreateOpenUIChatCatalogOptions,
+} from './openui-chat-catalog.js';
+export {
+  generateOpenUIAgentGuide,
+  type OpenUIAgentGuideDocument,
+  type OpenUIAgentGuideOptions,
+} from './openui-agent-guide.js';
+export {
+  createOpenUITelemetryReporter,
+  type OpenUITelemetryEventKind,
+  type OpenUITelemetryPrimitive,
+  type OpenUITelemetryReportEvent,
+  type OpenUITelemetryReporter,
+  type OpenUITelemetryReporterOptions,
+  type OpenUITelemetryReporterStats,
+} from './openui-telemetry-reporter.js';
+export {
+  extractOpenUIToolResult,
+  formatOpenUIToolSpecsMarkdown,
+  isOpenUIMcpClient,
+  type OpenUIMcpCallToolParams,
+  type OpenUIMcpClientLike,
+  type OpenUIToolSpec,
+} from './openui-mcp-tools.js';
+export {
+  BUILTIN_STDLIB_FUNCTIONS,
+  coalesceOpenUIValues,
+  formatOpenUICompact,
+  formatOpenUICurrency,
+  formatOpenUINumber,
+  formatOpenUIPercent,
+  truncateOpenUIText,
+} from './openui-stdlib-functions.js';
+export {
+  computeFunnelStageMetrics,
+  conversionFunnelPropsSchema,
+  descriptionListItemSchema,
+  descriptionListPropsSchema,
+  executiveSummaryWidgetDefinitions,
+  funnelStageItemSchema,
+  progressListItemSchema,
+  progressListPropsSchema,
+  statGroupItemSchema,
+  statGroupPropsSchema,
+  type ComputedFunnelStageMetric,
+  type ConversionFunnelWidgetProps,
+  type DescriptionListWidgetProps,
+  type ProgressListWidgetProps,
+  type StatGroupWidgetProps,
+} from './executive-summary-definitions.js';

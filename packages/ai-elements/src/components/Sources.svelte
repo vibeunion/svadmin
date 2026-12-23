@@ -1,9 +1,14 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
+  import { useAIProviderContext, type AIProviderDirection } from '../ai-provider-context.js';
   import type { ChatSource } from '../contracts.js';
   import { cn, safeResourceUrl } from '../utils.js';
   import { provideSourcesContext } from './sources/context.svelte.js';
+  import {
+    applyAIProviderClassPrefix,
+    resolveAIProviderDefaults,
+  } from './copilot-provider-defaults.js';
   import {
     applyCitationBadgeActiveState,
     createSourcesAnchorController,
@@ -15,6 +20,8 @@
     open?: boolean;
     activeKey?: string | undefined;
     title?: string;
+    locale?: string | undefined;
+    direction?: AIProviderDirection | undefined;
     class?: string;
     children?: Snippet;
     onOpenChange?: (open: boolean) => void;
@@ -25,13 +32,30 @@
     sources = [],
     open = $bindable(false),
     activeKey = $bindable<string | undefined>(undefined),
-    title = 'Sources',
+    title,
+    locale,
+    direction,
     class: className = '',
     children,
     onOpenChange,
     onActiveKeyChange,
     ...rest
   }: Props = $props();
+
+  const aiContext = useAIProviderContext();
+  const defaults = $derived(
+    resolveAIProviderDefaults(aiContext, {
+      ...(locale === undefined ? {} : { locale }),
+      ...(direction === undefined ? {} : { direction }),
+    }),
+  );
+  const resolvedTitle = $derived(title ?? aiContext.messages.sources.title);
+  const rootClass = $derived(cn(
+    applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-ai'),
+    applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-ai__surface'),
+    'my-2 text-sm',
+    className,
+  ));
 
   const controller = createSourcesAnchorController({
     get sources() { return sources; },
@@ -73,6 +97,16 @@
     controller.setActiveKey(key, openSources ? { open: true } : {});
   }
 
+  function handleSourceClick(key: string, source: ChatSource): void {
+    selectSource(key);
+    defaults.telemetry.onSourceClick?.({
+      component: 'Sources',
+      sourceKey: key,
+      title: source.title,
+      ...(source.url ? { url: source.url } : {}),
+    });
+  }
+
   function handleDocumentClick(event: MouseEvent): void {
     const citationKey = findCitationKeyFromEvent(event);
     if (!citationKey) return;
@@ -89,12 +123,12 @@
 <svelte:document onclick={handleDocumentClick} />
 
 {#if children || sources.length > 0}
-  <div {...rest} class={cn('svadmin-ai svadmin-ai__surface my-2 text-sm', className)} data-slot="sources" data-active-source-key={activeKey}>
+  <div {...rest} class={rootClass} dir={defaults.direction} data-locale={defaults.localeTag} data-slot="sources" data-active-source-key={activeKey}>
     {#if children}
       {@render children()}
     {:else}
-      <button type="button" class="svadmin-ai-sources__trigger" aria-expanded={open} onclick={() => setOpen(!open)}>{title} <span class="svadmin-ai__muted text-xs">({sources.length})</span></button>
-      {#if open}<ul class="space-y-2 border-t border-border/70 p-3">{#each sources as source, index (source.id ?? source.url ?? `${source.title}-${index}`)}{@const itemKey = source.id ?? source.url ?? String(index)}{@const isActive = activeKey !== undefined && itemKey === activeKey}{@const href = safeResourceUrl(source.url)}<li><div role="button" tabindex="0" data-source-key={itemKey} data-source-active={isActive ? 'true' : undefined} class={isActive ? 'rounded bg-primary/10 px-2 py-1 ring-1 ring-primary/40' : undefined} onmouseenter={() => selectSource(itemKey)} onfocusin={() => selectSource(itemKey)} onclick={() => selectSource(itemKey)} onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectSource(itemKey); } }}>{#if href}<a class="text-primary underline-offset-4 hover:underline" {href} target="_blank" rel="external noreferrer">{source.title}</a>{:else}<span class="font-medium">{source.title}</span>{/if}{#if source.description}<p class="svadmin-ai__muted text-xs">{source.description}</p>{/if}{#if source.quote}<blockquote class="mt-1 border-l-2 border-border pl-2 text-xs svadmin-ai__muted">{source.quote}</blockquote>{/if}</div></li>{/each}</ul>{/if}
+      <button type="button" class="svadmin-ai-sources__trigger" aria-expanded={open} onclick={() => setOpen(!open)}>{resolvedTitle} <span class="svadmin-ai__muted text-xs">({sources.length})</span></button>
+      {#if open}<ul class="space-y-2 border-t border-border/70 p-3">{#each sources as source, index (source.id ?? source.url ?? `${source.title}-${index}`)}{@const itemKey = source.id ?? source.url ?? String(index)}{@const isActive = activeKey !== undefined && itemKey === activeKey}{@const href = safeResourceUrl(source.url)}<li><div role="button" tabindex="0" data-source-key={itemKey} data-source-active={isActive ? 'true' : undefined} class={isActive ? 'rounded bg-primary/10 px-2 py-1 ring-1 ring-primary/40' : undefined} onmouseenter={() => selectSource(itemKey)} onfocusin={() => selectSource(itemKey)} onclick={() => handleSourceClick(itemKey, source)} onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleSourceClick(itemKey, source); } }}>{#if href}<a class="text-primary underline-offset-4 hover:underline" {href} target="_blank" rel="external noreferrer">{source.title}</a>{:else}<span class="font-medium">{source.title}</span>{/if}{#if source.description}<p class="svadmin-ai__muted text-xs">{source.description}</p>{/if}{#if source.quote}<blockquote class="mt-1 border-l-2 border-border pl-2 text-xs svadmin-ai__muted">{source.quote}</blockquote>{/if}</div></li>{/each}</ul>{/if}
     {/if}
   </div>
 {/if}

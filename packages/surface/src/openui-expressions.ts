@@ -9,6 +9,7 @@ import {
 import { isJsonValue } from './json.js';
 import type { SurfaceMutationBinding } from './mutations.js';
 import { BUILTIN_ANALYTICS_FUNCTIONS } from './openui-analytics-functions.js';
+import { BUILTIN_STDLIB_FUNCTIONS } from './openui-stdlib-functions.js';
 import {
   evaluateOpenUIExpressionAst,
   isOpenUIExpressionLikeString,
@@ -97,7 +98,7 @@ export interface OpenUIExpressionContext {
   readonly functionRegistry?: OpenUIFunctionRegistry;
   readonly onDiagnostic?: (diagnostic: OpenUIComputedDiagnosticEvent) => void;
 }
-const EXTENDED_DEFAULT_REGISTRY = DEFAULT_OPENUI_FUNCTION_REGISTRY.extend(BUILTIN_ANALYTICS_FUNCTIONS);
+const EXTENDED_DEFAULT_REGISTRY = DEFAULT_OPENUI_FUNCTION_REGISTRY.extend([...BUILTIN_ANALYTICS_FUNCTIONS, ...BUILTIN_STDLIB_FUNCTIONS]);
 
 // Late-bind the AST evaluator to the real computed-function implementation (zero module cycle).
 setOpenUIExpressionComputedDelegate((fn, args, ctx) =>
@@ -693,7 +694,7 @@ export function generateConditionalOpenUIPrompt(
     lines.push(
       'Pure client computed expressions (zero round-trip):',
       '  @Count(rows), @Sum(rows, field?), @Avg(rows, field?), @Min(rows, field?), @Max(rows, field?), @First(rows, field?), @Last(rows, field?)',
-      '  @Round(n, digits?), @Filter(rows, field, op, valueOr$param), @Sort(rows, field, "asc"|"desc"), @Pluck(rows, field), @Each(rows, "item", expr)',
+      '  @Round(n, digits?), @FormatNumber(n, digits?), @FormatCurrency(n, code?), @FormatPercent(n, digits?), @FormatCompact(n), @Coalesce(a, b), @If(cond, thenVal, elseVal), @Truncate(text, maxChars), @Filter(rows, field, op, valueOr$param), @Sort(rows, field, "asc"|"desc"), @Pluck(rows, field), @Each(rows, "item", expr)',
     );
   }
   if (options.includeControlledActions) {

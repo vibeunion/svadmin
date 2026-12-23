@@ -87,6 +87,7 @@ export interface SemanticSlotMapRegistry {
   readonly Toast: 'root' | 'icon' | 'title' | 'description' | 'action' | 'close';
   readonly Popconfirm: 'trigger' | 'content' | 'icon' | 'title' | 'description' | 'actions';
   readonly EditableTable: 'root' | 'header' | 'row' | 'cell' | 'editor' | 'creator';
+  readonly ProList: 'root' | 'toolbar' | 'search' | 'alert' | 'list' | 'item' | 'avatar' | 'header' | 'title' | 'description' | 'content' | 'actions' | 'footer';
   readonly QueryFilter: 'root' | 'fields' | 'item' | 'actions' | 'collapseTrigger';
   readonly StepsForm: 'root' | 'steps' | 'step' | 'body' | 'submitter';
   readonly CopilotPanel: 'root' | 'header' | 'contextBar' | 'thread' | 'composer';

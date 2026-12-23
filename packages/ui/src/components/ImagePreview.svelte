@@ -20,6 +20,7 @@
   import { hasComponentConfig, isRtlDirection, useComponentConfig } from './component-config.js';
   import { componentText, resolveComponentLocale } from './component-messages.js';
   import { cn } from '../utils.js';
+  import { buildWatermarkOverlayStyle, getWatermarkContext } from './watermark-context.js';
 
   export interface PreviewImage {
     src: string;
@@ -91,6 +92,8 @@
   }
   let triggerEl = $state<HTMLButtonElement | null>(null);
   let stageEl = $state<HTMLElement | null>(null);
+  const watermarkGetter = getWatermarkContext();
+  const watermarkOverlayStyle = $derived(buildWatermarkOverlayStyle(watermarkGetter?.()));
 
   function hasAction(key: string): boolean {
     if (!actionsLayout || actionsLayout.length === 0) return true;
@@ -223,6 +226,16 @@
 <Dialog.Root bind:open>
   <Dialog.Content class="svadmin-image-preview" showCloseButton={false} mask={false} closeOnOverlayClick={maskClosable}>
     <Dialog.Title class="svadmin-image-preview__title">{current.alt || alt || previewText('imagePreview.title', 'Image preview', '图片预览')}</Dialog.Title>
+    {#if watermarkOverlayStyle}
+      <div
+        data-slot="image-preview-watermark"
+        data-svadmin-watermark
+        data-svadmin-watermark-overlay="true"
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0 select-none"
+        style={watermarkOverlayStyle}
+      ></div>
+    {/if}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div
       bind:this={stageEl}

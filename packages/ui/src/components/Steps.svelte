@@ -257,7 +257,11 @@
   }
   .svadmin-steps__item[data-status='finish'] .svadmin-steps__indicator { background: var(--svadmin-steps-finish-bg, var(--primary-light-1, var(--accent))); color: var(--primary); }
   .svadmin-steps__item[data-status='process'] .svadmin-steps__indicator { background: var(--svadmin-steps-process-bg, var(--primary)); color: var(--primary-foreground); }
-  .svadmin-steps__item[data-status='error'] .svadmin-steps__indicator { background: var(--destructive); color: var(--destructive-foreground); }
+  .svadmin-steps__item[data-status='error'] .svadmin-steps__indicator {
+    background: var(--svadmin-steps-error-bg, var(--danger-light-1, color-mix(in srgb, var(--destructive) 14%, transparent)));
+    color: var(--destructive);
+  }
+  .svadmin-steps__item[data-status='error'] .svadmin-steps__title { color: var(--destructive); }
   .svadmin-steps__text { display: grid; min-width: 0; gap: 0.15rem; }
   /* Official step title is 16px. Only the active step is weight 500. */
   .svadmin-steps__title { color: var(--foreground); font-size: var(--svadmin-text-section); font-weight: 400; line-height: 1.75; }
@@ -440,8 +444,25 @@
   .svadmin-steps[data-type='arrow'] .svadmin-steps__item {
     position: relative;
     padding: var(--svadmin-space-2) var(--svadmin-space-4);
-    background: var(--muted);
+    background: var(--svadmin-fill-2, var(--muted));
     clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 10px 50%);
+  }
+  .svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='wait'] {
+    background: var(--svadmin-fill-2, var(--muted));
+  }
+  .svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='finish'] {
+    background: var(--primary-light-1, var(--accent));
+    color: var(--primary);
+  }
+  .svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='finish'] .svadmin-steps__title {
+    color: var(--primary);
+  }
+  .svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='error'] {
+    background: var(--danger-light-1);
+    color: var(--destructive);
+  }
+  .svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='error'] .svadmin-steps__title {
+    color: var(--destructive);
   }
   .svadmin-steps[data-type='arrow'] .svadmin-steps__item:first-child {
     clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);

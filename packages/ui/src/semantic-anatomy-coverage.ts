@@ -72,6 +72,7 @@ export const SEMANTIC_ANATOMY_SLOT_SCHEMA: SemanticAnatomySlotSchema = {
   Toast: ['root', 'icon', 'title', 'description', 'action', 'close'],
   Popconfirm: ['trigger', 'content', 'icon', 'title', 'description', 'actions'],
   EditableTable: ['root', 'header', 'row', 'cell', 'editor', 'creator'],
+  ProList: ['root', 'toolbar', 'search', 'alert', 'list', 'item', 'avatar', 'header', 'title', 'description', 'content', 'actions', 'footer'],
   QueryFilter: ['root', 'fields', 'item', 'actions', 'collapseTrigger'],
   StepsForm: ['root', 'steps', 'step', 'body', 'submitter'],
   CopilotPanel: ['root', 'header', 'contextBar', 'thread', 'composer'],

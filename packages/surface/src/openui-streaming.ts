@@ -1,6 +1,6 @@
 import type { SurfacePendingWidget } from './dsl.js';
 import { isJsonValue } from './json.js';
-import { createCompactOpenUISignatureManifest, validateOpenUIActionSlot, type CompactWidgetSignature, type OpenUIActionInvocation, type OpenUIActionSlotContract } from './openui-compact.js';
+import { createCompactOpenUISignatureManifest, resolveOpenUIWidgetSignature, validateOpenUIActionSlot, type CompactWidgetSignature, type OpenUIActionInvocation, type OpenUIActionSlotContract } from './openui-compact.js';
 import { compileControlledOpenUIMutation, compileControlledOpenUIQuery, isOpenUIRefToken, serializeComputedDescriptor, validateActionOrSequenceCandidate, type ParsedOpenUICall } from './openui-controlled-ast.js';
 import { OPENUI_CONTROL_MACROS, compileBidirectionalControlMacro, packageOpenUIAssistantContext, type PackagedAssistantActionPayload } from './openui-controls.js';
 import { createIncrementalOpenUIDeltaLexer, type OpenUIDeltaLexerSnapshot, type OpenUIStatementSpan } from './openui-delta-lexer.js';
@@ -169,7 +169,7 @@ function evaluateOpenUILexerSnapshot(
         const compileBranch = (branchExpr: string, suffix: string, cond: typeof visPair.truthy): void => {
           if (branchExpr === 'null') return;
           const branchStmt = parseOpenUIStatement(`${maybeTernary.lhs}${suffix} = ${branchExpr}`);
-          const bSig = sigByOpenUi.get(branchStmt.callee);
+          const bSig = resolveOpenUIWidgetSignature(sigByOpenUi, branchStmt.callee);
           const bDef = bSig ? defByType.get(bSig.widgetType) : undefined;
           if (!bSig || !bDef) {
             if (final) throw new SurfaceOpenUIError('unsupported', `Unregistered OpenUI component "${branchStmt.callee}"`);
@@ -377,7 +377,7 @@ function evaluateOpenUILexerSnapshot(
       actionBindings.push(compiled.actionBinding);
       continue;
     }
-    const sig = sigByOpenUi.get(stmt.callee);
+    const sig = resolveOpenUIWidgetSignature(sigByOpenUi, stmt.callee);
     const def = sig ? defByType.get(sig.widgetType) : undefined;
     if (!sig || !def) {
       if (final) throw new SurfaceOpenUIError('unsupported', `Unregistered OpenUI component "${stmt.callee}"`);

@@ -111,12 +111,34 @@ const VISIBILITY_OPERATORS = new Set<SurfaceVisibilityOperator>([
   'eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'truthy', 'falsy', 'in', 'notIn',
 ]);
 
+const OPENUI_CONSTRUCTOR_NAME_OVERRIDES: Readonly<Record<string, string>> = {
+  'carousel-deck': 'Carousel',
+};
+
+export const OPENUI_CONSTRUCTOR_ALIASES: Readonly<Record<string, string>> = {
+  Table: 'ResourceTable', CarouselDeck: 'Carousel', Stack: 'StackContainer', Grid: 'StackContainer',
+  GridContainer: 'StackContainer', Card: 'StackContainer', CardContainer: 'StackContainer',
+  Tabs: 'TabsContainer', Collapse: 'CollapseContainer', Split: 'SplitContainer', Accordion: 'AccordionContainer',
+};
+
 function toOpenUIName(widgetType: string): string {
+  const override = OPENUI_CONSTRUCTOR_NAME_OVERRIDES[widgetType];
+  if (override) return override;
   return widgetType
     .split(/[^A-Za-z0-9]+/u)
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join('');
+}
+
+export function resolveOpenUIWidgetSignature(
+  sigByOpenUi: ReadonlyMap<string, CompactWidgetSignature>,
+  callee: string,
+): CompactWidgetSignature | undefined {
+  const direct = sigByOpenUi.get(callee);
+  if (direct) return direct;
+  const canonical = OPENUI_CONSTRUCTOR_ALIASES[callee];
+  return canonical ? sigByOpenUi.get(canonical) : undefined;
 }
 
 function summarizeJsonSchemaType(propSchema: Record<string, unknown>): string {
@@ -492,7 +514,7 @@ export function parseReactiveOpenUISurface(
             `${maybeTernary.lhs}${suffix} = ${branchExpr}`,
             (tag, args) => createOpenUIActionInvocation(tag, args),
           );
-          const bSig = sigByOpenUi.get(branchStmt.callee);
+          const bSig = resolveOpenUIWidgetSignature(sigByOpenUi, branchStmt.callee);
           const bDef = bSig ? defByType.get(bSig.widgetType) : undefined;
           if (!bSig || !bDef) {
             throw new SurfaceOpenUIError('unsupported', `Unregistered OpenUI component "${branchStmt.callee}"`);
@@ -684,7 +706,7 @@ export function parseReactiveOpenUISurface(
       actionBindings.push(compiled.actionBinding);
       continue;
     }
-    const sig = sigByOpenUi.get(stmt.callee);
+    const sig = resolveOpenUIWidgetSignature(sigByOpenUi, stmt.callee);
     const def = sig ? defByType.get(sig.widgetType) : undefined;
     if (!sig || !def) {
       throw new SurfaceOpenUIError('unsupported', `Unregistered OpenUI component "${stmt.callee}"`);

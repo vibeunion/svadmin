@@ -30,6 +30,7 @@
   } from './scroll-lock.js';
   import { observeBatchedResize } from '../raf-resize-batcher.js';
   import { waitForTourStepTarget } from '../tour-async-target.js';
+  import { buildWatermarkOverlayStyle, getWatermarkContext } from './watermark-context.js';
 
   export type TourStepGuard =
     | ((nextIndex: number) => boolean | Promise<boolean>)
@@ -187,6 +188,9 @@
   const step = $derived(steps[Math.max(0, Math.min(current, steps.length - 1))]);
   const last = $derived(current >= steps.length - 1);
   const effectiveType = $derived(step?.type ?? type);
+
+  const watermarkGetter = getWatermarkContext();
+  const watermarkOverlayStyle = $derived(buildWatermarkOverlayStyle(watermarkGetter?.()));
 
   const anatomy = $derived(
     resolveSemanticAnatomy({
@@ -504,6 +508,16 @@
         aria-label={resolvedSkipText}
         onclick={maskClosable ? close : undefined}
       ></button>
+      {#if watermarkOverlayStyle}
+        <div
+          data-slot="tour-watermark"
+          data-svadmin-watermark
+          data-svadmin-watermark-overlay="true"
+          aria-hidden="true"
+          class="pointer-events-none fixed inset-0 select-none"
+          style={watermarkOverlayStyle}
+        ></div>
+      {/if}
     {/if}
 
     {#if mask && rect}

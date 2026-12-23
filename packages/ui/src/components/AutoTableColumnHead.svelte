@@ -1,15 +1,23 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte';
   import { Info } from '@lucide/svelte';
-  import type { CrudOperator, FieldDefinition } from '@svadmin/core';
+  import type { CrudOperator } from '@svadmin/core';
   import { Button } from './ui/button/index.js';
   import * as Tooltip from './ui/tooltip/index.js';
   import ColumnHeaderFilter from './ColumnHeaderFilter.svelte';
-  import type { ColumnHeaderFilterDropdownContext } from './auto-table-types.js';
+  import type { AutoTableColumnField, ColumnHeaderFilterDropdownContext } from './auto-table-types.js';
   import type { Snippet } from 'svelte';
   import { cn } from '../utils.js';
+  import {
+    beginColumnDrag,
+    clampColumnWidth,
+    clearColumnDrag,
+    estimateAutoFitColumnWidth,
+    readDraggedColumnId,
+  } from '../auto-table-column-layout.js';
 
   interface Props {
-    field?: FieldDefinition | undefined;
+    field?: AutoTableColumnField | undefined;
     columnId: string;
     canSort: boolean;
     sortDirection: 'asc' | 'desc' | false;
@@ -23,6 +31,13 @@
     onToggleSort: (event: MouseEvent) => void;
     onApplyFilter?: (operator: CrudOperator, value: unknown) => void;
     onClearFilter?: () => void;
+    resizable?: boolean | undefined;
+    columnWidth?: number | undefined;
+    minWidth?: number | undefined;
+    maxWidth?: number | undefined;
+    reorderable?: boolean | undefined;
+    onColumnResize?: ((columnId: string, width: number) => void) | undefined;
+    onColumnReorder?: ((fromColumnId: string, toColumnId: string) => void) | undefined;
   }
 
   let {
@@ -40,7 +55,91 @@
     onToggleSort,
     onApplyFilter,
     onClearFilter,
+    resizable = false,
+    columnWidth,
+    minWidth,
+    maxWidth,
+    reorderable = false,
+    onColumnResize,
+    onColumnReorder,
   }: Props = $props();
+
+  let resizing = $state(false);
+  let stopActiveResize: (() => void) | undefined;
+
+  function startPointerResize(event: PointerEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    const startX = event.clientX;
+    const startWidth = clampColumnWidth(columnWidth ?? 150, minWidth, maxWidth);
+    resizing = true;
+    const handleMove = (moveEvent: PointerEvent) => {
+      const nextWidth = clampColumnWidth(startWidth + (moveEvent.clientX - startX), minWidth, maxWidth);
+      onColumnResize?.(columnId, nextWidth);
+    };
+    const cleanup = () => {
+      resizing = false;
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleUp);
+      if (stopActiveResize === cleanup) stopActiveResize = undefined;
+    };
+    const handleUp = (upEvent: PointerEvent) => {
+      if (upEvent.clientX !== startX) {
+        const nextWidth = clampColumnWidth(startWidth + (upEvent.clientX - startX), minWidth, maxWidth);
+        onColumnResize?.(columnId, nextWidth);
+      }
+      cleanup();
+    };
+    stopActiveResize?.();
+    stopActiveResize = cleanup;
+    window.addEventListener('pointermove', handleMove);
+    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleUp);
+  }
+
+  function handleAutoFit(event: MouseEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    const target = event.currentTarget;
+    const tableEl = target instanceof HTMLElement ? target.closest('table') : null;
+    onColumnResize?.(columnId, estimateAutoFitColumnWidth(tableEl, columnId, minWidth, maxWidth));
+  }
+
+  function handleDragStart(event: DragEvent): void {
+    if (!reorderable) return;
+    event.stopPropagation();
+    beginColumnDrag(columnId);
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', columnId);
+      event.dataTransfer.setData('application/x-svadmin-column', columnId);
+    }
+  }
+
+  function handleDragOver(event: DragEvent): void {
+    if (!reorderable) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+  }
+
+  function handleDrop(event: DragEvent): void {
+    if (!reorderable) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const fallback = event.dataTransfer?.getData('application/x-svadmin-column')
+      || event.dataTransfer?.getData('text/plain');
+    const fromColumnId = readDraggedColumnId(fallback);
+    clearColumnDrag();
+    if (fromColumnId && fromColumnId !== columnId) {
+      onColumnReorder?.(fromColumnId, columnId);
+    }
+  }
+
+  onDestroy(() => {
+    stopActiveResize?.();
+    clearColumnDrag();
+  });
 
   const label = $derived(field?.label ?? columnId);
   const alignClass = $derived(
@@ -52,7 +151,16 @@
   );
 </script>
 
-<span class={cn('inline-flex items-center gap-1', alignClass)}>
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<span
+  class={cn('inline-flex items-center gap-1', alignClass, reorderable && 'cursor-grab active:cursor-grabbing')}
+  draggable={reorderable ? 'true' : undefined}
+  data-column-draggable={reorderable ? columnId : undefined}
+  ondragstart={handleDragStart}
+  ondragover={handleDragOver}
+  ondrop={handleDrop}
+  ondragend={clearColumnDrag}
+>
   {#if canSort}
     <Button
       variant="ghost"
@@ -129,6 +237,21 @@
       {...(onApplyFilter ? { onapply: onApplyFilter } : {})}
       {...(onClearFilter ? { onclear: onClearFilter } : {})}
     />
+  {/if}
+
+  {#if resizable && field?.resizable !== false}
+    <span
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={`Resize ${label}`}
+      data-slot="table-column-resizer"
+      data-column-resizer={columnId}
+      data-resizing={resizing ? 'true' : undefined}
+      class="svadmin-table-resizer"
+      style="cursor: col-resize;"
+      onpointerdown={startPointerResize}
+      ondblclick={handleAutoFit}
+    ></span>
   {/if}
 </span>
 

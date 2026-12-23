@@ -313,6 +313,8 @@
     await tick();
     triggerElement?.focus();
   }
+
+  const canClearCascader = $derived(Boolean(allowClear && displayLabel && !disabled));
 </script>
 
 {#if mode === 'panel'}
@@ -360,7 +362,7 @@
   <Popover.Root bind:open>
     <div
       class={cn(
-        'svadmin-cascader-trigger relative flex min-h-8 w-full items-center justify-between rounded-[2px] border px-2.5 py-1 text-sm focus-within:border-[var(--ring)] focus-within:bg-card text-start',
+        'svadmin-cascader-trigger group/trigger relative flex min-h-8 w-full items-center justify-between rounded-[2px] border px-2.5 py-1 text-sm focus-within:border-[var(--ring)] focus-within:bg-card text-start transition-colors',
         variant === 'outlined'
           ? 'border-input bg-card'
           : variant === 'borderless'
@@ -371,10 +373,18 @@
         size === 'mini' && 'min-h-6 h-6 px-2 text-xs',
         size === 'small' && 'min-h-7 h-7 px-2.5 text-xs',
         size === 'large' && 'min-h-9 h-9 px-3.5 text-sm',
-        isErrorStatus && 'border-destructive',
-        status === 'warning' && 'border-warning',
+        open && variant !== 'borderless' && variant !== 'underlined' && 'border-[var(--ring)] bg-card',
+        isErrorStatus && (variant === 'outlined'
+          ? 'border-destructive focus-within:border-destructive'
+          : open
+            ? 'border-destructive bg-card'
+            : 'border-transparent bg-[var(--danger-light-1)] hover:bg-[var(--danger-light-2)] focus-within:border-destructive focus-within:bg-card'),
+        !isErrorStatus && status === 'warning' && (variant === 'outlined'
+          ? 'border-warning focus-within:border-warning'
+          : open
+            ? 'border-warning bg-card'
+            : 'border-transparent bg-[var(--warning-light-1)] hover:bg-[var(--warning-light-2)] focus-within:border-warning focus-within:bg-card'),
         disabled && 'cursor-not-allowed opacity-100 bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] border-transparent',
-        open && 'border-[var(--ring)] bg-card',
         slots.trigger,
       )}
       style={anatomy.styles.trigger}
@@ -420,8 +430,15 @@
             {#if tagRender}
               {@render tagRender({ label: tagLabel, value: tagPath, closable: !disabled, onClose: () => removeMultiPath(tagPath) })}
             {:else}
-            <span class={slots.tag} style={anatomy.styles.tag} data-cascader-tag>
-              <span>{tagLabel}</span>
+            <span
+              class={cn(
+                slots.tag,
+                size === 'mini' ? 'h-[18px] max-h-[18px]' : size === 'small' ? 'h-5 max-h-5' : size === 'large' ? 'h-[26px] max-h-[26px]' : 'h-6 max-h-6',
+              )}
+              style={anatomy.styles.tag}
+              data-cascader-tag
+            >
+              <span class="truncate">{tagLabel}</span>
               {#if !disabled}
                 <button
                   type="button"
@@ -456,22 +473,22 @@
         {/if}
       </div>
 
-      <div class="cascader-display flex items-center gap-1 shrink-0 ms-1 text-muted-foreground">
-        <ChevronsUpDown class="h-3.5 w-3.5 opacity-50" />
+      <div class="relative flex size-4 shrink-0 items-center justify-center ms-1 text-muted-foreground">
+        <span class={cn('cascader-display inline-flex items-center justify-center', canClearCascader && 'transition-opacity group-hover/trigger:opacity-0 group-focus-within/trigger:opacity-0')}>
+          <ChevronsUpDown class="h-3.5 w-3.5 opacity-50" />
+        </span>
+        {#if canClearCascader}
+          <button
+            type="button"
+            class="cascader-action absolute inset-0 inline-flex size-4 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover/trigger:opacity-100 group-focus-within/trigger:opacity-100 focus-visible:opacity-100 cursor-pointer"
+            aria-label={i18n.t('common.clearSelection')}
+            title={i18n.t('common.clearSelection')}
+            onclick={clearAll}
+          >
+            <X class="h-3.5 w-3.5" />
+          </button>
+        {/if}
       </div>
-      {#if allowClear && displayLabel && !disabled}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          class="cascader-action"
-          aria-label={i18n.t('common.clearSelection')}
-          title={i18n.t('common.clearSelection')}
-          onclick={clearAll}
-        >
-          <X class="h-3.5 w-3.5" />
-        </Button>
-      {/if}
     </div>
 
     <Popover.Content
@@ -532,11 +549,6 @@
 {/if}
 
 <style>
-  .cascader-control {
-    position: relative;
-    isolation: isolate;
-    min-inline-size: 0;
-  }
   .cascader-trigger-btn {
     position: absolute;
     inset: 0;
@@ -548,17 +560,8 @@
     background: transparent;
     cursor: pointer;
   }
-  .cascader-trigger-btn:disabled {
-    cursor: not-allowed;
-  }
-  .cascader-trigger-btn:focus-visible {
-    outline: var(--svadmin-input-focus-ring-width, 0px) solid var(--ring);
-    outline-offset: var(--svadmin-focus-offset, 2px);
-  }
-  .cascader-action:focus-visible {
-    outline: var(--svadmin-focus-width, 2px) solid var(--ring);
-    outline-offset: var(--svadmin-focus-offset, 2px);
-  }
+  .cascader-trigger-btn:disabled { cursor: not-allowed; }
+  .cascader-trigger-btn:focus-visible { outline: none; }
   .cascader-display {
     position: relative;
     z-index: 1;
@@ -572,22 +575,5 @@
   }
   :global(.svadmin-cascader-panel) {
     max-inline-size: calc(100vw - 32px);
-  }
-  .svadmin-cascader-tag {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    height: 22px;
-    max-height: 22px;
-    max-width: 8rem;
-    padding: 2px 0.35rem;
-    overflow: hidden;
-    border-radius: var(--radius-sm);
-    background: var(--svadmin-cascader-tag-bg, var(--muted));
-    color: var(--foreground);
-    font-size: var(--svadmin-text-caption);
-    line-height: 18px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 </style>

@@ -1,0 +1,383 @@
+/**
+ * Horizon-17 `h17-8`: Consumer Chat Platform Compilers (`Discord` Components V2,
+ * `Telegram` HTML + `inline_keyboard`, and `WhatsApp` Interactive Buttons/Lists).
+ */
+
+import type { EnterpriseChannelCompileOptions } from './openui-enterprise-channels.js';
+import { escapeNotificationHtml } from './openui-enterprise-channels.js';
+import { createRichSurfaceDefinitions } from './rich-definitions.js';
+import { parseOpenUIArbitraryProgram } from './openui-arbitrary-root.js';
+import type { JsonObject, SurfaceCatalog, SurfacePolicy, SurfaceSpec, SurfaceWidget } from './types.js';
+
+export interface ConsumerChannelActionSpec {
+  readonly id: string;
+  readonly label: string;
+  readonly url?: string;
+  readonly payload?: JsonObject;
+  readonly primary?: boolean;
+  readonly callbackPayload?: string;
+}
+
+export interface ConsumerChannelCompileOptions extends Omit<EnterpriseChannelCompileOptions, 'actions'> {
+  readonly catalog?: SurfaceCatalog;
+  readonly policy?: SurfacePolicy;
+  readonly actions?: readonly ConsumerChannelActionSpec[];
+  readonly footerText?: string;
+}
+
+export interface DiscordComponentV2Node {
+  readonly type: number;
+  readonly [key: string]: unknown;
+}
+
+export interface DiscordComponentsV2Payload {
+  readonly flags: 32768;
+  readonly surfaceId: string;
+  readonly updateMode: 'in_place';
+  readonly components: readonly DiscordComponentV2Node[];
+}
+
+export interface TelegramInlineKeyboardButton {
+  readonly text: string;
+  readonly callback_data?: string | undefined;
+  readonly url?: string | undefined;
+}
+
+export interface TelegramInteractiveMessagePayload {
+  readonly surfaceId: string;
+  readonly parse_mode: 'HTML';
+  readonly text: string;
+  readonly updateMode: 'in_place';
+  readonly reply_markup?: {
+    readonly inline_keyboard: readonly (readonly TelegramInlineKeyboardButton[])[];
+  };
+}
+
+export interface WhatsAppInteractivePayload {
+  readonly messaging_product: 'whatsapp';
+  readonly type: 'interactive';
+  readonly surfaceId: string;
+  readonly updateMode: 'in_place';
+  readonly interactive: {
+    readonly type: 'button' | 'list';
+    readonly header?: { readonly type: 'text'; readonly text: string };
+    readonly body: { readonly text: string };
+    readonly footer?: { readonly text: string };
+    readonly action: Readonly<Record<string, unknown>>;
+  };
+}
+
+const DEFAULT_POLICY: SurfacePolicy = { resources: {} };
+
+function resolveConsumerSpec(
+  input: string | SurfaceSpec,
+  options: ConsumerChannelCompileOptions = {},
+): SurfaceSpec {
+  if (typeof input !== 'string') return input;
+  const catalog = options.catalog ?? createRichSurfaceDefinitions();
+  const policy = options.policy ?? DEFAULT_POLICY;
+  const snap = parseOpenUIArbitraryProgram(input, { catalog, policy, final: true });
+  if (!snap.spec) {
+    throw new Error('OpenUI program did not produce a valid SurfaceSpec for consumer channel compilation');
+  }
+  return snap.spec;
+}
+
+function summarizeWidgetLines(widgets: readonly SurfaceWidget[]): {
+  readonly markdownLines: readonly string[];
+  readonly htmlLines: readonly string[];
+  readonly mediaUrls: readonly string[];
+  readonly derivedActions: readonly ConsumerChannelActionSpec[];
+} {
+  const markdownLines: string[] = [];
+  const htmlLines: string[] = [];
+  const mediaUrls: string[] = [];
+  const derivedActions: ConsumerChannelActionSpec[] = [];
+
+  for (const w of widgets) {
+    const p = w.props;
+    const title = String(p['label'] ?? p['title'] ?? w.id);
+    if (w.type === 'metric' || w.type === 'stat-card' || w.type === 'kpi' || w.type === 'statistic' || w.type === 'kpi-card') {
+      const val = String(p['value'] ?? '—');
+      const trend = typeof p['trend'] === 'string' && p['trend'] ? ` (${p['trend']})` : '';
+      markdownLines.push(`**${title}**: ${val}${trend}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: ${escapeNotificationHtml(val)}${escapeNotificationHtml(trend)}`);
+    } else if (w.type === 'callout' || w.type === 'alert-banner') {
+      const body = String(p['body'] ?? p['message'] ?? p['description'] ?? '');
+      markdownLines.push(`**${title}** — ${body}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(body)}`);
+    } else if (w.type === 'code-block') {
+      const code = String(p['code'] ?? '');
+      const lang = typeof p['language'] === 'string' ? p['language'] : '';
+      markdownLines.push(`\`\`\`${lang}\n${code}\n\`\`\``);
+      htmlLines.push(`<pre><code>${escapeNotificationHtml(code)}</code></pre>`);
+    } else if (w.type === 'markdown-block' || w.type === 'markdown') {
+      const content = String(p['content'] ?? p['markdown'] ?? '');
+      if (content) {
+        markdownLines.push(content);
+        htmlLines.push(escapeNotificationHtml(content));
+      }
+    } else if (w.type === 'carousel' || w.type === 'image-gallery') {
+      const items = Array.isArray(p['items']) ? p['items'] : Array.isArray(p['images']) ? p['images'] : [];
+      for (const item of items) {
+        if (typeof item === 'string' && /^https?:\/\//iu.test(item)) {
+          mediaUrls.push(item);
+        } else if (item && typeof item === 'object') {
+          const src = (item as Record<string, unknown>)['src'] ?? (item as Record<string, unknown>)['url'];
+          if (typeof src === 'string' && /^https?:\/\//iu.test(src)) mediaUrls.push(src);
+        }
+      }
+      markdownLines.push(`**${title}** (${items.length} items)`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> (${items.length} items)`);
+    } else if (w.type === 'form') {
+      markdownLines.push(`**Form**: ${title}`);
+      htmlLines.push(`<b>Form</b>: ${escapeNotificationHtml(title)}`);
+      derivedActions.push({
+        id: `submit_${w.id}`,
+        label: String(p['submitLabel'] ?? `Submit ${title}`).slice(0, 20),
+      });
+    } else if (w.type === 'description-list' || w.type === 'stat-group') {
+      const items = Array.isArray(p['items']) ? p['items'] : [];
+      const pairs = items
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => `${String(it['label'] ?? '')}: ${String(it['value'] ?? '—')}`);
+      markdownLines.push(`**${title}** — ${pairs.join(' | ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(pairs.join(' | '))}`);
+    } else if (w.type === 'conversion-funnel') {
+      const stages = Array.isArray(p['stages']) ? p['stages'] : [];
+      const flow = stages
+        .filter((st): st is Record<string, unknown> => Boolean(st && typeof st === 'object'))
+        .map((st) => `${String(st['stage'] ?? '')} (${String(st['value'] ?? 0)})`);
+      markdownLines.push(`**${title}**: ${flow.join(' -> ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: ${escapeNotificationHtml(flow.join(' -> '))}`);
+    } else if (w.type === 'progress-list') {
+      const items = Array.isArray(p['items']) ? p['items'] : [];
+      const bars = items
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => `${String(it['label'] ?? '')}: ${String(it['value'] ?? 0)}${typeof it['unit'] === 'string' ? it['unit'] : '%'}`);
+      markdownLines.push(`**${title}** — ${bars.join(', ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(bars.join(', '))}`);
+    } else {
+      markdownLines.push(`• **${title}** (${w.type})`);
+      htmlLines.push(`• <b>${escapeNotificationHtml(title)}</b> (${escapeNotificationHtml(w.type)})`);
+    }
+  }
+
+  return { markdownLines, htmlLines, mediaUrls, derivedActions };
+}
+
+function collectEffectiveActions(
+  spec: SurfaceSpec,
+  derivedActions: readonly ConsumerChannelActionSpec[],
+  options: ConsumerChannelCompileOptions,
+): readonly ConsumerChannelActionSpec[] {
+  const list: ConsumerChannelActionSpec[] = [...(options.actions ?? []), ...derivedActions];
+  if (options.dashboardUrl) {
+    list.push({
+      id: 'open_dashboard',
+      label: 'Open Dashboard',
+      url: options.dashboardUrl,
+    });
+  }
+  if (list.length === 0) {
+    list.push({
+      id: `refresh_${spec.surfaceId}`,
+      label: 'Refresh',
+    });
+  }
+  return list;
+}
+
+function clampUtf8Bytes(input: string, maxBytes: number): string {
+  const encoder = new TextEncoder();
+  if (encoder.encode(input).byteLength <= maxBytes) return input;
+  let out = '';
+  for (const ch of input) {
+    if (encoder.encode(out + ch).byteLength > maxBytes) break;
+    out += ch;
+  }
+  return out;
+}
+
+function buildCompactCallbackToken(surfaceId: string, action: ConsumerChannelActionSpec, maxBytes: number): string {
+  if (action.callbackPayload && new TextEncoder().encode(action.callbackPayload).byteLength <= maxBytes) {
+    return action.callbackPayload;
+  }
+  const jsonCandidate = JSON.stringify({ surfaceId, actionId: action.id });
+  if (new TextEncoder().encode(jsonCandidate).byteLength <= maxBytes) {
+    return jsonCandidate;
+  }
+  return clampUtf8Bytes(`oui:${surfaceId}:${action.id}`, maxBytes);
+}
+
+/**
+ * Compiles an OpenUI program or `SurfaceSpec` into a Discord Components V2 interactive message
+ * (`IS_COMPONENTS_V2 = 32768`, Container `17`, Text Display `10`, Media Gallery `12`, Action Row `1`).
+ */
+export function compileSurfaceToDiscordComponentsV2(
+  input: string | SurfaceSpec,
+  options: ConsumerChannelCompileOptions = {},
+): DiscordComponentsV2Payload {
+  const spec = resolveConsumerSpec(input, options);
+  const summary = summarizeWidgetLines(spec.widgets);
+  const actions = collectEffectiveActions(spec, summary.derivedActions, options);
+
+  const innerComponents: DiscordComponentV2Node[] = [
+    {
+      type: 10,
+      content: `## ${spec.title}${options.subtitle ? `\n_${options.subtitle}_` : ''}`,
+    },
+  ];
+
+  if (summary.markdownLines.length > 0) {
+    innerComponents.push(
+      { type: 14, divider: true, spacing: 1 },
+      { type: 10, content: summary.markdownLines.join('\n').slice(0, 3800) },
+    );
+  }
+
+  if (summary.mediaUrls.length > 0) {
+    innerComponents.push({
+      type: 12,
+      items: summary.mediaUrls.slice(0, 10).map((url) => ({ media: { url } })),
+    });
+  }
+
+  const buttons = actions.slice(0, 5).map((act) =>
+    act.url
+      ? {
+          type: 2,
+          style: 5,
+          label: act.label.slice(0, 80),
+          url: act.url,
+        }
+      : {
+          type: 2,
+          style: 1,
+          label: act.label.slice(0, 80),
+          custom_id: buildCompactCallbackToken(spec.surfaceId, act, 100),
+        },
+  );
+
+  if (buttons.length > 0) {
+    innerComponents.push({
+      type: 1,
+      components: buttons,
+    });
+  }
+
+  return {
+    flags: 32768,
+    surfaceId: spec.surfaceId,
+    updateMode: 'in_place',
+    components: [
+      {
+        type: 17,
+        components: innerComponents,
+      },
+    ],
+  };
+}
+
+/**
+ * Compiles an OpenUI program or `SurfaceSpec` into a Telegram Bot HTML message with
+ * `inline_keyboard` action rows (strictly enforcing Telegram's `<= 64` byte `callback_data` cap).
+ */
+export function compileSurfaceToTelegramMessage(
+  input: string | SurfaceSpec,
+  options: ConsumerChannelCompileOptions = {},
+): TelegramInteractiveMessagePayload {
+  const spec = resolveConsumerSpec(input, options);
+  const summary = summarizeWidgetLines(spec.widgets);
+  const actions = collectEffectiveActions(spec, summary.derivedActions, options);
+
+  const headerHtml = `<b>${escapeNotificationHtml(spec.title)}</b>${
+    options.subtitle ? `\n<i>${escapeNotificationHtml(options.subtitle)}</i>` : ''
+  }`;
+  const bodyHtml = summary.htmlLines.join('\n');
+  const fullHtml = [headerHtml, bodyHtml, options.footerText ? `<i>${escapeNotificationHtml(options.footerText)}</i>` : '']
+    .filter(Boolean)
+    .join('\n\n')
+    .slice(0, 4096);
+
+  const rows: TelegramInlineKeyboardButton[][] = [];
+  let currentRow: TelegramInlineKeyboardButton[] = [];
+  for (const act of actions.slice(0, 8)) {
+    const btn: TelegramInlineKeyboardButton = act.url
+      ? { text: act.label.slice(0, 64), url: act.url }
+      : { text: act.label.slice(0, 64), callback_data: buildCompactCallbackToken(spec.surfaceId, act, 64) };
+    currentRow.push(btn);
+    if (currentRow.length >= 2) {
+      rows.push(currentRow);
+      currentRow = [];
+    }
+  }
+  if (currentRow.length > 0) rows.push(currentRow);
+
+  return {
+    surfaceId: spec.surfaceId,
+    parse_mode: 'HTML',
+    text: fullHtml,
+    updateMode: 'in_place',
+    ...(rows.length > 0 ? { reply_markup: { inline_keyboard: rows } } : {}),
+  };
+}
+
+/**
+ * Compiles an OpenUI program or `SurfaceSpec` into a WhatsApp Cloud API `interactive` message
+ * (`type: 'button'` when `<= 3` reply actions, automatically switching to `type: 'list'` when `> 3`).
+ */
+export function compileSurfaceToWhatsAppInteractive(
+  input: string | SurfaceSpec,
+  options: ConsumerChannelCompileOptions = {},
+): WhatsAppInteractivePayload {
+  const spec = resolveConsumerSpec(input, options);
+  const summary = summarizeWidgetLines(spec.widgets);
+  const replyActions = collectEffectiveActions(spec, summary.derivedActions, options).filter((a) => !a.url);
+  const effectiveActions =
+    replyActions.length > 0
+      ? replyActions
+      : [{ id: `refresh_${spec.surfaceId}`, label: 'Refresh' }];
+
+  const bodyText = (summary.markdownLines.join('\n').replace(/`/gu, '') || spec.title).slice(0, 1024);
+  const useButtonMode = effectiveActions.length <= 3;
+
+  const actionPayload: Record<string, unknown> = useButtonMode
+    ? {
+        buttons: effectiveActions.map((act) => ({
+          type: 'reply',
+          reply: {
+            id: buildCompactCallbackToken(spec.surfaceId, act, 256),
+            title: act.label.slice(0, 20),
+          },
+        })),
+      }
+    : {
+        button: 'Actions',
+        sections: [
+          {
+            title: spec.title.slice(0, 24),
+            rows: effectiveActions.slice(0, 10).map((act) => ({
+              id: buildCompactCallbackToken(spec.surfaceId, act, 200),
+              title: act.label.slice(0, 24),
+            })),
+          },
+        ],
+      };
+
+  return {
+    messaging_product: 'whatsapp',
+    type: 'interactive',
+    surfaceId: spec.surfaceId,
+    updateMode: 'in_place',
+    interactive: {
+      type: useButtonMode ? 'button' : 'list',
+      header: { type: 'text', text: spec.title.slice(0, 60) },
+      body: { text: bodyText },
+      ...(options.footerText || options.subtitle
+        ? { footer: { text: (options.footerText ?? options.subtitle ?? '').slice(0, 60) } }
+        : {}),
+      action: actionPayload,
+    },
+  };
+}

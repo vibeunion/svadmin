@@ -461,6 +461,103 @@ export function renderSurfaceWidgetMarkup(
     lines.push(`${innerIndent}      <Button type="submit">${escapeSvelteText(submitLabel)}</Button>`);
     lines.push(`${innerIndent}    </form>`);
     lines.push(`${innerIndent}  </Card.Content></Card.Root>`);
+  } else if (widget.type === 'stack-container' && Array.isArray(p['widgetIds'])) {
+    const childIds = (p['widgetIds'] as unknown[]).filter((x): x is string => typeof x === 'string');
+    const dir = typeof p['direction'] === 'string' ? p['direction'] : 'column';
+    lines.push(`${innerIndent}  <div class="surface-stack" data-direction=${JSON.stringify(dir)}>`);
+    if (typeof p['title'] === 'string' && p['title'].length > 0) {
+      lines.push(`${innerIndent}    <h4 class="surface-pane-title">${escapeSvelteText(p['title'])}</h4>`);
+    }
+    for (const cid of childIds) {
+      const childW = ctx.widgetsById.get(cid);
+      if (childW) lines.push(renderSurfaceWidgetMarkup(childW, `${innerIndent}    `, depth + 1, ctx));
+    }
+    lines.push(`${innerIndent}  </div>`);
+  } else if (widget.type === 'carousel-deck') {
+    const items = Array.isArray(p['items']) ? p['items'] : [];
+    lines.push(`${innerIndent}  <Card.Root data-surface-widget="carousel-deck"><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header><Card.Content><div class="surface-carousel-deck" role="region" aria-label=${JSON.stringify(title)}>`);
+    for (const rawItem of items) {
+      if (!rawItem || typeof rawItem !== 'object') continue;
+      const item = rawItem as Record<string, unknown>;
+      const slideTitle = String(item['title'] ?? 'Slide');
+      const badge = typeof item['badge'] === 'string' ? `<span class="surface-carousel-badge">${escapeSvelteText(item['badge'])}</span>` : '';
+      const sub = typeof item['subtitle'] === 'string' ? `<p class="surface-carousel-sub">${escapeSvelteText(item['subtitle'])}</p>` : '';
+      const meta = typeof item['meta'] === 'string' ? `<small class="surface-carousel-meta">${escapeSvelteText(item['meta'])}</small>` : '';
+      lines.push(`${innerIndent}    <article class="surface-carousel-slide">${badge}<h5>${escapeSvelteText(slideTitle)}</h5>${sub}${meta}</article>`);
+    }
+    lines.push(`${innerIndent}  </div></Card.Content></Card.Root>`);
+  } else if (widget.type === 'code-block') {
+    const lang = typeof p['language'] === 'string' ? p['language'] : 'text';
+    const rawCode = typeof p['code'] === 'string' ? p['code'] : '';
+    const headerLabel = typeof p['filename'] === 'string' ? p['filename'] : typeof p['title'] === 'string' ? p['title'] : lang;
+    const formattedCode = p['showLineNumbers'] === true ? rawCode.split(/\r?\n/u).map((line, i) => `${String(i + 1).padStart(2, ' ')} | ${line}`).join('\n') : rawCode;
+    lines.push(`${innerIndent}  <Card.Root data-surface-widget="code-block" data-language=${JSON.stringify(lang)}><Card.Header><Card.Title>${escapeSvelteText(headerLabel)}</Card.Title></Card.Header><Card.Content><pre class="surface-code-pre"><code>${escapeSvelteText(formattedCode)}</code></pre></Card.Content></Card.Root>`);
+  } else if (widget.type === 'markdown-block') {
+    const mdContent = typeof p['content'] === 'string' ? p['content'] : '';
+    const paragraphs = mdContent.split(/\r?\n\r?\n/u).map((blk) => blk.trim()).filter(Boolean).map((blk) => `<p>${escapeSvelteText(blk)}</p>`).join('');
+    const headerHtml = typeof p['title'] === 'string' && p['title'].length > 0 ? `<Card.Header><Card.Title>${escapeSvelteText(p['title'])}</Card.Title></Card.Header>` : '';
+    lines.push(`${innerIndent}  <Card.Root data-surface-widget="markdown-block">${headerHtml}<Card.Content><div class="surface-markdown-prose">${paragraphs}</div></Card.Content></Card.Root>`);
+  } else if (widget.type === 'image-gallery') {
+    const images = Array.isArray(p['images']) ? p['images'] : [];
+    const headerHtml = typeof p['title'] === 'string' && p['title'].length > 0 ? `<Card.Header><Card.Title>${escapeSvelteText(p['title'])}</Card.Title></Card.Header>` : '';
+    lines.push(`${innerIndent}  <Card.Root data-surface-widget="image-gallery">${headerHtml}<Card.Content><div class="surface-image-gallery">`);
+    for (const rawImg of images) {
+      if (!rawImg || typeof rawImg !== 'object') continue;
+      const img = rawImg as Record<string, unknown>;
+      const alt = String(img['alt'] ?? 'Image');
+      const rawSrc = typeof img['url'] === 'string' ? img['url'] : typeof img['src'] === 'string' ? img['src'] : typeof img['image'] === 'string' ? img['image'] : '';
+      const safeSrc = /^https?:\/\/|^\//iu.test(rawSrc) ? rawSrc : '';
+      const mediaTag = safeSrc ? `<img src=${JSON.stringify(safeSrc)} alt=${JSON.stringify(alt)} loading="lazy" />` : `<div class="surface-image-placeholder" role="img" aria-label=${JSON.stringify(alt)}>${escapeSvelteText(alt)}</div>`;
+      const captionTag = typeof img['caption'] === 'string' ? `<figcaption>${escapeSvelteText(img['caption'])}</figcaption>` : '';
+      lines.push(`${innerIndent}    <figure class="surface-gallery-item">${mediaTag}${captionTag}</figure>`);
+    }
+    lines.push(`${innerIndent}  </div></Card.Content></Card.Root>`);
+  } else if (widget.type === 'description-list') {
+    const items = Array.isArray(p['items']) ? p['items'] : [];
+    const cols = typeof p['columns'] === 'number' ? Math.min(3, Math.max(1, Math.trunc(p['columns']))) : 2;
+    lines.push(`${innerIndent}  <Card.Root data-surface-widget="description-list"><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header><Card.Content><dl class="grid gap-3 sm:grid-cols-${cols}">`);
+    for (const rawItem of items) {
+      if (!rawItem || typeof rawItem !== 'object') continue;
+      const item = rawItem as Record<string, unknown>;
+      const lbl = escapeSvelteText(String(item['label'] ?? ''));
+      const val = escapeSvelteText(String(item['value'] ?? '—'));
+      const badge = typeof item['badge'] === 'string' ? ` <span class="surface-desc-badge">${escapeSvelteText(item['badge'])}</span>` : '';
+      lines.push(`${innerIndent}    <div><dt class="text-xs text-muted-foreground">${lbl}</dt><dd class="text-sm font-medium">${val}${badge}</dd></div>`);
+    }
+    lines.push(`${innerIndent}  </dl></Card.Content></Card.Root>`);
+  } else if (widget.type === 'stat-group') {
+    const items = Array.isArray(p['items']) ? p['items'] : [];
+    lines.push(`${innerIndent}  <Card.Root data-surface-widget="stat-group"><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header><Card.Content><div class="grid gap-3 sm:grid-cols-3">`);
+    for (const rawItem of items) {
+      if (!rawItem || typeof rawItem !== 'object') continue;
+      const item = rawItem as Record<string, unknown>;
+      const lbl = escapeSvelteText(String(item['label'] ?? ''));
+      const val = escapeSvelteText(String(item['value'] ?? '—'));
+      const delta = typeof item['delta'] === 'string' ? ` <small>${escapeSvelteText(item['delta'])}</small>` : '';
+      lines.push(`${innerIndent}    <div class="flex flex-col"><span class="text-xs text-muted-foreground">${lbl}</span><strong class="text-lg tabular-nums">${val}${delta}</strong></div>`);
+    }
+    lines.push(`${innerIndent}  </div></Card.Content></Card.Root>`);
+  } else if (widget.type === 'conversion-funnel') {
+    const stages = Array.isArray(p['stages']) ? p['stages'] : [];
+    lines.push(`${innerIndent}  <Card.Root data-surface-widget="conversion-funnel"><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header><Card.Content><div class="flex flex-col gap-2">`);
+    for (const rawStage of stages) {
+      if (!rawStage || typeof rawStage !== 'object') continue;
+      const st = rawStage as Record<string, unknown>;
+      lines.push(`${innerIndent}    <div class="flex items-center justify-between text-xs"><span>${escapeSvelteText(String(st['stage'] ?? ''))}</span><strong>${escapeSvelteText(String(st['value'] ?? 0))}</strong></div>`);
+    }
+    lines.push(`${innerIndent}  </div></Card.Content></Card.Root>`);
+  } else if (widget.type === 'progress-list') {
+    const items = Array.isArray(p['items']) ? p['items'] : [];
+    lines.push(`${innerIndent}  <Card.Root data-surface-widget="progress-list"><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header><Card.Content><div class="flex flex-col gap-2">`);
+    for (const rawItem of items) {
+      if (!rawItem || typeof rawItem !== 'object') continue;
+      const item = rawItem as Record<string, unknown>;
+      const val = typeof item['value'] === 'number' ? item['value'] : 0;
+      const max = typeof item['max'] === 'number' && item['max'] > 0 ? item['max'] : 100;
+      const pct = Math.max(0, Math.min(100, Math.round((val / max) * 100)));
+      lines.push(`${innerIndent}    <div class="flex items-center justify-between text-xs"><span>${escapeSvelteText(String(item['label'] ?? ''))}</span><span>${pct}%</span></div>`);
+    }
+    lines.push(`${innerIndent}  </div></Card.Content></Card.Root>`);
   } else {
     lines.push(
       `${innerIndent}  <Card.Root><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header></Card.Root>`,

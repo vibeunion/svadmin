@@ -10,7 +10,7 @@
 
 <script lang="ts">
 	import X from "@lucide/svelte/icons/x";
-	import { CheckCircle2, CircleAlert, Info, TriangleAlert } from "@lucide/svelte";
+	import { CircleCheck, CircleAlert, Info, TriangleAlert } from "@lucide/svelte";
 	import type { Snippet } from "svelte";
 	import { useTranslation } from "@svadmin/core/i18n";
 	import {
@@ -41,6 +41,7 @@
 		action?: Snippet;
 		icon?: Snippet;
 		onclose?: (event: MouseEvent) => void;
+		onClose?: () => void;
 		afterClose?: () => void;
 		classNames?: SemanticSlotResolver<SemanticSlotsFor<"Alert">>;
 		styles?: SemanticSlotResolver<SemanticSlotsFor<"Alert">>;
@@ -67,6 +68,7 @@
 		action,
 		icon,
 		onclose,
+		onClose,
 		afterClose,
 		classNames,
 		styles: slotStyles,
@@ -109,13 +111,14 @@
 		default: Info,
 		destructive: CircleAlert,
 		warning: TriangleAlert,
-		success: CheckCircle2,
+		success: CircleCheck,
 	} as const;
 
 	const IconComponent = $derived(statusIcons[variant] ?? Info);
 
 	function handleClose(event: MouseEvent) {
 		onclose?.(event);
+		onClose?.();
 		innerDismissed = true;
 		afterClose?.();
 	}
@@ -177,6 +180,7 @@
 		<button
 			type="button"
 			class={cn("svadmin-alert__close", (closeText || closeElement) && "svadmin-alert__close--text w-auto h-auto px-1.5 py-0.5 text-xs font-medium")}
+			data-slot="alert-close"
 			aria-label={resolvedCloseLabel}
 			onclick={handleClose}
 		>

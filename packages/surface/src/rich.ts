@@ -11,7 +11,12 @@ import SurfaceFormWidget from './components/SurfaceFormWidget.svelte';
 import EnterpriseDrilldownWidget from './components/EnterpriseDrilldownWidget.svelte';
 import EnterpriseB2bWidget from './components/EnterpriseB2bWidget.svelte';
 import SurfacePolymorphicContainerWidget from './components/SurfacePolymorphicContainerWidget.svelte';
+import ChatMediaSurfaceWidget from './components/ChatMediaSurfaceWidget.svelte';
+import ExecutiveSummarySurfaceWidget from './components/ExecutiveSummarySurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
+import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
+import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
+import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
   calloutPropsSchema,
@@ -29,6 +34,18 @@ export {
   type PieChartWidgetProps,
   type SurfaceFormWidgetProps,
 } from './rich-definitions.js';
+
+export {
+  carouselDeckPropsSchema,
+  codeBlockPropsSchema,
+  markdownBlockPropsSchema,
+  imageGalleryPropsSchema,
+  chatMediaWidgetDefinitions,
+  type CarouselDeckWidgetProps,
+  type CodeBlockWidgetProps,
+  type MarkdownBlockWidgetProps,
+  type ImageGalleryWidgetProps,
+} from './chat-media-definitions.js';
 
 export {
   areaChartPropsSchema,
@@ -68,11 +85,33 @@ export {
   type SqlSandboxWidgetProps,
 } from './enterprise-b2b-definitions.js';
 
-/**
- * 组装支持递归容器（Tabs/Collapse/Split/DrawerBlock/ModalBlock/Callout）、进阶图表（Pie/Area/StackedBar/Scatter）、
- * 流程时间轴（StepsProgress/AuditTimeline）、行内编辑表（InlineEditableTable）、企业业务工作台
- * （KanbanBoard/ComparisonMatrix/CalendarSchedule/SqlSandbox/SandboxArtifact）与受控参数表单（SurfaceForm）的渲染目录。
- */
+export {
+  DESKTOP_ONLY_SURFACE_WIDGET_TYPES,
+  OPENUI_CHAT_CATALOG_VERSION,
+  createOpenUIChatSurfaceCatalog,
+  openuiChatSurfaceCatalog,
+  openuiChatSurfaceDefinitions,
+  type CreateOpenUIChatCatalogOptions,
+} from './openui-chat-catalog.js';
+
+export {
+  computeFunnelStageMetrics,
+  conversionFunnelPropsSchema,
+  descriptionListItemSchema,
+  descriptionListPropsSchema,
+  executiveSummaryWidgetDefinitions,
+  funnelStageItemSchema,
+  progressListItemSchema,
+  progressListPropsSchema,
+  statGroupItemSchema,
+  statGroupPropsSchema,
+  type ComputedFunnelStageMetric,
+  type ConversionFunnelWidgetProps,
+  type DescriptionListWidgetProps,
+  type ProgressListWidgetProps,
+  type StatGroupWidgetProps,
+} from './executive-summary-definitions.js';
+
 export function createRichSurfaceCatalog(
   base: SurfaceRenderCatalog = styledSurfaceCatalog,
 ): SurfaceRenderCatalog {
@@ -93,6 +132,12 @@ export function createRichSurfaceCatalog(
   for (const b2b of enterpriseB2bWidgetDefinitions) {
     components.set(b2b.type, EnterpriseB2bWidget);
   }
+  for (const media of chatMediaWidgetDefinitions) {
+    components.set(media.type, ChatMediaSurfaceWidget);
+  }
+  for (const exec of executiveSummaryWidgetDefinitions) {
+    components.set(exec.type, ExecutiveSummarySurfaceWidget);
+  }
 
   return defineSurfaceCatalog({
     ...definitions,
@@ -101,5 +146,16 @@ export function createRichSurfaceCatalog(
       if (!component) throw new Error(`Missing renderer for ${widget.type}`);
       return { ...widget, component };
     }),
+  });
+}
+
+export function createOpenUIChatRenderCatalog(
+  base: SurfaceRenderCatalog = styledSurfaceCatalog,
+): SurfaceRenderCatalog {
+  const rich = createRichSurfaceCatalog(base);
+  const pruned = new Set<string>(DESKTOP_ONLY_SURFACE_WIDGET_TYPES);
+  return defineSurfaceCatalog({
+    version: OPENUI_CHAT_CATALOG_VERSION,
+    widgets: rich.widgets.filter((w) => !pruned.has(w.type)),
   });
 }

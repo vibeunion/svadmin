@@ -1,6 +1,7 @@
 <script module lang="ts">
   import type { Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
+  import type { AIProviderDirection } from '../ai-provider-context.js';
 
   export type BubbleSlot = 'root' | 'avatar' | 'header' | 'content' | 'footer' | 'extra';
   export type BubbleSemanticResolver =
@@ -25,6 +26,9 @@
     currentSibling?: number;
     onSwitchBranch?: (nextIndex: number) => void;
     streamingAnimation?: BubbleStreamingAnimation;
+    /** 覆盖 `AIProvider` 注入的 locale / 方向。 */
+    locale?: string | undefined;
+    direction?: AIProviderDirection | undefined;
     class?: string;
     style?: string;
     classNames?: BubbleSemanticResolver;
@@ -39,7 +43,12 @@
 
 <script lang="ts">
   import { Check, ChevronLeft, ChevronRight, Pencil, X } from '@lucide/svelte';
+  import { useAIProviderContext } from '../ai-provider-context.js';
   import { cn } from '../utils.js';
+  import {
+    applyAIProviderClassPrefix,
+    resolveAIProviderDefaults,
+  } from './copilot-provider-defaults.js';
 
   const BUBBLE_SLOTS = ['root', 'avatar', 'header', 'content', 'footer', 'extra'] as const;
 
@@ -49,12 +58,14 @@
     shape = 'default',
     editable = false,
     text = '',
-    editPlaceholder = 'Edit message…',
+    editPlaceholder,
     onEditSubmit,
     siblingCount = 0,
     currentSibling = 0,
     onSwitchBranch,
     streamingAnimation = 'none',
+    locale,
+    direction,
     id,
     class: className = '',
     style: rootStyle,
@@ -67,6 +78,16 @@
     children,
     ...rest
   }: BubbleProps = $props();
+
+  const aiContext = useAIProviderContext();
+  const defaults = $derived(
+    resolveAIProviderDefaults(aiContext, {
+      ...(locale === undefined ? {} : { locale }),
+      ...(direction === undefined ? {} : { direction }),
+    }),
+  );
+  const copy = $derived(aiContext.messages.bubble);
+  const effectiveEditPlaceholder = $derived(editPlaceholder ?? `${copy.edit}…`);
 
   let editing = $state(false);
   let editDraft = $state('');
@@ -118,6 +139,12 @@
     if (!canSwitchBranch) return;
     const nextIndex = ((normalizedSibling + delta) % safeTotal + safeTotal) % safeTotal;
     onSwitchBranch?.(nextIndex);
+    defaults.telemetry.onBranchChange?.({
+      component: 'Bubble',
+      direction: delta < 0 ? 'prev' : 'next',
+      index: nextIndex,
+      total: safeTotal,
+    });
   }
 
   $effect(() => {
@@ -134,13 +161,15 @@
   {id}
   style={slotMap.styles['root']}
   class={cn(
-    'svadmin-ai-bubble',
+    applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-ai-bubble'),
     `svadmin-ai-bubble--${variant}`,
     `svadmin-ai-bubble--${shape}`,
     from === 'user' ? 'is-user' : 'is-assistant',
     slotMap.classes['root'],
     className,
   )}
+  dir={defaults.direction}
+  data-locale={defaults.localeTag}
   data-slot="bubble-root"
   data-variant={variant}
   data-shape={shape}
@@ -168,7 +197,7 @@
           class="svadmin-ai-bubble__textarea"
           aria-label="Edit bubble content"
           data-testid="bubble-edit-textarea"
-          placeholder={editPlaceholder}
+          placeholder={effectiveEditPlaceholder}
           bind:value={editDraft}
           onkeydown={(event) => {
             if (event.key === 'Escape') {
@@ -212,7 +241,7 @@
           <button
             type="button"
             class="svadmin-ai-bubble__edit-trigger"
-            aria-label="Edit message"
+            aria-label={copy.edit}
             data-testid="bubble-edit-trigger"
             onclick={beginEdit}
           >
@@ -227,7 +256,7 @@
         <button
           type="button"
           class="svadmin-ai-bubble__branch-btn"
-          aria-label="Previous branch"
+          aria-label={copy.branchPrev}
           data-testid="bubble-branch-prev"
           onclick={() => switchBranch(-1)}
         >
@@ -239,7 +268,7 @@
         <button
           type="button"
           class="svadmin-ai-bubble__branch-btn"
-          aria-label="Next branch"
+          aria-label={copy.branchNext}
           data-testid="bubble-branch-next"
           onclick={() => switchBranch(1)}
         >

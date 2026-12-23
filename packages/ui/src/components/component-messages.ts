@@ -432,6 +432,22 @@ export function componentText(
   return normalizedTarget.startsWith('zh') ? entry.zh : entry.en;
 }
 
+/** 解析 i18n key 的译文，缺失时按 locale 回退到内置中英文。 */
+export function componentLocaleFallbackText(
+  i18n: ComponentMessageSource,
+  locale: string,
+  key: string,
+  zhFallback: string,
+  enFallback: string,
+): string {
+  const normalizedTarget = locale.trim().toLowerCase();
+  const normalizedCurrent = i18n.locale?.trim().toLowerCase();
+  const useDirectScope = !normalizedTarget || !normalizedCurrent || normalizedTarget === normalizedCurrent;
+  const translated = useDirectScope ? i18n.t(key) : translateForLocale(locale, key);
+  if (translated && translated !== key) return translated;
+  return normalizedTarget.startsWith('zh') ? zhFallback : enFallback;
+}
+
 /** 星期一为一周起点的短星期标签，供日期面板使用。 */
 export function weekdayLabels(locale: string): string[] {
   const format = new Intl.DateTimeFormat(locale, { weekday: 'short' });

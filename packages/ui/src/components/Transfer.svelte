@@ -1,8 +1,14 @@
+<script module lang="ts">
+  import type { TransferBodyContext as _TransferBodyContext, TransferItem as _TransferItem } from './transfer-dnd.js';
+  export type TransferBodyContext = _TransferBodyContext;
+  export type TransferItem = _TransferItem;
+</script>
+
 <script lang="ts">
   import { SvelteSet } from 'svelte/reactivity';
   import type { Snippet } from 'svelte';
   import { untrack } from 'svelte';
-  import { ChevronRight, ChevronLeft, ChevronsRight, ChevronsLeft, Search, Trash2 } from '@lucide/svelte';
+  import { ChevronRight, ChevronLeft, ChevronsRight, ChevronsLeft, Search, Trash2, GripVertical } from '@lucide/svelte';
   import { cn } from '../utils.js';
   import { computeVirtualRange } from '../virtual-window.js';
   import {
@@ -18,16 +24,12 @@
   import { hasComponentConfig, resolveSizeToken, useComponentConfig, useRenderEmpty } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { componentText, resolveComponentLocale } from './component-messages.js';
-
-  export interface TransferItem {
-    key?: string | number;
-    value?: string | number;
-    title?: string;
-    label?: string;
-    description?: string;
-    disabled?: boolean;
-    [key: string]: unknown;
-  }
+  import {
+    reorderTransferTargetKeys,
+    resolveTransferDropPosition,
+    matchesTransferSearch,
+    type TransferChangeHandler,
+  } from './transfer-dnd.js';
 
   type NormalizedTransferItem = TransferItem & { key: string | number; title: string };
 
@@ -47,16 +49,6 @@
     const translated = i18n.t(key);
     if (translated !== key) return translated;
     return activeLocale.toLowerCase().startsWith('zh') ? zhFallback : enFallback;
-  }
-
-  export interface TransferBodyContext {
-    direction: 'left' | 'right';
-    filteredItems: TransferItem[];
-    pagedItems: TransferItem[];
-    selectedKeys: (string | number)[];
-    disabled: boolean;
-    onItemSelect: (key: string | number, selected: boolean) => void;
-    onItemSelectAll: (keys: (string | number)[], selected: boolean) => void;
   }
 
   interface Props {
@@ -87,6 +79,9 @@
     virtualThreshold?: number | undefined;
     virtualItemHeight?: number | undefined;
     virtualViewportHeight?: number | undefined;
+    /** 右栏目标项支持拖拽排序（`draggable` 为兼容别名） */
+    targetSortable?: boolean | undefined;
+    draggable?: boolean | undefined;
     filterOption?: ((query: string, item: TransferItem) => boolean) | undefined;
     class?: string | undefined;
     style?: string | undefined;
@@ -100,16 +95,9 @@
       targetSelectedKeys: (string | number)[]
     ) => void) | undefined;
     onSearch?: ((direction: 'left' | 'right', value: string) => void) | undefined;
-    onChange?: ((
-      nextTargetKeys: (string | number)[],
-      direction: 'left' | 'right',
-      moveKeys: (string | number)[]
-    ) => void) | undefined;
-    onchange?: ((
-      nextTargetKeys: (string | number)[],
-      direction: 'left' | 'right',
-      moveKeys: (string | number)[]
-    ) => void) | undefined;
+    onChange?: TransferChangeHandler | undefined;
+    onchange?: TransferChangeHandler | undefined;
+    onTargetReorder?: ((nextTargetKeys: (string | number)[], movedKey: string | number) => void) | undefined;
     renderItem?: Snippet<[{ item: TransferItem; direction: 'left' | 'right' }]> | undefined;
   }
 
@@ -140,6 +128,8 @@
     virtualThreshold = 100,
     virtualItemHeight = 34,
     virtualViewportHeight = 200,
+    targetSortable,
+    draggable,
     filterOption,
     class: className,
     style: styleProp,
@@ -152,6 +142,7 @@
     onSearch,
     onChange,
     onchange,
+    onTargetReorder,
     renderItem,
   }: Props = $props();
 
@@ -165,6 +156,45 @@
     onchange?.(next, direction, moveKeys);
     onChange?.(next, direction, moveKeys);
   };
+
+  const isTargetSortable = $derived((targetSortable ?? draggable ?? false) && !disabled);
+  let dragSourceKey = $state<string | number | undefined>(undefined);
+  let dropTargetKey = $state<string | number | undefined>(undefined);
+  let dropPosition = $state<'before' | 'after' | undefined>(undefined);
+
+  const clearTargetDrag = (): void => { dragSourceKey = undefined; dropTargetKey = undefined; dropPosition = undefined; };
+
+  function handleTargetDragStart(event: DragEvent, key: string | number): void {
+    if (!isTargetSortable) return;
+    dragSourceKey = key;
+    event.dataTransfer?.setData('text/plain', String(key));
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+  }
+
+  function handleTargetDragOver(event: DragEvent, key: string | number): void {
+    if (!isTargetSortable || dragSourceKey === undefined || dragSourceKey === key) return;
+    event.preventDefault();
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    dropTargetKey = key;
+    dropPosition = resolveTransferDropPosition(event.clientY, rect.top, rect.height);
+  }
+
+  function handleTargetDragLeave(key: string | number): void {
+    if (dropTargetKey === key) dropTargetKey = undefined;
+  }
+
+  function handleTargetDrop(event: DragEvent, key: string | number): void {
+    if (!isTargetSortable || dragSourceKey === undefined) return;
+    event.preventDefault();
+    const dragKey = dragSourceKey;
+    const position = dropTargetKey === key && dropPosition !== undefined ? dropPosition : 'before';
+    clearTargetDrag();
+    if (dragKey === key) return;
+    const next = reorderTransferTargetKeys(targetKeys, dragKey, key, position);
+    targetKeys = next;
+    emitChange(next, 'right', [dragKey]);
+    onTargetReorder?.(next, dragKey);
+  }
 
   let initialized = false;
   $effect.pre(() => {
@@ -231,12 +261,8 @@
   });
 
   $effect.pre(() => {
-    for (const key of leftSelected) {
-      if (!leftEnabledKeySet.has(key)) leftSelected.delete(key);
-    }
-    for (const key of rightSelected) {
-      if (!rightEnabledKeySet.has(key)) rightSelected.delete(key);
-    }
+    for (const key of leftSelected) if (!leftEnabledKeySet.has(key)) leftSelected.delete(key);
+    for (const key of rightSelected) if (!rightEnabledKeySet.has(key)) rightSelected.delete(key);
   });
 
   $effect.pre(() => {
@@ -248,13 +274,7 @@
 
   const pageSize = $derived(typeof pagination === 'object' ? Math.max(1, pagination.pageSize ?? 10) : pagination ? 10 : Number.MAX_SAFE_INTEGER);
 
-  const matchesSearch = (item: NormalizedTransferItem, query: string): boolean => {
-    const trimmed = query.trim();
-    if (!trimmed) return true;
-    if (filterOption) return filterOption(trimmed, item);
-    const q = trimmed.toLowerCase();
-    return item.title.toLowerCase().includes(q) || Boolean(item.description && item.description.toLowerCase().includes(q));
-  };
+  const matchesSearch = (item: NormalizedTransferItem, query: string): boolean => matchesTransferSearch(item, query, filterOption);
 
   const filteredLeft = $derived(leftDataSource.filter((item) => matchesSearch(item, leftSearch)));
   const filteredRight = $derived(rightDataSource.filter((item) => matchesSearch(item, rightSearch)));
@@ -269,11 +289,7 @@
   const pagedLeft = $derived(pagination ? filteredLeft.slice((leftPage - 1) * pageSize, leftPage * pageSize) : filteredLeft);
   const pagedRight = $derived(pagination ? filteredRight.slice((rightPage - 1) * pageSize, rightPage * pageSize) : filteredRight);
 
-  function shouldVirtualizePanel(count: number): boolean {
-    if (pagination || virtual === false) return false;
-    if (virtual === true) return count > 0;
-    return count >= virtualThreshold;
-  }
+  const shouldVirtualizePanel = (count: number): boolean => pagination || virtual === false ? false : virtual === true ? count > 0 : count >= virtualThreshold;
 
   function notifySelectChange(): void {
     const sourceKeys = Array.from(leftSelected);
@@ -453,7 +469,7 @@
       })
     : null}
   {@const visibleItems = virtWindow ? pagedSide.slice(virtWindow.startIndex, virtWindow.endIndex) : pagedSide}
-  <div class={anatomy.classes.panel} style={anatomy.styles.panel} data-transfer-side={side}>
+  <div class={anatomy.classes.panel} style={anatomy.styles.panel} data-transfer-side={side} data-transfer-sortable={!isLeft && isTargetSortable ? 'true' : undefined}>
     <div class={anatomy.classes.header} style={anatomy.styles.header}>
       <div class="flex items-center gap-2">
         {#if showSelectAll && (isLeft || !oneWay) && !simple && !effectiveBody}
@@ -532,10 +548,18 @@
         >
           {#each visibleItems as item (item.key)}
             {@const selected = selectedSet.has(item.key)}
+            <!-- svelte-ignore a11y_no_static_element_interactions -->
             <div
               data-transfer-row={item.key}
               data-selected={(selected && !simple) ? 'true' : undefined}
+              data-drop-position={!isLeft && dropTargetKey === item.key ? dropPosition : undefined}
+              draggable={!isLeft && isTargetSortable && !item.disabled ? 'true' : undefined}
               aria-disabled={disabled || item.disabled || undefined}
+              ondragstart={(event) => { if (!isLeft) handleTargetDragStart(event, item.key); }}
+              ondragover={(event) => { if (!isLeft) handleTargetDragOver(event, item.key); }}
+              ondragleave={() => { if (!isLeft) handleTargetDragLeave(item.key); }}
+              ondrop={(event) => { if (!isLeft) handleTargetDrop(event, item.key); }}
+              ondragend={() => { if (!isLeft) clearTargetDrag(); }}
               style={joinInlineStyles(virtWindow ? `height:${virtualItemHeight}px` : undefined, anatomy.styles.item)}
               class={cn(
                 anatomy.classes.item,
@@ -543,6 +567,9 @@
                 item.disabled && 'bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] cursor-not-allowed pointer-events-none',
               )}
             >
+              {#if !isLeft && isTargetSortable && !item.disabled}
+                <GripVertical class="h-3.5 w-3.5 text-muted-foreground/70 shrink-0 cursor-grab" aria-hidden="true" data-transfer-drag-handle="true" />
+              {/if}
               {#if (isLeft || !oneWay) && !simple}
                 <Checkbox
                   aria-label={item.title}
@@ -741,3 +768,8 @@
 
   {@render renderTransferPanel('right')}
 </div>
+
+<style>
+  [data-transfer-row][data-drop-position='before'] { box-shadow: inset 0 2px 0 0 var(--primary); }
+  [data-transfer-row][data-drop-position='after'] { box-shadow: inset 0 -2px 0 0 var(--primary); }
+</style>

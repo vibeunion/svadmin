@@ -1,4 +1,10 @@
+<script module lang="ts">
+  export type { NumericInputControlsMode, NumericInputMode } from './numeric-input-helpers.js';
+</script>
+
 <script lang="ts">
+  import { onDestroy, type Snippet } from 'svelte';
+  import { ChevronDown, ChevronUp, Minus, Plus, X } from '@lucide/svelte';
   import { Input } from './ui/input/index.js';
   import {
     resolveSemanticAnatomy,
@@ -27,13 +33,18 @@
     computeDigitPreservingCaretOffset,
     evaluateNumericWheelGuard,
   } from '../micro-ergonomics-guards.js';
-
-  export type NumericInputMode = 'number' | 'currency' | 'percent' | 'spinner';
-  export type NumericInputControlsMode = 'embed' | 'button' | 'spinner';
+  import {
+    createNumericAutoRepeatController,
+    resolveBigDecimalNumericStep,
+    resolveNumericContainerSurfaceClass,
+    resolveNumericControlSizeClasses,
+    type NumericInputControlsMode as ControlsMode,
+    type NumericInputMode as InputMode,
+  } from './numeric-input-helpers.js';
 
   interface Props {
     value?: number | null | undefined;
-    mode?: NumericInputMode | undefined;
+    mode?: InputMode | undefined;
     currency?: string | undefined;
     scale?: '100' | '1' | undefined;
     locale?: NumericInputLocale | undefined;
@@ -45,14 +56,15 @@
     stepString?: string | undefined;
     precision?: number | undefined;
     controls?: boolean | undefined;
-    controlsMode?: NumericInputControlsMode | undefined;
+    hideControl?: boolean | undefined;
+    controlsMode?: ControlsMode | undefined;
     changeOnWheel?: boolean | undefined;
     allowClear?: boolean | undefined;
     onclear?: (() => void) | undefined;
     formatter?: ((value: string) => string) | undefined;
     parser?: ((displayValue: string) => string) | undefined;
-    prefix?: string | undefined;
-    suffix?: string | undefined;
+    prefix?: string | Snippet | undefined;
+    suffix?: string | Snippet | undefined;
     stringMode?: boolean | undefined;
     stringValue?: string | null | undefined;
     onstringchange?: ((value: string | null) => void) | undefined;
@@ -62,6 +74,7 @@
     size?: 'mini' | 'small' | 'default' | 'large' | undefined;
     readonly?: boolean | undefined;
     variant?: ControlVariant | undefined;
+    status?: 'normal' | 'error' | 'warning' | undefined;
     disabled?: boolean | undefined;
     required?: boolean | undefined;
     invalid?: boolean | undefined;
@@ -71,6 +84,7 @@
     style?: string | undefined;
     class?: string | undefined;
     onchange?: ((value: number | null) => void) | undefined;
+    onChange?: ((value: number | null) => void) | undefined;
   }
 
   let {
@@ -87,6 +101,7 @@
     stepString,
     precision,
     controls = true,
+    hideControl = false,
     controlsMode = 'embed',
     changeOnWheel = false,
     allowClear = false,
@@ -103,7 +118,8 @@
     placeholder,
     size: sizeProp,
     readonly = false,
-    variant,
+    variant: variantProp,
+    status = 'normal',
     disabled: disabledProp,
     required = false,
     invalid = false,
@@ -113,31 +129,32 @@
     style,
     class: className = '',
     onchange,
+    onChange,
   }: Props = $props();
 
+  const showControls = $derived(controls && !hideControl);
   const effectiveControlsMode = $derived(mode === 'spinner' || controlsMode === 'spinner' ? 'button' : controlsMode);
   const normalizedPrecision = $derived(
-    precision == null || !Number.isFinite(precision)
-      ? undefined
-      : Math.min(20, Math.max(0, Math.trunc(precision))),
+    precision == null || !Number.isFinite(precision) ? undefined : Math.min(20, Math.max(0, Math.trunc(precision))),
   );
   const bigDecimalPrecision = $derived(
-    precision == null || !Number.isFinite(precision)
-      ? undefined
-      : Math.min(64, Math.max(0, Math.trunc(precision))),
+    precision == null || !Number.isFinite(precision) ? undefined : Math.min(64, Math.max(0, Math.trunc(precision))),
   );
 
   const i18n = useTranslation();
   const config = useComponentConfig();
   const formCtx = useOptionalDeclarativeFormContext();
   const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
+  const variant = $derived(variantProp ?? config.variant);
   const resolvedSize = $derived(
     resolveControlSize(sizeProp ?? formCtx?.size(), undefined, config.componentSize, config.density),
   );
+  const isError = $derived(invalid || status === 'error');
+  const isWarning = $derived(!isError && status === 'warning');
   const slotMap = $derived(
     resolveSemanticAnatomy({
       component: 'NumberInput',
-      props: { mode, controls, controlsMode: effectiveControlsMode, disabled, readonly, size: resolvedSize },
+      props: { mode, controls: showControls, controlsMode: effectiveControlsMode, disabled, readonly, size: resolvedSize, variant, status },
       baseStyles: { root: style },
       configClassNames: config.semanticClassNames,
       configStyles: config.semanticStyles,
@@ -145,24 +162,11 @@
       styles,
     }),
   );
-  const stepperHeightClass = $derived(
-    resolvedSize === 'mini'
-      ? 'h-6 w-6'
-      : resolvedSize === 'compact'
-        ? 'h-7 w-7'
-        : resolvedSize === 'lg'
-          ? 'h-9 w-9'
-          : 'h-8 w-8',
+  const sizeClasses = $derived(resolveNumericControlSizeClasses(resolvedSize));
+  const containerSurfaceClass = $derived(
+    resolveNumericContainerSurfaceClass({ disabled, variant, isError, isWarning }),
   );
-  const embedStepperHalfHeightClass = $derived(
-    resolvedSize === 'mini'
-      ? 'h-3 w-5'
-      : resolvedSize === 'compact'
-        ? 'h-3.5 w-5'
-        : resolvedSize === 'lg'
-          ? 'h-[18px] w-6'
-          : 'h-4 w-6',
-  );
+
   const localeValue = $derived(isNumericInputLocale(locale) ? locale : undefined);
   const localeRequested = $derived(locale !== undefined);
   const localeUnsupported = $derived(localeRequested && localeValue === undefined);
@@ -177,6 +181,12 @@
   let composedText: string | null = null;
   let customFocused = $state(false);
   let customDraft = $state<string | null>(null);
+
+  const autoRepeat = createNumericAutoRepeatController({
+    isBlocked: () => disabled || readonly,
+    onStep: (dir) => stepBy(dir),
+  });
+  onDestroy(() => autoRepeat.stop());
 
   const localeBoundaryInvalid = $derived.by(() => {
     if (!localeRequested || value == null) return false;
@@ -202,18 +212,14 @@
 
   const displayValue = $derived.by(() => {
     if (displayNumber == null) return '';
-    return normalizedPrecision === undefined
-      ? String(displayNumber)
-      : displayNumber.toFixed(normalizedPrecision);
+    return normalizedPrecision === undefined ? String(displayNumber) : displayNumber.toFixed(normalizedPrecision);
   });
 
   const localizedDisplay = $derived(
     localeValue ? formatNumericValue(localeValue, displayNumber, normalizedPrecision) : displayValue,
   );
   const localizedEditing = $derived(
-    localeValue
-      ? formatNumericEditingText(localeValue, displayNumber, normalizedPrecision)
-      : displayValue,
+    localeValue ? formatNumericEditingText(localeValue, displayNumber, normalizedPrecision) : displayValue,
   );
 
   const inputValue = $derived(
@@ -224,23 +230,13 @@
 
   const useCustomTextMode = $derived(!localeRequested && (Boolean(formatter) || stringMode));
   const customRawText = $derived(
-    customDraft !== null
-      ? customDraft
-      : stringMode
-        ? (stringValue ?? displayValue)
-        : displayValue,
+    customDraft !== null ? customDraft : stringMode ? (stringValue ?? displayValue) : displayValue,
   );
   const customInputValue = $derived(
-    customFocused
-      ? customRawText
-      : formatter
-        ? formatter(customRawText)
-        : customRawText,
+    customFocused ? customRawText : formatter ? formatter(customRawText) : customRawText,
   );
   const submittedValue = $derived(
-    stringMode && stringValue
-      ? stringValue
-      : value == null || !Number.isFinite(value) ? '' : String(value),
+    stringMode && stringValue ? stringValue : value == null || !Number.isFinite(value) ? '' : String(value),
   );
   const hiddenDisabled = $derived(
     disabled || localeInvalid || localeUnsupported || localeBoundaryInvalid || localeComposing,
@@ -292,11 +288,7 @@
   });
   const displayStep = $derived(
     explicitDisplayStep
-      ?? (mode === 'percent' && scale === '1'
-        ? 1
-        : normalizedPrecision === undefined
-          ? undefined
-          : 10 ** -normalizedPrecision),
+      ?? (mode === 'percent' && scale === '1' ? 1 : normalizedPrecision === undefined ? undefined : 10 ** -normalizedPrecision),
   );
   const resolvedStep = $derived(displayStep ?? 'any');
 
@@ -308,22 +300,20 @@
     observedValue = next;
     value = next;
     onchange?.(next);
+    onChange?.(next);
   }
 
   function handleLegacyInput(event: Event): void {
     const input = event.currentTarget;
     if (!(input instanceof HTMLInputElement) || disabled) return;
     if (input.value === '') {
-      value = null;
-      onchange?.(null);
+      commit(null);
       return;
     }
     const parsed = Number(input.value);
     if (!Number.isFinite(parsed)) return;
     const stored = mode === 'percent' && scale === '1' ? parsed / 100 : parsed;
-    const next = clamp(stored);
-    value = next;
-    onchange?.(next);
+    commit(clamp(stored));
   }
 
   function applyLocaleText(text: string): void {
@@ -391,23 +381,20 @@
     if (!localeInvalid) localeDraft = null;
   }
 
-  function resolveBigDecimalStep(): string {
-    if (stepString && parseBigDecimal(stepString)) return stepString;
-    if (explicitDisplayStep !== undefined) return String(explicitDisplayStep);
-    if (mode === 'percent' && scale === '1') return '1';
-    if (bigDecimalPrecision !== undefined && bigDecimalPrecision > 0) {
-      return `0.${'0'.repeat(bigDecimalPrecision - 1)}1`;
-    }
-    return '1';
-  }
-
   function stepBy(direction: 1 | -1): void {
-    if (disabled || localeUnsupported) return;
+    if (disabled || readonly || localeUnsupported) return;
     if (stringMode) {
       const effMin = minString ?? (displayMin !== undefined ? String(displayMin) : undefined);
       const effMax = maxString ?? (displayMax !== undefined ? String(displayMax) : undefined);
       const baseStr = stringValue ?? (displayNumber !== null ? String(displayNumber) : undefined) ?? effMin ?? '0';
-      const nextStr = stepBigDecimal(baseStr, resolveBigDecimalStep(), direction, {
+      const stepStr = resolveBigDecimalNumericStep({
+        stepString,
+        explicitDisplayStep,
+        mode,
+        scale,
+        bigDecimalPrecision,
+      });
+      const nextStr = stepBigDecimal(baseStr, stepStr, direction, {
         min: effMin,
         max: effMax,
         precision: bigDecimalPrecision,
@@ -424,9 +411,7 @@
         return;
       }
     }
-    const increment = displayStep !== undefined && Number.isFinite(displayStep) && displayStep > 0
-      ? displayStep
-      : 1;
+    const increment = displayStep !== undefined && Number.isFinite(displayStep) && displayStep > 0 ? displayStep : 1;
     const base = value ?? min ?? 0;
     const displayedBase = mode === 'percent' && scale === '1' ? base * 100 : base;
     const nextDisplayed = addNumericStep(displayedBase, increment, direction);
@@ -441,9 +426,7 @@
         normalizedPrecision,
       );
     }
-    if (useCustomTextMode) {
-      customDraft = null;
-    }
+    if (useCustomTextMode) customDraft = null;
     commit(next);
   }
 
@@ -452,8 +435,7 @@
     if (!(input instanceof HTMLInputElement) || disabled) return;
     const raw = input.value;
     const rawCaret = input.selectionStart;
-    const parsedStr = parser ? parser(raw) : raw;
-    const trimmed = parsedStr.trim();
+    const trimmed = (parser ? parser(raw) : raw).trim();
     customDraft = trimmed;
     if (trimmed === '') {
       if (stringMode) {
@@ -475,9 +457,7 @@
           ? (scaleBigDecimalBy100(clampedStr, 'div100') ?? clampedStr)
           : clampedStr;
         const numeric = Number(storedStr);
-        if (Number.isFinite(numeric)) {
-          commit(numeric);
-        }
+        if (Number.isFinite(numeric)) commit(numeric);
       }
       syncFormattedCaret(input, raw, rawCaret);
       return;
@@ -501,18 +481,15 @@
   }
 
   function handleCustomKeyDown(event: KeyboardEvent): void {
-    if (disabled) return;
-    if (event.key === 'ArrowUp') {
+    if (disabled || readonly) return;
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault();
-      stepBy(1);
-    } else if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      stepBy(-1);
+      stepBy(event.key === 'ArrowUp' ? 1 : -1);
     }
   }
 
   function handleLocaleKeyDown(event: KeyboardEvent): void {
-    if (disabled || localeUnsupported || !localeValue) return;
+    if (disabled || readonly || localeUnsupported || !localeValue) return;
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
     event.preventDefault();
     if (localeComposing || event.isComposing) return;
@@ -522,6 +499,8 @@
   const hasClearableValue = $derived(
     !disabled && !readonly && allowClear && (stringMode ? Boolean(stringValue) : value !== null && value !== undefined),
   );
+  const atMinBound = $derived(min !== undefined && value !== null && value !== undefined && value <= min);
+  const atMaxBound = $derived(max !== undefined && value !== null && value !== undefined && value >= max);
 
   function handleClear(): void {
     if (disabled || readonly) return;
@@ -547,9 +526,7 @@
       deltaY: event.deltaY,
     });
     if (decision.blockMutation) {
-      if (activeEl instanceof HTMLInputElement && activeEl.type === 'number') {
-        activeEl.blur();
-      }
+      if (activeEl instanceof HTMLInputElement && activeEl.type === 'number') activeEl.blur();
       return;
     }
     if (decision.stepDelta !== 0) {
@@ -567,194 +544,248 @@
       }
     });
   }
+
+  const innerInputClass = $derived(
+    cn(
+      'min-w-0 flex-1 rounded-none !border-0 !bg-transparent !shadow-none !outline-none focus-visible:!outline-none focus-visible:!ring-0 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
+      slotMap.classes.input,
+    ),
+  );
 </script>
 
 <div
-  class={cn('svadmin-numeric-input flex items-center justify-between gap-1', slotMap.classes.root, className)}
+  class={cn(
+    'svadmin-numeric-input group/numeric flex w-full items-stretch',
+    showControls && effectiveControlsMode === 'button' ? 'gap-0' : 'overflow-hidden rounded-[2px] border transition-colors',
+    !(showControls && effectiveControlsMode === 'button') && [sizeClasses.controlHeightClass, containerSurfaceClass],
+    slotMap.classes.root,
+    className,
+  )}
   style={slotMap.styles.root}
   data-numeric-input={mode}
+  data-variant={variant}
+  data-status={isError ? 'error' : isWarning ? 'warning' : undefined}
+  data-disabled={disabled ? 'true' : undefined}
   data-change-on-wheel={changeOnWheel ? 'true' : 'false'}
-  data-controls-mode={controls ? effectiveControlsMode : undefined}
+  data-controls-mode={showControls ? effectiveControlsMode : undefined}
   onwheel={handleWheelGuard}
 >
-  {#if controls && effectiveControlsMode === 'button'}
+  {#if showControls && effectiveControlsMode === 'button'}
     <button
       type="button"
       class={cn(
-        'svadmin-button shrink-0 border border-border bg-card bg-[var(--svadmin-fill-2)] text-foreground rounded-[2px] inline-flex items-center justify-center hover:bg-muted disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-2)] disabled:text-[var(--svadmin-text-4)]',
-        stepperHeightClass,
+        'inline-flex shrink-0 items-center justify-center rounded-s-[2px] rounded-e-none border-0 bg-[var(--svadmin-fill-3)] text-foreground transition-colors hover:bg-[var(--svadmin-fill-4)] active:bg-[var(--svadmin-fill-4)] cursor-pointer disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-2)] disabled:text-[var(--svadmin-text-4)]',
+        sizeClasses.buttonSquareClass,
         slotMap.classes.decrement,
       )}
       style={slotMap.styles.decrement}
       data-numeric-step="down"
       aria-label="Decrease"
-      {disabled}
-      onclick={() => stepBy(-1)}
-    >-</button>
+      disabled={disabled || readonly || atMinBound}
+      onpointerdown={(e) => autoRepeat.start(-1, e)}
+      onpointerup={() => autoRepeat.stop()}
+      onpointerleave={() => autoRepeat.stop()}
+      onpointercancel={() => autoRepeat.stop()}
+      onclick={() => autoRepeat.handleClick(-1)}
+    >
+      <Minus class="size-3.5" aria-hidden="true" />
+    </button>
   {/if}
-  {#if prefix}
-    <span class="svadmin-numeric-prefix text-muted-foreground shrink-0 text-xs" data-slot="numeric-prefix">{prefix}</span>
-  {/if}
-  {#if mode === 'currency' && currency}
-    <span class="text-muted-foreground shrink-0" aria-hidden="true">{currency}</span>
-  {/if}
-  {#if localeRequested}
-    {#if name}
-      <input
-        type="hidden"
-        {name}
-        value={submittedValue}
-        disabled={hiddenDisabled}
-        data-numeric-submit-value
-      />
+
+  <div
+    class={cn(
+      'flex min-w-0 flex-1 items-center',
+      showControls && effectiveControlsMode === 'button' && [
+        'border-y transition-colors',
+        sizeClasses.controlHeightClass,
+        containerSurfaceClass,
+        variant !== 'underlined' && 'rounded-none',
+      ],
+    )}
+  >
+    {#if prefix}
+      <span class="svadmin-numeric-prefix inline-flex shrink-0 items-center ps-2.5 text-xs text-muted-foreground" data-slot="numeric-prefix">
+        {#if typeof prefix === 'string'}{prefix}{:else}{@render prefix()}{/if}
+      </span>
     {/if}
-    <Input
-      bind:ref={localeInputElement}
-      {id}
-      type="text"
-      inputmode="decimal"
-      role="spinbutton"
-      lang={localeValue}
-      value={inputValue}
-      min={displayMin}
-      max={displayMax}
-      step={resolvedStep}
-      aria-valuemin={displayMin}
-      aria-valuemax={displayMax}
-      aria-valuenow={displayNumber ?? undefined}
-      {placeholder}
-      size={resolvedSize}
-      {variant}
-      {disabled}
-      {readonly}
-      {required}
-      class={slotMap.classes.input}
-      style={slotMap.styles.input}
-      aria-invalid={invalid || localeInvalid || localeBoundaryInvalid || localeUnsupported || undefined}
-      aria-describedby={describedby}
-      onfocus={handleLocaleFocus}
-      onblur={handleLocaleBlur}
-      onkeydown={handleLocaleKeyDown}
-      oninput={handleLocaleInput}
-      oncompositionstart={handleCompositionStart}
-      oncompositionend={handleCompositionEnd}
-    />
-  {:else if useCustomTextMode}
-    {#if name}
-      <input
-        type="hidden"
-        {name}
-        value={submittedValue}
+    {#if mode === 'currency' && currency}
+      <span class="shrink-0 ps-2.5 text-xs text-muted-foreground" aria-hidden="true">{currency}</span>
+    {/if}
+    {#if localeRequested}
+      {#if name}
+        <input type="hidden" {name} value={submittedValue} disabled={hiddenDisabled} data-numeric-submit-value />
+      {/if}
+      <Input
+        bind:ref={localeInputElement}
+        {id}
+        type="text"
+        inputmode="decimal"
+        role="spinbutton"
+        lang={localeValue}
+        value={inputValue}
+        min={displayMin}
+        max={displayMax}
+        step={resolvedStep}
+        aria-valuemin={displayMin}
+        aria-valuemax={displayMax}
+        aria-valuenow={displayNumber ?? undefined}
+        {placeholder}
+        size={resolvedSize}
+        variant="borderless"
         {disabled}
-        data-numeric-submit-value
+        {readonly}
+        {required}
+        class={innerInputClass}
+        style={slotMap.styles.input}
+        aria-invalid={isError || localeInvalid || localeBoundaryInvalid || localeUnsupported || undefined}
+        aria-describedby={describedby}
+        onfocus={handleLocaleFocus}
+        onblur={handleLocaleBlur}
+        onkeydown={handleLocaleKeyDown}
+        oninput={handleLocaleInput}
+        oncompositionstart={handleCompositionStart}
+        oncompositionend={handleCompositionEnd}
+      />
+    {:else if useCustomTextMode}
+      {#if name}
+        <input type="hidden" {name} value={submittedValue} {disabled} data-numeric-submit-value />
+      {/if}
+      <Input
+        {id}
+        type="text"
+        inputmode="decimal"
+        role="spinbutton"
+        value={customInputValue}
+        min={displayMin}
+        max={displayMax}
+        step={resolvedStep}
+        aria-valuemin={displayMin}
+        aria-valuemax={displayMax}
+        aria-valuenow={displayNumber ?? undefined}
+        {placeholder}
+        size={resolvedSize}
+        variant="borderless"
+        {disabled}
+        {readonly}
+        {required}
+        class={innerInputClass}
+        style={slotMap.styles.input}
+        aria-invalid={isError || undefined}
+        aria-describedby={describedby}
+        onfocus={handleCustomFocus}
+        onblur={handleCustomBlur}
+        onkeydown={handleCustomKeyDown}
+        oninput={handleCustomInput}
+      />
+    {:else}
+      <Input
+        {id}
+        {name}
+        type="number"
+        value={displayValue}
+        min={displayMin}
+        max={displayMax}
+        step={resolvedStep}
+        {placeholder}
+        size={resolvedSize}
+        variant="borderless"
+        {disabled}
+        {readonly}
+        {required}
+        class={innerInputClass}
+        style={slotMap.styles.input}
+        aria-invalid={isError || undefined}
+        aria-describedby={describedby}
+        oninput={handleLegacyInput}
       />
     {/if}
-    <Input
-      {id}
-      type="text"
-      inputmode="decimal"
-      role="spinbutton"
-      value={customInputValue}
-      min={displayMin}
-      max={displayMax}
-      step={resolvedStep}
-      aria-valuemin={displayMin}
-      aria-valuemax={displayMax}
-      aria-valuenow={displayNumber ?? undefined}
-      {placeholder}
-      size={resolvedSize}
-      {variant}
-      {disabled}
-      {readonly}
-      {required}
-      class={slotMap.classes.input}
-      style={slotMap.styles.input}
-      aria-invalid={invalid || undefined}
-      aria-describedby={describedby}
-      onfocus={handleCustomFocus}
-      onblur={handleCustomBlur}
-      onkeydown={handleCustomKeyDown}
-      oninput={handleCustomInput}
-    />
-  {:else}
-    <Input
-      {id}
-      {name}
-      type="number"
-      value={displayValue}
-      min={displayMin}
-      max={displayMax}
-      step={resolvedStep}
-      {placeholder}
-      size={resolvedSize}
-      {variant}
-      {disabled}
-      {readonly}
-      {required}
-      class={slotMap.classes.input}
-      style={slotMap.styles.input}
-      aria-invalid={invalid || undefined}
-      aria-describedby={describedby}
-      oninput={handleLegacyInput}
-    />
-  {/if}
-  {#if hasClearableValue}
-    <button
-      type="button"
-      class="shrink-0 rounded px-1 text-xs text-muted-foreground hover:text-foreground"
-      data-numeric-clear
-      aria-label={i18n.t('common.clear', undefined) ?? 'Clear'}
-      onclick={handleClear}
-    >×</button>
-  {/if}
-  {#if suffix}
-    <span class="svadmin-numeric-suffix text-muted-foreground shrink-0 text-xs" data-slot="numeric-suffix">{suffix}</span>
-  {/if}
-  {#if mode === 'percent'}
-    <span class="text-muted-foreground shrink-0" aria-hidden="true">%</span>
-  {/if}
-  {#if controls && effectiveControlsMode === 'button'}
+    {#if hasClearableValue}
+      <button
+        type="button"
+        class="inline-flex size-4 shrink-0 items-center justify-center rounded-full me-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
+        data-numeric-clear
+        aria-label={i18n.t('common.clear', undefined) ?? 'Clear'}
+        onclick={handleClear}
+      >
+        <X class="size-3" aria-hidden="true" />
+      </button>
+    {/if}
+    {#if suffix}
+      <span class="svadmin-numeric-suffix inline-flex shrink-0 items-center pe-2.5 text-xs text-muted-foreground" data-slot="numeric-suffix">
+        {#if typeof suffix === 'string'}{suffix}{:else}{@render suffix()}{/if}
+      </span>
+    {/if}
+    {#if mode === 'percent'}
+      <span class="shrink-0 pe-2.5 text-xs text-muted-foreground" aria-hidden="true">%</span>
+    {/if}
+  </div>
+
+  {#if showControls && effectiveControlsMode === 'button'}
     <button
       type="button"
       class={cn(
-        'svadmin-button shrink-0 border border-border bg-card bg-[var(--svadmin-fill-2)] text-foreground rounded-[2px] inline-flex items-center justify-center hover:bg-muted disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-2)] disabled:text-[var(--svadmin-text-4)]',
-        stepperHeightClass,
+        'inline-flex shrink-0 items-center justify-center rounded-e-[2px] rounded-s-none border-0 bg-[var(--svadmin-fill-3)] text-foreground transition-colors hover:bg-[var(--svadmin-fill-4)] active:bg-[var(--svadmin-fill-4)] cursor-pointer disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-2)] disabled:text-[var(--svadmin-text-4)]',
+        sizeClasses.buttonSquareClass,
         slotMap.classes.increment,
       )}
       style={slotMap.styles.increment}
       data-numeric-step="up"
       aria-label="Increase"
-      {disabled}
-      onclick={() => stepBy(1)}
-    >+</button>
-  {:else if controls && effectiveControlsMode === 'embed'}
-    <div data-slot="numeric-stepper" class={cn("svadmin-numeric-steppers flex flex-col shrink-0 border border-border rounded-[2px] overflow-hidden bg-card", slotMap.classes.stepper)} style={slotMap.styles.stepper}>
+      disabled={disabled || readonly || atMaxBound}
+      onpointerdown={(e) => autoRepeat.start(1, e)}
+      onpointerup={() => autoRepeat.stop()}
+      onpointerleave={() => autoRepeat.stop()}
+      onpointercancel={() => autoRepeat.stop()}
+      onclick={() => autoRepeat.handleClick(1)}
+    >
+      <Plus class="size-3.5" aria-hidden="true" />
+    </button>
+  {:else if showControls && effectiveControlsMode === 'embed' && !readonly}
+    <div
+      data-slot="numeric-stepper"
+      class={cn(
+        'svadmin-numeric-steppers flex w-[22px] shrink-0 flex-col divide-y divide-border border-s border-border bg-[var(--svadmin-fill-2)] opacity-0 transition-opacity group-hover/numeric:opacity-100 group-focus-within/numeric:opacity-100 [@media(hover:none)]:opacity-100',
+        disabled && 'opacity-60',
+        slotMap.classes.stepper,
+      )}
+      style={slotMap.styles.stepper}
+    >
       <button
         type="button"
         class={cn(
-          'bg-card text-foreground hover:bg-muted text-[10px] leading-none inline-flex items-center justify-center border-b border-border disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-2)] disabled:text-[var(--svadmin-text-4)]',
-          embedStepperHalfHeightClass,
+          'inline-flex flex-1 items-center justify-center bg-transparent text-muted-foreground transition-colors hover:bg-[var(--svadmin-fill-3)] hover:text-foreground active:bg-[var(--svadmin-fill-4)] cursor-pointer disabled:cursor-not-allowed disabled:text-[var(--svadmin-text-4)] disabled:hover:bg-transparent',
           slotMap.classes.increment,
         )}
         style={slotMap.styles.increment}
         data-numeric-step="up"
         aria-label="Increase"
-        {disabled}
-        onclick={() => stepBy(1)}
-      >+</button>
+        disabled={disabled || atMaxBound}
+        onpointerdown={(e) => autoRepeat.start(1, e)}
+        onpointerup={() => autoRepeat.stop()}
+        onpointerleave={() => autoRepeat.stop()}
+        onpointercancel={() => autoRepeat.stop()}
+        onclick={() => autoRepeat.handleClick(1)}
+      >
+        <ChevronUp class="size-3" aria-hidden="true" />
+      </button>
       <button
         type="button"
         class={cn(
-          'bg-card text-foreground hover:bg-muted text-[10px] leading-none inline-flex items-center justify-center disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-2)] disabled:text-[var(--svadmin-text-4)]',
-          embedStepperHalfHeightClass,
+          'inline-flex flex-1 items-center justify-center bg-transparent text-muted-foreground transition-colors hover:bg-[var(--svadmin-fill-3)] hover:text-foreground active:bg-[var(--svadmin-fill-4)] cursor-pointer disabled:cursor-not-allowed disabled:text-[var(--svadmin-text-4)] disabled:hover:bg-transparent',
           slotMap.classes.decrement,
         )}
         style={slotMap.styles.decrement}
         data-numeric-step="down"
         aria-label="Decrease"
-        {disabled}
-        onclick={() => stepBy(-1)}
-      >-</button>
+        disabled={disabled || atMinBound}
+        onpointerdown={(e) => autoRepeat.start(-1, e)}
+        onpointerup={() => autoRepeat.stop()}
+        onpointerleave={() => autoRepeat.stop()}
+        onpointercancel={() => autoRepeat.stop()}
+        onclick={() => autoRepeat.handleClick(-1)}
+      >
+        <ChevronDown class="size-3" aria-hidden="true" />
+      </button>
     </div>
   {/if}
 </div>

@@ -3,7 +3,9 @@ import { Value } from 'typebox/value';
 import { styledSurfaceDefinitions } from './builtin-definitions.js';
 import { surfaceDesignContract } from './design-contract.js';
 import { enterpriseB2bWidgetDefinitions } from './enterprise-b2b-definitions.js';
+import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { enterpriseDrilldownWidgetDefinitions } from './enterprise-drilldown-definitions.js';
+import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -161,9 +163,16 @@ export const surfaceFormFieldSchema = Type.Object(
     visibleWhen: Type.Optional(surfaceFormFieldConditionSchema),
     min: Type.Optional(Type.Number()),
     max: Type.Optional(Type.Number()),
+    minLength: Type.Optional(Type.Number({ minimum: 0, maximum: 100000 })),
+    maxLength: Type.Optional(Type.Number({ minimum: 0, maximum: 100000 })),
     minField: Type.Optional(fieldKeySchema),
     maxField: Type.Optional(fieldKeySchema),
     pattern: Type.Optional(Type.String({ maxLength: 240 })),
+    email: Type.Optional(Type.Boolean()),
+    url: Type.Optional(Type.Boolean()),
+    numeric: Type.Optional(Type.Boolean()),
+    custom: Type.Optional(Type.Unknown()),
+    rules: Type.Optional(Type.Unknown()),
     accept: Type.Optional(Type.String({ maxLength: 160 })),
     maxSizeBytes: Type.Optional(Type.Number({ minimum: 1 })),
     stepIndex: Type.Optional(Type.Integer({ minimum: 0, maximum: 12 })),
@@ -294,6 +303,8 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...polymorphicNestedContainerDefinitions,
     ...enterpriseDrilldownWidgetDefinitions,
     ...enterpriseB2bWidgetDefinitions,
+    ...chatMediaWidgetDefinitions,
+    ...executiveSummaryWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {

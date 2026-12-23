@@ -71,6 +71,12 @@ export interface AutoTableColumnField extends FieldDefinition {
   filterDropdown?: Snippet<[ColumnHeaderFilterDropdownContext]> | undefined;
   /** 导出时自定义单元格格式化回调（优先于 valueEnum / options 默认映射）。 */
   exportFormatter?: ((value: unknown, record: Record<string, unknown>, rowIndex: number) => string | number | boolean | null) | undefined;
+  /** 是否允许该列拖拽调整宽度（默认跟随表格级 resizableColumns）。 */
+  resizable?: boolean | undefined;
+  /** 该列最小宽度（px）。 */
+  minWidth?: number | undefined;
+  /** 该列最大宽度（px）。 */
+  maxWidth?: number | undefined;
 }
 
 export interface AutoTableFormRef {
@@ -281,8 +287,16 @@ export interface AutoTableProps {
   /** 非受控默认冻结列配置（left/right）。 */
   defaultColumnPinning?: SavedListViewColumnPinning | undefined;
   onColumnPinningChange?: ((pinning: SavedListViewColumnPinning) => void) | undefined;
-  /** 启用表头拖拽调整列宽与双击重置宽度。 */
+  /** 启用表头拖拽调整列宽与双击自动适配宽度。 */
   resizableColumns?: boolean | undefined;
+  /** 启用表头拖拽重排与持久化。 */
+  reorderableColumns?: boolean | undefined;
+  /** 列宽与列顺序持久化 key（写入 localStorage）。 */
+  columnLayoutStorageKey?: string | undefined;
+  /** 列宽变化回调。 */
+  onColumnWidthChange?: ((columnId: string, width: number, allWidths: Record<string, number>) => void) | undefined;
+  /** 列顺序变化回调。 */
+  onColumnOrderChange?: ((order: string[]) => void) | undefined;
   /** 声明式多级分组表头。 */
   columnGroups?: AutoTableColumnGroup[] | undefined;
   /** 单元格合并回调（rowSpan / colSpan）。 */

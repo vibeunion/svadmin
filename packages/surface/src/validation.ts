@@ -129,7 +129,7 @@ function sourcePolicyIssue(source: SurfaceDataSource, policy: SurfacePolicy, ind
   return null;
 }
 
-function propsContainForbiddenKey(props: JsonObject): string | null {
+function propsContainForbiddenKey(props: JsonObject, allowedKeys?: ReadonlySet<string>): string | null {
   const pending: JsonValue[] = [props];
   while (pending.length > 0) {
     const current = pending.pop();
@@ -139,7 +139,7 @@ function propsContainForbiddenKey(props: JsonObject): string | null {
       continue;
     }
     for (const [key, entry] of Object.entries(current)) {
-      if (forbiddenPropertyNames.has(key) || key.startsWith("on")) return key;
+      if ((forbiddenPropertyNames.has(key) && !allowedKeys?.has(key)) || key.startsWith("on")) return key;
       pending.push(entry);
     }
   }
@@ -217,7 +217,10 @@ function widgetIssue(
     };
   }
 
-  const forbiddenKey = propsContainForbiddenKey(widget.props);
+  const forbiddenKey = propsContainForbiddenKey(
+    widget.props,
+    widget.type === 'image-gallery' ? new Set(['url', 'src']) : undefined,
+  );
   const propsValid = checkPropsSchema(definition.propsSchema, widget.props);
   const strictSchemaProbe = checkPropsSchema(definition.propsSchema, {
     ...widget.props,

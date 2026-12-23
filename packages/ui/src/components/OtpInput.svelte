@@ -399,22 +399,30 @@
       data-variant={variant}
       style={slotMap.styles.cell}
       class={cn(
-        'svadmin-otp-cell rounded-sm border text-center font-mono font-semibold transition-all outline-none',
-        'focus:border-primary focus:ring-2 focus:ring-primary/20',
+        'svadmin-otp-cell rounded-[2px] border text-center font-mono font-semibold transition-colors outline-none',
         sizeClasses[normalizedSize],
-        variant === 'filled'
-          ? 'border-transparent bg-muted text-foreground focus:bg-card'
-          : variant === 'borderless'
-            ? 'border-transparent bg-transparent text-foreground'
-            : variant === 'underlined'
-              ? 'rounded-none border-0 border-b border-input bg-transparent text-foreground'
-              : 'border-input bg-card text-foreground',
-        isError
-          ? 'border-destructive text-destructive focus:border-destructive focus:ring-destructive'
-          : isWarning
-            ? 'border-warning text-warning focus:border-warning focus:ring-warning/20'
-            : undefined,
-        disabled || finishInFlight ? 'cursor-not-allowed bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] border-border' : 'cursor-text',
+        disabled || finishInFlight
+          ? 'cursor-not-allowed border-transparent bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)]'
+          : cn(
+              'cursor-text',
+              variant === 'outlined'
+                ? cn(
+                    'bg-card text-foreground focus:border-[var(--ring)]',
+                    isError ? 'border-destructive text-destructive focus:border-destructive' : isWarning ? 'border-warning text-warning focus:border-warning' : 'border-input',
+                  )
+                : variant === 'borderless'
+                  ? 'border-transparent bg-transparent text-foreground'
+                  : variant === 'underlined'
+                    ? cn(
+                        'rounded-none border-0 border-b bg-transparent text-foreground focus:border-b-[var(--ring)]',
+                        isError ? 'border-b-destructive text-destructive' : isWarning ? 'border-b-warning text-warning' : 'border-b-input',
+                      )
+                    : isError
+                      ? 'border-transparent bg-[var(--danger-light-1)] text-destructive hover:bg-[var(--danger-light-2)] focus:border-destructive focus:bg-card'
+                      : isWarning
+                        ? 'border-transparent bg-[var(--warning-light-1)] text-warning hover:bg-[var(--warning-light-2)] focus:border-warning focus:bg-card'
+                        : 'border-transparent bg-[var(--svadmin-fill-2)] text-foreground hover:bg-[var(--svadmin-fill-3)] focus:border-[var(--ring)] focus:bg-card',
+            ),
         slotMap.classes.cell,
       )}
       oninput={(e) => handleInput(e, index)}

@@ -26,6 +26,7 @@
     strokeLinecap = 'round',
     showInfo = false,
     showText,
+    textInside = false,
     steps,
     buffer,
     successPercent,
@@ -55,6 +56,7 @@
     strokeLinecap?: 'round' | 'butt' | 'square';
     showInfo?: boolean;
     showText?: boolean;
+    textInside?: boolean | undefined;
     steps?: number;
     buffer?: number;
     successPercent?: number;
@@ -148,6 +150,9 @@
   });
 
   const percentage = $derived(Math.min(100, Math.max(0, max > 0 ? (resolvedValue / max) * 100 : 0)));
+  const miniWithInfo = $derived((resolvedVariant === 'circle' || resolvedVariant === 'dashboard') && resolvedShowInfo && numericCircleSize <= 24);
+  const resolvedTextInside = $derived(resolvedVariant === 'line' && textInside);
+  const lineHeight = $derived(resolvedTextInside ? Math.max(resolvedStrokeWidth, 18) : resolvedStrokeWidth);
   const resolvedBuffer = $derived.by(() => {
     const src = buffer ?? successPercent;
     if (src === undefined) return undefined;
@@ -172,6 +177,55 @@
   const totalSteps = $derived(Number.isSafeInteger(steps) && (steps as number) > 0 ? (steps as number) : 0);
   const activeSteps = $derived(totalSteps > 0 ? Math.round((percentage / 100) * totalSteps) : 0);
 </script>
+
+{#snippet circleGraphic()}
+  <svg
+    viewBox={`0 0 ${numericCircleSize} ${numericCircleSize}`}
+    style:transform={`rotate(${dashboardRotation}deg)`}
+    aria-hidden="true"
+  >
+    {#if rawColor && typeof rawColor === 'object'}
+      <defs>
+        <linearGradient id={gradientId} x1={gradientCoords.x1} y1={gradientCoords.y1} x2={gradientCoords.x2} y2={gradientCoords.y2}>
+          <stop offset="0%" stop-color={rawColor.from} />
+          <stop offset="100%" stop-color={rawColor.to} />
+        </linearGradient>
+      </defs>
+    {/if}
+    <circle
+      class={cn("svadmin-progress__track", slotMap.classes.track)}
+      style={slotMap.styles.track}
+      cx={numericCircleSize / 2}
+      cy={numericCircleSize / 2}
+      r={radius}
+      style:stroke={trackColor ?? undefined}
+      style:stroke-linecap={strokeLinecap}
+      style:stroke-dasharray={isDashboard ? `${visibleArcLength} ${circumference}` : undefined}
+    />
+    {#if resolvedBuffer !== undefined}
+      <circle
+        class="svadmin-progress__buffer"
+        cx={numericCircleSize / 2}
+        cy={numericCircleSize / 2}
+        r={radius}
+        style:stroke-linecap={strokeLinecap}
+        style:stroke-dasharray={`${visibleArcLength} ${circumference}`}
+        style:stroke-dashoffset={visibleArcLength * (1 - resolvedBuffer / 100)}
+      />
+    {/if}
+    <circle
+      class={cn("svadmin-progress__indicator", slotMap.classes.indicator)}
+      style={slotMap.styles.indicator}
+      cx={numericCircleSize / 2}
+      cy={numericCircleSize / 2}
+      r={radius}
+      style:stroke-linecap={strokeLinecap}
+      style:stroke-dasharray={`${visibleArcLength} ${circumference}`}
+      style:stroke-dashoffset={indeterminate ? visibleArcLength * 0.7 : dashOffset}
+      style:stroke={strokeColorCss}
+    />
+  </svg>
+{/snippet}
 
 {#if totalSteps > 0 && resolvedVariant === 'line'}
   <div
@@ -207,7 +261,7 @@
   </div>
 {:else if resolvedVariant === 'circle' || resolvedVariant === 'dashboard'}
   <div
-    class={cn('svadmin-progress svadmin-progress--circle', isDashboard && 'svadmin-progress--dashboard', resolvedShowInfo && numericCircleSize <= 24 && 'svadmin-progress--mini-with-info', slotMap.classes.root, className)}
+    class={cn('svadmin-progress svadmin-progress--circle', isDashboard && 'svadmin-progress--dashboard', miniWithInfo && 'svadmin-progress--mini-with-info', slotMap.classes.root, className)}
     style={slotMap.styles.root}
     data-status={normalizedStatus}
     data-size={typeof size === 'string' ? size : undefined}
@@ -223,57 +277,21 @@
     data-stroke-linecap={strokeLinecap}
     {...restProps}
   >
-    <svg
-      viewBox={`0 0 ${numericCircleSize} ${numericCircleSize}`}
-      style:transform={`rotate(${dashboardRotation}deg)`}
-      aria-hidden="true"
-    >
-      {#if rawColor && typeof rawColor === 'object'}
-        <defs>
-          <linearGradient id={gradientId} x1={gradientCoords.x1} y1={gradientCoords.y1} x2={gradientCoords.x2} y2={gradientCoords.y2}>
-            <stop offset="0%" stop-color={rawColor.from} />
-            <stop offset="100%" stop-color={rawColor.to} />
-          </linearGradient>
-        </defs>
-      {/if}
-      <circle
-        class={cn("svadmin-progress__track", slotMap.classes.track)}
-        style={slotMap.styles.track}
-        cx={numericCircleSize / 2}
-        cy={numericCircleSize / 2}
-        r={radius}
-        style:stroke={trackColor ?? undefined}
-        style:stroke-linecap={strokeLinecap}
-        style:stroke-dasharray={isDashboard ? `${visibleArcLength} ${circumference}` : undefined}
-      />
-      {#if resolvedBuffer !== undefined}
-        <circle
-          class="svadmin-progress__buffer"
-          cx={numericCircleSize / 2}
-          cy={numericCircleSize / 2}
-          r={radius}
-          style:stroke-linecap={strokeLinecap}
-          style:stroke-dasharray={`${visibleArcLength} ${circumference}`}
-          style:stroke-dashoffset={visibleArcLength * (1 - resolvedBuffer / 100)}
-        />
-      {/if}
-      <circle
-        class={cn("svadmin-progress__indicator", slotMap.classes.indicator)}
-        style={slotMap.styles.indicator}
-        cx={numericCircleSize / 2}
-        cy={numericCircleSize / 2}
-        r={radius}
-        style:stroke-linecap={strokeLinecap}
-        style:stroke-dasharray={`${visibleArcLength} ${circumference}`}
-        style:stroke-dashoffset={indeterminate ? visibleArcLength * 0.7 : dashOffset}
-        style:stroke={strokeColorCss}
-      />
-    </svg>
-    {#if resolvedShowInfo && numericCircleSize > 24}<span class={cn("svadmin-progress__info flex items-center justify-center", slotMap.classes.label)} style={slotMap.styles.label}>{#if indeterminate}…{:else if normalizedStatus === "success"}<Check class="size-4 text-success" aria-hidden="true" />{:else if normalizedStatus === "danger"}<X class="size-4 text-destructive" aria-hidden="true" />{:else}{info}{/if}</span>{/if}
+    {#if miniWithInfo}
+      <span class="svadmin-progress__mini-circle" style:width={`${numericCircleSize}px`} style:height={`${numericCircleSize}px`}>
+        {@render circleGraphic()}
+      </span>
+      <span class={cn("svadmin-progress__mini-info", slotMap.classes.label)} style={slotMap.styles.label}>
+        {#if indeterminate}…{:else if normalizedStatus === "success"}<Check class="size-3.5 text-success" aria-hidden="true" />{:else if normalizedStatus === "danger"}<X class="size-3.5 text-destructive" aria-hidden="true" />{:else}{info}{/if}
+      </span>
+    {:else}
+      {@render circleGraphic()}
+      {#if resolvedShowInfo && numericCircleSize > 24}<span class={cn("svadmin-progress__info flex items-center justify-center", slotMap.classes.label)} style={slotMap.styles.label}>{#if indeterminate}…{:else if normalizedStatus === "success"}<Check class="size-4 text-success" aria-hidden="true" />{:else if normalizedStatus === "danger"}<X class="size-4 text-destructive" aria-hidden="true" />{:else}{info}{/if}</span>{/if}
+    {/if}
   </div>
 {:else}
   <div
-    class={cn('svadmin-progress', resolvedShowInfo && 'svadmin-progress--with-info', slotMap.classes.root, className)}
+    class={cn('svadmin-progress', resolvedShowInfo && !resolvedTextInside && 'svadmin-progress--with-info', resolvedTextInside && 'svadmin-progress--text-inside', slotMap.classes.root, className)}
     style={slotMap.styles.root}
     data-status={normalizedStatus}
     data-size={typeof size === 'string' ? size : undefined}
@@ -283,12 +301,35 @@
     aria-valuenow={indeterminate ? undefined : resolvedValue}
     aria-valuemin={0}
     aria-valuemax={max}
-    style:--svadmin-progress-height={`${resolvedStrokeWidth}px`}
+    style:--svadmin-progress-height={`${lineHeight}px`}
     style:width={typeof width === 'number' ? `${width}px` : (width ?? undefined)}
     data-stroke-linecap={strokeLinecap}
     {...restProps}
   >
-    {#if resolvedShowInfo}
+    {#if resolvedTextInside}
+      <div
+        class={cn("svadmin-progress__line-track", slotMap.classes.track)}
+        style={slotMap.styles.track}
+        style:background-color={trackColor ?? undefined}
+        style:border-radius={strokeLinecap === 'butt' || strokeLinecap === 'square' ? '0px' : undefined}
+      >
+        {#if resolvedBuffer !== undefined}
+          <div
+            class="svadmin-progress-buffer"
+            style:--svadmin-progress-buffer-pct={resolvedBuffer}
+          ></div>
+        {/if}
+        <div
+          class={cn("svadmin-progress-value", slotMap.classes.indicator)}
+          style={slotMap.styles.indicator}
+          style:background={solidOrGradientBg}
+          style:border-radius={strokeLinecap === 'butt' || strokeLinecap === 'square' ? '0px' : undefined}
+          style:--svadmin-progress-pct={indeterminate ? undefined : percentage}
+        >
+          <span class="svadmin-progress__inset-info pe-2 text-[11px] font-medium leading-none text-primary-foreground">{info}</span>
+        </div>
+      </div>
+    {:else if resolvedShowInfo}
       <div
         class={cn("svadmin-progress__line-track", slotMap.classes.track)}
         style={slotMap.styles.track}
@@ -427,6 +468,48 @@
     overflow: visible;
     background: transparent;
   }
+  .svadmin-progress--mini-with-info {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: auto;
+    height: auto;
+    overflow: visible;
+  }
+  .svadmin-progress__mini-circle {
+    position: relative;
+    display: inline-block;
+    flex: 0 0 auto;
+  }
+  .svadmin-progress__mini-info {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--svadmin-progress-info-color, var(--muted-foreground));
+  }
+  .svadmin-progress--text-inside {
+    height: var(--svadmin-progress-height, 18px);
+    overflow: hidden;
+    background: var(--svadmin-progress-track-bg, var(--svadmin-fill-3, var(--border)));
+  }
+  .svadmin-progress--text-inside .svadmin-progress__line-track {
+    height: var(--svadmin-progress-height, 18px);
+  }
+  .svadmin-progress__inset-info {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    display: inline-flex;
+    align-items: center;
+    padding-inline-end: 0.5rem;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--primary-foreground);
+    pointer-events: none;
+  }
   .svadmin-progress--circle svg {
     position: absolute;
     inset: 0;
@@ -460,6 +543,7 @@
     text-align: end;
   }
   .svadmin-progress--circle .svadmin-progress__info { position: absolute; }
+  .svadmin-progress--mini-with-info .svadmin-progress__mini-info { position: static; min-width: 0; text-align: start; }
   @keyframes svadmin-progress-indeterminate {
     0% { transform: translateX(-110%); }
     100% { transform: translateX(260%); }

@@ -289,13 +289,13 @@
         <div class="flex flex-col gap-3 sm:flex-row" lang={activeLocale}>
           {#if effectiveShortcuts.length > 0}
             <aside class="flex flex-col gap-1 border-e border-border pe-2 min-w-24">
-              {#each effectiveShortcuts as preset (preset.value)}
+              {#each effectiveShortcuts as preset, idx (`${preset.label}-${idx}`)}
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
                   class="justify-start text-xs"
-                  onclick={() => { emitChange(preset.value); setOpen(false); }}
+                  onclick={() => { emitChange(typeof preset.value === 'function' ? preset.value() : preset.value); setOpen(false); }}
                 >{preset.label}</Button>
               {/each}
             </aside>

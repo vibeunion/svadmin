@@ -166,4 +166,8 @@ export {
   type OpenUIFieldValidationRules,
   type OpenUIFieldRuleValidationResult,
   type OpenUIFormValuesValidationResult,
+  type OpenUIFormRule,
+  type OpenUICustomRule,
+  type OpenUICustomRuleDescriptor,
+  type OpenUICustomRuleFn,
 } from './openui-form-runtime.js';

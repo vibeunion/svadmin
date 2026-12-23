@@ -4,7 +4,7 @@
   import { useTranslation } from '@svadmin/core/i18n';
   import { hasComponentConfig, isRtlDirection, useComponentConfig } from './component-config.js';
   import { componentText, resolveComponentLocale } from './component-messages.js';
-  import { useSplitterContext } from './splitter-context.js';
+  import { useSplitterContext, type SplitterCollapsibleConfig } from './splitter-context.js';
   import { joinInlineStyles } from '../semantic-anatomy.js';
   import { cn } from '../utils.js';
 
@@ -13,7 +13,7 @@
     defaultSize?: number;
     min?: number;
     max?: number;
-    collapsible?: boolean;
+    collapsible?: SplitterCollapsibleConfig;
     resizable?: boolean;
     children?: Snippet;
     class?: string;
@@ -32,13 +32,22 @@
     style,
   }: Props = $props();
 
+  const isCollapsible = $derived(
+    typeof collapsible === 'object' ? Boolean(collapsible.start ?? collapsible.end ?? true) : Boolean(collapsible),
+  );
+  const showCollapsibleIcon = $derived<boolean | 'auto'>(
+    typeof collapsible === 'object' ? (collapsible.showCollapsibleIcon ?? true) : Boolean(collapsible),
+  );
+
   const i18n = useTranslation();
   const config = useComponentConfig();
   const configProvided = hasComponentConfig();
-  const activeLocale = $derived(resolveComponentLocale({
-    configLocale: configProvided ? config.locale : undefined,
-    i18nLocale: i18n.locale,
-  }));
+  const activeLocale = $derived(
+    resolveComponentLocale({
+      configLocale: configProvided ? config.locale : undefined,
+      i18nLocale: i18n.locale,
+    }),
+  );
   const expandPanelLabel = $derived(componentText(i18n, activeLocale, 'splitter.expandPanel', config.localeMessages));
   const collapsePanelLabel = $derived(componentText(i18n, activeLocale, 'splitter.collapsePanel', config.localeMessages));
   const panelId = $props.id();
@@ -49,7 +58,8 @@
         id: panelId,
         min,
         max,
-        collapsible,
+        collapsible: isCollapsible,
+        showCollapsibleIcon,
         resizable,
         ...(size !== undefined ? { size } : {}),
         ...(defaultSize !== undefined ? { defaultSize } : {}),
@@ -68,6 +78,7 @@
   const isHorizontal = $derived(!ctx || ctx.layout === 'horizontal');
   const collapsed = $derived(ctx ? ctx.isPanelCollapsed(panelIndex) : false);
   const nextCollapsible = $derived(ctx && hasNext ? ctx.isPanelCollapsible(panelIndex + 1) : false);
+  const nextShowIcon = $derived(ctx && hasNext ? ctx.getPanelShowCollapsibleIcon(panelIndex + 1) : false);
   const nextCollapsed = $derived(ctx && hasNext ? ctx.isPanelCollapsed(panelIndex + 1) : false);
 
   $effect(() => {
@@ -99,15 +110,48 @@
     } else if (e.key === 'End') {
       e.preventDefault();
       ctx.setPanelSize(panelId, max);
-    } else if (e.key === 'Enter' && collapsible) {
+    } else if (e.key === 'Enter' && isCollapsible) {
       e.preventDefault();
       ctx.toggleCollapse(panelIndex);
     }
   }
+
+  function attachGutterEvents(
+    node: HTMLElement,
+    resizableState: boolean,
+  ): { update(nextResizable: boolean): void; destroy(): void } {
+    let activeResizable = resizableState;
+    node.tabIndex = activeResizable ? 0 : -1;
+    const onPointerDown = (e: PointerEvent): void => {
+      if (ctx && activeResizable) ctx.startDrag(panelIndex, e);
+    };
+    const onDblClick = (e: MouseEvent): void => {
+      if (!ctx) return;
+      if (isCollapsible && !e.shiftKey) {
+        ctx.toggleCollapse(panelIndex);
+      } else if (activeResizable) {
+        ctx.resetGutterPair(panelIndex);
+      }
+    };
+    node.addEventListener('pointerdown', onPointerDown);
+    node.addEventListener('dblclick', onDblClick);
+    node.addEventListener('keydown', handleGutterKey);
+    return {
+      update(nextResizable: boolean) {
+        activeResizable = nextResizable;
+        node.tabIndex = activeResizable ? 0 : -1;
+      },
+      destroy() {
+        node.removeEventListener('pointerdown', onPointerDown);
+        node.removeEventListener('dblclick', onDblClick);
+        node.removeEventListener('keydown', handleGutterKey);
+      },
+    };
+  }
 </script>
 
 <div
-  class={cn('svadmin-splitter-panel overflow-auto min-w-0 min-h-0', ctx?.getSlotClass?.('panel'), className)}
+  class={cn('svadmin-splitter-panel min-h-0 min-w-0 overflow-auto', ctx?.getSlotClass?.('panel'), className)}
   data-slot="splitter-panel"
   data-svadmin-splitter-panel={panelIndex}
   data-collapsed={collapsed ? 'true' : undefined}
@@ -119,18 +163,16 @@
 </div>
 
 {#if ctx && hasNext}
-  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <div
+    use:attachGutterEvents={gutterResizable}
     role="separator"
-    tabindex={gutterResizable ? 0 : -1}
     aria-orientation={isHorizontal ? 'vertical' : 'horizontal'}
     aria-disabled={!gutterResizable ? 'true' : undefined}
     aria-valuemin={min}
     aria-valuemax={max}
     aria-valuenow={Math.round(percent)}
     class={cn(
-      'svadmin-splitter-bar relative flex shrink-0 items-center justify-center bg-border/70 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+      'svadmin-splitter-bar group/splitter-bar relative flex shrink-0 items-center justify-center bg-border/70 transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none',
       gutterResizable
         ? cn('hover:bg-primary/40', isHorizontal ? 'w-1.5 cursor-col-resize' : 'h-1.5 cursor-row-resize')
         : cn('opacity-70', isHorizontal ? 'w-1 cursor-default' : 'h-1 cursor-default'),
@@ -140,15 +182,13 @@
     data-slot="splitter-bar"
     data-svadmin-splitter-bar={panelIndex}
     data-resizable={gutterResizable ? 'true' : 'false'}
-    onpointerdown={(e) => { if (gutterResizable) ctx.startDrag(panelIndex, e); }}
-    ondblclick={() => { if (collapsible) ctx.toggleCollapse(panelIndex); }}
-    onkeydown={handleGutterKey}
   >
-    {#if collapsible}
+    {#if isCollapsible && showCollapsibleIcon !== false}
       <button
         type="button"
         class={cn(
-          'z-10 flex h-5 w-4 items-center justify-center rounded-sm border border-border bg-card text-muted-foreground hover:text-foreground shadow-xs',
+          'z-10 flex h-5 w-4 items-center justify-center rounded-[2px] border border-border bg-card text-muted-foreground shadow-xs transition-opacity hover:text-foreground cursor-pointer',
+          showCollapsibleIcon === 'auto' && !collapsed && 'opacity-0 group-hover/splitter-bar:opacity-100 focus-visible:opacity-100',
           ctx.getSlotClass?.('collapseTrigger'),
         )}
         style={ctx.getSlotStyle?.('collapseTrigger')}
@@ -165,11 +205,12 @@
         {/if}
       </button>
     {/if}
-    {#if nextCollapsible}
+    {#if nextCollapsible && nextShowIcon !== false}
       <button
         type="button"
         class={cn(
-          'z-10 flex h-5 w-4 items-center justify-center rounded-sm border border-border bg-card text-muted-foreground hover:text-foreground shadow-xs',
+          'z-10 flex h-5 w-4 items-center justify-center rounded-[2px] border border-border bg-card text-muted-foreground shadow-xs transition-opacity hover:text-foreground cursor-pointer',
+          nextShowIcon === 'auto' && !nextCollapsed && 'opacity-0 group-hover/splitter-bar:opacity-100 focus-visible:opacity-100',
           ctx.getSlotClass?.('collapseTrigger'),
         )}
         style={ctx.getSlotStyle?.('collapseTrigger')}

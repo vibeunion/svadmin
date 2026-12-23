@@ -177,6 +177,9 @@ function toCamelVar(prefix: string, id: string): string {
 
 function extractChildIds(widget: SurfaceWidget): readonly string[] {
   const p = widget.props;
+  if (widget.type === 'stack-container' && Array.isArray(p['widgetIds'])) {
+    return (p['widgetIds'] as unknown[]).filter((x): x is string => typeof x === 'string');
+  }
   if (widget.type === 'tabs-container' && Array.isArray(p['tabs'])) {
     return p['tabs'].flatMap((tab) =>
       tab && typeof tab === 'object' && Array.isArray((tab as Record<string, unknown>)['widgetIds'])

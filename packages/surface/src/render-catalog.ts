@@ -1,6 +1,6 @@
 import type { Component, Snippet } from 'svelte';
 import { Value } from 'typebox/value';
-import type { JsonObject, SurfaceCatalog, SurfaceWidgetDataState, SurfaceWidgetDefinition } from './types.js';
+import type { JsonObject, JsonValue, SurfaceCatalog, SurfaceWidgetDataState, SurfaceWidgetDefinition } from './types.js';
 import type { SurfaceMessages } from './localization.js';
 
 export interface SurfaceWidgetRendererProps {
@@ -16,6 +16,13 @@ export interface SurfaceWidgetRendererProps {
   readonly onSubmitValues?: (values: JsonObject) => void;
   /** 递归容器部件用于渲染其嵌套子部件网格的受控渲染回调。 */
   readonly renderChildWidgets?: Snippet<[readonly string[]]>;
+  /** 已持久化或宿主恢复的表单初始值（用于双向草稿注水）。 */
+  readonly initialFormValues?: Readonly<Record<string, JsonValue>>;
+  /** 表单实时编辑回调，用于外部 @ToAssistant 动作携带最新 formValues/dirtyFields。 */
+  readonly onFormValuesChange?: (
+    values: Record<string, JsonValue>,
+    dirtyFields: readonly string[],
+  ) => void;
 }
 
 export interface SurfaceWidgetRegistration extends SurfaceWidgetDefinition {
@@ -40,3 +47,10 @@ export function defineSurfaceCatalog<const TCatalog extends SurfaceRenderCatalog
   }
   return catalog;
 }
+
+export {
+  extendSurfaceCatalog,
+  extendSurfaceCatalog as extendSurfaceDefinitions,
+  type ExtendSurfaceCatalogOptions,
+  type ExtendedSurfaceCatalog,
+} from './openui-v1-envelope.js';

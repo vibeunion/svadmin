@@ -101,7 +101,6 @@ export type {
   SurfaceRevision,
   SurfaceRevisionResult,
 } from './edits.js';
-// 只导出 JSON schema，不将可选 SVAR 渲染器加载到协议入口。
 export { svarGridPropsSchema, svarGridDefinition } from './svar-schema.js';
 export type { SvarGridProps } from './svar-schema.js';
 export {
@@ -225,9 +224,13 @@ export {
   normalizeArbitraryRootOpenUIProgram,
   parseOpenUIArbitraryProgram,
   expandOpenUIEachWidgetSubtrees,
+  expandOpenUIEachStatementMap,
+  hoistOpenUIEachStatements,
   type NormalizeArbitraryRootOptions,
   type ParseOpenUIArbitraryProgramOptions,
   type SurfaceWidgetSpec,
+  type ExpandedOpenUIEachStatementMapResult,
+  type HoistedOpenUIEachProgram,
 } from './openui-arbitrary-root.js';
 export {
   serializeOpenUILiveContext,
@@ -244,6 +247,10 @@ export {
   type OpenUIFieldValidationRules,
   type OpenUIFieldRuleValidationResult,
   type OpenUIFormValuesValidationResult,
+  type OpenUIFormRule,
+  type OpenUICustomRule,
+  type OpenUICustomRuleDescriptor,
+  type OpenUICustomRuleFn,
 } from './openui-form-runtime.js';
 export {
   handleOpenUIChannelActionCallback,
@@ -271,3 +278,56 @@ export {
   type ParseA2UIOpenUIOptions,
   type TranslatedA2UIUserAction,
 } from './openui-a2ui-bridge.js';
+export {
+  extendSurfaceCatalog,
+  extendSurfaceCatalog as extendSurfaceDefinitions,
+  type ExtendSurfaceCatalogOptions,
+  type ExtendedSurfaceCatalog,
+  type OpenUIExtendedActionSpec,
+  type OpenUIExtendedFunctionDescriptor,
+} from './openui-v1-envelope.js';
+export {
+  spliceExpandedEachContainerWidgetIds,
+} from './openui-container-refs.js';
+export {
+  formatSurfaceSpecToOpenUIProgram,
+  projectOpenUIToDingTalkCard,
+  projectOpenUIToWeComCard,
+  type DingTalkInteractiveCardPayload,
+  type WeComMarkdownCardPayload,
+} from './openui-rich-media-channels.js';
+export {
+  DESKTOP_ONLY_SURFACE_WIDGET_TYPES,
+  OPENUI_CHAT_CATALOG_VERSION,
+  createOpenUIChatSurfaceCatalog,
+  openuiChatSurfaceCatalog,
+  openuiChatSurfaceDefinitions,
+  type CreateOpenUIChatCatalogOptions,
+} from './openui-chat-catalog.js';
+export {
+  generateOpenUIAgentGuide,
+  type OpenUIAgentGuideDocument,
+  type OpenUIAgentGuideOptions,
+} from './openui-agent-guide.js';
+export {
+  createOpenUITelemetryReporter,
+  type OpenUITelemetryEventKind,
+  type OpenUITelemetryPrimitive,
+  type OpenUITelemetryReportEvent,
+  type OpenUITelemetryReporter,
+  type OpenUITelemetryReporterOptions,
+  type OpenUITelemetryReporterStats,
+} from './openui-telemetry-reporter.js';
+export {
+  extractOpenUIToolResult,
+  formatOpenUIToolSpecsMarkdown,
+  isOpenUIMcpClient,
+  type OpenUIMcpCallToolParams,
+  type OpenUIMcpClientLike,
+  type OpenUIToolSpec,
+} from './openui-mcp-tools.js';
+export {
+  setSurfaceQueryStateContext,
+  useSurfaceQueryState,
+  type SurfaceQueryStateContextValue,
+} from './openui-query-context.js';

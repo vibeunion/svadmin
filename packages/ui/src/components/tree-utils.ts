@@ -4,7 +4,73 @@ export interface TreeNodeLike {
   value?: string | number | undefined;
   label?: string | undefined;
   title?: string | undefined;
+  disabled?: boolean | undefined;
+  isLeaf?: boolean | undefined;
+  hasChildren?: boolean | undefined;
   children?: TreeNodeLike[] | undefined;
+}
+
+export interface NormalizedTreeNode {
+  id: string;
+  label: string;
+  key?: string | undefined;
+  title?: string | undefined;
+  disabled?: boolean | undefined;
+  isLeaf?: boolean | undefined;
+  hasChildren?: boolean | undefined;
+  children?: NormalizedTreeNode[] | undefined;
+}
+
+export interface VisibleTreeRow {
+  node: NormalizedTreeNode;
+  depth: number;
+  parentId?: string | undefined;
+  ancestorLines: boolean[];
+  isLast: boolean;
+}
+
+/** 归一化树节点 id / label，保留 disabled、isLeaf、hasChildren 等交互元信息。 */
+export function normalizeTreeNodes(nodes: readonly TreeNodeLike[]): NormalizedTreeNode[] {
+  return nodes.map((raw) => {
+    const id = raw.id ?? (raw.key === undefined || raw.key === null ? '' : String(raw.key));
+    const label = raw.label ?? raw.title ?? '';
+    const children = raw.children === undefined ? undefined : normalizeTreeNodes(raw.children);
+    return {
+      id,
+      label,
+      ...(raw.key === undefined ? {} : { key: String(raw.key) }),
+      ...(raw.title === undefined ? {} : { title: raw.title }),
+      ...(raw.disabled === undefined ? {} : { disabled: raw.disabled }),
+      ...(raw.isLeaf === undefined ? {} : { isLeaf: raw.isLeaf }),
+      ...(raw.hasChildren === undefined ? {} : { hasChildren: raw.hasChildren }),
+      ...(children === undefined ? {} : { children }),
+    };
+  });
+}
+
+export function collectTreeNodeIds(nodes: readonly NormalizedTreeNode[]): string[] {
+  return nodes.flatMap((node) => [node.id, ...(node.children ? collectTreeNodeIds(node.children) : [])]);
+}
+
+export function buildVisibleTreeRows(
+  items: readonly NormalizedTreeNode[],
+  expanded: ReadonlySet<string>,
+  forceExpand: boolean,
+  childrenOf: (node: NormalizedTreeNode) => NormalizedTreeNode[] | undefined,
+): VisibleTreeRow[] {
+  const out: VisibleTreeRow[] = [];
+  const walk = (rows: readonly NormalizedTreeNode[], depth: number, ancestorLines: boolean[], parentId?: string) => {
+    rows.forEach((node, idx) => {
+      const isLast = idx === rows.length - 1;
+      out.push({ node, depth, ancestorLines, isLast, ...(parentId === undefined ? {} : { parentId }) });
+      const children = childrenOf(node);
+      if (children && (expanded.has(node.id) || forceExpand)) {
+        walk(children, depth + 1, [...ancestorLines, !isLast], node.id);
+      }
+    });
+  };
+  walk(items, 0, []);
+  return out;
 }
 
 export interface TreeSimpleModeConfig {

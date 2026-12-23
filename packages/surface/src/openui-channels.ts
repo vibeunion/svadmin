@@ -607,12 +607,38 @@ export function buildMcpAppSandboxDescriptor(
 
 export {
   escapeNotificationHtml,
+  projectOpenUIToDingTalkCard,
   projectOpenUIToEmailHtml,
   projectOpenUIToFeishuCardV2,
   projectOpenUIToSlackBlockKit,
   projectOpenUIToTeamsAdaptiveCard,
+  projectOpenUIToWeComCard,
+  type DingTalkInteractiveCardPayload,
   type EnterpriseChannelCompileOptions,
   type FeishuInteractiveCardV2,
   type SlackBlockKitPayload,
   type TeamsAdaptiveCardV15,
+  type WeComMarkdownCardPayload,
 } from './openui-enterprise-channels.js';
+
+export {
+  compileSurfaceToDiscordComponentsV2,
+  compileSurfaceToTelegramMessage,
+  compileSurfaceToWhatsAppInteractive,
+  type ConsumerChannelActionSpec,
+  type ConsumerChannelCompileOptions,
+  type DiscordComponentV2Node,
+  type DiscordComponentsV2Payload,
+  type TelegramInlineKeyboardButton,
+  type TelegramInteractiveMessagePayload,
+  type WhatsAppInteractivePayload,
+} from './openui-consumer-channels.js';
+
+export {
+  handleOpenUIChannelActionCallback,
+  type HandleOpenUIChannelActionCallbackOptions,
+  type OpenUIChannelActionCallbackEvent,
+  type OpenUIChannelActionCallbackResult,
+  type OpenUIChannelPlatform,
+  type OpenUIChannelSessionState,
+} from './openui-channel-callbacks.js';

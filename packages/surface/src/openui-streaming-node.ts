@@ -191,10 +191,25 @@ export function extractInFlightOpenUIPartialWidget(
   const callee = header[2];
   const widgetId = header[3];
   const partialTitle = header[4]?.trim() || `${callee} (${widgetId})`;
+  const widgetType = callee === 'ResourceTable' || callee === 'Table'
+    ? 'resource-table'
+    : callee === 'BarChart'
+      ? 'bar-chart'
+      : callee === 'LineChart'
+        ? 'line-chart'
+        : callee === 'AreaChart'
+          ? 'area-chart'
+          : callee === 'PieChart'
+            ? 'pie-chart'
+            : callee === 'StepsProgress'
+              ? 'steps-progress'
+              : callee === 'Carousel' || callee === 'CarouselDeck'
+                ? 'carousel-deck'
+                : 'surface-form';
   return {
     ref,
     widgetId,
-    widgetType: callee.toLowerCase().includes('table') ? 'resource-table' : 'surface-form',
+    widgetType,
     title: partialTitle,
     items: [{ name: widgetId, field: widgetId, label: partialTitle }],
     streamingIncomplete: true,

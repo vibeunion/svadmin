@@ -229,12 +229,13 @@
         {#snippet child({ props })}
           <div
             {...props}
+            data-state={open ? 'open' : 'closed'}
             data-size={resolvedSize !== 'default' ? resolvedSize : undefined}
             data-variant={resolvedVariant}
             data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
             data-invalid={restProps.invalid || resolvedStatus === 'error' ? 'true' : undefined}
             data-disabled={disabled ? 'true' : undefined}
-            class={cn("svadmin-date-picker__trigger", slotMap.classes.trigger)}
+            class={cn("svadmin-date-picker__trigger", open && resolvedVariant !== 'borderless' && resolvedVariant !== 'underlined' && "border-[var(--ring)] bg-card", slotMap.classes.trigger)}
             style={slotMap.styles.trigger}
           >
             <input

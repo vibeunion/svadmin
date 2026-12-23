@@ -34,6 +34,8 @@
   import ChatDialogThreadBar from './ChatDialogThreadBar.svelte';
   import ChatDialogMessagePart from './ChatDialogMessagePart.svelte';
   import ThoughtChain from './ThoughtChain.svelte';
+  import { useAIProviderContext } from '../ai-provider-context.js';
+  import { resolveAIProviderDefaults } from './copilot-provider-defaults.js';
   import { compilePromptFromSlots, type PromptSlotValues } from '../prompt-slots.js';
   import { cn } from '../utils.js';
   import {
@@ -89,6 +91,8 @@
   }: Props = $props();
 
   const generatedId = $props.id();
+  const aiProviderCtx = useAIProviderContext();
+  const providerDefaults = $derived(resolveAIProviderDefaults(aiProviderCtx));
   const componentScope = $derived(scope ?? `svadmin-ai-chat-${generatedId}`);
   const panelId = `${generatedId}-panel`;
   const adminContext = captureAdminContext();
@@ -520,6 +524,7 @@
     {#if open}
       <section
         id={panelId}
+        dir={providerDefaults.direction}
         class={cn(
           'svadmin-ai__surface fixed bottom-3 right-3 z-[9998] flex max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden shadow-xl sm:bottom-6 sm:right-6',
           minimized
@@ -588,7 +593,7 @@
           {/if}
           {#if thoughtChainItems.length > 0}
             <div class="border-b border-border/60 px-3 py-2" data-testid="chat-dialog-thought-chain">
-              <ThoughtChain items={thoughtChainItems} size="sm" locale="en" />
+              <ThoughtChain items={thoughtChainItems} size="sm" locale={providerDefaults.localeTag} />
             </div>
           {/if}
           {#if persistenceError}
@@ -662,6 +667,9 @@
             {mentionItems}
             {...(onSearchMentions ? { onSearchMentions } : {})}
             {...(usageTelemetry ? { usageTelemetry } : {})}
+            allowAttachments={providerDefaults.allowAttachments}
+            submitMode={providerDefaults.shortcuts.submit}
+            pricingConfig={providerDefaults.pricingConfig}
             onsubmit={(detail) => { void sendMessage(detail.value, detail.attachments); }}
             onstop={stopStreaming}
           />

@@ -1,9 +1,5 @@
 /**
- * Horizon-13: Bidirectional A2UI v1.0 <-> OpenUI Lang Protocol Bridge.
- *
- * Compiles OpenUI Lang / `SurfaceSpec` into A2UI v1.0 messages (`createSurface`,
- * `updateComponents`, `updateDataModel`, optional `deleteSurface`) and reconstructs
- * OpenUI Lang programs + `@Run` / `@Set` / `@ToAssistant` actions from A2UI envelopes.
+ * Horizon-13 & Horizon-16: Bidirectional A2UI v1.0 <-> OpenUI Lang Protocol Bridge.
  */
 
 import { createOpenUIActionInvocation, type OpenUIActionInvocation, type OpenUIActionTag } from './openui-compact.js';
@@ -45,6 +41,8 @@ export interface CompileOpenUIA2UIOptions {
   readonly policy?: SurfacePolicy;
   readonly catalogId?: string;
   readonly includeDeleteSurface?: boolean;
+  /** Emit standard A2UI v1.0 PascalCase component names (`Carousel`, `CodeBlock`, `Markdown`, `ImageGallery`). */
+  readonly componentNaming?: 'surface' | 'a2ui';
 }
 
 export interface ParseA2UIOpenUIOptions {

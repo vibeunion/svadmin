@@ -1,4 +1,6 @@
 <script module lang="ts">
+  import type { AIProviderDirection } from '../ai-provider-context.js';
+
   export type { FileCardCategory } from '../file-card-helpers.js';
 
   export interface FileCardProps {
@@ -15,14 +17,23 @@
     readonly defaultExpanded?: boolean | undefined;
     readonly onDownload?: (() => void) | undefined;
     readonly onRemove?: (() => void) | undefined;
+    /** 覆盖 `AIProvider` 注入的 locale / 方向。 */
+    readonly locale?: string | undefined;
+    readonly direction?: AIProviderDirection | undefined;
     readonly class?: string | undefined;
   }
 </script>
 
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { useAIProviderContext } from '../ai-provider-context.js';
   import { classifyFileCardExtension, formatFileCardBytes } from '../file-card-helpers.js';
   import { cn, safeResourceUrl } from '../utils.js';
+  import {
+    applyAIProviderClassPrefix,
+    pickAIProviderCopy,
+    resolveAIProviderDefaults,
+  } from './copilot-provider-defaults.js';
 
   let {
     name,
@@ -36,8 +47,26 @@
     defaultExpanded = false,
     onDownload,
     onRemove,
+    locale,
+    direction,
     class: className = '',
   }: FileCardProps = $props();
+
+  const aiContext = useAIProviderContext();
+  const defaults = $derived(
+    resolveAIProviderDefaults(aiContext, {
+      ...(locale === undefined ? {} : { locale }),
+      ...(direction === undefined ? {} : { direction }),
+    }),
+  );
+  const statusLabels = $derived({
+    uploading: pickAIProviderCopy(defaults.localeTag, { zh: '上传中', en: 'Uploading' }),
+    failed: pickAIProviderCopy(defaults.localeTag, { zh: '上传失败', en: 'Upload failed' }),
+    preview: pickAIProviderCopy(defaults.localeTag, { zh: '预览', en: 'Preview' }),
+    hide: pickAIProviderCopy(defaults.localeTag, { zh: '收起', en: 'Hide' }),
+    download: pickAIProviderCopy(defaults.localeTag, { zh: '下载', en: 'Download' }),
+    category: pickAIProviderCopy(defaults.localeTag, { zh: '类型', en: 'Type' }),
+  });
 
   let expanded = $state(untrack(() => defaultExpanded));
 
@@ -55,8 +84,10 @@
 </script>
 
 <article
-  class={cn('svadmin-ai svadmin-ai-filecard', className)}
+  class={cn(applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-ai'), applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-ai-filecard'), className)}
+  dir={defaults.direction}
   data-testid="svadmin-file-card"
+  data-locale={defaults.localeTag}
   data-file-category={meta.category}
   data-file-status={status}
 >
@@ -73,10 +104,10 @@
         {/if}
         {#if status === 'uploading'}
           <span aria-hidden="true">·</span>
-          <span>Uploading{progressPercent !== undefined ? ` ${progressPercent}%` : '…'}</span>
+          <span>{statusLabels.uploading}{progressPercent !== undefined ? ` ${progressPercent}%` : '…'}</span>
         {:else if status === 'error'}
           <span aria-hidden="true">·</span>
-          <span class="svadmin-ai-filecard__err">Upload failed</span>
+          <span class="svadmin-ai-filecard__err">{statusLabels.failed}</span>
         {/if}
       </div>
     </div>
@@ -90,16 +121,16 @@
           data-testid="file-card-preview-toggle"
           onclick={() => { expanded = !expanded; }}
         >
-          {expanded ? 'Hide' : 'Preview'}
+          {expanded ? statusLabels.hide : statusLabels.preview}
         </button>
       {/if}
       {#if onDownload}
         <button type="button" class="svadmin-ai-filecard__btn" data-testid="file-card-download" onclick={onDownload}>
-          Download
+          {statusLabels.download}
         </button>
       {:else if safeHref}
         <a class="svadmin-ai-filecard__btn" href={safeHref} download={name} target="_blank" rel="external noreferrer" data-testid="file-card-download-link">
-          Download
+          {statusLabels.download}
         </a>
       {/if}
       {#if onRemove}

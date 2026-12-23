@@ -31,6 +31,10 @@
     liveSurfaceSnippet?: Snippet<[LiveOpenUIFenceSnapshot]>;
     /** 流式文本渐显动画：none | fade | gradient（默认 none）。 */
     streamingAnimation?: 'none' | 'fade' | 'gradient';
+    /** 是否将 `<think>...</think>` / `<thinking>...</thinking>` 解析为 `ThinkBlock`（默认 true）。 */
+    parseThinkBlocks?: boolean | undefined;
+    /** 已完成思考块的初始展开状态（默认折叠）。 */
+    defaultThinkExpanded?: boolean | undefined;
     class?: string;
   };
 </script>
@@ -47,8 +51,14 @@
   import { createIncrementalMarkdownProcessor } from '../markdown-stream.js';
   import { stabilizeStreamingMathAndTables } from '../markdown-stream-stabilizer.js';
   import { extractStreamingFenceSkeletons } from '../streaming-fence-skeletons.js';
+  import {
+    hasPendingStreamingThinkPrefix,
+    splitStreamingThinkSegments,
+    type StreamingThinkSegment,
+  } from '../think-stream-parser.js';
   import { cn } from '../utils.js';
   import MermaidCanvas from './MermaidCanvas.svelte';
+  import ThinkBlock from './ThinkBlock.svelte';
 
   let {
     content = '',
@@ -64,6 +74,8 @@
     renderCompletedMermaid = false,
     liveSurfaceSnippet,
     streamingAnimation = 'none',
+    parseThinkBlocks = true,
+    defaultThinkExpanded,
     class: className = '',
     baseTheme = 'shadcn',
     skipHtml = true,
@@ -147,7 +159,45 @@
     get streamdown() { return streamdown; },
     set streamdown(next: StreamdownProps<Record<string, unknown>>['streamdown']) { streamdown = next; },
   });
+
+  interface ThinkRenderState {
+    readonly segments: readonly StreamingThinkSegment[];
+  }
+
+  // 快速判空：无 `<` 或禁用解析时完全沿用既有渲染路径（零回归）。
+  const thinkRender = $derived.by<ThinkRenderState | null>(() => {
+    if (!parseThinkBlocks) return null;
+    const raw = text ?? content;
+    if (!raw.includes('<')) return null;
+    const segments = splitStreamingThinkSegments(raw, { streaming });
+    const hasThink = segments.some((seg) => seg.kind === 'think');
+    const pendingPrefix = streaming && hasPendingStreamingThinkPrefix(raw);
+    if (!hasThink && !pendingPrefix) return null;
+    return { segments };
+  });
 </script>
+
+{#snippet renderThinkAwareMarkdown(markdown: string, segmentStreaming: boolean)}
+  <Streamdown
+    {...rest}
+    {...contextBinding}
+    content={markdownProcessor.process(markdown, {
+      streaming: segmentStreaming,
+      escapeHtml: true,
+      incremental,
+      protectCurrencyMath,
+      ...(completeIncompleteSyntax === undefined ? {} : { completeIncompleteSyntax }),
+    })}
+    class={cn('svadmin-ai__markdown', className)}
+    mode={segmentStreaming ? 'streaming' : 'static'}
+    isAnimating={segmentStreaming}
+    caret="block"
+    {baseTheme}
+    {skipHtml}
+    {controls}
+    translations={{ copyCode: 'Copy code', copied: 'Copied', ...translations }}
+  />
+{/snippet}
 
 {#snippet renderOpenUICanvas(snap: LiveOpenUIFenceSnapshot)}
   {#if liveSurfaceSnippet}
@@ -223,7 +273,19 @@
 {/snippet}
 
 <div class="svadmin-ai__response" data-streaming-animation={streamingAnimation}>
-{#if completedOpenUISegments}
+{#if thinkRender}
+  {#each thinkRender.segments as seg, idx (idx)}
+    {#if seg.kind === 'think'}
+      <ThinkBlock
+        content={seg.content}
+        streaming={Boolean(streaming && !seg.closed)}
+        defaultExpanded={defaultThinkExpanded}
+      />
+    {:else if seg.content.trim().length > 0}
+      {@render renderThinkAwareMarkdown(seg.content, streaming && idx === thinkRender.segments.length - 1)}
+    {/if}
+  {/each}
+{:else if completedOpenUISegments}
   {#each completedOpenUISegments as seg, idx (idx)}
     {#if seg.kind === 'markdown'}
       <Streamdown

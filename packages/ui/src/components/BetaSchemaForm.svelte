@@ -2,7 +2,7 @@
   import { untrack, type Snippet } from 'svelte';
   import { definedOptions } from '@svadmin/core/options';
   import JsonSchemaForm from './JsonSchemaForm.svelte';
-  import type { BetaSchemaColumn, BetaSchemaStepConfig } from './beta-schema-columns.js';
+  import { normalizeBetaSchemaLayout, type BetaSchemaLayoutColumn, type BetaSchemaLayoutStep } from '../beta-schema-layout.js';
   import type { SchemaStepRenderItem } from './pro-form/SchemaStepsBar.svelte';
   import type { ProFormColProps, ProFormRowProps } from './auto-form-pro-utils.js';
   import type { SchemaFormLayoutType } from './auto-form-values.js';
@@ -11,9 +11,9 @@
   import type { SyncToUrlConfig } from './pro-form/schema-form-runtime-helpers.js';
 
   export interface BetaSchemaFormProps {
-    columns: readonly BetaSchemaColumn[] | readonly (readonly BetaSchemaColumn[])[];
+    columns: readonly BetaSchemaLayoutColumn[] | readonly (readonly BetaSchemaLayoutColumn[])[];
     layoutType?: SchemaFormLayoutType | undefined;
-    steps?: readonly BetaSchemaStepConfig[] | undefined;
+    steps?: readonly BetaSchemaLayoutStep[] | undefined;
     current?: number | undefined;
     onStepChange?: ((step: number) => void) | undefined;
     stepsRender?: Snippet<[{ steps: SchemaStepRenderItem[]; current: number; goto: (index: number) => void }]> | undefined;
@@ -41,6 +41,7 @@
     submitter?: ProFormSubmitterConfig | false | undefined;
     title?: string | undefined;
     open?: boolean | undefined;
+    visible?: boolean | undefined;
     triggerText?: string | undefined;
     trigger?: Snippet<[{ open: () => void }]> | undefined;
     onopenchange?: ((open: boolean) => void) | undefined;
@@ -96,6 +97,7 @@
     submitter,
     title,
     open = $bindable(false),
+    visible = $bindable<boolean | undefined>(undefined),
     triggerText,
     trigger,
     onopenchange,
@@ -138,6 +140,13 @@
     }
   });
 
+  $effect(() => {
+    if (visible !== undefined && open !== visible) open = visible;
+  });
+  $effect(() => {
+    if (visible !== undefined && open !== visible) visible = open;
+  });
+  const normalizedLayout = $derived(normalizeBetaSchemaLayout({ layoutType, columns, steps }));
   const resolvedSubmitText = $derived(
     submitText
     ?? (typeof submitter === 'object' ? submitter.searchConfig?.submitText : undefined)
@@ -146,11 +155,11 @@
   const resolvedSubmitHandler = $derived(onFinish ?? onsubmit);
 </script>
 
-<div data-svadmin-component="BetaSchemaForm" data-layout-type={layoutType}>
+<div data-svadmin-component="BetaSchemaForm" data-layout-type={normalizedLayout.layoutType}>
   <JsonSchemaForm
-    {columns}
+    columns={normalizedLayout.columns}
     bind:value
-    layoutType={layoutType}
+    layoutType={normalizedLayout.layoutType}
     bind:current
     {shouldUpdate}
     {grid}
@@ -172,7 +181,7 @@
     {autoFocusFirstInput}
     {...definedOptions({
       extraUrlParams,
-      steps,
+      steps: normalizedLayout.steps,
       onStepChange,
       stepsRender,
       rowProps,

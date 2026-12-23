@@ -12,6 +12,7 @@
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { joinInlineStyles, resolveSemanticAnatomy } from '../semantic-anatomy.js';
   import { cn } from '../utils.js';
+  import SearchHighlightLabel from './SearchHighlightLabel.svelte';
   import {
     buildComboboxVirtualRows,
     groupSelectOptions,
@@ -163,7 +164,7 @@
   const useVirtual = $derived(
     p.virtual !== false && (Boolean(p.virtual || (p.virtualList ?? false)) || normalizedOptions.length > 200),
   );
-  const VIRTUAL_ITEM_H = $derived(Math.max(20, p.virtualItemHeight ?? p.itemHeight ?? 30));
+  const VIRTUAL_ITEM_H = $derived(Math.max(20, p.virtualItemHeight ?? p.itemHeight ?? 36));
   const VIRTUAL_VISIBLE = 12;
   const virtualRows = $derived(buildComboboxVirtualRows(filteredOptions));
   const virtualWindow = $derived(
@@ -437,11 +438,13 @@
     } else if (action.type === 'close') setOpen(false);
     else if (action.type === 'remove-last') removeTag(action.value);
   }
+
+  const canClearSelect = $derived(Boolean(allowClear && selectedArray.length > 0 && !disabled && !loading));
 </script>
 
 {#snippet listboxContent()}
   {#if header}
-    <div class={cn('border-b border-border px-2 py-1.5 mb-1', anatomy.classes.header)} style={anatomy.styles.header} data-select-header>{@render header()}</div>
+    <div class={cn('border-b border-border px-3 py-1.5 mb-1', anatomy.classes.header)} style={anatomy.styles.header} data-select-header>{@render header()}</div>
   {/if}
   <div
     bind:this={listboxEl}
@@ -463,8 +466,8 @@
         aria-selected={false}
         data-active={isCreateActive ? 'true' : undefined}
         class={cn(
-          'flex w-full items-center gap-1.5 rounded-sm px-2 py-1.5 text-start text-xs text-primary hover:bg-accent cursor-pointer',
-          isCreateActive && 'bg-accent text-accent-foreground',
+          'flex h-9 w-full items-center gap-1.5 rounded-none px-3 text-start text-sm text-primary hover:bg-[var(--svadmin-fill-2)] cursor-pointer',
+          isCreateActive && 'bg-[var(--svadmin-fill-2)]',
         )}
         onclick={createCurrent}
       >
@@ -484,7 +487,7 @@
       <div style={`padding-top:${virtualWindow.topPad}px;padding-bottom:${virtualWindow.bottomPad}px;`}>
         {#each virtualWindow.rows as row, rIdx (row.kind === 'group' ? `grp:${row.label}:${virtualWindow.start + rIdx}` : `${typeof row.opt.value}:${row.opt.value}`)}
           {#if row.kind === 'group'}
-            <div class="px-2 py-1 text-xs font-medium text-muted-foreground" role="presentation">{row.label}</div>
+            <div class="px-3 py-1 text-xs font-medium text-muted-foreground" role="presentation">{row.label}</div>
           {:else}
             {@const opt = row.opt}
             {@const isSelected = selectedArray.includes(opt.value)}
@@ -497,10 +500,13 @@
               data-active={isActive ? 'true' : undefined}
               disabled={opt.disabled}
               class={cn(
-                'svadmin-rich-select__option flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-start text-xs transition-colors cursor-pointer',
-                isSelected ? 'bg-accent text-accent-foreground font-medium' : isActive ? 'bg-muted text-foreground' : 'text-foreground hover:bg-muted/60',
-                isActive && 'ring-1 ring-ring/40',
-                opt.disabled && 'cursor-not-allowed text-[var(--svadmin-text-4)]',
+                'svadmin-rich-select__option flex h-9 w-full items-center justify-between gap-2 rounded-none px-3 text-start text-sm transition-colors cursor-pointer',
+                isSelected
+                  ? 'bg-[var(--svadmin-fill-2)] text-foreground font-medium'
+                  : isActive
+                    ? 'bg-[var(--svadmin-fill-2)] text-foreground'
+                    : 'text-foreground hover:bg-[var(--svadmin-fill-2)]',
+                opt.disabled && 'cursor-not-allowed text-[var(--svadmin-text-4)] hover:bg-transparent',
                 anatomy.classes.option,
               )}
               style={anatomy.styles.option}
@@ -508,7 +514,7 @@
               onclick={() => selectOption(opt)}
             >
               <span class="min-w-0 flex-1 truncate">
-                {#if renderOption}{@render renderOption(opt, isSelected)}{:else}{opt.label}{/if}
+                {#if renderOption}{@render renderOption(opt, isSelected)}{:else}<SearchHighlightLabel text={opt.label} query={query} />{/if}
               </span>
               {#if isSelected}<Check class="size-3.5 shrink-0 text-primary" />{/if}
             </button>
@@ -518,7 +524,7 @@
     {:else}
       {#each grouped as grp, gIdx (grp.group ?? gIdx)}
         {#if grp.group}
-          <div class="px-2 py-1 text-xs font-medium text-muted-foreground" role="presentation">{grp.group}</div>
+          <div class="px-3 py-1 text-xs font-medium text-muted-foreground" role="presentation">{grp.group}</div>
         {/if}
         {#each grp.items as entry (`${typeof entry.opt.value}:${entry.opt.value}`)}
           {@const isSelected = selectedArray.includes(entry.opt.value)}
@@ -531,10 +537,13 @@
             data-active={isActive ? 'true' : undefined}
             disabled={entry.opt.disabled}
             class={cn(
-              'svadmin-rich-select__option flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-start text-xs transition-colors cursor-pointer',
-              isSelected ? 'bg-accent text-accent-foreground font-medium' : isActive ? 'bg-muted text-foreground' : 'text-foreground hover:bg-muted/60',
-              isActive && 'ring-1 ring-ring/40',
-              entry.opt.disabled && 'cursor-not-allowed text-[var(--svadmin-text-4)]',
+              'svadmin-rich-select__option flex h-9 w-full items-center justify-between gap-2 rounded-none px-3 text-start text-sm transition-colors cursor-pointer',
+              isSelected
+                ? 'bg-[var(--svadmin-fill-2)] text-foreground font-medium'
+                : isActive
+                  ? 'bg-[var(--svadmin-fill-2)] text-foreground'
+                  : 'text-foreground hover:bg-[var(--svadmin-fill-2)]',
+              entry.opt.disabled && 'cursor-not-allowed text-[var(--svadmin-text-4)] hover:bg-transparent',
               anatomy.classes.option,
             )}
             style={anatomy.styles.option}
@@ -542,7 +551,7 @@
             onclick={() => selectOption(entry.opt)}
           >
             <span class="min-w-0 flex-1 truncate">
-              {#if renderOption}{@render renderOption(entry.opt, isSelected)}{:else}{entry.opt.label}{/if}
+              {#if renderOption}{@render renderOption(entry.opt, isSelected)}{:else}<SearchHighlightLabel text={entry.opt.label} query={query} />{/if}
             </span>
             {#if isSelected}<Check class="size-3.5 shrink-0 text-primary" />{/if}
           </button>
@@ -557,7 +566,7 @@
     {/if}
   </div>
   {#if footer}
-    <div class={cn('border-t border-border px-2 py-1.5 mt-1', anatomy.classes.footer)} style={anatomy.styles.footer} data-select-footer>{@render footer()}</div>
+    <div class={cn('border-t border-border px-3 py-1.5 mt-1', anatomy.classes.footer)} style={anatomy.styles.footer} data-select-footer>{@render footer()}</div>
   {/if}
 {/snippet}
 
@@ -589,7 +598,7 @@
           data-variant={resolvedVariant}
           data-status={status}
           class={cn(
-            'svadmin-rich-select__trigger flex min-h-8 w-full items-center justify-between gap-1.5 rounded-[2px] border px-2.5 py-1 text-sm text-foreground transition-colors cursor-pointer focus-visible:border-[var(--ring)] focus-visible:bg-card focus-visible:outline-none',
+            'svadmin-rich-select__trigger group/trigger flex min-h-8 w-full items-center justify-between gap-1.5 rounded-[2px] border px-2.5 py-1 text-sm text-foreground transition-colors cursor-pointer focus-within:border-[var(--ring)] focus-within:bg-card focus-visible:border-[var(--ring)] focus-visible:bg-card focus-visible:outline-none',
             resolvedVariant === 'outlined'
               ? 'border-input bg-card'
               : resolvedVariant === 'borderless'
@@ -597,12 +606,21 @@
                 : resolvedVariant === 'underlined'
                   ? 'rounded-none border-0 border-b border-input bg-transparent px-0'
                   : 'border-transparent bg-[var(--svadmin-fill-2)] hover:bg-[var(--svadmin-fill-3)]',
+            open && resolvedVariant !== 'borderless' && resolvedVariant !== 'underlined' && 'border-[var(--ring)] bg-card',
             resolvedSize === 'mini' && 'min-h-6 px-2 py-0.5 text-xs',
             (resolvedSize === 'small' || resolvedSize === 'compact') && 'min-h-7 px-2.5 py-0.5 text-xs',
             resolvedSize === 'large' && 'min-h-9 px-3 py-1.5 text-sm',
+            status === 'error' && (resolvedVariant === 'outlined'
+              ? 'border-destructive focus-within:border-destructive'
+              : open
+                ? 'border-destructive bg-card'
+                : 'border-transparent bg-[var(--danger-light-1)] hover:bg-[var(--danger-light-2)] focus-within:border-destructive focus-within:bg-card'),
+            status === 'warning' && (resolvedVariant === 'outlined'
+              ? 'border-warning focus-within:border-warning'
+              : open
+                ? 'border-warning bg-card'
+                : 'border-transparent bg-[var(--warning-light-1)] hover:bg-[var(--warning-light-2)] focus-within:border-warning focus-within:bg-card'),
             disabled && 'cursor-not-allowed opacity-100 bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] border-transparent',
-            status === 'error' && 'border-destructive',
-            status === 'warning' && 'border-warning',
             anatomy.classes.trigger,
           )}
           style={anatomy.styles.trigger}
@@ -637,7 +655,14 @@
                 {#if renderTag}
                   {@render renderTag({ value: val, label: lbl, closable: !disabled, onClose: () => removeTag(val) })}
                 {:else}
-                  <span class={cn('svadmin-rich-select__tag inline-flex h-[22px] max-h-[22px] items-center gap-1 rounded-xs border border-border bg-muted px-1.5 py-[2px] text-xs leading-[18px] text-foreground', anatomy.classes.tag)} style={anatomy.styles.tag}>
+                  <span
+                    class={cn(
+                      'svadmin-rich-select__tag inline-flex items-center gap-1 rounded-[2px] border border-border bg-card px-1.5 text-xs font-normal text-foreground transition-colors group-focus-within/trigger:bg-[var(--svadmin-fill-2)] group-data-[state=open]/trigger:bg-[var(--svadmin-fill-2)]',
+                      resolvedSize === 'mini' ? 'h-[18px]' : (resolvedSize === 'small' || resolvedSize === 'compact') ? 'h-5' : resolvedSize === 'large' ? 'h-[26px]' : 'h-6',
+                      anatomy.classes.tag,
+                    )}
+                    style={anatomy.styles.tag}
+                  >
                     <span class="truncate max-w-36">{lbl}</span>
                     {#if !disabled}
                       <button
@@ -655,7 +680,7 @@
               {/each}
               {#if effectiveMaxTagCount !== undefined && selectedArray.length > effectiveMaxTagCount}
                 {@const omitted = selectedArray.slice(effectiveMaxTagCount).map((v) => ({ value: v, label: optionLabelMap.get(v) ?? String(v) }))}
-                <span class="inline-flex items-center rounded-xs border border-border bg-card px-1.5 py-0.5 text-xs text-muted-foreground" data-select-omitted-tag>
+                <span class="inline-flex h-6 items-center rounded-[2px] border border-border bg-card px-1.5 text-xs text-muted-foreground group-focus-within/trigger:bg-[var(--svadmin-fill-2)] group-data-[state=open]/trigger:bg-[var(--svadmin-fill-2)]" data-select-omitted-tag>
                   {maxTagPlaceholder ? maxTagPlaceholder(omitted) : `+${omitted.length}`}
                 </span>
               {/if}
@@ -709,24 +734,29 @@
               <span class="truncate text-muted-foreground">{placeholder ?? i18n.t('field.selectPlaceholder')}</span>
             {/if}
           </div>
-          <div class="flex shrink-0 items-center gap-1">
+          <div class="relative flex size-4 shrink-0 items-center justify-center">
             {#if loading}
               <Loader2 class="size-3.5 animate-spin text-muted-foreground" />
-            {:else if allowClear && selectedArray.length > 0 && !disabled}
-              <button
-                type="button"
-                data-select-clear
-                aria-label={i18n.t('common.clear')}
-                class="inline-flex size-4 items-center justify-center rounded-full text-muted-foreground hover:text-foreground cursor-pointer"
-                onclick={handleClear}
-              >
-                <X class="size-3" />
-              </button>
-            {/if}
-            {#if suffixIcon}
-              <span class="inline-flex shrink-0 items-center text-muted-foreground">{@render suffixIcon()}</span>
-            {:else if showArrow}
-              <ChevronDown class={cn('size-3.5 text-muted-foreground transition-transform', open && 'rotate-180')} />
+            {:else}
+              {#if canClearSelect}
+                <button
+                  type="button"
+                  data-select-clear
+                  aria-label={i18n.t('common.clear')}
+                  class={cn(
+                    'inline-flex size-4 items-center justify-center rounded-full text-muted-foreground hover:text-foreground cursor-pointer',
+                    (suffixIcon || showArrow) && 'absolute inset-0 z-10 opacity-0 transition-opacity group-hover/trigger:opacity-100 group-focus-within/trigger:opacity-100 focus-visible:opacity-100',
+                  )}
+                  onclick={handleClear}
+                >
+                  <X class="size-3" />
+                </button>
+              {/if}
+              {#if suffixIcon}
+                <span class={cn('inline-flex shrink-0 items-center text-muted-foreground', canClearSelect && 'transition-opacity group-hover/trigger:opacity-0 group-focus-within/trigger:opacity-0')}>{@render suffixIcon()}</span>
+              {:else if showArrow}
+                <ChevronDown class={cn('size-3.5 text-muted-foreground transition-all', open && 'rotate-180', canClearSelect && 'group-hover/trigger:opacity-0 group-focus-within/trigger:opacity-0')} />
+              {/if}
             {/if}
           </div>
         </div>
@@ -736,7 +766,7 @@
     <Popover.Content
       align="start"
       class={cn(
-        'svadmin-rich-select__dropdown p-1',
+        'svadmin-rich-select__dropdown rounded-[4px] py-1 px-0',
         popupMatchSelectWidth === false ? 'w-auto min-w-44' : popupMatchSelectWidth === true ? 'w-(--bits-popover-anchor-width,16rem)' : '',
         anatomy.classes.dropdown,
       )}

@@ -575,6 +575,8 @@
     }
     return filterTreeNodes(effectiveOptions, searchQuery);
   });
+
+  const canClearTree = $derived(Boolean(!loading && !searchLoading && allowClear && selectedValues.length > 0 && !disabled));
 </script>
 
 <div class={cn('relative w-full', slotMap.classes.root, className)} style={slotMap.styles.root} data-checked-strategy={effectiveCheckedStrategy} data-size={resolvedControlSize} data-status={status !== 'normal' ? status : undefined} data-tree-line={treeLine ? 'true' : undefined} data-max-count-reached={maxCountReached ? 'true' : undefined} data-testid="tree-select">
@@ -591,7 +593,7 @@
           class={cn(
             'tree-select-control',
             'svadmin-tree-select-trigger',
-            'flex min-h-8 w-full items-center justify-between rounded-[2px] border px-2.5 py-1 text-sm placeholder:text-muted-foreground focus-within:border-[var(--ring)] focus-within:bg-card disabled:cursor-not-allowed text-start',
+            'group/trigger flex min-h-8 w-full items-center justify-between rounded-[2px] border px-2.5 py-1 text-sm placeholder:text-muted-foreground focus-within:border-[var(--ring)] focus-within:bg-card disabled:cursor-not-allowed text-start transition-colors',
             variant === 'outlined'
               ? 'border-input bg-card'
               : variant === 'borderless'
@@ -602,9 +604,17 @@
             resolvedControlSize === 'mini' && 'min-h-6 h-6 px-2 text-xs',
             resolvedControlSize === 'small' && 'min-h-7 h-7 px-2.5 text-xs',
             resolvedControlSize === 'large' && 'min-h-9 h-9 px-3.5 text-sm',
-            status === 'error' && 'border-destructive',
-            status === 'warning' && 'border-warning',
-            open && 'border-[var(--ring)] bg-card',
+            open && variant !== 'borderless' && variant !== 'underlined' && 'border-[var(--ring)] bg-card',
+            (invalid || status === 'error') && (variant === 'outlined'
+              ? 'border-destructive focus-within:border-destructive'
+              : open
+                ? 'border-destructive bg-card'
+                : 'border-transparent bg-[var(--danger-light-1)] hover:bg-[var(--danger-light-2)] focus-within:border-destructive focus-within:bg-card'),
+            !(invalid || status === 'error') && status === 'warning' && (variant === 'outlined'
+              ? 'border-warning focus-within:border-warning'
+              : open
+                ? 'border-warning bg-card'
+                : 'border-transparent bg-[var(--warning-light-1)] hover:bg-[var(--warning-light-2)] focus-within:border-warning focus-within:bg-card'),
             slotMap.classes.trigger,
           )}
           style={slotMap.styles.trigger}
@@ -642,13 +652,21 @@
                 {#if tagRender}
                   {@render tagRender({ value: val, label: lbl, closable: !disabled, onClose: () => removeSingle(val) })}
                 {:else}
-                <Badge variant="secondary" class={cn("h-[22px] max-h-[22px] px-1.5 py-[2px] text-[11px] leading-[18px] gap-1 shrink-0", slotMap.classes.tag)} style={slotMap.styles.tag}>
-                  <span>{lbl}</span>
+                <Badge
+                  variant="secondary"
+                  class={cn(
+                    'rounded-[2px] border border-border bg-card px-1.5 text-xs font-normal text-foreground gap-1 shrink-0 transition-colors group-focus-within/trigger:bg-[var(--svadmin-fill-2)] group-data-[state=open]/trigger:bg-[var(--svadmin-fill-2)]',
+                    resolvedControlSize === 'mini' ? 'h-[18px] max-h-[18px]' : resolvedControlSize === 'small' ? 'h-5 max-h-5' : resolvedControlSize === 'large' ? 'h-[26px] max-h-[26px]' : 'h-6 max-h-6',
+                    slotMap.classes.tag,
+                  )}
+                  style={slotMap.styles.tag}
+                >
+                  <span class="truncate max-w-36">{lbl}</span>
                   {#if !disabled}
                     <button type="button" tabindex="0"
                       aria-label={i18n.t('tree.removeSelection', { label: lbl })}
                       title={i18n.t('tree.removeSelection', { label: lbl })}
-                      class="tree-select-action hover:text-destructive cursor-pointer"
+                      class="tree-select-action text-muted-foreground hover:text-foreground cursor-pointer"
                       onclick={(e) => removeSingle(val, e)}
                     >
                       <X class="h-3 w-3" />
@@ -660,7 +678,7 @@
               {#if effectiveMaxTagCount !== undefined && selectedValues.length > effectiveMaxTagCount}
                 {@const omitted = selectedValues.slice(effectiveMaxTagCount).map((v) => ({ value: v, label: optionMap.get(v)?.label ?? labeledCache.get(v) ?? String(v) }))}
                 {#if maxTagPlaceholder}
-                  <Badge variant="outline" class="h-5 px-1.5 py-0 text-[11px] shrink-0" data-tree-select-omitted-tag>
+                  <Badge variant="outline" class="h-6 rounded-[2px] border-border bg-card px-1.5 py-0 text-xs font-normal shrink-0 group-focus-within/trigger:bg-[var(--svadmin-fill-2)] group-data-[state=open]/trigger:bg-[var(--svadmin-fill-2)]" data-tree-select-omitted-tag>
                     {#if typeof maxTagPlaceholder === 'function' && maxTagPlaceholder.length <= 1}
                       {@render (maxTagPlaceholder as Snippet<[{ value: string | number; label: string }[]]>) (omitted)}
                     {:else if typeof maxTagPlaceholder === 'function'}
@@ -683,20 +701,22 @@
             {/if}
           </div>
 
-          <div class="tree-select-display flex items-center gap-1 shrink-0 ms-1 text-muted-foreground">
+          <div class="tree-select-display relative flex size-4 items-center justify-center shrink-0 ms-1 text-muted-foreground">
             {#if loading || searchLoading}
               <Loader2 class="h-3.5 w-3.5 animate-spin opacity-60" aria-hidden="true" />
-            {:else if allowClear && selectedValues.length > 0 && !disabled}
-              <button type="button" tabindex="0"
-                aria-label={i18n.t('common.clearSelection')}
-                title={i18n.t('common.clearSelection')}
-                class="tree-select-action hover:text-foreground cursor-pointer p-0.5"
-                onclick={clearAll}
-              >
-                <X class="h-3.5 w-3.5" />
-              </button>
+            {:else}
+              {#if canClearTree}
+                <button type="button" tabindex="0"
+                  aria-label={i18n.t('common.clearSelection')}
+                  title={i18n.t('common.clearSelection')}
+                  class="tree-select-action absolute inset-0 z-10 inline-flex size-4 items-center justify-center rounded-full opacity-0 transition-opacity hover:text-foreground group-hover/trigger:opacity-100 group-focus-within/trigger:opacity-100 focus-visible:opacity-100 cursor-pointer"
+                  onclick={clearAll}
+                >
+                  <X class="h-3.5 w-3.5" />
+                </button>
+              {/if}
+              <ChevronsUpDown class={cn('h-3.5 w-3.5 opacity-50 transition-opacity', canClearTree && 'group-hover/trigger:opacity-0 group-focus-within/trigger:opacity-0')} />
             {/if}
-            <ChevronsUpDown class="h-3.5 w-3.5 opacity-50" />
           </div>
         </div>
       {/snippet}

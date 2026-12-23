@@ -60,31 +60,24 @@
 
 :is([data-slot="button"], .svadmin-button):focus-visible,
 :is([data-svadmin-button], .svadmin-button):focus-visible,
-[data-slot="input"]:focus-visible,
-[data-slot="textarea"]:focus-visible,
-[data-slot="select"]:focus-visible,
-[data-slot="select-trigger"]:focus-visible,
 .sidebar-menu-item:focus-visible {
   border-color: var(--ring);
   outline: var(--svadmin-focus-width) solid var(--ring);
   outline-offset: var(--svadmin-focus-offset);
 }
+[data-slot="input"]:focus-visible,
+[data-slot="textarea"]:focus-visible,
+[data-slot="select"]:focus-visible,
+[data-slot="select-trigger"]:focus-visible,
 .svadmin-input-wrapper:focus-within,
 .svadmin-textarea-wrapper:focus-within {
   border-color: var(--ring);
-  outline: var(--svadmin-focus-width) solid var(--ring);
-  outline-offset: var(--svadmin-focus-offset);
+  outline: none;
 }
 @supports (color: color-mix(in oklch, black, white)) {
   :is([data-slot="button"], .svadmin-button):focus-visible,
   :is([data-svadmin-button], .svadmin-button):focus-visible,
-  [data-slot="input"]:focus-visible,
-  [data-slot="textarea"]:focus-visible,
-  [data-slot="select"]:focus-visible,
-  [data-slot="select-trigger"]:focus-visible,
-  .sidebar-menu-item:focus-visible,
-  .svadmin-input-wrapper:focus-within,
-  .svadmin-textarea-wrapper:focus-within {
+  .sidebar-menu-item:focus-visible {
     outline: var(--svadmin-focus-width) solid color-mix(in oklch, var(--ring) 48%, transparent);
   }
 }
@@ -93,14 +86,14 @@
 .svadmin-textarea-wrapper:focus-within:is([data-input-state="error"], :has([aria-invalid="true"])) {
   border-color: var(--destructive);
   background: var(--card);
-  outline-color: var(--destructive);
+  outline: none;
 }
 
 .svadmin-input-wrapper:focus-within[data-input-state="warning"],
 .svadmin-textarea-wrapper:focus-within[data-input-state="warning"] {
   border-color: var(--warning);
   background: var(--card);
-  outline-color: var(--warning);
+  outline: none;
 }
 
 .svadmin-input-wrapper [data-slot="input"]:focus-visible,

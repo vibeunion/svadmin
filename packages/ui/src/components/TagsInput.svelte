@@ -459,16 +459,29 @@
 
 <div class={cn('inline-flex w-full items-stretch', className)}>
 {#if addBefore}
-  <span class="inline-flex items-center rounded-s-sm border border-e-0 border-border bg-muted px-2 text-xs text-muted-foreground">
+  <span class="inline-flex items-center rounded-s-[2px] border border-e-0 border-border bg-muted px-2 text-xs text-muted-foreground">
     {#if typeof addBefore === 'string'}{addBefore}{:else}{@render addBefore()}{/if}
   </span>
 {/if}
 <div
   use:observeContainerInlineWidth={(w) => { measuredContainerWidthPx = w; }}
   class={cn(
-    'svadmin-tags-input flex-1',
-    isErrorState && 'border-destructive ring-1 ring-destructive/20',
-    status === 'warning' && !isErrorState && 'border-warning',
+    'svadmin-tags-input group/tags flex flex-1 flex-wrap items-center gap-1 box-border rounded-[2px] border px-1.5 py-0.5 text-sm text-foreground transition-colors',
+    size === 'mini' ? 'min-h-6 text-xs' : size === 'small' ? 'min-h-7 text-xs' : size === 'large' ? 'min-h-9 text-sm' : 'min-h-8 text-sm',
+    variant === 'outlined'
+      ? 'border-border bg-card focus-within:border-[var(--ring)]'
+      : variant === 'borderless'
+        ? 'border-transparent bg-transparent'
+        : variant === 'underlined'
+          ? 'rounded-none border-0 border-b border-border bg-transparent px-0 focus-within:border-b-[var(--ring)]'
+          : 'border-transparent bg-[var(--svadmin-fill-2)] hover:bg-[var(--svadmin-fill-3)] focus-within:border-[var(--ring)] focus-within:bg-card',
+    isErrorState && (variant === 'outlined'
+      ? 'border-destructive focus-within:border-destructive'
+      : 'border-transparent bg-[var(--danger-light-1)] hover:bg-[var(--danger-light-2)] focus-within:border-destructive focus-within:bg-card'),
+    !isErrorState && status === 'warning' && (variant === 'outlined'
+      ? 'border-warning focus-within:border-warning'
+      : 'border-transparent bg-[var(--warning-light-1)] hover:bg-[var(--warning-light-2)] focus-within:border-warning focus-within:bg-card'),
+    disabled && 'cursor-not-allowed bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] border-transparent',
     slotMap.classes.root,
   )}
   style={slotMap.styles.root}
@@ -500,7 +513,11 @@
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <span
-        class={cn('svadmin-tags-input__tag', slotMap.classes.tag)}
+        class={cn(
+          'svadmin-tags-input__tag inline-flex max-w-full items-center gap-1 rounded-[2px] border border-border bg-card ps-2 pe-1 text-xs font-normal text-foreground transition-colors group-focus-within/tags:bg-[var(--svadmin-fill-2)]',
+          size === 'mini' ? 'h-[18px]' : size === 'small' ? 'h-5' : size === 'large' ? 'h-[26px]' : 'h-6',
+          slotMap.classes.tag,
+        )}
         style={slotMap.styles.tag}
         data-slot="tags-input-tag"
         data-editing={editingIndex === index ? 'true' : undefined}
@@ -516,7 +533,7 @@
       >
         {#if editableTags && editingIndex === index}
           <input
-            class="svadmin-tags-input__tag-edit"
+            class="svadmin-tags-input__tag-edit w-22 min-h-5 border-0 bg-transparent text-foreground outline-none font-inherit"
             data-slot="tags-input-tag-edit"
             aria-label={tag}
             value={editingDraft}
@@ -526,11 +543,14 @@
             use:focusAndSelect
           />
         {:else}
-          <span ondblclick={(e) => { e.stopPropagation(); startTagEdit(index, tag); }}>{tag}</span>
+          <span class="wrap-anywhere" ondblclick={(e) => { e.stopPropagation(); startTagEdit(index, tag); }}>{tag}</span>
         {/if}
         <button
           type="button"
-          class={slotMap.classes.tagRemove}
+          class={cn(
+            'inline-grid size-4 place-items-center rounded-[2px] border-0 bg-transparent p-0 text-muted-foreground hover:bg-[var(--svadmin-fill-3)] hover:text-foreground cursor-pointer disabled:cursor-not-allowed',
+            slotMap.classes.tagRemove,
+          )}
           style={slotMap.styles.tagRemove}
           data-slot="tags-input-tag-remove"
           aria-label={`${removeTagPrefix} ${tag}`}
@@ -544,7 +564,10 @@
   {/each}
   {#if overflowCount > 0}
     <span
-      class={cn('svadmin-tags-input__tag svadmin-tags-input__tag--overflow', slotMap.classes.overflow)}
+      class={cn(
+        'svadmin-tags-input__tag svadmin-tags-input__tag--overflow inline-flex h-6 items-center rounded-[2px] border border-border bg-card px-1.5 text-xs font-normal text-muted-foreground group-focus-within/tags:bg-[var(--svadmin-fill-2)]',
+        slotMap.classes.overflow,
+      )}
       style={slotMap.styles.overflow}
       data-slot="tags-input-overflow"
       data-overflow-tags={overflowTags.join(',')}
@@ -554,6 +577,8 @@
     </span>
   {/if}
   <input
+    class={cn('min-w-24 flex-1 min-h-6 border-0 bg-transparent px-1 text-foreground outline-none placeholder:text-muted-foreground', slotMap.classes.input)}
+    style={slotMap.styles.input}
     value={draft}
     placeholder={resolvedPlaceholder}
     disabled={disabled || (maxItems !== undefined && effectiveValue.length >= maxItems)}
@@ -572,11 +597,11 @@
   {#if allowClear && effectiveValue.length > 0 && !isInteractiveDisabled}
     <button
       type="button"
-      class="svadmin-tags-input__clear"
+      class="svadmin-tags-input__clear hidden place-items-center border-0 bg-transparent p-0.5 text-muted-foreground hover:text-foreground group-hover/tags:inline-grid group-focus-within/tags:inline-grid cursor-pointer"
       aria-label={clearAllTagsLabel}
       onclick={clearAll}
     >
-      <CircleX size={12} aria-hidden="true" />
+      <CircleX size={13} aria-hidden="true" />
     </button>
   {/if}
   {#if suffix}
@@ -586,115 +611,8 @@
   {/if}
 </div>
 {#if addAfter}
-  <span class="inline-flex items-center rounded-e-sm border border-s-0 border-border bg-muted px-2 text-xs text-muted-foreground">
+  <span class="inline-flex items-center rounded-e-[2px] border border-s-0 border-border bg-muted px-2 text-xs text-muted-foreground">
     {#if typeof addAfter === 'string'}{addAfter}{:else}{@render addAfter()}{/if}
   </span>
 {/if}
 </div>
-
-<style>
-  .svadmin-tags-input {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px;
-    box-sizing: border-box;
-    min-block-size: var(--svadmin-control-h);
-    padding: 1px 4px;
-    border: 1px solid var(--svadmin-input-border-color, transparent);
-    border-radius: var(--border-radius-small, 2px);
-    background: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted)));
-    color: var(--foreground);
-    font-size: var(--svadmin-text-body);
-  }
-  .svadmin-tags-input[data-variant='outlined'] {
-    border-color: var(--border);
-    background: var(--card);
-  }
-  .svadmin-tags-input:focus-within {
-    border-color: var(--ring);
-    background: var(--svadmin-input-focus-bg, var(--card));
-    outline: var(--svadmin-input-focus-ring-width, 0px) solid var(--ring);
-    outline-offset: var(--svadmin-focus-offset);
-  }
-  .svadmin-tags-input[data-invalid='true'] { border-color: var(--destructive); }
-  .svadmin-tags-input[data-invalid='true']:focus-within { outline-color: var(--destructive); }
-  .svadmin-tags-input__tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    box-sizing: border-box;
-    max-inline-size: 100%;
-    height: 24px;
-    padding-block: 0;
-    padding-inline: 8px 4px;
-    border: 1px solid transparent;
-    border-radius: var(--border-radius-small, 2px);
-    background: var(--svadmin-fill-2, var(--muted));
-    color: var(--foreground);
-    font-size: var(--svadmin-text-caption);
-    font-weight: 500;
-    line-height: calc(22 / 12);
-  }
-  .svadmin-tags-input__tag span { overflow-wrap: anywhere; }
-  .svadmin-tags-input__tag-edit {
-    width: 5.5rem;
-    min-block-size: 20px;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    color: var(--foreground);
-    font: inherit;
-  }
-  .svadmin-tags-input__tag button {
-    display: inline-grid;
-    place-items: center;
-    width: 16px;
-    height: 16px;
-    min-block-size: 16px;
-    min-inline-size: 16px;
-    padding: 0;
-    border: 0;
-    border-radius: var(--border-radius-small, 2px);
-    background: transparent;
-    color: var(--muted-foreground);
-    cursor: pointer;
-  }
-  .svadmin-tags-input__tag button:hover,
-  .svadmin-tags-input__tag button:focus-visible {
-    background: var(--accent);
-    color: var(--accent-foreground);
-  }
-  .svadmin-tags-input__clear {
-    display: none;
-    place-items: center;
-    border: 0;
-    background: transparent;
-    color: var(--color-text-2, var(--muted-foreground));
-    font-size: var(--svadmin-text-caption);
-    line-height: 1;
-    cursor: pointer;
-    padding: 0;
-  }
-  .svadmin-tags-input:hover .svadmin-tags-input__clear,
-  .svadmin-tags-input:focus-within .svadmin-tags-input__clear {
-    display: inline-grid;
-  }
-  .svadmin-tags-input__clear:hover { color: var(--foreground); }
-  .svadmin-tags-input__tag--overflow {
-    background: var(--secondary);
-    color: var(--secondary-foreground);
-    padding: 2px 6px;
-    font-weight: 500;
-  }
-  .svadmin-tags-input input {
-    min-inline-size: 8rem;
-    flex: 1 1 8rem;
-    min-block-size: 24px;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    color: var(--foreground);
-    font: inherit;
-  }
-</style>

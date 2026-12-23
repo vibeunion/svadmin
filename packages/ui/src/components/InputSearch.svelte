@@ -42,7 +42,10 @@
   const config = useComponentConfig();
   const provided = hasComponentConfig();
   const formCtx = useOptionalDeclarativeFormContext();
-  const activeLocale = $derived(resolveComponentLocale({ configLocale: provided ? config.locale : undefined, i18nLocale: i18n.locale }));
+  const activeLocale = $derived(
+    resolveComponentLocale({ configLocale: provided ? config.locale : undefined, i18nLocale: i18n.locale }),
+  );
+
   function searchText(key: string, en: string, zh: string): string {
     const override = config.localeMessages?.[key];
     if (override !== undefined) return override;
@@ -55,50 +58,87 @@
     }
     return normalizedTarget.startsWith('zh') ? zh : en;
   }
+
   const clearSearchLabel = $derived(searchText('common.clear', 'Clear', '清除'));
   const searchLabel = $derived(searchText('common.search', 'Search', '搜索'));
   const disabled = $derived(Boolean(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false));
   const variant = $derived(variantProp ?? config.componentDefaults['Input']?.variant ?? config.variant);
   const resolvedSize = $derived(
-    resolveControlSize(sizeProp === 'md' ? 'default' : sizeProp ?? formCtx?.size(), config.componentDefaults['Input']?.size, config.componentSize, config.density),
+    resolveControlSize(
+      sizeProp === 'md' ? 'default' : sizeProp ?? formCtx?.size(),
+      config.componentDefaults['Input']?.size,
+      config.componentSize,
+      config.density,
+    ),
   );
   const buttonSize = $derived<'sm' | 'default' | 'lg'>(
     resolvedSize === 'mini' || resolvedSize === 'compact' ? 'sm' : resolvedSize === 'lg' ? 'lg' : 'default',
   );
+  const heightClass = $derived(
+    resolvedSize === 'mini'
+      ? 'h-6 text-xs'
+      : resolvedSize === 'compact'
+        ? 'h-7 text-xs'
+        : resolvedSize === 'lg'
+          ? 'h-9 text-sm'
+          : 'h-8 text-sm',
+  );
 
-  function triggerSearch() {
+  const surfaceClass = $derived(
+    disabled
+      ? 'border-transparent bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] cursor-not-allowed'
+      : variant === 'outlined'
+        ? cn(
+            'bg-card focus-within:border-[var(--ring)]',
+            status === 'error'
+              ? 'border-destructive focus-within:border-destructive'
+              : status === 'warning'
+                ? 'border-warning focus-within:border-warning'
+                : 'border-input',
+          )
+        : variant === 'borderless'
+          ? 'border-transparent bg-transparent'
+          : variant === 'underlined'
+            ? cn(
+                'rounded-none border-0 border-b bg-transparent focus-within:border-b-[var(--ring)]',
+                status === 'error' ? 'border-b-destructive' : status === 'warning' ? 'border-b-warning' : 'border-b-input',
+              )
+            : status === 'error'
+              ? 'border-transparent bg-[var(--danger-light-1)] hover:bg-[var(--danger-light-2)] focus-within:border-destructive focus-within:bg-card'
+              : status === 'warning'
+                ? 'border-transparent bg-[var(--warning-light-1)] hover:bg-[var(--warning-light-2)] focus-within:border-warning focus-within:bg-card'
+                : 'border-transparent bg-[var(--svadmin-fill-2)] hover:bg-[var(--svadmin-fill-3)] focus-within:border-[var(--ring)] focus-within:bg-card',
+  );
+
+  function triggerSearch(): void {
     if (disabled || loading) return;
     onsearch?.(value);
   }
 </script>
 
 <div
-  class={cn(
-    'svadmin-input-search inline-flex items-stretch',
-    enterButton && 'rounded-[2px] border border-input bg-card overflow-hidden focus-within:ring-1 focus-within:ring-ring',
-    enterButton && disabled && 'bg-[var(--svadmin-fill-2)] text-[var(--svadmin-text-4)] border-border cursor-not-allowed',
-    status === 'error' && enterButton && 'border-destructive focus-within:ring-destructive',
-    status === 'warning' && enterButton && 'border-warning focus-within:ring-warning',
-    className,
-  )}
+  class={cn('svadmin-input-search inline-flex w-full items-stretch', className)}
   data-svadmin-component="InputSearch"
   data-variant={variant}
   data-disabled={disabled ? 'true' : undefined}
   data-enter-button={enterButton ? 'true' : undefined}
   data-status={status && status !== 'normal' ? status : undefined}
 >
-  <div class="relative flex-1 min-w-0">
+  <div
+    class={cn(
+      'flex min-w-0 flex-1 items-center border transition-colors',
+      heightClass,
+      enterButton ? 'rounded-s-[2px] rounded-e-none border-e-0' : 'rounded-[2px]',
+      surfaceClass,
+    )}
+  >
     <Input
       bind:value
       {placeholder}
       {disabled}
-      {variant}
-      status={enterButton ? undefined : status}
+      variant="borderless"
       size={resolvedSize}
-      class={cn(
-        enterButton ? 'rounded-none border-0 shadow-none focus-visible:ring-0' : '',
-        allowClear && value ? 'pe-8' : '',
-      )}
+      class="min-w-0 flex-1 rounded-none !border-0 !bg-transparent !shadow-none !outline-none focus-visible:!outline-none focus-visible:!ring-0"
       oninput={(e: Event) => {
         oninput?.(e);
         if (e.currentTarget instanceof HTMLInputElement) onchange?.(e.currentTarget.value);
@@ -113,7 +153,7 @@
     {#if allowClear && value && !disabled}
       <button
         type="button"
-        class="absolute inset-y-0 end-2 flex items-center text-muted-foreground hover:text-foreground"
+        class="me-1 inline-flex size-4 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
         aria-label={clearSearchLabel}
         onclick={() => {
           value = '';
@@ -121,25 +161,43 @@
           onsearch?.('');
         }}
       >
-        <X class="h-3.5 w-3.5" aria-hidden="true" />
+        <X class="size-3.5" aria-hidden="true" />
+      </button>
+    {/if}
+    {#if !enterButton}
+      <button
+        type="button"
+        disabled={disabled || loading}
+        aria-label={searchLabel}
+        class="me-2 inline-flex size-5 shrink-0 items-center justify-center rounded-[2px] border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+        onclick={triggerSearch}
+      >
+        {#if loading}
+          <Loader2 class="size-3.5 animate-spin" aria-hidden="true" />
+        {:else}
+          <Search class="size-3.5" aria-hidden="true" />
+        {/if}
       </button>
     {/if}
   </div>
-  <Button
-    type="button"
-    variant={enterButton ? 'default' : 'outline'}
-    size={buttonSize}
-    disabled={disabled || loading}
-    class={cn(enterButton ? 'rounded-none border-0 shadow-none' : 'ms-1.5 rounded-[2px]')}
-    aria-label={typeof enterButton === 'string' ? enterButton : searchLabel}
-    onclick={triggerSearch}
-  >
-    {#if loading}
-      <Loader2 class="h-4 w-4 animate-spin" aria-hidden="true" />
-    {:else if typeof enterButton === 'string'}
-      {enterButton}
-    {:else}
-      <Search class="h-4 w-4" aria-hidden="true" />
-    {/if}
-  </Button>
+
+  {#if enterButton}
+    <Button
+      type="button"
+      variant="default"
+      size={buttonSize}
+      disabled={disabled || loading}
+      class={cn('shrink-0 rounded-s-none rounded-e-[2px] border-0 shadow-none', heightClass)}
+      aria-label={typeof enterButton === 'string' ? enterButton : searchLabel}
+      onclick={triggerSearch}
+    >
+      {#if loading}
+        <Loader2 class="size-4 animate-spin" aria-hidden="true" />
+      {:else if typeof enterButton === 'string'}
+        {enterButton}
+      {:else}
+        <Search class="size-4" aria-hidden="true" />
+      {/if}
+    </Button>
+  {/if}
 </div>

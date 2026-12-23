@@ -474,24 +474,31 @@
     data-variant={resolvedVariant}
     data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
     class={cn(
-      'w-full rounded-sm border text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-y transition-colors disabled:cursor-not-allowed disabled:opacity-100 disabled:bg-[var(--svadmin-fill-2)] disabled:text-[var(--svadmin-text-4)] disabled:border-border',
+      'w-full rounded-[2px] border text-foreground placeholder:text-muted-foreground focus-visible:outline-none resize-y transition-colors disabled:cursor-not-allowed disabled:opacity-100 disabled:bg-[var(--svadmin-fill-2)] disabled:text-[var(--svadmin-text-4)] disabled:border-transparent',
       resolvedSize === 'mini'
         ? 'px-2 py-1 text-xs'
         : resolvedSize === 'small'
           ? 'px-2.5 py-1.5 text-xs'
           : resolvedSize === 'large'
             ? 'px-3.5 py-2.5 text-sm'
-            : 'p-2.5 text-xs',
-      resolvedVariant === 'filled'
-        ? 'border-transparent bg-[var(--svadmin-fill-2)] focus-visible:bg-card'
+            : 'p-2.5 text-sm',
+      resolvedVariant === 'outlined'
+        ? cn(
+            'bg-card focus-visible:border-[var(--ring)]',
+            resolvedStatus === 'error' ? 'border-destructive focus-visible:border-destructive' : resolvedStatus === 'warning' ? 'border-warning focus-visible:border-warning' : resolvedStatus === 'success' ? 'border-success focus-visible:border-success' : 'border-input',
+          )
         : resolvedVariant === 'borderless'
           ? 'border-transparent bg-transparent'
           : resolvedVariant === 'underlined'
-            ? 'rounded-none border-0 border-b border-input bg-transparent px-0'
-            : 'border-input bg-card',
-      resolvedStatus === 'error' && 'border-destructive focus-visible:ring-destructive',
-      resolvedStatus === 'warning' && 'border-warning focus-visible:ring-warning',
-      resolvedStatus === 'success' && 'border-success focus-visible:ring-success',
+            ? cn(
+                'rounded-none border-0 border-b bg-transparent px-0 focus-visible:border-b-[var(--ring)]',
+                resolvedStatus === 'error' ? 'border-b-destructive' : resolvedStatus === 'warning' ? 'border-b-warning' : 'border-b-input',
+              )
+            : resolvedStatus === 'error'
+              ? cn(showDropdown ? 'border-destructive bg-card' : 'border-transparent bg-[var(--danger-light-1)] hover:bg-[var(--danger-light-2)]', 'focus-visible:border-destructive focus-visible:bg-card')
+              : resolvedStatus === 'warning'
+                ? cn(showDropdown ? 'border-warning bg-card' : 'border-transparent bg-[var(--warning-light-1)] hover:bg-[var(--warning-light-2)]', 'focus-visible:border-warning focus-visible:bg-card')
+                : cn(showDropdown ? 'border-[var(--ring)] bg-card' : 'border-transparent bg-[var(--svadmin-fill-2)] hover:bg-[var(--svadmin-fill-3)]', 'focus-visible:border-[var(--ring)] focus-visible:bg-card'),
       allowClear && 'pe-7',
       slotMap.classes.textarea,
     )}
@@ -548,23 +555,23 @@
             ? `left:${caretOffset.left}px;top:${caretOffset.top}px;z-index:${effectiveZIndex};`
             : `z-index:${effectiveZIndex};`}
         class={cn(
-          'fixed z-50 min-w-48 max-h-56 overflow-y-auto rounded-sm border border-border bg-popover text-popover-foreground shadow-md p-1 animate-in fade-in-0 zoom-in-95',
+          'fixed z-50 min-w-48 max-h-60 overflow-y-auto rounded-[4px] border border-border bg-popover text-popover-foreground shadow-md py-1 px-0 animate-in fade-in-0 zoom-in-95',
           !popupCoords && !caretOffset && (placement === 'top' ? 'absolute start-0 bottom-full mb-1' : 'absolute start-0 top-full mt-1'),
           slotMap.classes.dropdown,
         )}
       >
-        <div class="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+        <div class="px-3 py-1 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
           {activeTrigger === '#' ? selectTagText : mentionMemberText}
         </div>
         {#if isLoading}
-          <div class="px-2 py-2 text-xs text-muted-foreground" data-svadmin-mentions-loading role="status">
+          <div class="px-3 py-2 text-xs text-muted-foreground" data-svadmin-mentions-loading role="status">
             {loadingText}
           </div>
         {:else if activeOptions.length === 0}
           {#if renderEmpty && notFoundContent === undefined}
-            <div class="px-2 py-2 text-xs text-muted-foreground" data-svadmin-mentions-empty>{@render renderEmpty()}</div>
+            <div class="px-3 py-2 text-xs text-muted-foreground" data-svadmin-mentions-empty>{@render renderEmpty()}</div>
           {:else}
-            <div class="px-2 py-2 text-xs text-muted-foreground" data-svadmin-mentions-empty>
+            <div class="px-3 py-2 text-xs text-muted-foreground" data-svadmin-mentions-empty>
               {resolvedNotFound}
             </div>
           {/if}
@@ -578,12 +585,12 @@
               aria-selected={idx === selectedIndex}
               aria-disabled={opt.disabled ? 'true' : undefined}
               class={cn(
-                'w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-sm text-start text-xs transition-colors border-0',
+                'flex h-9 w-full items-center justify-between gap-2 rounded-none border-0 px-3 text-start text-sm transition-colors',
                 opt.disabled
-                  ? 'opacity-50 cursor-not-allowed bg-transparent text-muted-foreground'
+                  ? 'cursor-not-allowed bg-transparent text-[var(--svadmin-text-4)] opacity-100'
                   : idx === selectedIndex
-                    ? 'cursor-pointer bg-accent text-accent-foreground font-medium'
-                    : 'cursor-pointer bg-transparent text-foreground hover:bg-muted/60',
+                    ? 'cursor-pointer bg-[var(--svadmin-fill-2)] font-medium text-foreground'
+                    : 'cursor-pointer bg-transparent text-foreground hover:bg-[var(--svadmin-fill-2)]',
                 slotMap.classes.option,
               )}
               style={slotMap.styles.option}

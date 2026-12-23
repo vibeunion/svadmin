@@ -8,7 +8,25 @@
  * 4. Email-Client-Safe Static Notification HTML (inline table layout, zero JS, strict HTTPS URLs)
  */
 
+import {
+  buildRichMediaFeishuElements,
+  buildRichMediaSlackBlocks,
+  buildRichMediaTeamsBodyItems,
+  extractRichMediaWidgets,
+  projectOpenUIToDingTalkCard,
+  projectOpenUIToWeComCard,
+  renderRichMediaEmailTableRowsHtml,
+  type DingTalkInteractiveCardPayload,
+  type WeComMarkdownCardPayload,
+} from './openui-rich-media-channels.js';
 import type { JsonObject, SurfaceSpec, SurfaceWidget } from './types.js';
+
+export {
+  projectOpenUIToDingTalkCard,
+  projectOpenUIToWeComCard,
+  type DingTalkInteractiveCardPayload,
+  type WeComMarkdownCardPayload,
+};
 
 export interface EnterpriseChannelCompileOptions {
   readonly subtitle?: string;
@@ -188,6 +206,8 @@ export function projectOpenUIToFeishuCardV2(
     elements.push({ tag: 'markdown', content: mdTable });
   }
 
+  elements.push(...buildRichMediaFeishuElements(extractRichMediaWidgets(spec), sanitizeHttpsUrl));
+
   const actions = [...(options?.actions ?? [])];
   const safeDash = sanitizeHttpsUrl(options?.dashboardUrl);
   if (safeDash) {
@@ -281,6 +301,8 @@ export function projectOpenUIToSlackBlockKit(
       text: { type: 'mrkdwn', text: body },
     });
   }
+
+  blocks.push(...buildRichMediaSlackBlocks(extractRichMediaWidgets(spec), sanitizeHttpsUrl));
 
   const actionElements: Array<Record<string, unknown>> = [];
   for (const act of options?.actions ?? []) {
@@ -390,6 +412,8 @@ export function projectOpenUIToTeamsAdaptiveCard(
     }
   }
 
+  body.push(...buildRichMediaTeamsBodyItems(extractRichMediaWidgets(spec), sanitizeHttpsUrl));
+
   const cardActions: Array<Record<string, unknown>> = [];
   for (const act of options?.actions ?? []) {
     const safeUrl = sanitizeHttpsUrl(act.url);
@@ -486,5 +510,5 @@ export function projectOpenUIToEmailHtml(
           .join('')}</div>`
       : '';
 
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${titleHtml}</title></head><body style="margin:0;padding:24px;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;"><tr><td style="padding:24px;"><h1 style="margin:0;font-size:20px;color:#0f172a;">${titleHtml}</h1>${subtitleHtml ? `<p style="margin:6px 0 0;font-size:13px;color:#64748b;">${subtitleHtml}</p>` : ''}${metricsHtml}${calloutsHtml}${tablesHtml}${ctaHtml}</td></tr></table></body></html>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${titleHtml}</title></head><body style="margin:0;padding:24px;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;"><tr><td style="padding:24px;"><h1 style="margin:0;font-size:20px;color:#0f172a;">${titleHtml}</h1>${subtitleHtml ? `<p style="margin:6px 0 0;font-size:13px;color:#64748b;">${subtitleHtml}</p>` : ''}${metricsHtml}${calloutsHtml}${tablesHtml}${(() => { const r = renderRichMediaEmailTableRowsHtml(extractRichMediaWidgets(spec), escapeNotificationHtml, sanitizeHttpsUrl); return r ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">${r}</table>` : ''; })()}${ctaHtml}</td></tr></table></body></html>`;
 }

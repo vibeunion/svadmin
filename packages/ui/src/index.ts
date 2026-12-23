@@ -24,10 +24,8 @@ export {
   setIconMissHandler,
 } from "./icons.js";
 export type { IconComponent, IconMissHandler, IconRegistry, IconSource, IconSourceInput } from "./icons.js";
-
 // Entry component
 export { default as AdminApp, type AdminPageRoute } from './components/AdminApp.svelte';
-
 // Admin components
 export { default as AutoTable, default as ProTable } from './components/AutoTable.svelte';
 export type { AutoTableProps } from './components/auto-table-types.js';
@@ -231,13 +229,7 @@ export type { SchemaFormIssue, SchemaIssueCode } from './components/enterprise/j
 export { default as MentionsInput, default as Mentions, default as Mention } from './components/MentionsInput.svelte';
 export type { MentionOption } from './components/MentionsInput.svelte';
 export { default as MultiTabKeepAlive } from './components/MultiTabKeepAlive.svelte';
-export type {
-  WorkspaceTab,
-  WorkspaceTabLimitReachedDetail,
-  WorkspaceTabOpenRejectReason,
-  WorkspaceTabOpenResult,
-  WorkspaceTabOpenStatus,
-} from './components/MultiTabKeepAlive.svelte';
+export type { WorkspaceTab, WorkspaceTabLimitReachedDetail, WorkspaceTabOpenRejectReason, WorkspaceTabOpenResult, WorkspaceTabOpenStatus } from './components/MultiTabKeepAlive.svelte';
 export { createWorkspaceTabStateAdapter } from './components/workspace-tab-state.js';
 export type {
   WorkspaceDraftDataIssue,
@@ -253,7 +245,6 @@ export type {
 } from './components/workspace-tab-state.js';
 export { default as OfflineSyncBanner, default as OfflineBanner } from './components/OfflineSyncBanner.svelte';
 export type { PendingMutation } from './components/OfflineSyncBanner.svelte';
-
 export { default as InfiniteList } from './components/InfiniteList.svelte';
 export { default as ComboboxField, type ComboboxOption } from './components/ComboboxField.svelte';
 export { default as AutoComplete, type AutoCompleteOption } from './components/AutoComplete.svelte';
@@ -297,10 +288,8 @@ export type {
   FeedbackNoticeTone,
   FeedbackNoticePriority,
 } from './components/content/FeedbackNotice.svelte';
-
 // Editor Registry
 export { setRichTextEditor, getRichTextEditor } from "./editor-config.svelte.js";
-
 // Settings & Preferences
 export { default as AppearanceSettings } from "./components/AppearanceSettings.svelte";
 export { default as AboutSettings } from "./components/AboutSettings.svelte";
@@ -311,7 +300,6 @@ export { default as ApiSettings } from "./components/ApiSettings.svelte";
 export { default as ErrorPage } from "./components/ErrorPage.svelte";
 export { default as DraggableGrid } from "./components/DraggableGrid.svelte";
 export type { GridModule } from "./types.js";
-
 // Field display components
 export { default as NumberField } from './components/fields/NumberField.svelte';
 export { default as DateField } from './components/fields/DateField.svelte';
@@ -353,15 +341,11 @@ export {
 export { Button, buttonVariants } from './components/ui/button/index.js';
 export { default as TooltipButton } from './components/TooltipButton.svelte';
 export { Input } from './components/ui/input/index.js';
-export { default as InputGroup } from './components/InputGroup.svelte';
-export type { InputGroupProps } from './components/InputGroup.svelte';
-export { Textarea } from './components/ui/textarea/index.js';
-export { Select } from './components/ui/select/index.js';
-export { Switch } from './components/ui/switch/index.js';
+export { default as InputGroup, type InputGroupProps } from './components/InputGroup.svelte';
+export { Textarea } from './components/ui/textarea/index.js'; export { Select } from './components/ui/select/index.js'; export { Switch } from './components/ui/switch/index.js';
 export { Checkbox } from './components/ui/checkbox/index.js';
 export { default as CheckboxGroup, type CheckboxGroupOption } from './components/CheckboxGroup.svelte';
-export { Badge } from './components/ui/badge/index.js';
-export { default as Tag } from './components/Tag.svelte';
+export { Badge } from './components/ui/badge/index.js'; export { default as Tag } from './components/Tag.svelte';
 export { Separator } from './components/ui/separator/index.js';
 export { default as Link } from './components/Link.svelte';
 export { default as Title } from './components/Typography.svelte';
@@ -371,14 +355,12 @@ export { default as Text } from './components/Text.svelte';
 export { default as TypographyEllipsis } from './components/TypographyEllipsis.svelte';
 export { default as TypographyText, default as Paragraph } from './components/TypographyText.svelte';
 export type { TypographyType, TypographyEllipsisConfig, TypographyCopyableConfig, TypographyEditableConfig } from './components/TypographyText.svelte';
-export { default as Spin } from './components/Spin.svelte';
-export { default as Result } from './components/Result.svelte';
-export { default as Popconfirm } from './components/Popconfirm.svelte';
-export { default as BackTop } from './components/BackTop.svelte';
-export { default as ItemList, default as ProList, default as List } from './components/ItemList.svelte';
+export { default as Spin } from './components/Spin.svelte'; export { default as Result } from './components/Result.svelte';
+export { default as Popconfirm } from './components/Popconfirm.svelte'; export { default as BackTop } from './components/BackTop.svelte';
+export { default as ItemList, default as List } from './components/ItemList.svelte';
 export { ListItem, type ListItemData } from './components/list-item-exports.js';
 export { default as ListItemMeta, type ListItemMetaProps } from './components/ListItemMeta.svelte';
-export type { ListItem as ListItemRecord, ProListProps } from './components/ItemList.svelte';
+export type { ListItem as ListItemRecord } from './components/ItemList.svelte';
 export { default as Tree } from './components/Tree.svelte';
 export type { TreeNode, TreeCheckInfo, TreeDragInfo } from './components/Tree.svelte';
 export { Avatar, type AvatarShape } from './components/ui/avatar/index.js';
@@ -777,6 +759,7 @@ export { useAdminFeedback, useAppFeedback, type AdminFeedback } from './admin-fe
 export * from './wave29-exports.js';
 export * from './horizon13-exports.js';
 export * from './horizon14-exports.js';
+export * from './horizon15-exports.js';
 
 // Core workspace governance, audit, RBAC, print & task controls
 export * from './core-governance.js';

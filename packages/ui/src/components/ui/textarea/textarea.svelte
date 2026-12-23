@@ -13,6 +13,7 @@
 	import { hasComponentConfig, useComponentConfig, resolveControlSize, type ControlVariant } from "../../component-config.js";
 	import { useOptionalDeclarativeFormContext } from "../../form-context.svelte.js";
 	import { componentText, resolveComponentLocale } from "../../component-messages.js";
+	import { resolveInputCountState, type InputCountConfig, type MaxLengthProp } from "../../../input-count.js";
 
 	type TextareaStatus = "success" | "error" | "loading" | "warning" | "normal";
 	type TextareaSize = "mini" | "small" | "compact" | "sm" | "default" | "large" | "lg";
@@ -22,7 +23,8 @@
 		status?: TextareaStatus | undefined;
 		size?: TextareaSize | undefined;
 		variant?: ControlVariant | undefined;
-		maxLength?: number | undefined;
+		maxLength?: MaxLengthProp | undefined;
+		count?: InputCountConfig | undefined;
 		showWordLimit?: boolean | undefined;
 		allowClear?: boolean | undefined;
 		clearLabel?: string | undefined;
@@ -43,6 +45,7 @@
 		size: sizeProp,
 		variant: variantProp,
 		maxLength,
+		count: countConfig,
 		maxlength: htmlMaxLength,
 		showWordLimit = false,
 		allowClear = false,
@@ -65,7 +68,9 @@
 	const configActive = hasComponentConfig();
 	const formCtx = useOptionalDeclarativeFormContext();
 	const effectiveDisabled = $derived(disabled ?? formCtx?.disabled() ?? config.componentDisabled);
-	const resolvedMaxLength = $derived(maxLength ?? (typeof htmlMaxLength === "number" ? htmlMaxLength : undefined));
+	const effectiveMaxLengthProp = $derived<MaxLengthProp | undefined>(
+		maxLength ?? (typeof htmlMaxLength === "number" ? htmlMaxLength : undefined),
+	);
 	const effectiveLocale = $derived(
 		resolveComponentLocale({
 			configLocale: configActive ? config.locale : undefined,
@@ -91,10 +96,27 @@
 
 	const stringValue = $derived(value != null ? String(value) : "");
 	const filled = $derived(stringValue.length > 0);
-	const charCount = $derived(stringValue.length);
+	const countState = $derived(resolveInputCountState(stringValue, effectiveMaxLengthProp, countConfig));
+	const countConfigVisible = $derived(countConfig !== undefined && countConfig.show !== false);
+	const effectiveShowWordLimit = $derived(Boolean(showWordLimit || countConfigVisible));
+	const counterText = $derived(
+		typeof countConfig?.show === "function"
+			? countState.counterText
+			: countState.max !== undefined
+				? `${countState.count} / ${countState.max}`
+				: String(countState.count),
+	);
+
+	$effect(() => {
+		if (!countConfig?.exceedFormatter) return;
+		if (countState.displayValue !== stringValue) {
+			value = countState.displayValue;
+		}
+	});
 
 	const inputState = $derived.by((): TextareaState => {
 		if (effectiveDisabled) return "disabled";
+		if (countState.exceeded && countState.errorOnly) return "error";
 		if (status === "loading") return "loading";
 		if (status === "error" || ariaInvalid === true || ariaInvalid === "true") return "error";
 		if (status === "warning") return "warning";
@@ -128,7 +150,7 @@
 		onclear?.();
 	}
 
-	const hasWrapper = $derived(Boolean(showWordLimit || allowClear));
+	const hasWrapper = $derived(Boolean(effectiveShowWordLimit || allowClear));
 	const anatomy = $derived(
 		resolveSemanticAnatomy({
 			component: 'Textarea',
@@ -175,12 +197,13 @@
 		data-size={size}
 		data-variant={variant}
 		data-input-state={inputState}
+		data-exceeded={countState.exceeded ? "true" : undefined}
 		aria-invalid={ariaInvalid}
 		aria-busy={inputState === "loading" ? "true" : undefined}
 		style={joinInlineStyles(!hasWrapper && typeof styleProp === 'string' ? styleProp : undefined, !hasWrapper ? anatomy.styles.root : undefined, anatomy.styles.textarea)}
 		class={cn(uiTextarea().root, hasWrapper && "w-full border-0 shadow-none bg-transparent resize-y", !hasWrapper && anatomy.classes.root, anatomy.classes.textarea, !hasWrapper && className)}
 		disabled={effectiveDisabled}
-		maxlength={resolvedMaxLength}
+		maxlength={countState.nativeMaxLength}
 		bind:value
 		{...restProps}
 		onfocus={handleFocus}
@@ -197,6 +220,7 @@
 		data-size={size}
 		data-variant={variant}
 		data-input-state={inputState}
+		data-exceeded={countState.exceeded ? "true" : undefined}
 	>
 		{@render textareaElement()}
 		{#if allowClear && filled && !effectiveDisabled}
@@ -210,14 +234,14 @@
 				<CircleX size={12} aria-hidden="true" />
 			</button>
 		{/if}
-		{#if showWordLimit}
+		{#if effectiveShowWordLimit}
 			<span
 				class={cn("svadmin-textarea-word-limit", anatomy.classes.count)}
-				style={anatomy.styles.count}
+				style={joinInlineStyles(anatomy.styles.count, countState.exceeded ? 'color: var(--destructive)' : undefined)}
 				data-slot="textarea-word-limit"
-				data-limit-state={resolvedMaxLength !== undefined && charCount >= resolvedMaxLength ? "error" : undefined}
+				data-limit-state={countState.exceeded || (countState.max !== undefined && countState.count >= countState.max) ? "error" : undefined}
 			>
-				{charCount}{resolvedMaxLength !== undefined ? ` / ${resolvedMaxLength}` : ""}
+				{counterText}
 			</span>
 		{/if}
 	</div>

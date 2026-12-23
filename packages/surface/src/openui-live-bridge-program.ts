@@ -1,13 +1,15 @@
 /**
- * Horizon-14 `h14-4`: Live bridge program normalization, `@Each` subtree expansion and
- * merged source data helpers for `<LiveOpenUISurfaceBridge>`.
+ * Horizon-14 `h14-4` & Horizon-16 `h16-6`: Live bridge program normalization, nested `@Each`
+ * container child-ID splicing, and merged source data helpers for `<LiveOpenUISurfaceBridge>`.
  */
 
 import { createCompactOpenUISignatureManifest } from './openui-compact.js';
 import {
-  expandOpenUIEachWidgetSubtrees,
+  expandOpenUIEachStatementMap,
+  hoistOpenUIEachStatements,
   normalizeArbitraryRootOpenUIProgram,
 } from './openui-arbitrary-root.js';
+import { spliceExpandedEachContainerWidgetIds } from './openui-container-refs.js';
 import { mergeOpenUIStatements } from './openui-multiturn.js';
 import type { ReactiveQuerySnapshot } from './openui-query-pushdown.js';
 import { sanitizeOpenUIProgramLines } from './openui-reliability.js';
@@ -27,6 +29,7 @@ export interface ResolveLiveOpenUIProgramOptions {
   readonly dsl: string;
   readonly baseProgram: string;
   readonly catalog: SurfaceCatalog;
+  readonly rootName?: string;
 }
 
 /**
@@ -36,38 +39,57 @@ export interface ResolveLiveOpenUIProgramOptions {
 export function resolveLiveOpenUIProgram(options: ResolveLiveOpenUIProgramOptions): string {
   const resolvedDsl = options.dsl.trim();
   const base = options.baseProgram.trim();
+  const normOpts = {
+    catalog: options.catalog,
+    ...(options.rootName ? { rootName: options.rootName } : {}),
+  };
   if (!resolvedDsl) {
-    return base ? normalizeArbitraryRootOpenUIProgram(base, { catalog: options.catalog }) : '';
+    return base ? normalizeArbitraryRootOpenUIProgram(base, normOpts) : '';
   }
   if (base && !hasExplicitOpenUIRootStatement(resolvedDsl)) {
-    // Delta edit: merge statements onto base first, then normalize an arbitrary base root if present.
     const merged = mergeOpenUIStatements(base, resolvedDsl).mergedProgram;
-    return normalizeArbitraryRootOpenUIProgram(merged, { catalog: options.catalog });
+    return normalizeArbitraryRootOpenUIProgram(merged, normOpts);
   }
-  return normalizeArbitraryRootOpenUIProgram(resolvedDsl, { catalog: options.catalog });
+  return normalizeArbitraryRootOpenUIProgram(resolvedDsl, normOpts);
 }
 
 function isObjectRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
-/** Merges host-supplied `dataBySource` with live query snapshot rows keyed by query/source id. */
+function attachSourceRecord(merged: Record<string, unknown>, id: string, data: unknown): void {
+  merged[id] = data;
+  if (isObjectRecord(data)) {
+    if (typeof data['id'] === 'string' && !Object.hasOwn(merged, data['id'])) {
+      merged[data['id']] = data;
+    }
+    const items = data['items'];
+    if (Array.isArray(items) && !Object.hasOwn(merged, `${id}.items`)) {
+      merged[`${id}.items`] = items;
+    }
+  }
+}
+
+/**
+ * Merges host-supplied `dataBySource` with live query snapshot rows keyed by query/source id,
+ * retaining optional `staleDataByQuery` during background revalidation or manual retry (SWR).
+ */
 export function buildEffectiveOpenUIDataBySource(
   hostDataBySource: Readonly<Record<string, unknown>> | undefined,
   snapshots: Readonly<Record<string, ReactiveQuerySnapshot>>,
+  staleDataByQuery?: Readonly<Record<string, unknown>>,
 ): Record<string, unknown> {
   const merged: Record<string, unknown> = { ...(hostDataBySource ?? {}) };
+  if (staleDataByQuery) {
+    for (const [id, staleData] of Object.entries(staleDataByQuery)) {
+      if (staleData !== undefined && !Object.hasOwn(merged, id)) {
+        attachSourceRecord(merged, id, staleData);
+      }
+    }
+  }
   for (const [id, snap] of Object.entries(snapshots)) {
-    if (snap.status === 'error' || snap.data === undefined) continue;
-    merged[id] = snap.data;
-    if (isObjectRecord(snap.data)) {
-      if (typeof snap.data['id'] === 'string' && !Object.hasOwn(merged, snap.data['id'])) {
-        merged[snap.data['id']] = snap.data;
-      }
-      const items = snap.data['items'];
-      if (Array.isArray(items) && !Object.hasOwn(merged, `${id}.items`)) {
-        merged[`${id}.items`] = items;
-      }
+    if (snap.status !== 'error' && snap.data !== undefined) {
+      attachSourceRecord(merged, id, snap.data);
     }
   }
   return merged;
@@ -96,30 +118,22 @@ function countUnknownWidgetConstructors(program: string, catalog: SurfaceCatalog
   return seen.size;
 }
 
-function extractEachStatementVars(program: string): Set<string> {
-  const vars = new Set<string>();
-  const re = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*@Each\s*\(/gmu;
-  let match: RegExpExecArray | null;
-  while ((match = re.exec(program)) !== null) {
-    if (match[1]) vars.add(match[1]);
-  }
-  return vars;
-}
-
 function mergeExpandedEachWidgets(
   snapshot: StreamingOpenUISurfaceSnapshot,
   expanded: readonly SurfaceWidget[],
-  eachVars: ReadonlySet<string>,
+  varToExpandedIds: ReadonlyMap<string, readonly string[]>,
 ): StreamingOpenUISurfaceSnapshot {
-  if (expanded.length === 0 || !snapshot.spec) return snapshot;
+  if (!snapshot.spec || (expanded.length === 0 && varToExpandedIds.size === 0)) return snapshot;
+  const eachVars = new Set(varToExpandedIds.keys());
   const expandedIds = new Set(expanded.map((w) => w.id));
   const existingIds = new Set(snapshot.spec.widgets.map((w) => w.id));
-  const nextWidgets = [...snapshot.spec.widgets];
+  const combinedWidgets = [...snapshot.spec.widgets];
   for (const widget of expanded) {
     if (existingIds.has(widget.id)) continue;
     existingIds.add(widget.id);
-    nextWidgets.push(widget);
+    combinedWidgets.push(widget);
   }
+  const nextWidgets = spliceExpandedEachContainerWidgetIds(combinedWidgets, varToExpandedIds);
   const nextSpec: SurfaceSpec = { ...snapshot.spec, widgets: nextWidgets };
   const pendingWidgets = snapshot.pendingWidgets.filter(
     (p) => !eachVars.has(p.id) && !expandedIds.has(p.id),
@@ -149,7 +163,7 @@ export interface ApplyOpenUIEachExpansionOptions {
   readonly params: Readonly<Record<string, unknown>>;
 }
 
-/** Re-expands `@Each` subtrees against live data and active params, splicing widgets into spec. */
+/** Re-expands `@Each` subtrees against live data and active params, splicing child IDs into containers. */
 export function applyOpenUIEachExpansion(
   snapshot: StreamingOpenUISurfaceSnapshot,
   options: ApplyOpenUIEachExpansionOptions,
@@ -157,19 +171,22 @@ export function applyOpenUIEachExpansion(
   if (!snapshot.spec || !options.program.includes('@Each')) {
     return { snapshot, expandedWidgetCount: 0 };
   }
-  let expanded: SurfaceWidget[];
+  let expanded: readonly SurfaceWidget[];
+  let varToExpandedIds: ReadonlyMap<string, readonly string[]> = new Map();
   try {
-    expanded = expandOpenUIEachWidgetSubtrees(
+    const mapped = expandOpenUIEachStatementMap(
       options.program,
       options.dataBySource,
       options.params as Record<string, JsonValue>,
       { catalog: options.catalog },
     );
+    expanded = mapped.widgets;
+    varToExpandedIds = mapped.varToExpandedIds;
   } catch {
     expanded = [];
   }
   return {
-    snapshot: mergeExpandedEachWidgets(snapshot, expanded, extractEachStatementVars(options.program)),
+    snapshot: mergeExpandedEachWidgets(snapshot, expanded, varToExpandedIds),
     expandedWidgetCount: expanded.length,
   };
 }
@@ -196,7 +213,7 @@ function emptyLiveSnapshot(streaming: boolean): StreamingOpenUISurfaceSnapshot {
 
 /**
  * Parses a live OpenUI program with arbitrary-root normalization and live-data `@Each`
- * subtree expansion. Never throws: falls back to sanitized transfer then empty snapshot.
+ * subtree + container expansion. Never throws: falls back to sanitized transfer then empty snapshot.
  */
 export function parseLiveOpenUIProgram(
   options: ParseLiveOpenUIProgramOptions,
@@ -215,17 +232,17 @@ export function parseLiveOpenUIProgram(
     policy: options.policy,
     ...(options.actionSlots ? { actionSlots: options.actionSlots } : {}),
   };
+  const hoisted = program.includes('@Each') ? hoistOpenUIEachStatements(program, { catalog }) : null;
+  const parserInput = hoisted ? hoisted.sanitizedProgram : program;
   let repairCount = 0;
   let snapshot: StreamingOpenUISurfaceSnapshot | null;
-  let parseProgram = program;
   try {
-    snapshot = parseStreamingOpenUISurface(program, streamOptions, false);
+    snapshot = parseStreamingOpenUISurface(parserInput, streamOptions, false);
   } catch {
     try {
-      const repaired = sanitizeOpenUIProgramLines(program, { catalog });
+      const repaired = sanitizeOpenUIProgramLines(parserInput, { catalog });
       repairCount = repaired.issues.length;
-      parseProgram = repaired.program;
-      snapshot = parseStreamingOpenUISurface(parseProgram, streamOptions, false);
+      snapshot = parseStreamingOpenUISurface(repaired.program, streamOptions, false);
     } catch {
       snapshot = null;
     }
@@ -235,7 +252,7 @@ export function parseLiveOpenUIProgram(
       snapshot: emptyLiveSnapshot(options.streaming),
       expandedWidgetCount: 0,
       sanitizerRepairCount: repairCount || 1,
-      unknownWidgetCount: countUnknownWidgetConstructors(program, catalog),
+      unknownWidgetCount: countUnknownWidgetConstructors(parserInput, catalog),
     };
   }
   if (options.expandEach === false) {
@@ -243,11 +260,11 @@ export function parseLiveOpenUIProgram(
       snapshot,
       expandedWidgetCount: 0,
       sanitizerRepairCount: repairCount,
-      unknownWidgetCount: countUnknownWidgetConstructors(program, catalog),
+      unknownWidgetCount: countUnknownWidgetConstructors(parserInput, catalog),
     };
   }
   const expandedResult = applyOpenUIEachExpansion(snapshot, {
-    program: parseProgram,
+    program,
     catalog,
     dataBySource: options.dataBySource,
     params: options.params,
@@ -256,6 +273,6 @@ export function parseLiveOpenUIProgram(
     snapshot: expandedResult.snapshot,
     expandedWidgetCount: expandedResult.expandedWidgetCount,
     sanitizerRepairCount: repairCount,
-    unknownWidgetCount: countUnknownWidgetConstructors(program, catalog),
+    unknownWidgetCount: countUnknownWidgetConstructors(parserInput, catalog),
   };
 }

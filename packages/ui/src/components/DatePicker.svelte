@@ -1,21 +1,26 @@
+<script module lang="ts">
+  import type { DatePickerMode as _DatePickerMode, DatePickerProps as _DatePickerProps } from './date-picker-types.js';
+  import type { DatePreset as _DatePreset } from './date-picker-utils.js';
+  export type DatePickerMode = _DatePickerMode;
+  export type DatePickerProps = _DatePickerProps;
+  export type DatePreset = _DatePreset;
+</script>
+
 <script lang="ts">
-  import { tick, untrack, type ComponentProps, type Snippet } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { CalendarDays, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, X } from '@lucide/svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import DateTimeInput from './DateTimeInput.svelte';
   import TimePickerPanel from './TimePickerPanel.svelte';
   import ResponsiveOverflowTagsPopover from './ResponsiveOverflowTagsPopover.svelte';
+  import DatePickerShortcuts from './DatePickerShortcuts.svelte';
   import { Button } from './ui/button/index.js';
   import * as Popover from './ui/popover/index.js';
   import { datePickerRecipe } from '../recipes.js';
   import { computeResponsiveVisibleTagCount, observeContainerInlineWidth } from '../responsive-tag-collapse.js';
   import { cn } from '../utils.js';
-  import {
-    resolveSemanticAnatomy,
-    type SemanticSlotResolver,
-    type SemanticSlotsFor,
-  } from '../semantic-anatomy.js';
-  import { hasComponentConfig, useComponentConfig, type ControlVariant } from './component-config.js';
+  import { resolveSemanticAnatomy } from '../semantic-anatomy.js';
+  import { hasComponentConfig, useComponentConfig } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { componentText, monthLabel, resolveComponentLocale } from './component-messages.js';
   import {
@@ -30,73 +35,15 @@
     initialPickerViewDate,
     isIsoDateDisabled,
     parseFormattedDate,
+    resolveDatePresetPreviewKey,
+    resolveDatePresetValue,
     resolveDisabledTimeForDate,
     resolveNextDayGridDate,
     resolveNextSubGridIndex,
     resolveShowTimeConfig,
     toIsoDate,
     weekdayLabelsFromStart,
-    type DatePickerDisabledTimeResult,
-    type DatePickerShowTimeConfig,
-    type DisabledDateContext,
   } from './date-picker-utils.js';
-
-  export type DatePickerMode = 'date' | 'week' | 'month' | 'year' | 'quarter';
-  export interface DatePreset { label: string; value: string; }
-
-  type NativeProps = Omit<ComponentProps<typeof DateTimeInput>, 'mode' | 'value' | 'onchange' | 'disabledDate'>;
-
-  interface Props extends NativeProps {
-    value?: string | null | undefined;
-    values?: string[] | undefined;
-    multiple?: boolean | undefined;
-    /** IANA 时区别名（与 `timeZone` 等效），用于解析面板今日高亮与“此刻”时间。 */
-    timezone?: string | undefined;
-    disabledDate?: ((date: string, info?: DisabledDateContext) => boolean) | undefined;
-    /** `panel` renders the calendar panel (defaults to `true`); pass `panel={false}` for native date input. */
-    panel?: boolean | undefined;
-    picker?: DatePickerMode | undefined;
-    presets?: DatePreset[] | undefined;
-    shortcuts?: DatePreset[] | undefined;
-    shortcutsPosition?: 'left' | 'right' | 'bottom' | undefined;
-    format?: string | undefined;
-    inputReadOnly?: boolean | undefined;
-    showNowBtn?: boolean | undefined;
-    dayStartOfWeek?: 0 | 1 | 6 | undefined;
-    extra?: Snippet | undefined;
-    /** 未传入时跟随已解析 locale，英文为 Select date，中文为选择日期。 */
-    placeholder?: string | undefined;
-    /** 覆盖 ConfigProvider 与 i18n 的面板语言。不传则保持原有默认路径。 */
-    locale?: string | undefined;
-    /** Whether clear button is enabled (defaults to true) */
-    allowClear?: boolean | undefined;
-    /** Size tier */
-    size?: 'mini' | 'small' | 'default' | 'large' | undefined;
-    /** Control style variant */
-    variant?: ControlVariant | undefined;
-    /** Status validation styling */
-    status?: 'error' | 'warning' | 'normal' | undefined;
-    defaultValue?: string | null | undefined;
-    showTime?: boolean | DatePickerShowTimeConfig | undefined;
-    disabledTime?: ((date: Date) => DatePickerDisabledTimeResult) | undefined;
-    needConfirm?: boolean | undefined;
-    open?: boolean | undefined;
-    defaultOpen?: boolean | undefined;
-    maxTagCount?: number | 'responsive' | undefined;
-    maxTagPlaceholder?: ((omittedValues: string[]) => string) | undefined;
-    tagRender?: Snippet<[{ label: string; value: string; closable: boolean; onClose: () => void }]> | undefined;
-    classNames?: SemanticSlotResolver<SemanticSlotsFor<'DatePicker'>> | undefined;
-    styles?: SemanticSlotResolver<SemanticSlotsFor<'DatePicker'>> | undefined;
-    cellRender?: Snippet<[{ date: string; day: number; outside?: boolean }]> | undefined;
-    onChange?: ((value: string | null) => void) | undefined;
-    onchange?: ((value: string | null) => void) | undefined;
-    onOpenChange?: ((open: boolean) => void) | undefined;
-    onopenchange?: ((open: boolean) => void) | undefined;
-    onclear?: (() => void) | undefined;
-    onChangeMultiple?: ((dates: string[]) => void) | undefined;
-  }
-
-  export type DatePickerProps = Props;
 
   let {
     value = $bindable(null), values = $bindable<string[]>([]), multiple = false, defaultValue,
@@ -108,7 +55,7 @@
     timezone: timezoneAlias, disabledDate: disabledDateProp,
     class: className, classNames, styles: slotStyles, onChange, onchange, onOpenChange, onopenchange, onclear, onChangeMultiple,
     ...nativeProps
-  }: Props = $props();
+  }: DatePickerProps = $props();
   let multiTagContainerWidthPx = $state(0);
   const effectiveMaxTagCount = $derived.by(() => {
     if (maxTagCount === undefined) return undefined;
@@ -179,11 +126,13 @@
   let panelGridEl = $state<HTMLDivElement | null>(null);
   let focusedIso = $state<string | null>(null);
   let focusedGridKey = $state<string | null>(null);
+  let presetPreviewIso = $state<string | null>(null);
 
   function setOpen(next: boolean): void {
     if (!isControlledOpen) {
       internalOpen = next;
     }
+    if (!next) presetPreviewIso = null;
     onOpenChange?.(next);
     onopenchange?.(next);
   }
@@ -191,6 +140,7 @@
   let viewDate = $state(initialPickerViewDate(value));
   let draftDate = $state<string | null>(untrack(() => value ? String(value).split('T')[0] ?? null : null));
   let draftTime = $state<string>(untrack(() => (value && String(value).includes('T')) ? String(value).split('T')[1] ?? '00:00' : '00:00'));
+  const presetPreviewKey = $derived(resolveDatePresetPreviewKey(presetPreviewIso, viewMode));
 
   const resolvedTimeSpec = $derived(resolveDisabledTimeForDate(disabledTime, draftDate, viewDate));
   const requiresConfirm = $derived(showTimeConfig.enabled || needConfirm);
@@ -256,6 +206,10 @@
     const currentValue = value;
     void showTimeConfig.defaultTime;
     untrack(() => (open ? syncView() : syncDraftsFromValue(currentValue)));
+  });
+
+  $effect(() => {
+    if (!open) presetPreviewIso = null;
   });
 
   const title = $derived(viewMode === 'year'
@@ -363,6 +317,22 @@
     draftTime = timeStr;
     value = next;
     emitChange(next);
+    setOpen(false);
+  }
+
+  function previewPreset(iso: string | null): void {
+    presetPreviewIso = iso;
+    if (!iso) return;
+    const nextView = initialPickerViewDate(iso);
+    if (nextView.getTime() !== viewDate.getTime()) viewDate = nextView;
+  }
+
+  function applyPreset(preset: DatePreset): void {
+    if (disabled) return;
+    const resolved = resolveDatePresetValue(preset);
+    presetPreviewIso = null;
+    value = resolved;
+    emitChange(resolved);
     setOpen(false);
   }
 
@@ -608,11 +578,7 @@
     <Popover.Content class={slots.panel} style={anatomy.styles.panel} align="start">
       <div class="flex" class:flex-row-reverse={shortcutsPosition === 'right'} lang={activeLocale}>
         {#if effectiveShortcuts.length > 0 && (shortcutsPosition === 'left' || shortcutsPosition === 'right')}
-          <aside class={cn('flex flex-col gap-1 border-border p-2 min-w-28', shortcutsPosition === 'right' ? 'border-s' : 'border-e')} data-shortcuts-position={shortcutsPosition}>
-            {#each effectiveShortcuts as preset (preset.value)}
-              <Button type="button" variant="ghost" size="sm" class="justify-start text-xs" onclick={() => { value = preset.value; emitChange(preset.value); setOpen(false); }}>{preset.label}</Button>
-            {/each}
-          </aside>
+          <DatePickerShortcuts presets={effectiveShortcuts} position={shortcutsPosition} class={cn('flex flex-col gap-1 border-border p-2 min-w-28', shortcutsPosition === 'right' ? 'border-s' : 'border-e')} onSelect={applyPreset} onPreview={previewPreset} />
         {/if}
         <div class="w-64 p-2">
           <div class="mb-2 flex items-center justify-between gap-0.5">
@@ -636,8 +602,9 @@
             {#each weeks as week (week.weekKey)}
               {@const weekSelected = multiple && picker === 'week' ? values.includes(week.weekKey) : value === week.weekKey}
               {@const weekDisabled = week.days.every((d) => d.disabled)}
+              {@const weekPresetPreview = presetPreviewKey !== null && week.days.some((d) => d.iso === presetPreviewKey)}
               <div
-                class="svadmin-date-picker__week-row"
+                class={cn('svadmin-date-picker__week-row', weekPresetPreview && 'is-preset-preview')}
                 class:is-week-selected={weekSelected}
                 data-week={week.weekKey}
               >
@@ -645,7 +612,7 @@
                   type="button"
                   disabled={weekDisabled}
                   aria-pressed={weekSelected}
-                  class="svadmin-date-picker__cell svadmin-date-picker__week-num"
+                  class={cn('svadmin-date-picker__cell svadmin-date-picker__week-num', weekPresetPreview && 'is-preset-preview')}
                   onclick={() => chooseWeek(week.weekKey, weekDisabled)}
                 >
                   {week.weekNumber}
@@ -655,7 +622,7 @@
                     type="button"
                     disabled={day.disabled}
                     aria-pressed={weekSelected}
-                    class="svadmin-date-picker__cell svadmin-date-picker__day"
+                    class={cn('svadmin-date-picker__cell svadmin-date-picker__day', weekPresetPreview && day.iso === presetPreviewKey && 'is-preset-preview')}
                     class:is-outside={day.outside}
                     class:is-today={day.today}
                     class:is-selected={weekSelected}
@@ -682,6 +649,7 @@
                 style={anatomy.styles.cell}
                 class:is-outside={day.outside}
                 class:is-today={day.today}
+                class:is-preset-preview={presetPreviewKey !== null && day.iso === presetPreviewKey}
                 class:is-selected={requiresConfirm ? (draftDate === day.iso || day.selected) : day.selected}
                 onfocus={() => { focusedIso = day.iso; }}
                 onkeydown={(e) => handleDayKeydown(e, day.iso)}
@@ -709,6 +677,7 @@
                 class={cn(slots.cell, subGridConfig.cellHeight)}
                 style={anatomy.styles.cell}
                 class:is-selected={item.selected}
+                class:is-preset-preview={presetPreviewKey !== null && item.key === presetPreviewKey}
                 onfocus={() => { focusedGridKey = item.key; }}
                 onkeydown={(e) => handleSubGridKeydown(e, subKeys, item.key, subGridConfig.cols, () => { if (!item.disabled) item.pick(); })}
                 onclick={() => { if (!item.disabled) item.pick(); }}
@@ -718,11 +687,7 @@
         {/if}
 
         {#if effectiveShortcuts.length > 0 && shortcutsPosition === 'bottom'}
-          <div class={cn(slots.footer, 'mt-2 flex flex-wrap gap-1 border-t border-border pt-2')} style={anatomy.styles.footer}>
-            {#each effectiveShortcuts as preset (preset.value)}
-              <Button type="button" variant="ghost" size="sm" onclick={() => { value = preset.value; emitChange(preset.value); setOpen(false); }}>{preset.label}</Button>
-            {/each}
-          </div>
+          <DatePickerShortcuts presets={effectiveShortcuts} position="bottom" class={cn(slots.footer, 'mt-2 flex flex-wrap gap-1 border-t border-border pt-2')} style={anatomy.styles.footer} onSelect={applyPreset} onPreview={previewPreset} />
         {/if}
         {#if extra}
           <div class={cn(slots.footer, 'mt-2 border-t border-border pt-2')} style={anatomy.styles.footer} data-date-picker-extra>{@render extra()}</div>
@@ -775,6 +740,7 @@
   .svadmin-date-picker__cell.is-outside:not(.svadmin-date-picker__day) { color: var(--svadmin-text-4); opacity: 1; }
   .svadmin-date-picker__cell.is-today:not(.svadmin-date-picker__day) { box-shadow: inset 0 0 0 1px var(--primary); }
   .svadmin-date-picker__cell.is-selected:not(.svadmin-date-picker__day) { background: var(--svadmin-date-picker-cell-active-bg, var(--primary)); color: var(--primary-foreground); }
+  .svadmin-date-picker__cell.is-preset-preview, .svadmin-date-picker__week-row.is-preset-preview { box-shadow: inset 0 0 0 1px var(--primary); background: var(--primary-light-1, color-mix(in srgb, var(--primary) 12%, transparent)); }
   .svadmin-date-picker__cell:disabled { opacity: 1; color: var(--svadmin-text-4); cursor: not-allowed; }
   .svadmin-date-picker__day { position: relative; min-height: 32px; padding: 2px 0 6px; border-radius: 0; background: transparent; }
   .svadmin-date-picker__day > span { display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 24px; line-height: 1; }

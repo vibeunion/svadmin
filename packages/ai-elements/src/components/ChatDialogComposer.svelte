@@ -14,6 +14,10 @@
   import ChatRichTriggerMenu from './ChatRichTriggerMenu.svelte';
   import PromptSlotBar from './PromptSlotBar.svelte';
   import PromptInput from './prompt-input/PromptInput.svelte';
+  import type { AIShortcutSubmitMode } from '../ai-provider-context.js';
+  import type { InferencePricingConfig } from '../chat-vendor-adapters.js';
+  import { estimateInferenceCostUsd } from '../inference-telemetry.js';
+  import { resolveComposerSubmitKeyAction } from './copilot-provider-defaults.js';
 
   export interface ChatDialogComposerProps {
     value: string;
@@ -29,6 +33,9 @@
       query: string,
     ) => readonly ChatMentionEntityItem[] | Promise<readonly ChatMentionEntityItem[]>;
     readonly usageTelemetry?: ChatUsageTelemetry;
+    readonly allowAttachments?: boolean | undefined;
+    readonly submitMode?: AIShortcutSubmitMode | undefined;
+    readonly pricingConfig?: InferencePricingConfig | undefined;
     readonly onsubmit?: (detail: { value: string; attachments: ChatAttachment[] }) => void;
     readonly onstop?: () => void;
   }
@@ -45,6 +52,9 @@
     mentionItems = [],
     onSearchMentions,
     usageTelemetry,
+    allowAttachments = true,
+    submitMode,
+    pricingConfig,
     onsubmit,
     onstop,
   }: ChatDialogComposerProps = $props();
@@ -110,9 +120,35 @@
     usageTelemetry?.totalTokens
       ?? ((usageTelemetry?.promptTokens ?? 0) + (usageTelemetry?.completionTokens ?? 0) || undefined),
   );
+
+  const resolvedCostUsd = $derived.by<number | null>(() => {
+    if (!usageTelemetry || !pricingConfig) return null;
+    return estimateInferenceCostUsd(
+      {
+        inputTokens: usageTelemetry.promptTokens ?? 0,
+        outputTokens: usageTelemetry.completionTokens ?? 0,
+        ...(usageTelemetry.model ? { model: usageTelemetry.model } : {}),
+      },
+      pricingConfig,
+    );
+  });
+
+  const resolvedCostLabel = $derived(
+    resolvedCostUsd !== null && resolvedCostUsd > 0 ? `$${resolvedCostUsd.toFixed(4)}` : '',
+  );
+
+  function handleFooterKeydown(event: KeyboardEvent): void {
+    const action = resolveComposerSubmitKeyAction(event, submitMode);
+    if (action === 'native') return;
+    event.preventDefault();
+    if (action !== 'submit' || disabled) return;
+    const form = event.currentTarget instanceof HTMLElement ? event.currentTarget.querySelector('form') : null;
+    form?.requestSubmit();
+  }
 </script>
 
-<footer class="shrink-0 border-t border-border/70 bg-card p-3">
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<footer class="shrink-0 border-t border-border/70 bg-card p-3" onkeydown={handleFooterKeydown}>
   {#if promptSlots.length > 0}
     <PromptSlotBar
       slots={promptSlots}
@@ -138,6 +174,7 @@
     bind:attachments
     {disabled}
     {loading}
+    {allowAttachments}
     placeholder="Type a message…"
     ariaLabel="Message AI assistant"
     onsubmit={(detail) => onsubmit?.({ value: detail.value, attachments: detail.attachments })}
@@ -168,6 +205,9 @@
         {/if}
         {#if usageTelemetry.totalMs !== undefined}
           <span data-telemetry-total-ms={usageTelemetry.totalMs}>{usageTelemetry.totalMs}ms</span>
+        {/if}
+        {#if resolvedCostLabel}
+          <span data-testid="chat-usage-cost" data-telemetry-cost={resolvedCostUsd ?? 0}>{resolvedCostLabel}</span>
         {/if}
       </div>
     </div>

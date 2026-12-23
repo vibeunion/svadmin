@@ -14,12 +14,13 @@
     type OpenUIControlledApprovalDecision,
     type OpenUIControlledApprovalRequest,
   } from '../openui-expressions.js';
-  import { onDestroy } from 'svelte';
+  import { onDestroy, type Snippet } from 'svelte';
   import {
     buildLiveSurfaceQueryDescriptors,
     createLiveSurfaceQueryBridge,
     type HostSurfaceQueryConfig,
   } from '../openui-live-query-bridge.js';
+  import { setSurfaceQueryStateContext } from '../openui-query-context.js';
   import type { ReactiveQuerySnapshot } from '../openui-query-pushdown.js';
   import {
     type ExecutedClientRunAction,
@@ -63,6 +64,7 @@
 
   export interface LiveOpenUISurfaceBridgeProps {
     readonly dsl?: string;
+    readonly rootName?: string;
     readonly persistedMessage?: string;
     readonly initialState?: SurfaceParamValues;
     readonly baseProgram?: string;
@@ -107,6 +109,17 @@
     ) => void;
     readonly searchDebounceMs?: number;
     readonly onQuerySnapshotsChange?: (snapshots: Readonly<Record<string, ReactiveQuerySnapshot>>) => void;
+    readonly showQueryLoadingBanner?: boolean;
+    readonly queryLoading?: Snippet<[{
+      readonly loadingQueries: readonly ReactiveQuerySnapshot[];
+      readonly isRetrying: boolean;
+    }]>;
+    readonly queryError?: Snippet<[{
+      readonly failedQueries: readonly ReactiveQuerySnapshot[];
+      readonly retry: (queryId: string) => Promise<void>;
+      readonly retryAll: () => Promise<void>;
+      readonly isRetrying: boolean;
+    }]>;
     readonly onEjectSvelte?: (artifact: CompiledSurfaceSvelteArtifact) => void;
     readonly onError?: (error: SurfaceRendererError) => void;
     readonly locale?: string;
@@ -115,6 +128,7 @@
 
   let {
     dsl = '',
+    rootName,
     persistedMessage,
     initialState,
     baseProgram = '',
@@ -146,6 +160,9 @@
     onActionInvocation,
     searchDebounceMs = 250,
     onQuerySnapshotsChange,
+    showQueryLoadingBanner = false,
+    queryLoading,
+    queryError,
     onRevisionRollback,
     onEjectSvelte,
     onError,
@@ -158,6 +175,8 @@
   let liveFormValueOverrides = $state<Record<string, JsonValue>>({});
   let liveDirtyFieldOverrides = $state<readonly string[]>([]);
   let querySnapshots = $state<Readonly<Record<string, ReactiveQuerySnapshot>>>({});
+  let staleQueryDataCache = $state<Record<string, unknown>>({});
+  let retryingCount = $state(0);
   let ejectedArtifact = $state<CompiledSurfaceSvelteArtifact | null>(null);
   let showEjectedPreview = $state(false);
   let overrideProgram = $state<string | null>(null);
@@ -184,11 +203,15 @@
 
   const computedEffectiveProgram = $derived.by<string>(() => {
     const resolvedDsl = (dsl.trim() || parsedEnvelope?.dsl || '').trim();
-    return resolveLiveOpenUIProgram({ dsl: resolvedDsl, baseProgram, catalog });
+    return resolveLiveOpenUIProgram({
+      dsl: resolvedDsl,
+      baseProgram,
+      catalog,
+      ...(rootName ? { rootName } : {}),
+    });
   });
 
   $effect(() => {
-    // Reset rollback override whenever upstream `dsl`, `persistedMessage`, or `baseProgram` advances to a new turn
     void dsl;
     void persistedMessage;
     void baseProgram;
@@ -200,7 +223,6 @@
 
   const effectiveProgram = $derived(overrideProgram ?? computedEffectiveProgram);
 
-  // Stage 1: normalize arbitrary root + parse declarations/params without `@Each` expansion.
   const parsedLive = $derived.by(() =>
     parseLiveOpenUIProgram({
       program: effectiveProgram,
@@ -222,10 +244,9 @@
   });
 
   const effectiveDataBySource = $derived(
-    buildEffectiveOpenUIDataBySource(dataBySource, querySnapshots),
+    buildEffectiveOpenUIDataBySource(dataBySource, querySnapshots, staleQueryDataCache),
   );
 
-  // Stage 2: expand `@Each` widget subtrees against live merged data + active params.
   const rawSnapshot = $derived.by<StreamingOpenUISurfaceSnapshot>(() =>
     applyOpenUIEachExpansion(parsedLive.snapshot, {
       program: effectiveProgram,
@@ -235,12 +256,9 @@
     }).snapshot,
   );
 
-  // Anti-flicker commit gate: hold previous stable chart snapshot while streaming chart refs are still unresolved
   $effect(() => {
     if (!streaming || rawSnapshot.chartDataRefsResolved || !lastStableSnapshot?.spec) {
-      if (rawSnapshot.spec) {
-        lastStableSnapshot = rawSnapshot;
-      }
+      if (rawSnapshot.spec) lastStableSnapshot = rawSnapshot;
     }
   });
 
@@ -254,7 +272,6 @@
       : rawSnapshot,
   );
 
-  // Track completed programs in the user-facing revision stack
   $effect(() => {
     if (streaming || !effectiveProgram || !rawSnapshot.spec || overrideProgram !== null) return;
     const trimmedDsl = dsl.trim();
@@ -319,15 +336,26 @@
     return currentLiveContext;
   }
 
-  export function updateLiveFormValues(fieldValues: Readonly<Record<string, JsonValue>>): void {
+  export function updateLiveFormValues(
+    fieldValues: Readonly<Record<string, JsonValue>>,
+    touchedFields?: readonly string[],
+  ): void {
     const changedKeys = Object.keys(fieldValues).filter((k) => liveFormValues[k] !== fieldValues[k]);
     liveFormValueOverrides = { ...liveFormValueOverrides, ...fieldValues };
-    if (changedKeys.length > 0) {
-      liveDirtyFieldOverrides = [...new Set([...liveDirtyFieldOverrides, ...changedKeys])];
+    const dirtyCandidates = [...changedKeys, ...(touchedFields ?? [])];
+    if (dirtyCandidates.length > 0) {
+      liveDirtyFieldOverrides = [...new Set([...liveDirtyFieldOverrides, ...dirtyCandidates])];
     }
     const nextValues = { ...liveFormValues, ...fieldValues };
-    const nextDirty = [...new Set([...liveDirtyFields, ...changedKeys])];
+    const nextDirty = [...new Set([...liveDirtyFields, ...dirtyCandidates])];
     onFormValuesChange?.(nextValues, nextDirty);
+  }
+
+  function handleWidgetFormValuesChange(
+    values: Record<string, JsonValue>,
+    dirtyFields: readonly string[],
+  ): void {
+    updateLiveFormValues(values, dirtyFields);
   }
 
   function handleInteraction(event: SurfaceInteractionEvent): void {
@@ -395,6 +423,7 @@
       emitTelemetry(true);
     }
   });
+
   const liveQueryBridge = createLiveSurfaceQueryBridge({
     getToolProvider: () => toolProvider,
     getDataProvider: () => dataProvider,
@@ -404,13 +433,26 @@
     },
     onSnapshotChange: (snaps) => {
       querySnapshots = snaps;
+      const nextStale = { ...staleQueryDataCache };
+      let staleChanged = false;
+      for (const [qid, qSnap] of Object.entries(snaps)) {
+        if (qSnap.status !== 'error' && qSnap.data !== undefined && nextStale[qid] !== qSnap.data) {
+          nextStale[qid] = qSnap.data;
+          staleChanged = true;
+        }
+      }
+      if (staleChanged) staleQueryDataCache = nextStale;
       onQuerySnapshotsChange?.(snaps);
     },
   });
 
+  const loadingQueries = $derived(
+    Object.values(querySnapshots).filter((q) => q.status === 'loading'),
+  );
   const failedQueries = $derived(
     Object.values(querySnapshots).filter((q) => q.status === 'error'),
   );
+  const isRetrying = $derived(retryingCount > 0);
 
   $effect(() => {
     if (streaming) return;
@@ -425,9 +467,39 @@
   });
 
   export async function retryQuery(queryId: string): Promise<void> {
-    await liveQueryBridge.retryQuery(queryId);
-    if (rendererRef?.refresh) await rendererRef.refresh(queryId);
+    retryingCount += 1;
+    try {
+      await liveQueryBridge.retryQuery(queryId);
+      if (rendererRef?.refresh) await rendererRef.refresh(queryId);
+    } finally {
+      retryingCount = Math.max(0, retryingCount - 1);
+    }
   }
+
+  export async function retryAllQueries(): Promise<void> {
+    const ids = failedQueries.map((q) => q.id);
+    if (ids.length === 0) {
+      retryingCount += 1;
+      try {
+        await liveQueryBridge.refreshAll();
+        if (rendererRef?.refresh) await rendererRef.refresh();
+      } finally {
+        retryingCount = Math.max(0, retryingCount - 1);
+      }
+      return;
+    }
+    await Promise.all(ids.map((id) => retryQuery(id)));
+  }
+
+  setSurfaceQueryStateContext({
+    get isLoading() { return loadingQueries.length > 0; },
+    get isRetrying() { return isRetrying; },
+    get errors() { return failedQueries; },
+    get loadingQueries() { return loadingQueries; },
+    get snapshots() { return querySnapshots; },
+    retry: retryQuery,
+    retryAll: retryAllQueries,
+  });
 
   onDestroy(() => {
     liveQueryBridge.dispose();
@@ -544,10 +616,12 @@
     }
     if (pendingSteps.length > 0) void dispatchOpenUIActionSequence(pendingSteps);
   });
+
+  const ejectBtnClass = 'svadmin-live-openui-bridge__eject-btn cursor-pointer rounded border border-border bg-card px-2 py-0.5 font-mono text-[11px] text-foreground transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-60';
 </script>
 
 <div
-  class="svadmin-live-openui-bridge {className}"
+  class="svadmin-live-openui-bridge w-full min-w-0 {className}"
   data-testid="live-openui-surface-bridge"
   data-streaming={streaming ? 'true' : 'false'}
   data-theme={theme}
@@ -556,13 +630,13 @@
 >
   {#if streamSnapshot.spec || streamSnapshot.partialWidget}
     {#if (showEjectAction || (showRevisionBar && revisionHistory.length > 1)) && !streaming && streamSnapshot.spec}
-      <div class="svadmin-live-openui-bridge__toolbar" data-testid="live-openui-bridge-toolbar">
+      <div class="svadmin-live-openui-bridge__toolbar mb-1.5 flex flex-wrap items-center justify-end gap-2" data-testid="live-openui-bridge-toolbar">
         {#if showRevisionBar && revisionHistory.length > 1}
-          <div class="svadmin-live-openui-bridge__revisions" role="group" aria-label="Surface revisions" data-testid="live-openui-revision-bar">
+          <div class="svadmin-live-openui-bridge__revisions mr-auto inline-flex items-center gap-1" role="group" aria-label="Surface revisions" data-testid="live-openui-revision-bar">
             {#each revisionHistory as rev (rev.revision)}
               <button
                 type="button"
-                class="svadmin-live-openui-bridge__rev-chip {activeRevisionNum === rev.revision ? 'is-active' : ''}"
+                class="svadmin-live-openui-bridge__rev-chip cursor-pointer rounded-full border bg-card px-1.5 py-0.5 font-mono text-[11px] {activeRevisionNum === rev.revision ? 'is-active border-primary font-semibold text-primary' : 'border-border text-muted-foreground'}"
                 data-testid="live-openui-rev-{rev.revision}"
                 title={rev.label}
                 onclick={() => rollbackRevision(rev.revision)}
@@ -572,13 +646,13 @@
             {/each}
           </div>
         {/if}
-        <span class="svadmin-live-openui-bridge__meta">
+        <span class="svadmin-live-openui-bridge__meta font-mono text-[11px] text-muted-foreground">
           {streamSnapshot.spec.widgets.length} widgets
         </span>
         {#if showEjectAction}
           <button
             type="button"
-            class="svadmin-live-openui-bridge__eject-btn"
+            class={ejectBtnClass}
             data-testid="live-openui-eject-svelte"
             onclick={() => ejectToSvelteComponent()}
           >
@@ -587,15 +661,34 @@
         {/if}
       </div>
     {/if}
+    {#if loadingQueries.length > 0 && (queryLoading || showQueryLoadingBanner)}
+      {#if queryLoading}
+        {@render queryLoading({ loadingQueries, isRetrying })}
+      {:else}
+        <div class="mb-2 flex items-center justify-between rounded-md border border-border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground" role="status" aria-busy="true" data-testid="live-openui-query-loading-banner">
+          <span>{isRetrying ? 'Retrying' : 'Loading'} {loadingQueries.length} query source{loadingQueries.length > 1 ? 's' : ''}…</span>
+        </div>
+      {/if}
+    {/if}
     {#if failedQueries.length > 0}
-      <div class="svadmin-live-openui-bridge__query-errors" role="alert" data-testid="live-openui-query-error-banner">
-        {#each failedQueries as fq (fq.id)}
-          <div class="svadmin-live-openui-bridge__query-error-row" data-testid="live-openui-query-error-{fq.id}">
-            <span>Query <code>{fq.id}</code> failed: {fq.error ?? 'Execution error'}</span>
-            <button type="button" class="svadmin-live-openui-bridge__eject-btn" data-testid="live-openui-query-retry-{fq.id}" onclick={() => void retryQuery(fq.id)}>Retry</button>
-          </div>
-        {/each}
-      </div>
+      {#if queryError}
+        {@render queryError({ failedQueries, retry: retryQuery, retryAll: retryAllQueries, isRetrying })}
+      {:else}
+        <div class="svadmin-live-openui-bridge__query-errors mb-2 flex flex-col gap-1.5 rounded-md border border-destructive bg-card px-3 py-2 text-xs text-destructive" role="alert" data-testid="live-openui-query-error-banner">
+          {#if failedQueries.length > 1}
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-medium">{failedQueries.length} queries failed</span>
+              <button type="button" class={ejectBtnClass} data-testid="live-openui-query-retry-all" disabled={isRetrying} onclick={() => void retryAllQueries()}>Retry all</button>
+            </div>
+          {/if}
+          {#each failedQueries as fq (fq.id)}
+            <div class="svadmin-live-openui-bridge__query-error-row flex items-center justify-between gap-2" data-testid="live-openui-query-error-{fq.id}">
+              <span>Query <code>{fq.id}</code> failed: {fq.error ?? 'Execution error'}</span>
+              <button type="button" class={ejectBtnClass} data-testid="live-openui-query-retry-{fq.id}" disabled={isRetrying} onclick={() => void retryQuery(fq.id)}>Retry</button>
+            </div>
+          {/each}
+        </div>
+      {/if}
     {/if}
     <SurfaceRenderer
       bind:this={rendererRef}
@@ -613,106 +706,17 @@
       {...(onMutationApproval ? { onMutationApproval } : {})}
       {...(onMutationResult ? { onMutationResult } : {})}
       {...(onError ? { onError } : {})}
+      initialFormValues={liveFormValues}
+      onFormValuesChange={handleWidgetFormValuesChange}
       onInteraction={handleInteraction}
       {...(locale ? { locale } : {})}
     />
     {#if showEjectedPreview && ejectedArtifact}
-      <pre class="svadmin-live-openui-bridge__ejected-code" data-testid="live-openui-ejected-code"><code>{ejectedArtifact.svelteCode}</code></pre>
+      <pre class="svadmin-live-openui-bridge__ejected-code mt-2 max-h-56 overflow-auto rounded-md border border-border bg-muted p-2.5 font-mono text-[11px] whitespace-pre text-foreground" data-testid="live-openui-ejected-code"><code>{ejectedArtifact.svelteCode}</code></pre>
     {/if}
   {:else}
-    <div class="svadmin-live-openui-bridge__boot" role="status" aria-busy="true" data-testid="live-openui-bridge-boot">
+    <div class="svadmin-live-openui-bridge__boot rounded-lg border border-dashed border-border bg-card px-4 py-3 text-xs text-muted-foreground" role="status" aria-busy="true" data-testid="live-openui-bridge-boot">
       <span>Preparing interactive surface…</span>
     </div>
   {/if}
 </div>
-
-<style>
-  .svadmin-live-openui-bridge { width: 100%; min-width: 0; }
-  .svadmin-live-openui-bridge__toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.5rem;
-    margin-bottom: 0.375rem;
-  }
-  .svadmin-live-openui-bridge__revisions {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    margin-right: auto;
-  }
-  .svadmin-live-openui-bridge__rev-chip {
-    padding: 0.1rem 0.4rem;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--card);
-    color: var(--muted-foreground);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.6875rem;
-    cursor: pointer;
-  }
-  .svadmin-live-openui-bridge__rev-chip.is-active {
-    border-color: var(--primary);
-    color: var(--primary);
-    font-weight: 600;
-  }
-  .svadmin-live-openui-bridge__meta {
-    color: var(--muted-foreground);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.6875rem;
-  }
-  .svadmin-live-openui-bridge__eject-btn {
-    padding: 0.15rem 0.5rem;
-    border: 1px solid var(--border);
-    border-radius: 0.25rem;
-    background: var(--card);
-    color: var(--foreground);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.6875rem;
-    cursor: pointer;
-  }
-  .svadmin-live-openui-bridge__eject-btn:hover {
-    border-color: var(--primary);
-    color: var(--primary);
-  }
-  .svadmin-live-openui-bridge__ejected-code {
-    margin-top: 0.5rem;
-    max-height: 14rem;
-    overflow: auto;
-    padding: 0.625rem;
-    border: 1px solid var(--border);
-    border-radius: 0.375rem;
-    background: var(--muted);
-    color: var(--foreground);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.6875rem;
-    white-space: pre;
-  }
-  .svadmin-live-openui-bridge__query-errors {
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-    margin-bottom: 0.5rem;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--destructive);
-    border-radius: 0.375rem;
-    background: var(--card);
-    color: var(--destructive);
-    font-size: 0.75rem;
-  }
-  .svadmin-live-openui-bridge__query-error-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-  .svadmin-live-openui-bridge__boot {
-    padding: 0.75rem 1rem;
-    border: 1px dashed var(--border);
-    border-radius: 0.5rem;
-    background: var(--card);
-    color: var(--muted-foreground);
-    font-size: 0.75rem;
-  }
-</style>

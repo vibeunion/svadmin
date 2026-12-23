@@ -64,6 +64,33 @@ function resolvePricing(
   return undefined;
 }
 
+/** 根据 token 用量与定价配置估算单轮成本（未配置定价时返回 null）。 */
+export function estimateInferenceCostUsd(
+  usage: {
+    readonly inputTokens: number;
+    readonly outputTokens: number;
+    readonly cachedInputTokens?: number | undefined;
+    readonly model?: string | undefined;
+  },
+  pricingConfig?: InferencePricingConfig,
+): number | null {
+  const pricing = resolvePricing(pricingConfig, usage.model);
+  if (!pricing) return null;
+  const inputRate = pricing.inputPerMillion;
+  const outputRate = pricing.outputPerMillion;
+  if (inputRate === undefined && outputRate === undefined) return null;
+  const cachedInputTokens = Math.max(0, usage.cachedInputTokens ?? 0);
+  const cachedRate = pricing.cachedInputPerMillion ?? inputRate ?? 0;
+  const uncached = Math.max(0, usage.inputTokens - cachedInputTokens);
+  const effectiveOutput = Math.max(0, usage.outputTokens);
+  const cost =
+    (uncached * (inputRate ?? 0) +
+      cachedInputTokens * cachedRate +
+      effectiveOutput * (outputRate ?? 0)) /
+    1_000_000;
+  return Number(cost.toFixed(8));
+}
+
 /** Tracks TTFT, throughput, token/cache usage and estimated cost for a single assistant turn. */
 export function createInferenceTelemetryTracker(
   pricingConfig?: InferencePricingConfig,

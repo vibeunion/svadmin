@@ -10,7 +10,7 @@
   color: var(--foreground);
 }
 .svadmin-tabs-list[data-variant="rounded"] .svadmin-tabs-trigger[data-state="active"] {
-  background: var(--svadmin-fill-2, var(--accent));
+  background: var(--primary-light-1, color-mix(in srgb, var(--primary) 14%, transparent));
   color: var(--primary);
   font-weight: 500;
   box-shadow: none;

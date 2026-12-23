@@ -24,7 +24,15 @@ import type { OpenUIV1PersistedContext } from './openui-v1-envelope.js';
 import type { SurfaceParamDefinition, SurfaceParamValues } from './reactive-params.js';
 import type { JsonValue, SurfaceCatalog, SurfacePolicy, SurfaceSpec } from './types.js';
 
-export type OpenUIChannelPlatform = 'lark' | 'dingtalk' | 'wecom' | 'slack' | 'teams';
+export type OpenUIChannelPlatform =
+  | 'lark'
+  | 'dingtalk'
+  | 'wecom'
+  | 'slack'
+  | 'teams'
+  | 'discord'
+  | 'telegram'
+  | 'whatsapp';
 
 export interface OpenUIChannelSessionState {
   surfaceId?: string;

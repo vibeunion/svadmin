@@ -62,10 +62,13 @@ export {
   computeVirtualizedTurnWindow,
   decoratePromptWithSkillAndSwitches,
   deriveCopilotSessionTitle,
+  exportCopilotSession,
   groupCopilotConversations,
   loadPersistedCopilotSessions,
   matchCopilotSessionShortcut,
+  renameCopilotSession,
   savePersistedCopilotSessions,
+  togglePinCopilotSession,
   shouldStickCopilotThreadToBottom,
   type CopilotConversationGroup,
   type CopilotConversationSession,
@@ -302,3 +305,126 @@ export {
   type InferenceTelemetryTracker,
 } from './chat-vendor-adapters.js';
 export { default as InferenceMetricsBar } from './components/InferenceMetricsBar.svelte';
+
+// Horizon-15 Lane 3: global AIProvider, headless chat SDK, 4-slot Sender & drop zone.
+export {
+  AI_PROVIDER_MESSAGES,
+  mergeAIProviderMessages,
+  resolveAISemanticContext,
+  isModKeySubmit,
+  setAIProviderContext,
+  useAIProviderContext,
+  useAIProviderMessages,
+  type AIComponentName,
+  type AIProviderLocale,
+  type AIProviderDirection,
+  type AIShortcutSubmitMode,
+  type AISemanticSlotMap,
+  type AIProviderShortcuts,
+  type AIProviderMessagePack,
+  type AIProviderMessagesOverride,
+  type AIProviderContextValue,
+  type AIProviderSenderMessages,
+  type AIProviderConversationsMessages,
+  type AIProviderThoughtChainMessages,
+  type AIProviderBubbleMessages,
+  type AIProviderSourcesMessages,
+  type AIProviderDropZoneMessages,
+  type AIProviderTelemetry,
+  type AIProviderCopyEvent,
+  type AIProviderFeedbackEvent,
+  type AIProviderBranchChangeEvent,
+  type AIProviderSourceClickEvent,
+  type AIProviderThinkToggleEvent,
+} from './ai-provider-context.js';
+export { default as AIProvider } from './components/AIProvider.svelte';
+export {
+  default as Sender,
+  type SenderSemanticSlot,
+  type SenderSkillTag,
+  type SenderSlotConfigItem,
+  type SenderSlotSelectOption,
+  type SenderSpeechConfig,
+} from './components/Sender.svelte';
+export { default as SenderSwitch } from './components/SenderSwitch.svelte';
+export { default as AttachmentsDropZone } from './components/AttachmentsDropZone.svelte';
+export { default as ThinkBlock } from './components/ThinkBlock.svelte';
+export {
+  default as Welcome,
+  type WelcomeProps,
+  type WelcomeSemanticSlot,
+  type WelcomeVariant,
+} from './components/Welcome.svelte';
+export {
+  default as Prompts,
+  type PromptsItem,
+  type PromptsProps,
+  type PromptsSemanticSlot,
+} from './components/Prompts.svelte';
+export {
+  createAINotification,
+  type AINotificationConstructorLike,
+  type AINotificationController,
+  type AINotificationHandle,
+  type AINotificationInstanceLike,
+  type AINotificationOpenOptions,
+  type AINotificationPermission,
+  type CreateAINotificationOptions,
+} from './ai-notification.js';
+export {
+  splitStreamingThinkSegments,
+  type StreamingThinkSegment,
+} from './think-stream-parser.js';
+export {
+  resolveAIProviderDefaults,
+  resolveAIProviderLocaleTag,
+  type AIProviderDefaultOverrides,
+  type ResolvedAIProviderDefaults,
+} from './components/copilot-provider-defaults.js';
+export {
+  createAIChatStore,
+  createAIConversationsStore,
+  type AIChatStreamInput,
+  type AIChatRawStream,
+  type AIChatStreamFactory,
+  type AIChatStreamSource,
+  type AIChatFetchTransport,
+  type CreateAIChatStoreOptions,
+  type AIChatStore,
+  type CreateAIConversationsStoreOptions,
+  type AIConversationsStore,
+} from './ai-chat-sdk.svelte.js';
+
+// Horizon-18 Lane 3: pure-Tailwind declarative BubbleList, Suggestion, FeedbackActions & AIFileTree.
+export {
+  default as BubbleList,
+  type BubbleListItem,
+  type BubbleListProps,
+  type BubbleListRole,
+  type BubbleListRoleDefaults,
+  type BubbleListRolesConfig,
+  type BubbleListSemanticSlot,
+} from './components/BubbleList.svelte';
+export {
+  default as Suggestion,
+  type SuggestionChildContext,
+  type SuggestionEntry,
+  type SuggestionItemsSource,
+  type SuggestionProps,
+  type SuggestionSemanticSlot,
+} from './components/Suggestion.svelte';
+export {
+  default as FeedbackActions,
+  type FeedbackActionExtraItem,
+  type FeedbackActionsProps,
+  type FeedbackActionsSemanticSlot,
+  type FeedbackRatingValue,
+} from './components/FeedbackActions.svelte';
+export {
+  default as AIFileTree,
+  buildAIFileTreeFromPaths,
+  type AIFileChangeStatus,
+  type AIFileTreeNode,
+  type AIFileTreeProps,
+  type AIFileTreeSemanticSlot,
+} from './components/AIFileTree.svelte';

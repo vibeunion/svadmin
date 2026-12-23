@@ -28,6 +28,7 @@
     type SemanticSlotsFor,
   } from '../semantic-anatomy.js';
   import { cn } from '../utils.js';
+  import { createDebouncedAsyncFieldValidator, type DebouncedAsyncFieldValidator } from '../form-async-validator.js';
 
   interface Props {
     id?: string | undefined;
@@ -42,6 +43,8 @@
     dependencies?: FormNamePath[] | undefined;
     validateTrigger?: FormValidateTrigger | FormValidateTrigger[] | undefined;
     validateDebounce?: number | undefined;
+    validateDebounceMs?: number | undefined;
+    asyncValidator?: ((value: unknown, signal: AbortSignal) => Promise<string | null | undefined>) | undefined;
     validateFirst?: boolean | 'parallel' | undefined;
     help?: string | Snippet | undefined;
     extra?: string | Snippet | undefined;
@@ -91,6 +94,8 @@
     dependencies = [],
     validateTrigger: itemValidateTrigger,
     validateDebounce: itemValidateDebounce,
+    validateDebounceMs,
+    asyncValidator,
     validateFirst: itemValidateFirst,
     help,
     extra,
@@ -190,14 +195,72 @@
   let registeredError = $state<string | undefined>(undefined);
   let registeredWarning = $state<string | undefined>(undefined);
   let registeredValidating = $state(false);
+  const currentValue = $derived(resolvedFieldKey && formCtx ? formCtx.getFieldValue(resolvedFieldKey) : undefined);
+  let asyncValidating = $state(false);
+  let asyncValidationError = $state<string | undefined>(undefined);
+  let asyncValidatorInstance: DebouncedAsyncFieldValidator | undefined;
+  let asyncPrimed = false;
+  let asyncValidatorRef: Props['asyncValidator'] = undefined;
+  let asyncDebounceRef: number | undefined = undefined;
+  const ASYNC_UNINITIALIZED = Symbol('svadmin-async-uninit');
+  let asyncLastValue: unknown = ASYNC_UNINITIALIZED;
+  $effect(() => {
+    const validatorFn = asyncValidator;
+    const debounceMs = validateDebounceMs;
+    const valueSnapshot = currentValue;
+    if (!validatorFn) {
+      asyncValidatorInstance?.cancel();
+      asyncValidatorInstance = undefined;
+      asyncValidatorRef = undefined;
+      asyncDebounceRef = debounceMs;
+      asyncLastValue = valueSnapshot;
+      asyncValidating = false;
+      asyncValidationError = undefined;
+      return;
+    }
+    if (validatorFn !== asyncValidatorRef || debounceMs !== asyncDebounceRef) {
+      asyncValidatorInstance?.cancel();
+      asyncValidatorInstance = createDebouncedAsyncFieldValidator({ validator: validatorFn, validateDebounceMs: debounceMs ?? 300 });
+      asyncValidatorRef = validatorFn;
+      asyncDebounceRef = debounceMs;
+      if (asyncLastValue === ASYNC_UNINITIALIZED) {
+        asyncPrimed = true;
+        asyncLastValue = valueSnapshot;
+        return;
+      }
+    }
+    if (!asyncPrimed) {
+      asyncPrimed = true;
+      asyncLastValue = valueSnapshot;
+      return;
+    }
+    if (Object.is(valueSnapshot, asyncLastValue)) return;
+    asyncLastValue = valueSnapshot;
+    const controller = asyncValidatorInstance;
+    if (!controller) return;
+    asyncValidationError = undefined;
+    asyncValidating = true;
+    let active = true;
+    void controller.validate(valueSnapshot).then((result) => {
+      if (!active) return;
+      asyncValidating = false;
+      asyncValidationError = typeof result === 'string' && result.trim().length > 0 ? result : undefined;
+    });
+    return () => {
+      active = false;
+      controller.cancel();
+    };
+  });
   const effectiveError = $derived(
-    resolvedFieldKey ? (formCtx?.getError(resolvedFieldKey) ?? registeredError) : registeredError,
+    resolvedFieldKey
+      ? (formCtx?.getError(resolvedFieldKey) ?? registeredError ?? asyncValidationError)
+      : (registeredError ?? asyncValidationError),
   );
   const effectiveWarning = $derived(
     resolvedFieldKey ? (formCtx?.getWarning?.(resolvedFieldKey) ?? registeredWarning) : registeredWarning,
   );
   const isValidating = $derived(
-    registeredValidating || (resolvedFieldKey ? (formCtx?.isValidating(resolvedFieldKey) ?? false) : false),
+    asyncValidating || registeredValidating || (resolvedFieldKey ? (formCtx?.isValidating(resolvedFieldKey) ?? false) : false),
   );
   const effectiveStatus = $derived(
     validateStatus ?? (isValidating ? 'validating' : effectiveError ? 'error' : effectiveWarning ? 'warning' : undefined),
@@ -206,7 +269,6 @@
   const hasRequiredMark = $derived(
     required || rules.some((r) => r.required) || (resolvedFieldKey ? (formCtx?.getRules(resolvedFieldKey).some((r) => r.required) ?? false) : false),
   );
-  const currentValue = $derived(resolvedFieldKey && formCtx ? formCtx.getFieldValue(resolvedFieldKey) : undefined);
   const projectedValue = $derived.by(() => {
     if (!getValueProps) return currentValue;
     const mapped = getValueProps(currentValue);
@@ -252,6 +314,7 @@
     }
   });
   onDestroy(() => {
+    asyncValidatorInstance?.cancel();
     unregister?.();
     unsubscribeDeps?.();
     if (resolvedFieldKey) {
@@ -404,6 +467,7 @@
     data-svadmin-component="FormItem"
     data-field={resolvedFieldKey}
     data-validate-status={effectiveStatus}
+    data-validating={isValidating ? 'true' : undefined}
     data-feedback={resolvedFeedback ? 'true' : undefined}
     data-col-breakpoint={activeBreakpoint}
     style={joinInlineStyles(styleProp, anatomy.styles.root)}
@@ -505,7 +569,7 @@
             validate,
           })}
         </div>
-        {#if (resolvedFeedback || errorDisplay === 'popover') && effectiveStatus}
+        {#if (resolvedFeedback || errorDisplay === 'popover' || isValidating) && effectiveStatus}
           <span class="svadmin-form-item__feedback shrink-0 inline-flex items-center" data-status={effectiveStatus} aria-hidden="true">
             {#if customFeedbackIcon !== undefined}
               {#if typeof customFeedbackIcon === 'function'}

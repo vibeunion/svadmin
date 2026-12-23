@@ -14,6 +14,10 @@ import {
 export { DEFAULT_SURFACE_CATALOG_VERSION, STYLED_SURFACE_CATALOG_VERSION } from './builtin-definitions.js';
 export {
   defineSurfaceCatalog,
+  extendSurfaceCatalog,
+  extendSurfaceDefinitions,
+  type ExtendSurfaceCatalogOptions,
+  type ExtendedSurfaceCatalog,
   type SurfaceRenderCatalog,
   type SurfaceWidgetRegistration,
   type SurfaceWidgetRendererProps,

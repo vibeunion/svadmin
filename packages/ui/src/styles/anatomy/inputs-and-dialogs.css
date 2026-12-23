@@ -544,26 +544,40 @@
 }
 
 .svadmin-input-addon-before,
-.svadmin-input-addon-after {
+.svadmin-input-addon-after,
+[data-slot="input-addon-before"],
+[data-slot="input-addon-after"] {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
   height: 100%;
   padding: 0 12px;
-  background: var(--svadmin-fill-2, var(--muted));
+  border: 0;
+  border-radius: 0;
+  background: var(--svadmin-fill-3, var(--muted));
   color: var(--color-text-2, var(--muted-foreground));
   font-size: var(--svadmin-text-body);
   white-space: nowrap;
 }
 
-.svadmin-input-addon-before {
-  border-inline-end: 1px solid var(--border);
-  margin-inline-end: 12px;
+.svadmin-input-addon-before,
+[data-slot="input-addon-before"] {
+  margin-inline-end: 0;
 }
 
-.svadmin-input-addon-after {
-  border-inline-start: 1px solid var(--border);
-  margin-inline-start: 12px;
+.svadmin-input-addon-after,
+[data-slot="input-addon-after"] {
+  margin-inline-start: 0;
+}
+
+.svadmin-input-wrapper[data-variant="filled"] [data-slot="input-addon-before"],
+.svadmin-input-wrapper[data-variant="filled"] [data-slot="input-addon-after"] {
+  border-radius: 0;
+}
+
+.svadmin-input-count[data-limit-state="error"],
+[data-slot="input-word-limit"][data-limit-state="error"] {
+  color: var(--destructive);
 }
 
 .svadmin-input-wrapper .svadmin-input:not([data-input-type="file"]) {
@@ -723,7 +737,8 @@
   user-select: none;
 }
 
-.svadmin-textarea-word-limit[data-limit-state="error"] {
+.svadmin-textarea-word-limit[data-limit-state="error"],
+[data-slot="textarea-word-limit"][data-limit-state="error"] {
   color: var(--destructive);
 }
 

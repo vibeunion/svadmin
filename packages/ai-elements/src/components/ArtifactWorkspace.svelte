@@ -16,7 +16,12 @@
 <script lang="ts">
   import { Check, Code2, Copy, Download, FileDiff, Eye, Maximize2, Minimize2, Route } from '@lucide/svelte';
   import type { Snippet } from 'svelte';
+  import { useAIProviderContext, type AIProviderDirection } from '../ai-provider-context.js';
   import { cn } from '../utils.js';
+  import {
+    applyAIProviderClassPrefix,
+    resolveAIProviderDefaults,
+  } from './copilot-provider-defaults.js';
 
   type Props = {
     artifacts?: readonly WorkspaceArtifactVersion[];
@@ -25,6 +30,8 @@
     openuiSnippet?: Snippet<[WorkspaceArtifactVersion]>;
     collapsed?: boolean;
     collapsible?: boolean;
+    locale?: string | undefined;
+    direction?: AIProviderDirection | undefined;
     class?: string;
     onCollapseChange?: (collapsed: boolean) => void;
     onClose?: () => void;
@@ -53,6 +60,8 @@
     openuiSnippet,
     collapsed = $bindable(false),
     collapsible = true,
+    locale,
+    direction,
     class: className = '',
     onCollapseChange,
     onClose,
@@ -60,6 +69,14 @@
     onDownload,
     onCopy,
   }: Props = $props();
+
+  const aiContext = useAIProviderContext();
+  const defaults = $derived(
+    resolveAIProviderDefaults(aiContext, {
+      ...(locale === undefined ? {} : { locale }),
+      ...(direction === undefined ? {} : { direction }),
+    }),
+  );
 
   let selectedId = $state<string | null>(null);
   let activeTab = $state<WorkspaceArtifactTab>('preview');
@@ -203,7 +220,9 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <section
-  class={cn('svadmin-artifact-workspace', collapsed && 'is-collapsed', className)}
+  class={cn(applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-artifact-workspace'), collapsed && 'is-collapsed', className)}
+  dir={defaults.direction}
+  data-locale={defaults.localeTag}
   data-testid="artifact-workspace"
   data-collapsed={collapsed ? 'true' : 'false'}
   data-selected-artifact-id={selectedArtifact?.id ?? ''}

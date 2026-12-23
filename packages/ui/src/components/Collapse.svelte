@@ -64,6 +64,8 @@
     destroyInactivePanel?: boolean;
     /** 首次展开前不渲染内容，对齐参考实现的 lazyload。 */
     lazyload?: boolean;
+    /** 拆分模式：每个面板为独立卡片，间隔 var(--svadmin-space-2)。 */
+    split?: boolean | undefined;
     /** 是否显示展开图标。 */
     showExpandIcon?: boolean;
     /** 自定义展开图标，替代默认 ChevronDown。 */
@@ -93,6 +95,7 @@
     accordion = false,
     bordered = true,
     ghost = false,
+    split = false,
     collapsible = 'header',
     expandIconPosition = 'right',
     size: sizeProp,
@@ -116,11 +119,11 @@
   const config = useComponentConfig();
   const size = $derived(resolveSizeToken(sizeProp, config));
   const effectiveDestroyOnHide = $derived(destroyInactivePanel ?? destroyOnHide);
-  const baseSlots = $derived(collapseRecipe({ bordered, ghost }));
+  const baseSlots = $derived(collapseRecipe({ bordered, ghost, split }));
   const anatomy = $derived(
     resolveSemanticAnatomy({
       component: 'Collapse',
-      props: { bordered, ghost, accordion, collapsible, expandIconPosition, size },
+      props: { bordered, ghost, split, accordion, collapsible, expandIconPosition, size },
       baseClasses: baseSlots,
       configClassNames: config.semanticClassNames,
       configStyles: config.semanticStyles,
@@ -234,6 +237,7 @@
     style={joinInlineStyles(styleProp, anatomy.styles.root)}
     data-bordered={bordered}
     data-ghost={ghost ? 'true' : undefined}
+    data-split={split ? 'true' : undefined}
     data-collapsible={collapsible}
     data-expand-icon-position={expandIconPosition}
     data-size={size}
@@ -369,13 +373,37 @@
   .svadmin-collapse--borderless :global(.svadmin-collapse-item__header),
   .svadmin-collapse--borderless :global(.svadmin-collapse__trigger),
   .svadmin-collapse--borderless :global(.svadmin-collapse__trigger[aria-expanded='true']) { background: transparent; }
+  .svadmin-collapse--ghost :global(.svadmin-collapse-item__header),
+  .svadmin-collapse--ghost :global(.svadmin-collapse__trigger),
+  .svadmin-collapse--ghost :global(.svadmin-collapse__trigger[aria-expanded='true']) { background: transparent; }
   .svadmin-collapse--borderless > :global(.svadmin-collapse__item + .svadmin-collapse__item) { border-block-start: 1px solid var(--svadmin-collapse-border-color, var(--border)); }
   .svadmin-collapse :global(.svadmin-collapse__item + .svadmin-collapse__item) { border-block-start: 1px solid var(--svadmin-collapse-border-color, var(--border)); }
+  .svadmin-collapse[data-split='true'],
+  .svadmin-collapse--split {
+    display: flex;
+    flex-direction: column;
+    gap: var(--svadmin-space-2, 8px);
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .svadmin-collapse[data-split='true'] > :global(.svadmin-collapse__item),
+  .svadmin-collapse--split > :global(.svadmin-collapse__item) {
+    overflow: hidden;
+    border: 1px solid var(--svadmin-collapse-border-color, var(--border));
+    border-radius: var(--radius-md);
+    background: var(--svadmin-collapse-bg, var(--card));
+  }
+  .svadmin-collapse[data-split='true'] > :global(.svadmin-collapse__item + .svadmin-collapse__item),
+  .svadmin-collapse--split > :global(.svadmin-collapse__item + .svadmin-collapse__item) {
+    border-block-start: 1px solid var(--svadmin-collapse-border-color, var(--border));
+  }
   .svadmin-collapse :global(.svadmin-collapse-item__header) {
     display: flex;
     align-items: center;
     width: 100%;
-    background: var(--svadmin-collapse-header-bg, var(--card));
+    background: var(--svadmin-collapse-header-bg, var(--svadmin-fill-1, var(--muted)));
   }
   .svadmin-collapse :global(.svadmin-collapse__trigger) {
     display: flex;
@@ -387,7 +415,7 @@
     font-size: var(--svadmin-text-body);
     line-height: var(--svadmin-control-h-mini);
     border: 0;
-    background: var(--svadmin-collapse-header-bg, var(--card));
+    background: var(--svadmin-collapse-header-bg, var(--svadmin-fill-1, var(--muted)));
     color: var(--foreground);
     text-align: start;
     cursor: pointer;
@@ -398,7 +426,7 @@
     outline: var(--svadmin-focus-width, 2px) solid var(--ring);
     outline-offset: -2px;
   }
-  .svadmin-collapse :global(.svadmin-collapse__trigger[aria-expanded='true']) { background: var(--card); }
+  .svadmin-collapse :global(.svadmin-collapse__trigger[aria-expanded='true']) { background: var(--svadmin-collapse-header-bg, var(--svadmin-fill-1, var(--muted))); }
   .svadmin-collapse :global(.svadmin-collapse__label) { display: grid; flex: 1; gap: 0.1rem; min-width: 0; }
   .svadmin-collapse :global(.svadmin-collapse__label strong) { font-size: var(--svadmin-text-body); font-weight: 400; }
   .svadmin-collapse :global(.svadmin-collapse__trigger[aria-expanded='true'] .svadmin-collapse__label strong) { font-weight: 500; }
@@ -417,6 +445,7 @@
     display: grid;
     grid-template-rows: 0fr;
     border-block-start: 1px solid transparent;
+    background: var(--card);
     color: var(--muted-foreground);
     font-size: var(--svadmin-text-body);
     line-height: var(--svadmin-leading-body);

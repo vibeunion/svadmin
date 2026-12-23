@@ -409,3 +409,107 @@ export function shouldStickCopilotThreadToBottom(
   if (scrollHeight <= clientHeight) return true;
   return scrollHeight - (scrollTop + clientHeight) <= tolerancePx;
 }
+
+export function togglePinCopilotSession(
+  sessions: readonly CopilotConversationSession[],
+  sessionId: string,
+): CopilotConversationSession[] {
+  return sessions
+    .map((session) =>
+      session.id === sessionId ? { ...session, pinned: !session.pinned } : { ...session },
+    )
+    .sort(
+      (a, b) =>
+        Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.updatedAt - a.updatedAt,
+    );
+}
+
+export function renameCopilotSession(
+  sessions: readonly CopilotConversationSession[],
+  sessionId: string,
+  nextTitle: string,
+): CopilotConversationSession[] {
+  const title = nextTitle.trim();
+  if (!title) return sessions.map((session) => ({ ...session }));
+  return sessions.map((session) =>
+    session.id === sessionId ? { ...session, title, updatedAt: Date.now() } : { ...session },
+  );
+}
+
+export function exportCopilotSession(
+  session: CopilotConversationSession,
+  format: 'markdown' | 'json',
+): string {
+  if (format === 'json') {
+    return JSON.stringify(
+      {
+        id: session.id,
+        title: session.title,
+        ...(session.resource ? { resource: session.resource } : {}),
+        createdAt: session.createdAt,
+        updatedAt: session.updatedAt,
+        pinned: Boolean(session.pinned),
+        turns: session.turns.map((turn) => ({
+          id: turn.id,
+          attachments: turn.attachments.map((att) => ({
+            id: att.id,
+            name: att.name,
+            mimeType: att.mimeType,
+            sizeBytes: att.sizeBytes,
+          })),
+          activeBranchIndex: turn.activeBranchIndex,
+          branches: turn.branches.map((branch) => ({
+            branchId: branch.branchId,
+            prompt: branch.prompt,
+            text: branch.text,
+            ...(branch.displayMarkdown !== undefined ? { displayMarkdown: branch.displayMarkdown } : {}),
+            ...(branch.openUIProgram ? { openUIProgram: branch.openUIProgram } : {}),
+            status: branch.status,
+          })),
+        })),
+      },
+      null,
+      2,
+    );
+  }
+
+  const lines: string[] = [`# ${session.title}`, ''];
+  if (session.resource) lines.push(`- Resource: ${session.resource}`);
+  lines.push(`- Session ID: ${session.id}`);
+  lines.push(`- Created: ${new Date(session.createdAt).toISOString()}`);
+  lines.push(`- Updated: ${new Date(session.updatedAt).toISOString()}`);
+  if (session.pinned) lines.push('- Pinned: yes');
+  lines.push('');
+
+  session.turns.forEach((turn, index) => {
+    const branch =
+      turn.branches[Math.max(0, Math.min(turn.activeBranchIndex, turn.branches.length - 1))] ??
+      turn.branches[0];
+    if (!branch) return;
+    lines.push(`## Turn ${index + 1}`);
+    lines.push('');
+    if (turn.attachments.length > 0) {
+      lines.push(`Attachments: ${turn.attachments.map((att) => att.name).join(', ')}`);
+      lines.push('');
+    }
+    lines.push('### User');
+    lines.push('');
+    lines.push(branch.prompt);
+    lines.push('');
+    lines.push('### Assistant');
+    lines.push('');
+    const responseText = branch.displayMarkdown ?? branch.text;
+    if (responseText.trim()) {
+      lines.push(responseText);
+      lines.push('');
+    }
+    if (branch.openUIProgram && !responseText.includes(branch.openUIProgram)) {
+      lines.push('```openui');
+      lines.push(branch.openUIProgram);
+      lines.push('```');
+      lines.push('');
+    }
+  });
+
+  return lines.join('\n').trimEnd() + '\n';
+}

@@ -26,16 +26,27 @@
   import {
     DEFAULT_COPILOT_SKILLS,
     computeVirtualizedTurnWindow,
-    decoratePromptWithSkillAndSwitches,
     deriveCopilotSessionTitle,
     loadPersistedCopilotSessions,
     matchCopilotSessionShortcut,
+    renameCopilotSession,
     savePersistedCopilotSessions,
+    togglePinCopilotSession,
     shouldStickCopilotThreadToBottom,
     type CopilotConversationSession,
     type CopilotSkillMode,
     type CopilotSwitchOption,
   } from '../copilot-conversations.js';
+  import { useAIProviderContext } from '../ai-provider-context.js';
+  import {
+    buildCopilotSubmissionRequest,
+    exportCopilotSessionDocument,
+    handleComposerSubmitShortcut,
+    observeTurnRowHeight,
+    resolveAIProviderDefaults,
+    resolveComposerSuggestionKey,
+    resolveDefaultCopilotSuggestions,
+  } from './copilot-provider-defaults.js';
   import {
     activeBranchOfTurn,
     buildCopilotLeafUserMessage,
@@ -65,7 +76,6 @@
   import type { PersistedOpenUIEnvelopeState } from '../openui-chat-loop.js';
   import type { StreamedSurfaceTurnState } from '../openui-tool-stream-state.js';
   import {
-    compilePromptFromSlots,
     deriveResourcePromptSlots,
     type PromptSlotValues,
   } from '../prompt-slots.js';
@@ -180,6 +190,8 @@
     liveSurfaceSnippet,
   }: Props = $props();
 
+  const aiProviderCtx = useAIProviderContext();
+  const providerDefaults = $derived(resolveAIProviderDefaults(aiProviderCtx));
   const adminContext = captureAdminContext();
   const parsed = useParsed();
   const baseProvider = $derived(adminContext.chatProvider);
@@ -200,14 +212,9 @@
     enablePromptSlots ? deriveResourcePromptSlots(effectiveResources, chatContext.currentResource) : { slots: [], initialValues: {} },
   );
   let slotValues = $derived<PromptSlotValues>({ ...slotPack.initialValues });
-
-  const effectiveSuggestions = $derived.by<readonly string[]>(() => {
-    if (suggestions && suggestions.length > 0) return suggestions;
-    const res = chatContext.currentResource;
-    return res
-      ? [`Summarize anomalies in ${res}`, `Suggest filters for high-priority ${res}`, `Draft an operational dashboard for ${res}`]
-      : ['Summarize workspace health & key risks', 'Highlight top bottlenecks across resources'];
-  });
+  const effectiveSuggestions = $derived(
+    suggestions && suggestions.length > 0 ? suggestions : resolveDefaultCopilotSuggestions(chatContext.currentResource),
+  );
 
   let followUpDraft = $state('');
   let composerInputEl = $state<HTMLInputElement | null>(null);
@@ -355,6 +362,19 @@
   }
 
   export function dismissArtifactAutoOpen(): StreamedSurfaceTurnState { return controllerPool.dismissArtifactPanel(activeSessionId); }
+  function toggleSessionPin(sessionId: string): void {
+    sessions = togglePinCopilotSession(sessions, sessionId);
+    savePersistedCopilotSessions(effectiveScopeKey, sessions);
+  }
+  function renameSession(sessionId: string, nextTitle: string): void {
+    sessions = renameCopilotSession(sessions, sessionId, nextTitle);
+    savePersistedCopilotSessions(effectiveScopeKey, sessions);
+  }
+  function exportSession(sessionId: string, format: 'markdown' | 'json'): void {
+    const target = sessions.find((s) => s.id === sessionId);
+    if (target) exportCopilotSessionDocument(target, format);
+  }
+
 
   function close(): void {
     open = false;
@@ -413,19 +433,19 @@
 
   function submitDraft(rawText?: string): void {
     if (!provider) return;
-    const candidate = expandInlineSlotTokens(rawText ?? followUpDraft, slotValues);
-    const compiled = compilePromptFromSlots(slotPack.slots, slotValues, candidate);
-    if (!compiled.prompt && draftAttachments.length === 0) return;
-    const basePrompt = compiled.prompt || 'Inspect attached files';
-    const refContextBlock =
-      references.length > 0
-        ? `\n[Referenced Context]\n${references.map((r) => `- ${r.title}${r.snippet ? `: ${r.snippet}` : ''}`).join('\n')}\n`
-        : '';
-    const decoratedPrompt = decoratePromptWithSkillAndSwitches(`${basePrompt}${refContextBlock}`, {
+    const req = buildCopilotSubmissionRequest({
+      rawText,
+      draftText: followUpDraft,
+      slots: slotPack.slots,
+      slotValues,
+      references,
       activeSkill: skills.find((s) => s.id === activeSkillId) ?? null,
       switches,
       switchValues,
+      hasAttachments: draftAttachments.length > 0,
+      currentResource: chatContext.currentResource,
     });
+    if (!req) return;
     const capturedAttachments = [...draftAttachments];
     if (rawText === undefined) {
       followUpDraft = '';
@@ -435,13 +455,13 @@
     enqueuePrompt(
       provider,
       definedOptions({
-        currentResource: compiled.activeSlots['resource'] ?? chatContext.currentResource,
+        currentResource: req.resource,
         selectedRecordId: chatContext.selectedRecordId,
         currentView: chatContext.currentView,
         pathname: chatContext.pathname,
       }),
-      decoratedPrompt,
-      candidate.trim() || basePrompt,
+      req.decoratedPrompt,
+      req.displayPrompt,
       capturedAttachments,
     );
   }
@@ -469,36 +489,30 @@
   }
 
   function handleComposerKeydown(event: KeyboardEvent): void {
-    if (suggestionItems.length === 0 || !activeTrigger) return;
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      suggestionActiveIdx = (suggestionActiveIdx + 1) % suggestionItems.length;
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      suggestionActiveIdx = (suggestionActiveIdx - 1 + suggestionItems.length) % suggestionItems.length;
-    } else if (event.key === 'Tab' || event.key === 'Enter') {
-      const picked = suggestionItems[suggestionActiveIdx] ?? suggestionItems[0];
-      if (picked) { event.preventDefault(); selectSuggestion(picked); }
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      suggestionDismissed = true;
+    if (suggestionItems.length > 0 && activeTrigger) {
+      const keyAction = resolveComposerSuggestionKey(event, suggestionActiveIdx, suggestionItems.length);
+      if (keyAction) {
+        event.preventDefault();
+        if (keyAction.nextIndex !== undefined) suggestionActiveIdx = keyAction.nextIndex;
+        else if (keyAction.pickedIndex !== undefined) { const picked = suggestionItems[keyAction.pickedIndex]; if (picked) selectSuggestion(picked); }
+        else if (keyAction.dismiss) suggestionDismissed = true;
+        return;
+      }
     }
+    handleComposerSubmitShortcut(event, providerDefaults.shortcuts.submit, () => submitDraft());
   }
 
   async function ingestFiles(files: Iterable<File>): Promise<void> {
+    if (!providerDefaults.allowAttachments) return;
     const read = await readMultimodalCopilotFiles(files, () => `att-${++attachSeq}`);
     if (read.length > 0) draftAttachments = [...draftAttachments, ...read];
   }
 
   function measureTurnRow(node: HTMLElement, turnId: string) {
-    const update = () => {
+    return observeTurnRowHeight(node, () => {
       const h = node.offsetHeight;
       if (h > 0 && measuredTurnHeights[turnId] !== h) measuredTurnHeights = { ...measuredTurnHeights, [turnId]: h };
-    };
-    update();
-    const ro = typeof globalThis.ResizeObserver !== 'undefined' ? new globalThis.ResizeObserver(update) : null;
-    ro?.observe(node);
-    return { destroy() { ro?.disconnect(); } };
+    });
   }
 
   function handleFeedbackChange(turnId: string, rating: CopilotFeedbackRating): void {
@@ -518,6 +532,7 @@
           },
     );
     syncActiveSessionRecord(turns);
+    providerDefaults.telemetry.onFeedback?.({ component: 'CopilotPanel', value: String(rating ?? 'clear'), targetId: turnId });
     onFeedback?.(turnId, rating, promptText, answerText);
   }
 
@@ -554,6 +569,8 @@
 {#if open}
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <aside
+    dir={providerDefaults.direction}
+    data-locale={providerDefaults.locale}
     class={cn('svadmin-ai svadmin-ai__surface fixed inset-y-0 right-0 z-40 flex w-full max-w-sm flex-col rounded-none border-y-0 border-r-0 shadow-xl', dragActive && 'ring-2 ring-primary', slotMap.classes.root, className)}
     style={slotMap.styles.root}
     aria-label="Copilot panel"
@@ -574,6 +591,9 @@
         onSelectSession={selectSession}
         onNewSession={createNewSession}
         onDeleteSession={deleteSession}
+        onTogglePinSession={toggleSessionPin}
+        onRenameSession={renameSession}
+        onExportSession={exportSession}
       />
     {/if}
 
@@ -719,10 +739,12 @@
           </div>
         {/if}
         <div class="svadmin-copilot-input-row">
-          <label class="svadmin-copilot-btn px-2" title="Attach context file">
-            <input type="file" multiple class="sr-only" aria-label="Attach file" data-testid="copilot-attach-input" onchange={(e) => { const inp = e.currentTarget as HTMLInputElement; void ingestFiles(Array.from(inp.files ?? [])).then(() => { inp.value = ''; }); }} />
-            <Paperclip size={13} aria-hidden="true" />
-          </label>
+          {#if providerDefaults.allowAttachments}
+            <label class="svadmin-copilot-btn px-2" title="Attach context file">
+              <input type="file" multiple class="sr-only" aria-label="Attach file" data-testid="copilot-attach-input" onchange={(e) => { const inp = e.currentTarget as HTMLInputElement; void ingestFiles(Array.from(inp.files ?? [])).then(() => { inp.value = ''; }); }} />
+              <Paperclip size={13} aria-hidden="true" />
+            </label>
+          {/if}
           <input
             bind:this={composerInputEl}
             type="text"

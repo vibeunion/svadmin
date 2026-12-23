@@ -108,3 +108,68 @@ export function remapContainerWidgetVarIds(
   const nextProps = remapObj(widget.props);
   return nextProps === widget.props ? widget : { ...widget, props: nextProps };
 }
+
+/**
+ * Horizon-16 `h16-6`: Recursively splices expanded `@Each(...)` child widget IDs into container
+ * `widgetIds`, `leftWidgetIds`, `rightWidgetIds`, and nested `tabs`/`panels`/`items`/`steps`/`slides`
+ * arrays, removing any synthetic `@Each` placeholder widget entries.
+ */
+export function spliceExpandedEachContainerWidgetIds(
+  widgets: readonly SurfaceWidget[],
+  varToExpandedIds: ReadonlyMap<string, readonly string[]>,
+): SurfaceWidget[] {
+  if (varToExpandedIds.size === 0) return [...widgets];
+
+  const spliceIdList = (arr: readonly unknown[]): { next: JsonValue[]; changed: boolean } => {
+    let changed = false;
+    const next: JsonValue[] = [];
+    for (const item of arr) {
+      if (typeof item === 'string' && varToExpandedIds.has(item)) {
+        changed = true;
+        for (const expandedId of varToExpandedIds.get(item) ?? []) {
+          next.push(expandedId);
+        }
+      } else {
+        next.push(item as JsonValue);
+      }
+    }
+    return { next, changed };
+  };
+
+  const spliceObj = (obj: JsonObject): JsonObject => {
+    let mutated = false;
+    const next: Record<string, JsonValue> = {};
+    for (const [k, v] of Object.entries(obj)) {
+      if (
+        (k === 'widgetIds' || k === 'leftWidgetIds' || k === 'rightWidgetIds') &&
+        Array.isArray(v)
+      ) {
+        const res = spliceIdList(v);
+        if (res.changed) mutated = true;
+        next[k] = res.next;
+      } else if (Array.isArray(v)) {
+        let arrayChanged = false;
+        const mapped = v.map((el) => {
+          if (el && typeof el === 'object' && !Array.isArray(el)) {
+            const updated = spliceObj(el as JsonObject);
+            if (updated !== el) arrayChanged = true;
+            return updated;
+          }
+          return el;
+        });
+        if (arrayChanged) mutated = true;
+        next[k] = mapped;
+      } else {
+        next[k] = v;
+      }
+    }
+    return mutated ? next : obj;
+  };
+
+  return widgets
+    .filter((w) => !varToExpandedIds.has(w.id))
+    .map((widget) => {
+      const nextProps = spliceObj(widget.props);
+      return nextProps === widget.props ? widget : { ...widget, props: nextProps };
+    });
+}

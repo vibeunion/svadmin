@@ -1,11 +1,14 @@
 import type { Snippet } from 'svelte';
 import type { SemanticSlotResolver, SemanticSlotsFor } from '../semantic-anatomy.js';
 import type { AutoTableSummaryColumn } from './auto-table-request.js';
+import { resolveMatrixClipboardPaste } from '../editable-table-clipboard.js';
 import {
   applyTsvMatrixToEditableRows,
+  createEditableRowForm,
   getEditableRowId,
   isEditableColumnCellEditable,
   parseTsvClipboardMatrix,
+  validateEditableRowSync,
   type EditableActionRenderContext,
   type EditableRecordCreatorProps,
   type EditableTableColumn,
@@ -53,11 +56,101 @@ export interface EditableTableProps {
   virtualViewportHeight?: number | undefined;
   /** 虚拟滚动上下预渲染缓冲行数（默认 `4`）。 */
   virtualOverscan?: number | undefined;
+  /** 开启有界撤销/重做历史栈（默认 `true`，外部 `editor` 控制器下自动跳过）。 */
+  history?: boolean | undefined;
+  /** 历史栈最大深度（默认 `50`）。 */
+  maxHistory?: number | undefined;
   editor?: EditableTableEditor;
   classNames?: SemanticSlotResolver<SemanticSlotsFor<'EditableTable'>> | undefined;
   styles?: SemanticSlotResolver<SemanticSlotsFor<'EditableTable'>> | undefined;
   style?: string;
   class?: string;
+}
+
+export interface EditableClipboardPasteOutcome {
+  readonly nextRows: Record<string, unknown>[];
+  readonly appliedCells: ReadonlyArray<{ rowIndex: number; colKey: string; value: unknown }>;
+  readonly matrixErrors: ReadonlyArray<{ rowIndex: number; colKey: string; message: string }>;
+}
+
+/** 统一的单元格粘贴入口：优先 N×M 矩阵粘贴，否则回退单列 TSV 解析。 */
+export function resolveEditableClipboardPaste(options: {
+  event: ClipboardEvent;
+  rows: Record<string, unknown>[];
+  columns: EditableTableColumn[];
+  startRowIdx: number;
+  startColIdx: number;
+  enableMatrixPaste: boolean;
+  autoAppendRows: boolean;
+  rowKey: string;
+  maxLength: number | undefined;
+}): EditableClipboardPasteOutcome | null {
+  const { event, rows, columns, startRowIdx, startColIdx, enableMatrixPaste, autoAppendRows, rowKey, maxLength } = options;
+  const startColKey = columns[startColIdx]?.key;
+  if (enableMatrixPaste && startColKey) {
+    const pasted = resolveMatrixClipboardPaste({
+      event,
+      rows,
+      columns,
+      startRowIndex: startRowIdx,
+      startColumnKey: startColKey,
+      allowPasteAppendRows: autoAppendRows,
+      ...(maxLength !== undefined ? { maxLength } : {}),
+      rowKey,
+    });
+    if (!pasted) return null;
+    return { nextRows: pasted.nextRows, appliedCells: pasted.appliedCells, matrixErrors: pasted.errors };
+  }
+  const pasted = resolveEditableTsvClipboardPaste({
+    event, rows, columns, startRowIdx, startColIdx, autoAppendRows, rowKey, maxLength,
+  });
+  if (!pasted) return null;
+  return { nextRows: pasted.nextRows, appliedCells: pasted.appliedCells, matrixErrors: [] };
+}
+
+export interface EditableValidationMessages {
+  readonly required: (label: string) => string;
+  readonly min: (m: number) => string;
+  readonly max: (m: number) => string;
+  readonly pattern: string;
+}
+
+/**
+ * 对整表重新执行同步校验（撤销/重做后调用），同时清理已被删除行的陈旧错误键。
+ */
+export function revalidateEditableRowsSync(options: {
+  readonly rows: readonly Record<string, unknown>[];
+  readonly columns: readonly EditableTableColumn[];
+  readonly rowKey: string;
+  readonly messages: EditableValidationMessages;
+  readonly initialErrors?: Readonly<Record<string, string>> | undefined;
+}): { valid: boolean; errors: Record<string, string> } {
+  const { rows, columns, rowKey, messages } = options;
+  const errors: Record<string, string> = { ...(options.initialErrors ?? {}) };
+  const liveKeys = new Set<string>();
+  for (let i = 0; i < rows.length; i += 1) {
+    const row = rows[i];
+    if (row) liveKeys.add(String(getEditableRowId(row, rowKey, i)));
+  }
+  for (const key of Object.keys(errors)) {
+    const sep = key.indexOf(':');
+    if (sep < 0) continue;
+    if (!liveKeys.has(key.slice(0, sep))) Reflect.deleteProperty(errors, key);
+  }
+  const mutableView = rows as Record<string, unknown>[];
+  const noopUpdate = () => {};
+  let current: Record<string, string> = errors;
+  let valid = true;
+  for (let i = 0; i < rows.length; i += 1) {
+    const row = rows[i];
+    if (!row) continue;
+    const result = validateEditableRowSync(columns, row, i, rowKey, current, messages, (idx) =>
+      createEditableRowForm(idx, () => mutableView, noopUpdate),
+    );
+    current = result.errors;
+    if (!result.valid) valid = false;
+  }
+  return { valid, errors: current };
 }
 
 export function applyExternalEditableRowValidation(options: {

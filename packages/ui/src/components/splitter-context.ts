@@ -1,11 +1,22 @@
 import { getContext, setContext } from 'svelte';
 import type { SemanticSlotsFor } from '../semantic-anatomy.js';
 
+export type SplitterCollapsibleConfig =
+  | boolean
+  | {
+      readonly start?: boolean;
+      readonly end?: boolean;
+      readonly showCollapsibleIcon?: boolean | 'auto';
+    };
+
 export interface SplitterPanelRegistration {
   id: string;
   min: number;
   max: number;
   collapsible: boolean;
+  collapseStart?: boolean;
+  collapseEnd?: boolean;
+  showCollapsibleIcon?: boolean | 'auto';
   resizable: boolean;
   defaultSize?: number | undefined;
   size?: number | undefined;
@@ -23,11 +34,13 @@ export interface SplitterContextValue {
   setPanelSize: (id: string, nextSize: number) => void;
   isPanelCollapsed: (index: number) => boolean;
   isPanelCollapsible: (index: number) => boolean;
+  getPanelShowCollapsibleIcon: (index: number) => boolean | 'auto';
   isGutterResizable: (index: number) => boolean;
   panelCount: () => number;
   startDrag: (gutterIndex: number, event: PointerEvent) => void;
   stepResize: (gutterIndex: number, deltaPercent: number) => void;
   toggleCollapse: (panelIndex: number, neighborIndex?: number) => void;
+  resetGutterPair: (gutterIndex: number) => void;
   getSlotClass?: (slot: SplitterSemanticSlot) => string;
   getSlotStyle?: (slot: SplitterSemanticSlot) => string | undefined;
 }

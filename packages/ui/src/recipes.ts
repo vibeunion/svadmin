@@ -449,8 +449,9 @@ const collapseRecipeStyles = tv({
   variants: {
     bordered: { true: {}, false: { root: "svadmin-collapse--borderless" } },
     ghost: { true: { root: "svadmin-collapse--borderless svadmin-collapse--ghost" }, false: {} },
+    split: { true: { root: "svadmin-collapse--split" }, false: {} },
   },
-  defaultVariants: { bordered: true, ghost: false },
+  defaultVariants: { bordered: true, ghost: false, split: false },
 });
 
 const timelineRecipeStyles = tv({
@@ -494,10 +495,10 @@ const datePickerRecipeStyles = tv({
 const cascaderRecipeStyles = tv({
   slots: {
     root: "svadmin-cascader relative w-full",
-    trigger: "cascader-control svadmin-cascader-trigger",
-    display: "cascader-display flex min-w-0 flex-1 items-center gap-1 overflow-hidden",
-    tag: "svadmin-cascader-tag inline-flex items-center gap-1",
-    panel: "svadmin-cascader-panel w-auto min-w-[180px] border border-border p-0 shadow-lg",
+    trigger: "cascader-control svadmin-cascader-trigger group/trigger",
+    display: "cascader-display flex min-w-0 flex-1 flex-wrap items-center gap-1 overflow-hidden",
+    tag: "svadmin-cascader-tag inline-flex h-6 max-h-6 max-w-36 shrink-0 items-center gap-1 overflow-hidden rounded-[2px] border border-border bg-card px-1.5 text-xs font-normal text-foreground group-focus-within/trigger:bg-[var(--svadmin-fill-2)] group-data-[state=open]/trigger:bg-[var(--svadmin-fill-2)]",
+    panel: "svadmin-cascader-panel w-auto min-w-[180px] rounded-[4px] border border-border py-1 px-0 shadow-lg",
   },
 });
 

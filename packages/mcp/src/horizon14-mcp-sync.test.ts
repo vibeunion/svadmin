@@ -44,6 +44,26 @@ const REQUIRED_HORIZON_COMPONENTS = [
   'VendorChatStream',
   'InferenceMetricsBar',
   'resolveProgressiveDataPalette',
+  'RadioGroup',
+  'Input',
+  'Alert',
+  'AutoTable',
+  'SearchHighlightLabel',
+  'BetaSchemaForm',
+  'SurfaceFormWidget',
+  'OpenUIStreamingHydration',
+  'Carousel',
+  'CodeBlock',
+  'MarkdownBlock',
+  'ImageGallery',
+  'evaluateOpenUIGoldenSuite',
+  'AIProvider',
+  'CopilotConversationsDrawer',
+  'createAIChatStore',
+  'createAIConversationsStore',
+  'Sender',
+  'SenderSwitch',
+  'AttachmentsDropZone',
 ] as const;
 
 function searchCatalog(query: string): {
@@ -108,6 +128,45 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('--color-data-1..20').components.some((c) => c.name === 'resolveProgressiveDataPalette')).toBe(true);
   });
 
+  test('surfaces Horizon-15 provider, SDK, composer, widget and golden-suite capabilities', () => {
+    expect(searchCatalog('AIProvider').components.some((c) => c.name === 'AIProvider')).toBe(true);
+    expect(searchCatalog('mod+enter').components.some((c) => c.name === 'AIProvider')).toBe(true);
+    expect(searchCatalog('CopilotConversationsDrawer').components.some((c) => c.name === 'CopilotConversationsDrawer')).toBe(true);
+    expect(searchCatalog('onTogglePinSession').components.some((c) => c.name === 'CopilotConversationsDrawer')).toBe(true);
+    expect(searchCatalog('createAIChatStore').components.some((c) => c.name === 'createAIChatStore')).toBe(true);
+    expect(searchCatalog('editAndBranch').components.some((c) => c.name === 'createAIChatStore')).toBe(true);
+    expect(searchCatalog('createAIConversationsStore').components.some((c) => c.name === 'createAIConversationsStore')).toBe(true);
+    expect(searchCatalog('Sender').components.some((c) => c.name === 'Sender')).toBe(true);
+    expect(searchCatalog('SenderSwitch').components.some((c) => c.name === 'SenderSwitch')).toBe(true);
+    expect(searchCatalog('AttachmentsDropZone').components.some((c) => c.name === 'AttachmentsDropZone')).toBe(true);
+    expect(searchCatalog('Carousel').components.some((c) => c.name === 'Carousel')).toBe(true);
+    expect(searchCatalog('CodeBlock').components.some((c) => c.name === 'CodeBlock')).toBe(true);
+    expect(searchCatalog('MarkdownBlock').components.some((c) => c.name === 'MarkdownBlock')).toBe(true);
+    expect(searchCatalog('ImageGallery').components.some((c) => c.name === 'ImageGallery')).toBe(true);
+    expect(searchCatalog('BetaSchemaForm').components.some((c) => c.name === 'BetaSchemaForm')).toBe(true);
+    expect(searchCatalog('layoutType').components.some((c) => c.name === 'BetaSchemaForm')).toBe(true);
+    expect(searchCatalog('asyncValidator').components.some((c) => c.name === 'FormItem' || c.name === 'BetaSchemaForm')).toBe(true);
+    expect(searchCatalog('evaluateOpenUIGoldenSuite').components.some((c) => c.name === 'evaluateOpenUIGoldenSuite')).toBe(true);
+    expect(searchCatalog('SurfaceFormWidget').components.some((c) => c.name === 'SurfaceFormWidget')).toBe(true);
+    expect(searchCatalog('formValues').components.some((c) => c.name === 'SurfaceFormWidget')).toBe(true);
+    expect(searchCatalog('RadioGroup').components.some((c) => c.name === 'RadioGroup')).toBe(true);
+    expect(searchCatalog('Intl.Segmenter').components.some((c) => c.name === 'Input')).toBe(true);
+    expect(searchCatalog('errorOnly').components.some((c) => c.name === 'Input')).toBe(true);
+    expect(searchCatalog('showIcon').components.some((c) => c.name === 'Alert')).toBe(true);
+    expect(searchCatalog('resizableColumns').components.some((c) => c.name === 'AutoTable')).toBe(true);
+    expect(searchCatalog('reorderableColumns').components.some((c) => c.name === 'AutoTable')).toBe(true);
+    expect(searchCatalog('SearchHighlightLabel').components.some((c) => c.name === 'SearchHighlightLabel')).toBe(true);
+    expect(searchCatalog('validateDebounceMs').components.some((c) => c.name === 'FormItem' || c.name === 'BetaSchemaForm')).toBe(true);
+    expect(searchCatalog('partial hydration').components.some((c) => c.name === 'OpenUIStreamingHydration')).toBe(true);
+    expect(searchCatalog('ImagePreview').components.some((c) => c.name === 'Watermark')).toBe(true);
+
+    const sender = executeDesignSystemMCPTool('svadmin_design_info', { component: 'Sender' });
+    expect(sender.content[0]?.text ?? '').toContain('headerOpen');
+    const demo = executeDesignSystemMCPTool('svadmin_design_demo', { scenario: 'ai-sdk-sender' });
+    expect(demo.isError).toBeUndefined();
+    expect(demo.content[0]?.text ?? '').toContain('createAIChatStore');
+  });
+
   test('returns detailed specs via svadmin_design_info and new demo recipes', () => {
     const trigger = executeDesignSystemMCPTool('svadmin_design_info', { component: 'Trigger' });
     expect(trigger.content[0]?.text ?? '').toContain('alignPoint');
@@ -147,5 +206,36 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(promptText).toContain('@Each');
     expect(promptText).toContain('A2UI');
     expect(promptText).toContain('resolveProgressiveDataPalette');
+  });
+
+  test('surfaces Horizon-16 and Horizon-17 Tailwind-first controls, OpenUI 1.3 channels, and AI primitives', () => {
+    expect(searchCatalog('ProList').components.some((c) => c.name === 'ProList')).toBe(true);
+    expect(searchCatalog('metas').components.some((c) => c.name === 'ProList')).toBe(true);
+    expect(searchCatalog('Welcome').components.some((c) => c.name === 'Welcome')).toBe(true);
+    expect(searchCatalog('Prompts').components.some((c) => c.name === 'Prompts')).toBe(true);
+    expect(searchCatalog('createAINotification').components.some((c) => c.name === 'createAINotification')).toBe(true);
+    expect(searchCatalog('slotConfig').components.some((c) => c.name === 'Sender')).toBe(true);
+    expect(searchCatalog('allowSpeech').components.some((c) => c.name === 'Sender')).toBe(true);
+    expect(searchCatalog('compileSurfaceToDiscordComponentsV2').components.some((c) => c.name === 'OpenUIConsumerChannels')).toBe(true);
+    expect(searchCatalog('ThinkBlock').components.some((c) => c.name === 'ThinkBlock')).toBe(true);
+    expect(searchCatalog('moveTreeNode').components.some((c) => c.name === 'Tree')).toBe(true);
+    expect(searchCatalog('extendSurfaceCatalog').components.some((c) => c.name === 'extendSurfaceCatalog')).toBe(true);
+
+    const semantic = renderCanonicalLlmsSemanticMd();
+    expect(semantic).toContain('Horizon-17 Tailwind-First Controls');
+    expect(semantic).toContain('Horizon-18 Pure-Tailwind Control Completion');
+  });
+
+  test('surfaces Horizon-18 Tailwind-first controls, OpenUI executive widgets/stdlib, and AI workbench components', () => {
+    expect(searchCatalog('SegmentedControl').components.some((c) => c.name === 'SegmentedControl')).toBe(true);
+    expect(searchCatalog('InputSearch').components.some((c) => c.name === 'InputSearch')).toBe(true);
+    expect(searchCatalog('capsLockIndicator').components.some((c) => c.name === 'PasswordInput')).toBe(true);
+    expect(searchCatalog('snapCollapse').components.some((c) => c.name === 'Splitter')).toBe(true);
+    expect(searchCatalog('ConversionFunnel').components.some((c) => c.name === 'ExecutiveSummaryWidgets')).toBe(true);
+    expect(searchCatalog('@FormatCurrency').components.some((c) => c.name === 'OpenUIStdlibFunctions')).toBe(true);
+    expect(searchCatalog('BubbleList').components.some((c) => c.name === 'BubbleList')).toBe(true);
+    expect(searchCatalog('Suggestion').components.some((c) => c.name === 'Suggestion')).toBe(true);
+    expect(searchCatalog('FeedbackActions').components.some((c) => c.name === 'FeedbackActions')).toBe(true);
+    expect(searchCatalog('AIFileTree').components.some((c) => c.name === 'AIFileTree')).toBe(true);
   });
 });

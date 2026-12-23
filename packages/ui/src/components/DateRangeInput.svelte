@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { definedOptions } from '@svadmin/core/options';
-  import { CalendarDays } from '@lucide/svelte';
+  import { CalendarDays, X } from '@lucide/svelte';
   import DateTimeInput, { type DateTimeInputMode } from './DateTimeInput.svelte';
   import DateRangePanel from './DateRangePanel.svelte';
   import * as Popover from './ui/popover/index.js';
@@ -186,6 +186,7 @@
     if (translated && translated !== 'datePicker.clearRange') return translated;
     return normalizedTarget.startsWith('zh') ? '清除日期范围' : 'Clear date range';
   });
+  const hasClearableRange = $derived(Boolean(allowClear && (value?.start || value?.end) && !disabled));
   const startPlaceholder = $derived(
     Array.isArray(placeholder) ? placeholder[0] : typeof placeholder === 'string' ? placeholder : undefined
   );
@@ -318,10 +319,13 @@
           {#if !inputReadOnly}
             <div
               {...props}
-              role="group"
+              role="combobox"
               aria-label={startAriaLabel ?? componentText(i18n, activeLocale, 'datePicker.selectDateRange')}
+              aria-expanded={panelOpen}
               data-invalid={invalid || resolvedStatus === 'error' ? 'true' : undefined}
               class="svadmin-date-range-trigger"
+              class:svadmin-date-range-trigger--with-clear={hasClearableRange}
+              data-state={panelOpen ? 'open' : 'closed'}
               data-size={size !== 'default' ? size : undefined}
               data-variant={variant}
               data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
@@ -352,18 +356,35 @@
                 onblur={() => commitRangeText('end', endEditText)}
                 onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitRangeText('end', endEditText); panelOpen = false; } }}
               />
-              <CalendarDays class="ms-auto h-4 w-4 opacity-50" aria-hidden="true" />
+              <span class="svadmin-date-range-trigger__trailing">
+                <CalendarDays class="svadmin-date-range-trigger__calendar h-4 w-4" aria-hidden="true" />
+                {#if hasClearableRange}
+                  <button
+                    type="button"
+                    class="svadmin-date-range-clear"
+                    data-date-range-clear
+                    aria-label={clearRangeLabel}
+                    onpointerdown={(e) => e.stopPropagation()}
+                    onclick={(e) => { e.stopPropagation(); clearRange(); }}
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                {/if}
+              </span>
             </div>
-          {:else}
-            <button
-              type="button"
+          {:else if hasClearableRange}
+            <div
               {...props}
+              role="combobox"
               id={startId}
-              {disabled}
+              tabindex={disabled ? -1 : 0}
               aria-label={startAriaLabel ?? componentText(i18n, activeLocale, 'datePicker.selectDateRange')}
               aria-describedby={describedby}
+              aria-expanded={panelOpen}
               data-invalid={invalid || resolvedStatus === 'error' ? 'true' : undefined}
               class="svadmin-date-range-trigger"
+              class:svadmin-date-range-trigger--with-clear={hasClearableRange}
+              data-state={panelOpen ? 'open' : 'closed'}
               data-size={size !== 'default' ? size : undefined}
               data-variant={variant}
               data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
@@ -381,7 +402,52 @@
                   {resolveRangeTimezoneLock({ timezone, timeZone, utcOffset }).badgeLabel}
                 </span>
               {/if}
-              <CalendarDays class="ms-auto h-4 w-4 opacity-50" aria-hidden="true" />
+              <span class="svadmin-date-range-trigger__trailing">
+                <CalendarDays class="svadmin-date-range-trigger__calendar h-4 w-4" aria-hidden="true" />
+                <button
+                  type="button"
+                  class="svadmin-date-range-clear"
+                  data-date-range-clear
+                  aria-label={clearRangeLabel}
+                  onpointerdown={(e) => e.stopPropagation()}
+                  onclick={(e) => { e.stopPropagation(); clearRange(); }}
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              </span>
+            </div>
+          {:else}
+            <button
+              type="button"
+              {...props}
+              id={startId}
+              {disabled}
+              aria-label={startAriaLabel ?? componentText(i18n, activeLocale, 'datePicker.selectDateRange')}
+              aria-describedby={describedby}
+              aria-expanded={panelOpen}
+              data-invalid={invalid || resolvedStatus === 'error' ? 'true' : undefined}
+              class="svadmin-date-range-trigger"
+              data-state={panelOpen ? 'open' : 'closed'}
+              data-size={size !== 'default' ? size : undefined}
+              data-variant={variant}
+              data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
+              data-disabled={disabled ? 'true' : undefined}
+            >
+              <span class={value?.start ? 'text-foreground' : 'text-muted-foreground'}>
+                {formatRangeValueDisplay(value?.start) || startPlaceholder || componentText(i18n, activeLocale, 'datePicker.startDate')}
+              </span>
+              <span aria-hidden="true" class="mx-1.5 text-xs text-muted-foreground">{resolvedSeparator}</span>
+              <span class={value?.end ? 'text-foreground' : 'text-muted-foreground'}>
+                {formatRangeValueDisplay(value?.end) || endPlaceholder || componentText(i18n, activeLocale, 'datePicker.endDate')}
+              </span>
+              {#if resolveRangeTimezoneLock({ timezone, timeZone, utcOffset }).badgeLabel}
+                <span class="ms-1 rounded bg-muted px-1 py-0.5 text-[10px] text-muted-foreground" data-trigger-timezone-badge>
+                  {resolveRangeTimezoneLock({ timezone, timeZone, utcOffset }).badgeLabel}
+                </span>
+              {/if}
+              <span class="svadmin-date-range-trigger__trailing">
+                <CalendarDays class="svadmin-date-range-trigger__calendar h-4 w-4" aria-hidden="true" />
+              </span>
             </button>
           {/if}
         {/snippet}
@@ -430,16 +496,6 @@
         />
       </Popover.Content>
     </Popover.Root>
-    {#if allowClear && (value?.start || value?.end) && !disabled}
-      <button
-        type="button"
-        aria-label={clearRangeLabel}
-        class="ms-1 text-muted-foreground hover:text-foreground text-xs p-1 rounded transition-colors"
-        onclick={clearRange}
-      >
-        ✕
-      </button>
-    {/if}
   </div>
 {:else}
 <div
@@ -520,12 +576,16 @@
     width: 100%;
     min-height: var(--svadmin-control-h);
     padding: 0 0.75rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--svadmin-input-border-color, transparent);
     border-radius: var(--border-radius-small, 2px);
-    background: var(--card);
+    background-color: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted)));
     color: var(--foreground);
     font-size: var(--svadmin-text-body);
     cursor: pointer;
+    box-shadow: none;
+    transition:
+      background-color var(--svadmin-duration-1, 0.1s) var(--svadmin-easing-standard, ease),
+      border-color var(--svadmin-duration-1, 0.1s) var(--svadmin-easing-standard, ease);
   }
   .svadmin-date-range-trigger[data-size='mini'] {
     min-height: 24px;
@@ -542,37 +602,117 @@
     padding: 0 0.875rem;
     font-size: 0.9375rem;
   }
+  .svadmin-date-range-trigger:hover:not(:disabled, [data-disabled='true']) {
+    background-color: var(--svadmin-input-hover-bg, var(--svadmin-fill-3, var(--border)));
+  }
+  .svadmin-date-range-trigger:is(:focus-visible, :focus-within, [data-state='open'], [aria-expanded='true']):not([data-variant='borderless'], [data-variant='underlined'], :disabled, [data-disabled='true']) {
+    background-color: var(--svadmin-input-focus-bg, var(--card));
+    border-color: var(--svadmin-input-focus-border-color, var(--ring));
+    box-shadow: none;
+  }
   .svadmin-date-range-trigger[data-variant='filled'] {
-    background: var(--svadmin-fill-2, var(--muted));
+    background-color: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted)));
     border-color: transparent;
   }
+  .svadmin-date-range-trigger[data-variant='outlined']:not(:disabled, [data-disabled='true'], [data-status='error'], [data-status='warning'], [data-invalid='true']) {
+    border-color: var(--border);
+    background-color: var(--card);
+  }
   .svadmin-date-range-trigger[data-variant='borderless'] {
-    background: transparent;
+    background-color: transparent;
     border-color: transparent;
   }
   .svadmin-date-range-trigger[data-variant='underlined'] {
+    background-color: transparent;
     border-width: 0 0 1px 0;
+    border-color: transparent;
+    border-block-end-color: var(--border);
     border-radius: 0;
     padding-inline: 0;
   }
-  .svadmin-date-range-trigger[data-status='error'],
-  .svadmin-date-range-trigger[data-invalid='true'] {
+  .svadmin-date-range-trigger:is([data-status='error'], [data-invalid='true']):not(:disabled, [data-disabled='true']) {
+    border-color: transparent;
+    background-color: var(--danger-light-1);
+  }
+  .svadmin-date-range-trigger:is([data-status='error'], [data-invalid='true']):not(:disabled, [data-disabled='true']):hover {
+    border-color: transparent;
+    background-color: var(--danger-light-2);
+  }
+  .svadmin-date-range-trigger:is([data-status='error'], [data-invalid='true']):is(:focus-visible, :focus-within, [data-state='open'], [aria-expanded='true']):not(:disabled, [data-disabled='true']) {
+    background-color: var(--card);
     border-color: var(--destructive);
   }
-  .svadmin-date-range-trigger[data-status='warning'] {
+  .svadmin-date-range-trigger:is([data-status='error'], [data-invalid='true'])[data-variant='outlined'] {
+    border-color: var(--destructive);
+    background-color: var(--card);
+  }
+  .svadmin-date-range-trigger[data-status='warning']:not(:disabled, [data-disabled='true']) {
+    border-color: transparent;
+    background-color: var(--warning-light-1);
+  }
+  .svadmin-date-range-trigger[data-status='warning']:not(:disabled, [data-disabled='true']):hover {
+    border-color: transparent;
+    background-color: var(--warning-light-2);
+  }
+  .svadmin-date-range-trigger[data-status='warning']:is(:focus-visible, :focus-within, [data-state='open'], [aria-expanded='true']):not(:disabled, [data-disabled='true']) {
+    background-color: var(--card);
     border-color: var(--warning);
   }
   .svadmin-date-range-trigger:focus-visible {
-    border-color: var(--ring);
     outline: var(--svadmin-focus-width) solid var(--ring);
     outline-offset: var(--svadmin-focus-offset);
+  }
+  .svadmin-date-range-trigger__trailing {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    margin-inline-start: auto;
+    flex: 0 0 auto;
+  }
+  .svadmin-date-range-trigger__calendar {
+    opacity: 0.5;
+    transition: opacity var(--svadmin-duration-1, 0.1s) var(--svadmin-easing-standard, ease);
+  }
+  .svadmin-date-range-clear {
+    position: absolute;
+    inset: 0;
+    display: inline-grid;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: var(--svadmin-fill-3, var(--border));
+    color: var(--muted-foreground);
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity var(--svadmin-duration-1, 0.1s) var(--svadmin-easing-standard, ease),
+      color var(--svadmin-duration-1, 0.1s) var(--svadmin-easing-standard, ease);
+  }
+  .svadmin-date-range-trigger:hover .svadmin-date-range-clear,
+  .svadmin-date-range-trigger:focus-within .svadmin-date-range-clear,
+  .svadmin-date-range-trigger[data-state='open'] .svadmin-date-range-clear {
+    opacity: 1;
+    pointer-events: auto;
+    color: var(--foreground);
+  }
+  .svadmin-date-range-trigger--with-clear:hover .svadmin-date-range-trigger__calendar,
+  .svadmin-date-range-trigger--with-clear:focus-within .svadmin-date-range-trigger__calendar {
+    opacity: 0;
   }
   .svadmin-date-range-trigger:disabled,
   .svadmin-date-range-trigger[data-disabled='true'] {
     cursor: not-allowed;
     opacity: 1;
     border-color: transparent;
-    background: var(--svadmin-fill-2, var(--muted));
+    background-color: var(--svadmin-fill-2, var(--muted));
     color: var(--svadmin-text-4);
   }
 </style>

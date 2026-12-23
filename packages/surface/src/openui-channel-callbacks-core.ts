@@ -1,6 +1,11 @@
-/** Horizon-13: IM card callback payload parsing and platform patch card compilation helpers. */
+/** Horizon-13 & Horizon-17: IM card callback payload parsing and 8-platform patch card compilation helpers. */
 
 import { createOpenUIActionInvocation, type OpenUIActionInvocation, type OpenUIActionTag } from './openui-compact.js';
+import {
+  compileSurfaceToDiscordComponentsV2,
+  compileSurfaceToTelegramMessage,
+  compileSurfaceToWhatsAppInteractive,
+} from './openui-consumer-channels.js';
 import {
   projectOpenUIToFeishuCardV2,
   projectOpenUIToSlackBlockKit,
@@ -18,12 +23,29 @@ function normalizePlatform(raw: unknown): OpenUIChannelPlatform | null {
   if (v === 'wecom' || v === 'wework' || v === 'wxwork' || v === 'qywx') return 'wecom';
   if (v === 'slack') return 'slack';
   if (v === 'teams' || v === 'msteams') return 'teams';
+  if (v === 'discord') return 'discord';
+  if (v === 'telegram' || v === 'tg') return 'telegram';
+  if (v === 'whatsapp' || v === 'wa') return 'whatsapp';
   return null;
 }
 
 function detectPlatformFromPayload(payload: unknown): OpenUIChannelPlatform {
   if (!payload || typeof payload !== 'object') return 'lark';
   const rec = payload as Record<string, unknown>;
+  if (rec['callback_query'] && typeof rec['callback_query'] === 'object') return 'telegram';
+  if (
+    rec['messaging_product'] === 'whatsapp' ||
+    (rec['interactive'] && typeof rec['interactive'] === 'object') ||
+    Array.isArray(rec['entry'])
+  ) {
+    return 'whatsapp';
+  }
+  if (
+    rec['type'] === 3 ||
+    (rec['data'] && typeof rec['data'] === 'object' && 'custom_id' in (rec['data'] as Record<string, unknown>))
+  ) {
+    return 'discord';
+  }
   if (rec['type'] === 'block_actions' || Array.isArray(rec['actions'])) return 'slack';
   if (rec['type'] === 'invoke' || rec['channelId'] || rec['adaptiveCard'] || rec['msTeams']) return 'teams';
   if (rec['schema'] === '2.0' || rec['header'] || rec['open_message_id'] || rec['open_id']) return 'lark';
@@ -51,11 +73,45 @@ function toInvocation(value: unknown): OpenUIActionInvocation | null {
   return null;
 }
 
+function parseCompactOuiToken(raw: unknown): { readonly surfaceId?: string; readonly actionId: string } | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('oui:')) return null;
+  const parts = trimmed.slice(4).split(':');
+  if (parts.length >= 2 && parts[0] && parts[1]) {
+    return { surfaceId: parts[0], actionId: parts.slice(1).join(':') };
+  }
+  if (parts[0]) return { actionId: parts[0] };
+  return null;
+}
+
 function parseJsonMaybe(value: unknown): unknown {
   if (typeof value !== 'string') return value;
+  const compact = parseCompactOuiToken(value);
+  if (compact) return compact;
   const trimmed = value.trim();
   if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) return value;
   try { return JSON.parse(trimmed) as unknown; } catch { return value; }
+}
+
+function extractConsumerTokenCandidates(rec: Record<string, unknown>): readonly unknown[] {
+  const out: unknown[] = [];
+  if (rec['data'] && typeof rec['data'] === 'object') {
+    const d = rec['data'] as Record<string, unknown>;
+    if (d['custom_id'] !== undefined) out.push(d['custom_id']);
+  }
+  if (rec['callback_query'] && typeof rec['callback_query'] === 'object') {
+    const cq = rec['callback_query'] as Record<string, unknown>;
+    if (cq['data'] !== undefined) out.push(cq['data']);
+  }
+  if (rec['interactive'] && typeof rec['interactive'] === 'object') {
+    const inter = rec['interactive'] as Record<string, unknown>;
+    const btnReply = inter['button_reply'] as Record<string, unknown> | undefined;
+    const listReply = inter['list_reply'] as Record<string, unknown> | undefined;
+    if (btnReply?.['id'] !== undefined) out.push(btnReply['id']);
+    if (listReply?.['id'] !== undefined) out.push(listReply['id']);
+  }
+  return out;
 }
 
 function findStepsDeep(value: unknown, depth = 0): readonly OpenUIActionInvocation[] | null {
@@ -84,7 +140,7 @@ function findStepsDeep(value: unknown, depth = 0): readonly OpenUIActionInvocati
     const normalized = rawSteps.map((s) => toInvocation(s) ?? buildInvocationFromRecord(s)).filter((s): s is OpenUIActionInvocation => s !== null);
     if (normalized.length > 0) return normalized;
   }
-  for (const key of ['action', 'value', 'callback', 'event', 'data', 'content', 'detail', 'params', 'formData']) {
+  for (const key of ['action', 'value', 'callback', 'event', 'data', 'content', 'detail', 'params', 'formData', 'callback_query', 'interactive']) {
     if (Object.hasOwn(rec, key)) {
       const nested = findStepsDeep(rec[key], depth + 1);
       if (nested) return nested;
@@ -119,14 +175,17 @@ function buildInvocationFromRecord(raw: unknown): OpenUIActionInvocation | null 
   }
   const actionId = typeof rec['actionId'] === 'string' ? rec['actionId'].trim()
     : typeof rec['action_id'] === 'string' ? rec['action_id'].trim()
-      : typeof rec['EventKey'] === 'string' ? rec['EventKey'].trim()
-        : typeof rec['eventKey'] === 'string' ? rec['eventKey'].trim()
-          : typeof rec['key'] === 'string' ? rec['key'].trim()
-            : '';
+      : typeof rec['custom_id'] === 'string' ? rec['custom_id'].trim()
+        : typeof rec['EventKey'] === 'string' ? rec['EventKey'].trim()
+          : typeof rec['eventKey'] === 'string' ? rec['eventKey'].trim()
+            : typeof rec['key'] === 'string' ? rec['key'].trim()
+              : '';
   if (actionId) {
+    const compact = parseCompactOuiToken(actionId);
+    const resolvedActionId = compact ? compact.actionId : actionId;
     const payload: Record<string, JsonValue> = {};
     for (const [k, v] of Object.entries(rec)) {
-      if (k === 'actionId' || k === 'action_id' || k === 'EventKey' || k === 'eventKey' || k === 'key') continue;
+      if (k === 'actionId' || k === 'action_id' || k === 'custom_id' || k === 'EventKey' || k === 'eventKey' || k === 'key' || k === 'surfaceId' || k === 'surface_id') continue;
       if (v === undefined) continue;
       if (v === null || typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') {
         payload[k] = v;
@@ -134,7 +193,7 @@ function buildInvocationFromRecord(raw: unknown): OpenUIActionInvocation | null 
         try { payload[k] = JSON.parse(JSON.stringify(v)) as JsonValue; } catch { /* skip non-JSON */ }
       }
     }
-    return createOpenUIActionInvocation('@Run', [actionId, payload as JsonObject]);
+    return createOpenUIActionInvocation('@Run', [resolvedActionId, payload as JsonObject]);
   }
   return null;
 }
@@ -142,10 +201,10 @@ function buildInvocationFromRecord(raw: unknown): OpenUIActionInvocation | null 
 function extractInvocations(payload: unknown): readonly OpenUIActionInvocation[] {
   const steps = findStepsDeep(payload);
   if (steps && steps.length > 0) return steps;
-  // Slack: actions[0].value or action.value; Teams: value object; Lark: action.value / event.action
   if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
     const rec = payload as Record<string, unknown>;
     const candidates: unknown[] = [
+      ...extractConsumerTokenCandidates(rec),
       rec['steps'],
       rec['action'],
       rec['event'],
@@ -163,6 +222,9 @@ function extractInvocations(payload: unknown): readonly OpenUIActionInvocation[]
     }
     for (const cand of candidates) {
       const parsed = parseJsonMaybe(cand);
+      if (typeof parsed === 'string' && parsed.trim()) {
+        return [createOpenUIActionInvocation('@Run', [parsed.trim(), {}])];
+      }
       const single = toInvocation(parsed) ?? buildInvocationFromRecord(parsed);
       if (single) return [single];
       if (Array.isArray(parsed)) {
@@ -260,6 +322,9 @@ function compilePlatformCard(
   if (platform === 'lark') return projectOpenUIToFeishuCardV2(spec, options);
   if (platform === 'slack') return projectOpenUIToSlackBlockKit(spec, options);
   if (platform === 'teams') return projectOpenUIToTeamsAdaptiveCard(spec, options);
+  if (platform === 'discord') return compileSurfaceToDiscordComponentsV2(spec, options);
+  if (platform === 'telegram') return compileSurfaceToTelegramMessage(spec, options);
+  if (platform === 'whatsapp') return compileSurfaceToWhatsAppInteractive(spec, options);
   if (platform === 'dingtalk') return buildDingTalkCard(spec, options);
   return buildWeComTemplateCard(spec, options);
 }

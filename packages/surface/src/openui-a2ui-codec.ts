@@ -1,4 +1,4 @@
-/** Horizon-13: A2UI v1.0 compile/parse codec helpers. */
+/** Horizon-13 & Horizon-16: A2UI v1.0 compile/parse codec helpers with rich-media mapping. */
 import { parseOpenUIArbitraryProgram } from './openui-arbitrary-root.js';
 import { createRichSurfaceDefinitions } from './rich-definitions.js';
 import type { JsonObject, JsonValue, SurfacePolicy, SurfaceSpec } from './types.js';
@@ -9,7 +9,30 @@ import type {
   CompileOpenUIA2UIOptions,
   ParseA2UIOpenUIOptions,
 } from './openui-a2ui-bridge.js';
+
 const FORBIDDEN_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
+
+const SURFACE_TO_A2UI_V1_NAME: Readonly<Record<string, string>> = {
+  'carousel-deck': 'Carousel',
+  'code-block': 'CodeBlock',
+  'markdown-block': 'Markdown',
+  'image-gallery': 'ImageGallery',
+};
+
+const A2UI_INBOUND_TO_OPENUI_CTOR: Readonly<Record<string, string>> = {
+  'carousel-deck': 'Carousel',
+  Carousel: 'Carousel',
+  CarouselDeck: 'Carousel',
+  'code-block': 'CodeBlock',
+  CodeBlock: 'CodeBlock',
+  'markdown-block': 'MarkdownBlock',
+  Markdown: 'MarkdownBlock',
+  MarkdownBlock: 'MarkdownBlock',
+  'image-gallery': 'ImageGallery',
+  ImageList: 'ImageGallery',
+  ImageGallery: 'ImageGallery',
+};
+
 function resolveSpec(
   input: string | SurfaceSpec,
   options: CompileOpenUIA2UIOptions,
@@ -21,14 +44,63 @@ function resolveSpec(
   if (!snap.spec) throw new Error('OpenUI program did not produce a valid SurfaceSpec for A2UI compilation');
   return { spec: snap.spec, params: snap.paramBindings.params };
 }
+
 function pointer(id: string): string {
   return id.replaceAll('~', '~0').replaceAll('/', '~1');
 }
+
 function toOpenUIName(widgetType: string): string {
-  const name = widgetType.split(/[^A-Za-z0-9]+/u).filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join('');
-  return /^[A-Z][A-Za-z0-9]*$/u.test(name) ? name : 'Callout';
+  const direct = A2UI_INBOUND_TO_OPENUI_CTOR[widgetType];
+  if (direct) return direct;
+  const name = widgetType
+    .split(/[^A-Za-z0-9]+/u)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join('');
+  return A2UI_INBOUND_TO_OPENUI_CTOR[name] ?? (/^[A-Z][A-Za-z0-9]*$/u.test(name) ? name : 'Callout');
 }
+
+function toA2UIComponentType(widgetType: string, naming: 'surface' | 'a2ui' | undefined): string {
+  if (naming !== 'a2ui') return widgetType;
+  return SURFACE_TO_A2UI_V1_NAME[widgetType] ?? toOpenUIName(widgetType);
+}
+
+function normalizeRichMediaInboundProps(openUiCtor: string, props: JsonObject): JsonObject {
+  if (openUiCtor === 'MarkdownBlock' && typeof props['content'] !== 'string') {
+    const fallback =
+      typeof props['markdown'] === 'string'
+        ? props['markdown']
+        : typeof props['text'] === 'string'
+          ? props['text']
+          : undefined;
+    if (fallback !== undefined) {
+      const next: Record<string, JsonValue> = {};
+      for (const [k, v] of Object.entries(props)) {
+        if (k !== 'markdown' && k !== 'text') next[k] = v;
+      }
+      next['content'] = fallback;
+      return next;
+    }
+  }
+  if (openUiCtor === 'ImageGallery' && !Array.isArray(props['images']) && Array.isArray(props['items'])) {
+    const next: Record<string, JsonValue> = {};
+    for (const [k, v] of Object.entries(props)) {
+      if (k !== 'items') next[k] = v;
+    }
+    next['images'] = props['items'];
+    return next;
+  }
+  if (openUiCtor === 'Carousel' && !Array.isArray(props['items']) && Array.isArray(props['slides'])) {
+    const next: Record<string, JsonValue> = {};
+    for (const [k, v] of Object.entries(props)) {
+      if (k !== 'slides') next[k] = v;
+    }
+    next['items'] = props['slides'];
+    return next;
+  }
+  return props;
+}
+
 function safeVar(prefix: string, id: string, used: Set<string>): string {
   const base = `${prefix}_${id.replace(/[^A-Za-z0-9_]/gu, '_').replace(/^_+|_+$/gu, '') || 'x'}`;
   let name = base.slice(0, 60);
@@ -37,6 +109,7 @@ function safeVar(prefix: string, id: string, used: Set<string>): string {
   used.add(name);
   return name;
 }
+
 /** Compiles an OpenUI program or `SurfaceSpec` into ordered A2UI v1.0 protocol messages. */
 export function compileOpenUIToA2UIMessages(
   programOrSpec: string | SurfaceSpec,
@@ -54,7 +127,7 @@ export function compileOpenUIToA2UIMessages(
   };
   const components: A2UIV1Component[] = spec.widgets.map((w) => ({
     id: w.id,
-    component: w.type,
+    component: toA2UIComponentType(w.type, options.componentNaming),
     props: w.props,
     dataPointer: w.binding
       ? `/sources/${pointer(w.binding.sourceId)}${w.binding.pointer ? (w.binding.pointer.startsWith('/') ? w.binding.pointer : `/${w.binding.pointer}`) : ''}`
@@ -110,6 +183,7 @@ export function compileOpenUIToA2UIMessages(
   }
   return messages;
 }
+
 interface SurfaceBuildState {
   surfaceId: string;
   title: string;
@@ -120,6 +194,7 @@ interface SurfaceBuildState {
   params: Map<string, JsonValue>;
   components: Map<string, A2UIV1Component>;
 }
+
 function getSurfaceState(
   states: Map<string, SurfaceBuildState>,
   surfaceId: string,
@@ -147,6 +222,7 @@ function getSurfaceState(
   }
   return state;
 }
+
 function normalizeComponent(raw: unknown, fallbackId?: string): A2UIV1Component | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const rec = raw as Record<string, unknown>;
@@ -171,6 +247,7 @@ function normalizeComponent(raw: unknown, fallbackId?: string): A2UIV1Component 
   const span = typeof rec['span'] === 'number' ? rec['span'] : undefined;
   return { id, component, props, ...(dataPointer !== null ? { dataPointer } : {}), ...(span !== undefined ? { span } : {}), ...(binding ? { binding } : {}) };
 }
+
 function applyDataModelState(state: SurfaceBuildState, msg: Record<string, unknown>): void {
   const dataModel = msg['dataModel'];
   if (dataModel && typeof dataModel === 'object' && !Array.isArray(dataModel)) {
@@ -214,6 +291,7 @@ function applyDataModelState(state: SurfaceBuildState, msg: Record<string, unkno
     }
   }
 }
+
 function applyComponentsState(state: SurfaceBuildState, msg: Record<string, unknown>): void {
   const rawComponents = msg['components'];
   if (Array.isArray(rawComponents)) {
@@ -241,6 +319,7 @@ function applyComponentsState(state: SurfaceBuildState, msg: Record<string, unkn
     }
   }
 }
+
 function formatBindingArg(c: A2UIV1Component): string | null {
   if (c.binding && typeof c.binding['sourceId'] === 'string') {
     const src = c.binding['sourceId'];
@@ -257,6 +336,7 @@ function formatBindingArg(c: A2UIV1Component): string | null {
   }
   return null;
 }
+
 function buildOpenUIProgram(state: SurfaceBuildState): string {
   const used = new Set<string>();
   const lines: string[] = [];
@@ -276,7 +356,7 @@ function buildOpenUIProgram(state: SurfaceBuildState): string {
     const varName = safeVar('w', id, used);
     widgetVars.push(varName);
     const compName = toOpenUIName(c.component);
-    const props = c.props ?? {};
+    const props = normalizeRichMediaInboundProps(compName, c.props ?? {});
     const bindingArg = formatBindingArg(c);
     const hasSpan = typeof c.span === 'number' && Number.isInteger(c.span) && c.span >= 1 && c.span <= 12;
     const args = [JSON.stringify(id), JSON.stringify(props)];
@@ -289,10 +369,7 @@ function buildOpenUIProgram(state: SurfaceBuildState): string {
   lines.unshift(`root = Surface(${JSON.stringify(state.surfaceId)}, ${JSON.stringify(state.title)}, [${sourceVars.join(', ')}], [${widgetVars.join(', ')}]${gapArg})`);
   return lines.join('\n');
 }
-/**
- * Parses A2UI v1.0 messages (`createSurface`, `updateComponents`, `updateDataModel`,
- * `deleteSurface`) back into a canonical OpenUI Lang program.
- */
+
 export function parseA2UIMessagesToOpenUI(
   messages: A2UIV1Message | readonly A2UIV1Message[],
   options: ParseA2UIOpenUIOptions = {},

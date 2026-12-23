@@ -11,6 +11,7 @@
 
 import {
   createCompactOpenUISignatureManifest,
+  resolveOpenUIWidgetSignature,
   type CompactWidgetSignature,
 } from './openui-compact.js';
 import { OPENUI_CONTROL_MACROS } from './openui-controls.js';
@@ -219,7 +220,7 @@ export function sanitizeOpenUIProgramLines(
       continue;
     }
 
-    const sig = sigByOpenUi.get(parsed.callee);
+    const sig = resolveOpenUIWidgetSignature(sigByOpenUi, parsed.callee);
     if (!sig) {
       issues.push({
         kind: 'quarantined_line',

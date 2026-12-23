@@ -19,14 +19,23 @@ export {
   styledSurfaceCatalog,
   defaultSurfaceCatalog,
   defineSurfaceCatalog,
+  extendSurfaceCatalog,
+  extendSurfaceDefinitions,
 } from './catalog.js';
 export type {
+  ExtendSurfaceCatalogOptions,
+  ExtendedSurfaceCatalog,
   SurfaceRenderCatalog,
   SurfaceWidgetRegistration,
   SurfaceWidgetRendererProps,
 } from './catalog.js';
 export { default as LiveOpenUISurfaceBridge } from './components/LiveOpenUISurfaceBridge.svelte';
 export type { LiveOpenUISurfaceBridgeProps } from './components/LiveOpenUISurfaceBridge.svelte';
+export {
+  setSurfaceQueryStateContext,
+  useSurfaceQueryState,
+  type SurfaceQueryStateContextValue,
+} from './openui-query-context.js';
 export {
   LIVE_OPENUI_RENDERER_GLOBAL_KEY,
   installLiveOpenUISurfaceBridge,

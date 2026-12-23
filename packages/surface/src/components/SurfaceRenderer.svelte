@@ -39,12 +39,13 @@
   import {
     SURFACE_LIMITS,
     type SurfaceDataError, type SurfaceDataProvider, type SurfacePolicy, type SurfaceWidget,
-    type SurfaceSourceDataState, type SurfaceValidationIssue, type SurfaceWidgetDataState, type JsonObject, type JsonPrimitive,
+    type SurfaceSourceDataState, type SurfaceValidationIssue, type SurfaceWidgetDataState, type JsonObject, type JsonPrimitive, type JsonValue,
   } from '../types.js';
   import { validateSurfaceSpec } from '../validation.js';
   import { createSurfaceSourceCache, sameSourceIdentity, snapshotSurfaceSource } from '../source-cache.js';
   import type { SurfaceSourceRequest } from '../source-cache.js';
   import SurfaceWidgetBoundary from './SurfaceWidgetBoundary.svelte';
+  import SurfacePartialWidget from './SurfacePartialWidget.svelte';
   import { computeSurfaceWidgetAstHash, createThrottledSurfaceAriaLiveAnnouncer } from '../openui-streaming-a11y.js';
   import { surfaceMetric } from '../recipes.js';
   import '../styles.css';
@@ -101,6 +102,11 @@
     readonly inspectMode?: boolean;
     readonly selectedWidgetId?: string | null;
     readonly onInspectWidget?: (payload: SurfaceWidgetInspectPayload) => void;
+    readonly initialFormValues?: Readonly<Record<string, JsonValue>>;
+    readonly onFormValuesChange?: (
+      values: Record<string, JsonValue>,
+      dirtyFields: readonly string[],
+    ) => void;
   }
 
   type RenderSlot =
@@ -117,6 +123,7 @@
     scopeKey = '', dataScopeKey,
     locale, messages, class: className = '', onError, onInteraction,
     inspectMode = false, selectedWidgetId = null, onInspectWidget,
+    initialFormValues, onFormValuesChange,
   }: SurfaceRendererProps = $props();
 
   const adminContext = captureAdminContext();
@@ -523,6 +530,8 @@
               data={presentSurfaceData(resolveSurfaceSourceData(widget, widget.binding ? sourceStates.get(widget.binding.sourceId) : undefined))}
               locale={activeLocale} messages={activeMessages}
               {...(registration?.getChildWidgetIds ? { renderChildWidgets: childWidgetsSlot } : {})}
+              {...(initialFormValues ? { initialFormValues } : {})}
+              {...(onFormValuesChange ? { onFormValuesChange } : {})}
               {...(onInteraction === undefined && !widgetHasParamAction(widget.id, 'select-record') ? {} : {
                 onSelectRecord: (record: JsonObject) => recordSelected(validSurface.surfaceId, widget.id, widget.binding?.sourceId, record),
               })}
@@ -600,7 +609,7 @@
             {@render renderWidgetNode(slot.widget, 0)}
           {:else if slot.kind === 'pending'}
             {#if partialWidget && (slot.pending.id === partialWidget.ref || slot.pending.id === partialWidget.widgetId)}
-              {@render renderPartialWidget(partialWidget, slot.pending.columnSpan ?? 12)}
+              <SurfacePartialWidget pw={partialWidget} span={slot.pending.columnSpan ?? 12} {activeMessages} {pendingPropSlots} />
             {:else}
               <div
                 class="surface-widget surface-span-{slot.pending.columnSpan ?? 6} surface-pending-slot"
@@ -626,7 +635,7 @@
           {/if}
         {/each}
         {#if partialWidget && !renderSlots.some((s) => s.kind === 'pending' && (s.pending.id === partialWidget.ref || s.pending.id === partialWidget.widgetId))}
-          {@render renderPartialWidget(partialWidget, 12)}
+          <SurfacePartialWidget pw={partialWidget} span={12} {activeMessages} {pendingPropSlots} />
         {/if}
       {/key}
     </div>
@@ -634,7 +643,7 @@
 {:else if partialWidget && (spec === null || spec === undefined)}
   <section class="surface {className}" data-surface-streaming-preview>
     <div class="surface-grid surface-gap-md">
-      {@render renderPartialWidget(partialWidget, 12)}
+      <SurfacePartialWidget pw={partialWidget} span={12} {activeMessages} {pendingPropSlots} />
     </div>
   </section>
 {:else}
@@ -646,56 +655,6 @@
   </section>
 {/if}
 
-{#snippet renderPartialWidget(pw: PartialStreamingWidgetSnapshot, span: number)}
-  <div
-    class="surface-widget surface-span-{span} surface-partial-slot"
-    role="status"
-    aria-busy="true"
-    data-testid="surface-partial-widget-{pw.widgetId}"
-  >
-    <div class="surface-partial-head">
-      <strong class="surface-partial-title">{pw.title}</strong>
-      <span class="surface-partial-badge">{activeMessages.widgetPending}</span>
-    </div>
-    {#if pendingPropSlots && (pendingPropSlots.lhs === pw.ref || pendingPropSlots.widgetId === pw.widgetId)}
-      <div class="surface-partial-prop-slots" data-testid="surface-pending-prop-slots">
-        {#each pendingPropSlots.filledProps as filledKey (`filled:${filledKey}`)}
-          <span class="surface-partial-prop-pill is-filled" data-prop-ready={filledKey}>{filledKey}</span>
-        {/each}
-        {#each pendingPropSlots.pendingProps as pendKey (`pend:${pendKey}`)}
-          <span class="surface-partial-prop-pill is-pending surface-partial-shimmer" data-prop-pending={pendKey}>{pendKey}</span>
-        {/each}
-      </div>
-    {/if}
-    {#if pw.widgetType === 'resource-table'}
-      <div class="surface-partial-table">
-        {#each pw.items as col, cIdx (`col:${cIdx}`)}
-          <div class="surface-partial-col" data-testid="surface-partial-col">
-            <span class="surface-partial-col-label">{String(col['label'] ?? col['field'] ?? '')}</span>
-            <div class="surface-pending-bar surface-partial-shimmer"></div>
-          </div>
-        {/each}
-        <div class="surface-partial-col surface-partial-col-pending" data-testid="surface-partial-trailing-shimmer">
-          <div class="surface-pending-bar surface-partial-shimmer"></div>
-          <div class="surface-pending-bar surface-partial-shimmer"></div>
-        </div>
-      </div>
-    {:else}
-      <div class="surface-partial-form">
-        {#each pw.items as fld, fIdx (`fld:${fIdx}`)}
-          <div class="surface-partial-field" data-testid="surface-partial-field">
-            <span class="surface-partial-col-label">{String(fld['label'] ?? fld['name'] ?? '')}</span>
-            <div class="surface-partial-input-box"></div>
-          </div>
-        {/each}
-        <div class="surface-partial-field" data-testid="surface-partial-trailing-shimmer">
-          <div class="surface-pending-bar surface-partial-shimmer"></div>
-          <div class="surface-pending-bar surface-partial-shimmer surface-partial-input-shimmer"></div>
-        </div>
-      </div>
-    {/if}
-  </div>
-{/snippet}
 
 <style>
   .surface-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
@@ -724,22 +683,6 @@
   .surface-pending-bar-title { width: 38%; height: 0.875rem; }
   .surface-pending-bar-body { width: 76%; height: 1.5rem; }
   .surface-pending-caption { color: var(--muted-foreground); font-size: 0.75rem; line-height: 1.25; }
-  .surface-partial-slot { display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem 1.25rem; border: 1px dashed var(--border); border-radius: 0.625rem; background: var(--card); }
-  .surface-partial-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-  .surface-partial-title { font-size: 0.875rem; color: var(--foreground); }
-  .surface-partial-badge { font-size: 0.6875rem; padding: 0.125rem 0.5rem; border-radius: 999px; background: var(--muted); color: var(--muted-foreground); }
-  .surface-partial-prop-slots { display: flex; flex-wrap: wrap; gap: 0.375rem; }
-  .surface-partial-prop-pill { padding: 0.125rem 0.5rem; border-radius: 999px; border: 1px solid var(--border); font-family: ui-monospace, monospace; font-size: 0.6875rem; }
-  .surface-partial-prop-pill.is-filled { border-color: var(--primary); color: var(--primary); }
-  .surface-partial-prop-pill.is-pending { border-style: dashed; color: var(--muted-foreground); }
-  .surface-partial-table, .surface-partial-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0.625rem; }
-  .surface-partial-col, .surface-partial-field { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.5rem; border: 1px solid var(--border); border-radius: 0.375rem; }
-  .surface-partial-col-pending { border-style: dashed; }
-  .surface-partial-col-label { font-size: 0.75rem; font-weight: 500; color: var(--foreground); }
-  .surface-partial-input-box { height: 1.75rem; border: 1px solid var(--border); border-radius: 0.25rem; background: var(--background); }
-  .surface-partial-shimmer { height: 0.75rem; width: 82%; animation: surface-shimmer-pulse 1.4s ease-in-out infinite; }
-  .surface-partial-input-shimmer { height: 1.75rem; width: 100%; }
-  @keyframes surface-shimmer-pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.95; } }
   .surface-error { padding: 1rem; border: 1px solid var(--destructive); border-radius: 0.75rem; background: var(--card); color: var(--destructive); }
   .surface-error ul { margin: 0.75rem 0 0; padding-left: 1.25rem; }
   @container svadmin-surface (min-width: 38rem) {

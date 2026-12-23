@@ -7,6 +7,7 @@
  * recovery for failed queries.
  */
 
+import { extractOpenUIToolResult, isOpenUIMcpClient } from './openui-mcp-tools.js';
 import type { OpenUIToolProvider } from './openui-multiturn.js';
 import {
   createReactiveQueryPushdownManager,
@@ -165,7 +166,13 @@ export function createLiveSurfaceQueryBridge(options: CreateLiveSurfaceQueryBrid
     ...(options.onSnapshotChange ? { onSnapshotChange: options.onSnapshotChange } : {}),
     executeQuery: async (resourceOrTool, args, ctx) => {
       const tools = options.getToolProvider();
-      if (tools && Object.hasOwn(tools, resourceOrTool)) {
+      if (tools && isOpenUIMcpClient(tools)) {
+        const mcpRaw = await tools.callTool({ name: resourceOrTool, arguments: args });
+        const unwrapped = extractOpenUIToolResult(mcpRaw);
+        options.onSourceRefreshed?.(ctx.queryId, unwrapped);
+        return unwrapped;
+      }
+      if (tools && !isOpenUIMcpClient(tools) && Object.hasOwn(tools, resourceOrTool)) {
         const handler = tools[resourceOrTool];
         if (handler) {
           const out = await handler({
@@ -176,7 +183,7 @@ export function createLiveSurfaceQueryBridge(options: CreateLiveSurfaceQueryBrid
           const unwrapped =
             out && typeof out === 'object' && !Array.isArray(out) && 'data' in out
               ? ((out as { readonly data?: JsonValue }).data ?? null)
-              : ((out ?? null) as JsonValue);
+              : extractOpenUIToolResult(out);
           options.onSourceRefreshed?.(ctx.queryId, unwrapped);
           return unwrapped;
         }

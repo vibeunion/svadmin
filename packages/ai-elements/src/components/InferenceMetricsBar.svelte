@@ -1,15 +1,43 @@
 <script lang="ts">
-  import type { TurnInferenceTelemetry } from '../chat-vendor-adapters.js';
+  import { useAIProviderContext, type AIProviderDirection } from '../ai-provider-context.js';
+  import type { InferencePricingConfig, TurnInferenceTelemetry } from '../chat-vendor-adapters.js';
+  import { estimateInferenceCostUsd } from '../inference-telemetry.js';
   import { cn } from '../utils.js';
+  import {
+    applyAIProviderClassPrefix,
+    pickAIProviderCopy,
+    resolveAIProviderDefaults,
+  } from './copilot-provider-defaults.js';
 
   type Props = {
     telemetry: TurnInferenceTelemetry;
     compact?: boolean | undefined;
     minimal?: boolean | undefined;
+    /** 显式定价覆盖；未传时继承 `AIProvider` 的 `pricingConfig`。 */
+    pricing?: InferencePricingConfig | undefined;
+    locale?: string | undefined;
+    direction?: AIProviderDirection | undefined;
     class?: string | undefined;
   };
 
-  let { telemetry, compact = false, minimal = false, class: className = '' }: Props = $props();
+  let {
+    telemetry,
+    compact = false,
+    minimal = false,
+    pricing,
+    locale,
+    direction,
+    class: className = '',
+  }: Props = $props();
+
+  const aiContext = useAIProviderContext();
+  const defaults = $derived(
+    resolveAIProviderDefaults(aiContext, {
+      ...(locale === undefined ? {} : { locale }),
+      ...(direction === undefined ? {} : { direction }),
+      ...(pricing === undefined ? {} : { pricingConfig: pricing }),
+    }),
+  );
 
   function formatDuration(ms: number | null): string {
     if (ms === null || !Number.isFinite(ms)) return '—';
@@ -38,11 +66,18 @@
   );
   const cachePercent = $derived(Math.round(telemetry.cacheHitRate * 100));
   const showCache = $derived(telemetry.cachedInputTokens > 0);
-  const costLabel = $derived(formatCost(telemetry.estimatedCostUsd));
+  const effectiveCostUsd = $derived.by<number | null>(() => {
+    if (telemetry.estimatedCostUsd !== null) return telemetry.estimatedCostUsd;
+    return estimateInferenceCostUsd(telemetry, defaults.pricingConfig);
+  });
+  const costLabel = $derived(formatCost(effectiveCostUsd));
   const showCost = $derived(costLabel.length > 0);
+  const ariaPrefix = $derived(
+    pickAIProviderCopy(defaults.localeTag, { zh: '推理指标', en: 'Inference metrics' }),
+  );
   const ariaLabel = $derived(
     [
-      `Inference metrics`,
+      ariaPrefix,
       `TTFT ${ttftLabel}`,
       `TPS ${tpsLabel}`,
       `Tokens ${tokensLabel}`,
@@ -55,8 +90,16 @@
 </script>
 
 <div
-  class={cn('svadmin-inference-metrics', compact && 'is-compact', minimal && 'is-minimal', className)}
+  class={cn(
+    applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-inference-metrics'),
+    compact && 'is-compact',
+    minimal && 'is-minimal',
+    className,
+  )}
+  dir={defaults.direction}
   data-testid="inference-metrics-bar"
+  data-locale={defaults.localeTag}
+  data-pricing-configured={defaults.pricingConfig ? 'true' : 'false'}
   role="status"
   aria-label={ariaLabel}
 >

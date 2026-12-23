@@ -6,6 +6,11 @@
  */
 
 import { escapeNotificationHtml } from './openui-enterprise-channels.js';
+import {
+  extractRichMediaWidgets,
+  renderRichMediaEmailTableRowsHtml,
+  renderRichMediaPlainTextLines,
+} from './openui-rich-media-channels.js';
 import { sanitizeOpenUIUrl, type SanitizeOpenUIUrlOptions } from './openui-security-eval.js';
 import { parseOpenUIArbitraryProgram } from './openui-arbitrary-root.js';
 import { createRichSurfaceDefinitions } from './rich-definitions.js';
@@ -164,6 +169,10 @@ function buildHtml(spec: SurfaceSpec, options: OpenUIEmailCompileOptions, conten
       return `<tr><td style="padding:12px 24px 4px;"><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;font-weight:700;color:#0f172a;padding-bottom:8px;">${escHtml(tbl.title)}</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;border:1px solid #e2e8f0;"><thead><tr>${headers}</tr></thead><tbody>${rows}${empty}</tbody></table></td></tr>`;
     })
     .join('');
+  const richMedia = extractRichMediaWidgets(spec);
+  const richMediaHtml = renderRichMediaEmailTableRowsHtml(richMedia, escHtml, (url) =>
+    safeHref(url, options.allowedOrigins),
+  );
   const actionLinks: Array<{ label: string; url: string; primary: boolean }> = [];
   for (const act of options.actions ?? []) {
     const href = safeHref(act.url, options.allowedOrigins);
@@ -194,6 +203,7 @@ ${subtitle ? `<div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;
 ${metricsHtml}
 ${calloutsHtml}
 ${tablesHtml}
+${richMediaHtml}
 ${actionsHtml}
 ${footerHtml}
 </table>
@@ -218,6 +228,9 @@ function buildTextBody(spec: SurfaceSpec, options: OpenUIEmailCompileOptions, co
     lines.push(tbl.columns.map((c) => c.label).join(' | '));
     for (const r of tbl.rows) lines.push(tbl.columns.map((c) => String(r[c.field] ?? '—')).join(' | '));
     lines.push('');
+  }
+  for (const line of renderRichMediaPlainTextLines(extractRichMediaWidgets(spec))) {
+    lines.push(plainText(line));
   }
   for (const act of options.actions ?? []) {
     const href = safeHref(act.url, options.allowedOrigins);

@@ -17,10 +17,15 @@
   interface Props {
     layout?: 'horizontal' | 'vertical';
     lazy?: boolean;
+    /** Snap collapsible panels closed when dragged past min - snapThreshold (default true). */
+    snapCollapse?: boolean;
+    /** Percentage past `min` required to snap a collapsible panel to 0% (default 4). */
+    snapThreshold?: number;
     /** Optional localStorage key to persist and restore split panel percentages across sessions. */
     storageKey?: string;
     onResize?: ((sizes: number[]) => void) | undefined;
     onResizeEnd?: ((sizes: number[]) => void) | undefined;
+    onCollapse?: ((collapsed: boolean[], sizes: number[]) => void) | undefined;
     classNames?: SemanticSlotResolver<SemanticSlotsFor<'Splitter'>>;
     styles?: SemanticSlotResolver<SemanticSlotsFor<'Splitter'>>;
     children?: Snippet;
@@ -31,9 +36,12 @@
   let {
     layout = 'horizontal',
     lazy = false,
+    snapCollapse = true,
+    snapThreshold = 4,
     storageKey,
     onResize,
     onResizeEnd,
+    onCollapse,
     classNames,
     styles,
     children,
@@ -86,10 +94,10 @@
     }
   }
 
-  function rebalance(nextRegs: SplitterPanelRegistration[]): number[] {
+  function computeDefaultSizes(nextRegs: SplitterPanelRegistration[], ignoreStorage = false): number[] {
     if (nextRegs.length === 0) return [];
     const hasControlledSize = nextRegs.some((p) => typeof p.size === 'number');
-    if (!hasControlledSize) {
+    if (!hasControlledSize && !ignoreStorage) {
       const persisted = readPersistedSizes(nextRegs.length);
       if (persisted) return persisted;
     }
@@ -100,6 +108,15 @@
     const raw = specified.map((s) => (typeof s === 'number' ? s : share));
     const total = raw.reduce((a, b) => a + b, 0) || 100;
     return raw.map((v) => Number(((v / total) * 100).toFixed(2)));
+  }
+
+  function emitCollapseIfChanged(prevSizes: readonly number[], nextSizes: number[]): void {
+    if (!onCollapse) return;
+    const prevFlags = prevSizes.map((s) => s <= 0.1);
+    const nextFlags = nextSizes.map((s) => s <= 0.1);
+    if (prevFlags.length !== nextFlags.length || prevFlags.some((f, i) => f !== nextFlags[i])) {
+      onCollapse(nextFlags, nextSizes);
+    }
   }
 
   function getPanelIndex(id: string): number {
@@ -128,7 +145,7 @@
     if (existingIdx !== -1) return existingIdx;
     const next = [...registrations, panel];
     registrations = next;
-    sizes = rebalance(next);
+    sizes = computeDefaultSizes(next);
     return next.length - 1;
   }
 
@@ -136,10 +153,14 @@
     const next = registrations.filter((p) => p.id !== id);
     if (next.length === registrations.length) return;
     registrations = next;
-    sizes = rebalance(next);
+    sizes = computeDefaultSizes(next);
   }
 
-  function computeClampedPair(idx: number, nextLeft: number): { clampedLeft: number; clampedRight: number } | null {
+  function computeClampedPair(
+    idx: number,
+    nextLeft: number,
+    allowSnap = false,
+  ): { clampedLeft: number; clampedRight: number } | null {
     const leftReg = registrations[idx];
     const rightReg = registrations[idx + 1];
     const curLeft = sizes[idx] ?? 50;
@@ -147,20 +168,34 @@
     const pairTotal = curLeft + curRight;
     if (!leftReg || !rightReg || pairTotal <= 0) return null;
     const minL = Math.max(0, leftReg.min);
-    const maxL = Math.min(pairTotal - Math.max(0, rightReg.min), leftReg.max);
+    const minR = Math.max(0, rightReg.min);
+    const maxL = Math.min(pairTotal - minR, leftReg.max);
+
+    if (allowSnap && snapCollapse) {
+      if (leftReg.collapsible && nextLeft <= minL - snapThreshold) {
+        return { clampedLeft: 0, clampedRight: pairTotal };
+      }
+      const nextRight = pairTotal - nextLeft;
+      if (rightReg.collapsible && nextRight <= minR - snapThreshold) {
+        return { clampedLeft: pairTotal, clampedRight: 0 };
+      }
+    }
+
     const clampedLeft = Math.max(minL, Math.min(maxL, nextLeft));
     const clampedRight = Math.max(0, pairTotal - clampedLeft);
     return { clampedLeft, clampedRight };
   }
 
-  function clampPair(idx: number, nextLeft: number): void {
-    const pair = computeClampedPair(idx, nextLeft);
+  function clampPair(idx: number, nextLeft: number, allowSnap = false): void {
+    const pair = computeClampedPair(idx, nextLeft, allowSnap);
     if (!pair) return;
+    const prev = sizes;
     const updated = [...sizes];
     updated[idx] = Number(pair.clampedLeft.toFixed(2));
     updated[idx + 1] = Number(pair.clampedRight.toFixed(2));
     sizes = updated;
     onResize?.(updated);
+    emitCollapseIfChanged(prev, updated);
   }
 
   function stepResize(gutterIndex: number, deltaPercent: number): void {
@@ -171,11 +206,53 @@
     onResizeEnd?.(sizes);
   }
 
+  export function resetSizes(): number[] {
+    if (storageKey && typeof localStorage !== 'undefined') {
+      try {
+        localStorage.removeItem(storageKey);
+      } catch {
+        // ignore
+      }
+    }
+    const prev = sizes;
+    collapsedBefore = {};
+    const defaults = computeDefaultSizes(registrations, true);
+    sizes = defaults;
+    onResize?.(defaults);
+    onResizeEnd?.(defaults);
+    emitCollapseIfChanged(prev, defaults);
+    return defaults;
+  }
+
+  function resetGutterPair(gutterIndex: number): void {
+    const leftReg = registrations[gutterIndex];
+    const rightReg = registrations[gutterIndex + 1];
+    if (!leftReg || !rightReg) return;
+    const pairTotal = (sizes[gutterIndex] ?? 50) + (sizes[gutterIndex + 1] ?? 50);
+    if (pairTotal <= 0) return;
+
+    const defaults = computeDefaultSizes(registrations, true);
+    const defL = defaults[gutterIndex] ?? 50;
+    const defR = defaults[gutterIndex + 1] ?? 50;
+    const defSum = defL + defR;
+    const targetLeft = defSum > 0 ? (defL / defSum) * pairTotal : pairTotal / 2;
+
+    const nextCollapsed = { ...collapsedBefore };
+    Reflect.deleteProperty(nextCollapsed, gutterIndex);
+    Reflect.deleteProperty(nextCollapsed, gutterIndex + 1);
+    collapsedBefore = nextCollapsed;
+
+    clampPair(gutterIndex, targetLeft, false);
+    persistSizes(sizes);
+    onResizeEnd?.(sizes);
+  }
+
   function toggleCollapse(panelIndex: number, neighborIndex?: number): void {
     const fallbackNeighbor = panelIndex + 1 < registrations.length ? panelIndex + 1 : panelIndex - 1;
     const neighbor = neighborIndex !== undefined && registrations[neighborIndex] ? neighborIndex : fallbackNeighbor;
     if (neighbor < 0 || neighbor >= registrations.length) return;
 
+    const prev = sizes;
     const saved = collapsedBefore[panelIndex];
     if (saved !== undefined) {
       const nextCollapsed = Object.fromEntries(
@@ -201,6 +278,7 @@
     sizes = updated;
     persistSizes(updated);
     onResize?.(updated);
+    emitCollapseIfChanged(prev, updated);
   }
 
   function startDrag(gutterIndex: number, event: PointerEvent): void {
@@ -216,12 +294,12 @@
       const deltaPercent = (((pos - startPos) * rtlSign) / totalSize) * 100;
       const nextLeft = startLeft + deltaPercent;
       if (lazy) {
-        const pair = computeClampedPair(gutterIndex, nextLeft);
+        const pair = computeClampedPair(gutterIndex, nextLeft, true);
         if (pair) {
           lazyPreview = { gutterIndex, targetLeftPercent: Number(pair.clampedLeft.toFixed(2)) };
         }
       } else {
-        clampPair(gutterIndex, nextLeft);
+        clampPair(gutterIndex, nextLeft, true);
       }
     }
 
@@ -231,7 +309,7 @@
       if (lazy && lazyPreview && lazyPreview.gutterIndex === gutterIndex) {
         const targetLeft = lazyPreview.targetLeftPercent;
         lazyPreview = null;
-        clampPair(gutterIndex, targetLeft);
+        clampPair(gutterIndex, targetLeft, true);
       } else {
         lazyPreview = null;
       }
@@ -259,11 +337,13 @@
     setPanelSize,
     isPanelCollapsed: (idx: number) => (sizes[idx] ?? 50) <= 0.1,
     isPanelCollapsible: (idx: number) => Boolean(registrations[idx]?.collapsible),
+    getPanelShowCollapsibleIcon: (idx: number) => registrations[idx]?.showCollapsibleIcon ?? true,
     isGutterResizable,
     panelCount: () => registrations.length,
     startDrag,
     stepResize,
     toggleCollapse,
+    resetGutterPair,
     getSlotClass: (slot: SplitterSemanticSlot) => anatomy.classes[slot],
     getSlotStyle: (slot: SplitterSemanticSlot) => anatomy.styles[slot],
   });

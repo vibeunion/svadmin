@@ -52,3 +52,12 @@ export {
   type SanitizedOpenUIUrlResult,
   type UngroundedNumericClaim,
 } from './openui-security-eval.js';
+
+export {
+  evaluateOpenUIGoldenSuite,
+  type OpenUIGoldenCase,
+  type OpenUIGoldenChunkReport,
+  type OpenUIGoldenCaseReport,
+  type OpenUIGoldenSuiteReport,
+  type OpenUIGoldenSuiteOptions,
+} from './openui-golden-eval.js';

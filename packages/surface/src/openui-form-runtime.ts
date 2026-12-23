@@ -5,6 +5,26 @@
  */
 
 import type { JsonObject, JsonPrimitive, JsonValue } from './types.js';
+import {
+  extractOpenUIFieldRules,
+  validateOpenUIFieldRules,
+  type OpenUICustomRule,
+  type OpenUIFieldValidationRules,
+  type OpenUIFormRule,
+} from './openui-form-rules.js';
+
+export {
+  extractOpenUIFieldRules,
+  validateOpenUIFieldRules,
+  validateOpenUIFormValues,
+  type OpenUICustomRule,
+  type OpenUICustomRuleDescriptor,
+  type OpenUICustomRuleFn,
+  type OpenUIFieldRuleValidationResult,
+  type OpenUIFieldValidationRules,
+  type OpenUIFormRule,
+  type OpenUIFormValuesValidationResult,
+} from './openui-form-rules.js';
 
 export type SurfaceFormConditionOperator = 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'in' | 'notIn' | 'truthy' | 'falsy';
 
@@ -51,6 +71,8 @@ export interface RuntimeSurfaceFormFieldSpec {
   readonly minField?: string;
   readonly maxField?: string;
   readonly pattern?: string;
+  readonly rules?: readonly OpenUIFormRule[] | OpenUIFieldValidationRules;
+  readonly custom?: OpenUICustomRule;
   readonly accept?: string;
   readonly maxSizeBytes?: number;
   readonly stepIndex?: number;
@@ -169,19 +191,6 @@ export function isSurfaceFileHandle(candidate: unknown): candidate is SurfaceFil
   );
 }
 
-function compileSafeFieldRegex(pattern: string): RegExp | null {
-  if (!pattern || pattern.length > 256) return null;
-  const slashMatch = /^\/(.+)\/([gimsuy]*)$/u.exec(pattern);
-  try {
-    if (slashMatch?.[1]) {
-      const safeFlags = (slashMatch[2] ?? '').replace(/[^ims]/gu, '');
-      return new RegExp(slashMatch[1], safeFlags);
-    }
-    return new RegExp(pattern, 'u');
-  } catch {
-    return null;
-  }
-}
 
 export interface ScopedSurfaceFormValidationResult {
   readonly ok: boolean;
@@ -350,6 +359,21 @@ export function validateAndShapeScopedSurfaceForm(options: {
           continue;
         }
       }
+      const numericFieldRules = extractOpenUIFieldRules(field);
+      if (numericFieldRules.custom !== undefined || numericFieldRules.pattern !== undefined) {
+        const numericRuleError = validateOpenUIFieldRules(
+          numVal,
+          {
+            ...(numericFieldRules.custom !== undefined ? { custom: numericFieldRules.custom } : {}),
+            ...(numericFieldRules.pattern !== undefined ? { pattern: numericFieldRules.pattern } : {}),
+          },
+          field.label,
+        ).error;
+        if (numericRuleError) {
+          recordError(field.name, numericRuleError);
+          continue;
+        }
+      }
       scopedPayload[field.name] = numVal;
       continue;
     }
@@ -369,22 +393,17 @@ export function validateAndShapeScopedSurfaceForm(options: {
           continue;
         }
       }
-      const extraRuleError = validateOpenUIFieldRules(rawVal, {
-        ...(field.email ? { email: true } : {}),
-        ...(field.url ? { url: true } : {}),
-        ...(field.numeric ? { numeric: true } : {}),
-        ...(field.minLength !== undefined ? { minLength: field.minLength } : {}),
-        ...(field.maxLength !== undefined ? { maxLength: field.maxLength } : {}),
-        ...(field.pattern ? { pattern: field.pattern } : {}),
-      }, field.label).error;
+      const fieldRules = extractOpenUIFieldRules(field);
+      const extraRuleError = validateOpenUIFieldRules(rawVal, fieldRules, field.label).error;
       if (extraRuleError) {
         recordError(field.name, extraRuleError);
         continue;
       }
-    } else if (!isEmpty && field.numeric) {
-      const numericRuleError = validateOpenUIFieldRules(rawVal, { numeric: true }, field.label).error;
-      if (numericRuleError) {
-        recordError(field.name, numericRuleError);
+    } else if (!isEmpty) {
+      const fieldRules = extractOpenUIFieldRules(field);
+      const extraRuleError = validateOpenUIFieldRules(rawVal, fieldRules, field.label).error;
+      if (extraRuleError) {
+        recordError(field.name, extraRuleError);
         continue;
       }
     }
@@ -400,195 +419,6 @@ export function validateAndShapeScopedSurfaceForm(options: {
   };
 }
 
-export interface OpenUIFieldValidationRules {
-  readonly required?: boolean;
-  readonly email?: boolean;
-  readonly url?: boolean;
-  readonly numeric?: boolean;
-  readonly minLength?: number;
-  readonly maxLength?: number;
-  readonly min?: number;
-  readonly max?: number;
-  readonly pattern?: string;
-}
-
-export interface OpenUIFieldRuleValidationResult {
-  readonly ok: boolean;
-  readonly valid: boolean;
-  readonly errors: readonly string[];
-  readonly messages: readonly string[];
-  readonly error?: string;
-  readonly message?: string;
-}
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/u;
-const RULE_KEYS: ReadonlySet<string> = new Set([
-  'required', 'email', 'url', 'numeric', 'minLength', 'maxLength', 'min', 'max', 'pattern',
-]);
-
-interface OpenUIFormFieldLike {
-  readonly name?: string;
-  readonly label?: string;
-  readonly kind?: string;
-  readonly required?: boolean;
-  readonly email?: boolean;
-  readonly url?: boolean;
-  readonly numeric?: boolean;
-  readonly minLength?: number;
-  readonly maxLength?: number;
-  readonly min?: number;
-  readonly max?: number;
-  readonly pattern?: string;
-  readonly rules?: OpenUIFieldValidationRules;
-  readonly validation?: OpenUIFieldValidationRules;
-  readonly constraints?: OpenUIFieldValidationRules;
-  readonly [key: string]: unknown;
-}
-
-function looksLikeRules(value: unknown): value is OpenUIFieldValidationRules {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  const rec = value as Record<string, unknown>;
-  return Object.keys(rec).some((key) => RULE_KEYS.has(key));
-}
-
-function extractRulesObject(candidate: unknown): OpenUIFieldValidationRules {
-  if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) return {};
-  const rec = candidate as Record<string, unknown>;
-  const nested =
-    (rec['rules'] && typeof rec['rules'] === 'object' ? rec['rules'] : undefined) ??
-    (rec['validation'] && typeof rec['validation'] === 'object' ? rec['validation'] : undefined) ??
-    (rec['constraints'] && typeof rec['constraints'] === 'object' ? rec['constraints'] : undefined);
-  const source: Record<string, unknown> = { ...rec, ...(nested && typeof nested === 'object' ? nested as Record<string, unknown> : {}) };
-  const out: Record<string, unknown> = {};
-  for (const key of RULE_KEYS) {
-    if (source[key] !== undefined) out[key] = source[key];
-  }
-  return out as OpenUIFieldValidationRules;
-}
-
-/**
- * Validates a single value against the 9 official OpenUI 1.0 declarative form rules:
- * `required`, `email`, `url`, `numeric`, `minLength`, `maxLength`, `min`, `max`, `pattern`.
- */
-export function validateOpenUIFieldRules(
-  valueOrRules: unknown,
-  rulesOrValue: unknown,
-  _fieldLabel?: string,
-): OpenUIFieldRuleValidationResult {
-  let value: unknown = valueOrRules;
-  let rules: OpenUIFieldValidationRules;
-  if (looksLikeRules(valueOrRules) && !looksLikeRules(rulesOrValue)) {
-    rules = extractRulesObject(valueOrRules);
-    value = rulesOrValue;
-  } else if (
-    valueOrRules && typeof valueOrRules === 'object' && !Array.isArray(valueOrRules) &&
-    ('rules' in (valueOrRules as Record<string, unknown>) || 'validation' in (valueOrRules as Record<string, unknown>) || 'name' in (valueOrRules as Record<string, unknown>)) &&
-    !looksLikeRules(rulesOrValue)
-  ) {
-    const field = valueOrRules as OpenUIFormFieldLike;
-    rules = extractRulesObject(field);
-    value = rulesOrValue;
-  } else {
-    rules = extractRulesObject(rulesOrValue);
-  }
-  const errors: string[] = [];
-  const isBlank = value === null || value === undefined || (typeof value === 'string' && value.trim().length === 0);
-  if (rules.required && isBlank) {
-    errors.push('Required');
-    return { ok: false, valid: false, errors, messages: errors, error: 'Required', message: 'Required' };
-  }
-  if (isBlank) {
-    return { ok: true, valid: true, errors, messages: errors };
-  }
-  const strVal = typeof value === 'string' ? value : String(value);
-  if (rules.email && !EMAIL_PATTERN.test(strVal.trim())) errors.push('Invalid email');
-  if (rules.url) {
-    try {
-      const parsed = new URL(strVal.trim());
-      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') errors.push('Invalid URL');
-    } catch {
-      errors.push('Invalid URL');
-    }
-  }
-  if (rules.numeric) {
-    const parsed = parseStrictSurfaceDecimal(value);
-    if (!parsed.ok) errors.push('Must be numeric');
-  }
-  if (rules.minLength !== undefined && strVal.length < rules.minLength) errors.push(`Min length ${rules.minLength}`);
-  if (rules.maxLength !== undefined && strVal.length > rules.maxLength) errors.push(`Max length ${rules.maxLength}`);
-  if (rules.min !== undefined || rules.max !== undefined) {
-    const parsedNum = parseStrictSurfaceDecimal(value);
-    if (!parsedNum.ok) {
-      errors.push('Must be numeric');
-    } else {
-      if (rules.min !== undefined && parsedNum.value < rules.min) errors.push(`Min ${rules.min}`);
-      if (rules.max !== undefined && parsedNum.value > rules.max) errors.push(`Max ${rules.max}`);
-    }
-  }
-  if (rules.pattern) {
-    const regex = compileSafeFieldRegex(rules.pattern);
-    if (regex && !regex.test(strVal)) errors.push('Invalid format');
-  }
-  const ok = errors.length === 0;
-  return {
-    ok,
-    valid: ok,
-    errors,
-    messages: errors,
-    ...(ok ? {} : { error: errors[0], message: errors[0] }),
-  };
-}
-
-export interface OpenUIFormValuesValidationResult {
-  readonly ok: boolean;
-  readonly valid: boolean;
-  readonly errors: Readonly<Record<string, string>>;
-  readonly fieldErrors: Readonly<Record<string, string>>;
-  readonly messages: readonly string[];
-  readonly values: Readonly<Record<string, JsonValue>>;
-}
-
-/**
- * Validates a whole form value bag against declarative field definitions, blocking invalid submit
- * with per-field error messages. Accepts both `(values, fields)` and `(fields, values)`.
- */
-export function validateOpenUIFormValues(
-  first: unknown,
-  second?: unknown,
-): OpenUIFormValuesValidationResult {
-  const fields: readonly OpenUIFormFieldLike[] = Array.isArray(first)
-    ? (first as OpenUIFormFieldLike[])
-    : Array.isArray(second)
-      ? (second as OpenUIFormFieldLike[])
-      : Array.isArray((first as { fields?: unknown } | undefined)?.fields)
-        ? ((first as { fields: OpenUIFormFieldLike[] }).fields)
-        : [];
-  const values: Record<string, JsonValue> = Array.isArray(first)
-    ? ((second && typeof second === 'object' && !Array.isArray(second) ? second : {}) as Record<string, JsonValue>)
-    : ((first && typeof first === 'object' && !Array.isArray(first) ? first : {}) as Record<string, JsonValue>);
-  const errors: Record<string, string> = {};
-  const messages: string[] = [];
-  for (const field of fields) {
-    if (!field || typeof field !== 'object' || typeof field.name !== 'string' || !field.name.trim()) continue;
-    const name = field.name;
-    const label = typeof field.label === 'string' && field.label.trim() ? field.label.trim() : name;
-    const rulesBase = extractRulesObject(field);
-    const inferred: OpenUIFieldValidationRules = {
-      ...rulesBase,
-      ...(field.kind === 'number' || field.kind === 'slider' ? { numeric: rulesBase.numeric ?? true } : {}),
-      ...(field.kind === 'date-range' || field.kind === 'file' ? { required: rulesBase.required } : {}),
-    };
-    const rawVal = Object.hasOwn(values, name) ? values[name] : null;
-    const result = validateOpenUIFieldRules(rawVal, inferred, label);
-    if (!result.ok) {
-      const msg = result.error ?? result.errors[0] ?? 'Invalid value';
-      errors[name] = msg;
-      messages.push(`${label}: ${msg}`);
-    }
-  }
-  const ok = Object.keys(errors).length === 0;
-  return { ok, valid: ok, errors, fieldErrors: errors, messages, values };
-}
 
 export interface FormSubmitReplayGuardOptions {
   readonly rapidClickWindowMs?: number;

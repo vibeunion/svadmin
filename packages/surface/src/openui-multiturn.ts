@@ -6,6 +6,7 @@
 
 import { isJsonValue } from './json.js';
 import type { OpenUIActionInvocation } from './openui-compact.js';
+import { extractOpenUIToolResult, isOpenUIMcpClient, type OpenUIMcpClientLike } from './openui-mcp-tools.js';
 import { OPENUI_CONTROL_MACROS } from './openui-controls.js';
 import { parseTopLevelTernaryStatement } from './openui-lang-v1.js';
 import { parseOpenUIStatement, splitBalancedOpenUIStatements } from './openui-streaming.js';
@@ -403,7 +404,7 @@ export type OpenUIToolHandler = (
   ctx: OpenUIToolExecutionContext,
 ) => Promise<OpenUIToolExecutionResult | JsonValue> | OpenUIToolExecutionResult | JsonValue;
 
-export type OpenUIToolProvider = Readonly<Record<string, OpenUIToolHandler>>;
+export type OpenUIToolProvider = Readonly<Record<string, OpenUIToolHandler>> | OpenUIMcpClientLike;
 
 export interface ExecutedClientRunAction {
   readonly ok: boolean;
@@ -432,6 +433,28 @@ export async function executeOpenUIClientRunAction(
   const rawArgs = invocation.args[1];
   const args: JsonObject =
     rawArgs && typeof rawArgs === 'object' && !Array.isArray(rawArgs) ? (rawArgs as JsonObject) : {};
+
+  if (isOpenUIMcpClient(toolProvider)) {
+    try {
+      const mcpRaw = await toolProvider.callTool({ name: targetId, arguments: args });
+      return {
+        ok: true,
+        targetId,
+        data: extractOpenUIToolResult(mcpRaw),
+        paramPatch: {},
+        invalidateSourceIds: [],
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        targetId,
+        data: null,
+        paramPatch: {},
+        invalidateSourceIds: [],
+        errorMessage: err instanceof Error ? err.message : 'MCP @Run tool failed',
+      };
+    }
+  }
 
   const handler = Object.hasOwn(toolProvider, targetId) ? toolProvider[targetId] : undefined;
   if (!handler) {

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { useAIProviderContext, type AIProviderDirection } from '../ai-provider-context.js';
   import { resolveSemanticAnatomy } from '../copilot-panel-helpers.js';
   import type { ThoughtToolRendererRegistry } from '../copilot-tool-cards.js';
   import {
@@ -8,6 +9,12 @@
     type ThoughtChainNode,
     type ThoughtChainNodeStatus,
   } from '../thought-chain.js';
+  import {
+    applyAIProviderClassPrefix,
+    resolveAIProviderDefaults,
+    resolveAIProviderLocaleTag,
+  } from './copilot-provider-defaults.js';
+  import { cn } from '../utils.js';
   import ThoughtToolResultCard from './ThoughtToolResultCard.svelte';
 
   type ThoughtChainSlot = 'root' | 'item' | 'icon' | 'header' | 'content' | 'footer';
@@ -25,7 +32,8 @@
     readonly defaultExpandedKeys?: readonly string[];
     expandedKeys?: string[];
     readonly size?: 'sm' | 'md';
-    readonly locale?: 'en' | 'zh';
+    readonly locale?: 'en' | 'zh' | undefined;
+    readonly direction?: AIProviderDirection | undefined;
     readonly title?: string;
     readonly toolRenderers?: ThoughtToolRendererRegistry;
     readonly enableStructuredCards?: boolean;
@@ -47,7 +55,8 @@
     defaultExpandedKeys = [],
     expandedKeys = $bindable<string[] | undefined>(undefined),
     size = 'md',
-    locale = 'zh',
+    locale,
+    direction,
     title,
     toolRenderers,
     enableStructuredCards = false,
@@ -58,18 +67,29 @@
     styles,
   }: ThoughtChainProps = $props();
 
+  const aiContext = useAIProviderContext();
+  const defaults = $derived(
+    resolveAIProviderDefaults(aiContext, {
+      ...(locale === undefined ? {} : { locale: locale === 'zh' ? 'zh-CN' : 'en-US' }),
+      ...(direction === undefined ? {} : { direction }),
+    }),
+  );
+  const effectiveLocale = $derived<'zh' | 'en'>(
+    locale ?? resolveAIProviderLocaleTag(defaults.locale),
+  );
+
   const slotMap = $derived(
     resolveSemanticAnatomy({
       component: 'ThoughtChain',
       slots: THOUGHT_SLOTS,
-      props: { size, locale, collapsible, count: items.length },
+      props: { size, locale: effectiveLocale, collapsible, count: items.length },
       baseStyle: rootStyle,
       classNames,
       styles,
     }),
   );
 
-  const isZh = $derived(locale === 'zh');
+  const isZh = $derived(effectiveLocale === 'zh');
   const topologyStages = $derived(groupThoughtChainTopology(items));
 
   let internalExpanded = $state<string[]>(untrack(() => [...defaultExpandedKeys]));
@@ -242,7 +262,7 @@
                 <ThoughtToolResultCard
                   {node}
                   {...(toolRenderers ? { toolRenderers } : {})}
-                  {locale}
+                  locale={effectiveLocale}
                   {enableStructuredCards}
                 />
               {:else}
@@ -278,12 +298,14 @@
 {/snippet}
 
 <section
-  class="svadmin-thought-chain {slotMap.classes.root} {className}"
+  class={cn(applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-thought-chain'), slotMap.classes.root, className)}
   style={slotMap.styles.root}
+  dir={defaults.direction}
   data-svadmin-component="ThoughtChain"
   data-slot="thought-chain-root"
   data-testid="thought-chain"
   data-size={size}
+  data-locale={effectiveLocale}
   data-destroy-on-collapse={destroyOnCollapse ? 'true' : 'false'}
   aria-label={title ?? (isZh ? '多步执行思维链' : 'Execution Thought Chain')}
 >

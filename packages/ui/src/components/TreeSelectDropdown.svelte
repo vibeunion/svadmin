@@ -7,7 +7,7 @@
   import { Input } from './ui/input/index.js';
   import { Checkbox } from './ui/checkbox/index.js';
   import { useTranslation } from '@svadmin/core/i18n';
-  import { splitHighlightSegments } from './text-highlight.js';
+  import SearchHighlightLabel from './SearchHighlightLabel.svelte';
   import {
     computeTreeVirtualWindow,
     flattenVisibleTreeNodes,
@@ -340,9 +340,7 @@
       >
         <span class="truncate">
           {#if searchQuery.trim()}
-            {#each splitHighlightSegments(node.label, searchQuery) as seg, sIdx (sIdx)}
-              {#if seg.match}<mark class="svadmin-highlight-mark bg-primary/15 text-primary rounded-xs">{seg.text}</mark>{:else}{seg.text}{/if}
-            {/each}
+            <SearchHighlightLabel text={node.label} query={searchQuery} />
           {:else}
             {node.label}
           {/if}

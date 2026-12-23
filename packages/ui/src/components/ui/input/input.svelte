@@ -18,6 +18,7 @@
 	import { hasComponentConfig, useComponentConfig, resolveControlSize, type ControlVariant } from "../../component-config.js";
 	import { componentText, resolveComponentLocale } from "../../component-messages.js";
 	import { useOptionalDeclarativeFormContext } from "../../form-context.svelte.js";
+	import { resolveInputCountState, type InputCountConfig, type MaxLengthProp } from "../../../input-count.js";
 
 	type InputValue = Type extends "number" | "range"
 		? number | null | undefined
@@ -42,7 +43,8 @@
 				allowClear?: boolean;
 				showCount?: boolean;
 				showWordLimit?: boolean;
-				maxLength?: number | undefined;
+				count?: InputCountConfig | undefined;
+				maxLength?: MaxLengthProp | undefined;
 				addonBefore?: string | Snippet;
 				addonAfter?: string | Snippet;
 				prepend?: string | Snippet;
@@ -71,6 +73,7 @@
 		allowClear: allowClearProp,
 		showCount = false,
 		showWordLimit = false,
+		count: countConfig,
 		maxLength,
 		addonBefore,
 		addonAfter,
@@ -114,7 +117,12 @@
 	);
 	const isFileInput = $derived(type?.toLowerCase() === "file");
 	const isDateInput = $derived(["date", "datetime-local", "month", "week", "time"].includes(type?.toLowerCase() ?? ""));
-	const attributes = $derived(definedOptions({ ...restProps, disabled: effectiveDisabled, size: nativeSize, maxlength: maxLength ?? restProps.maxlength }));
+	const rawValue = $derived(value == null ? "" : String(value));
+	const effectiveMaxLengthProp = $derived<MaxLengthProp | undefined>(
+		maxLength ?? (typeof restProps.maxlength === "number" ? restProps.maxlength : undefined),
+	);
+	const countState = $derived(resolveInputCountState(rawValue, effectiveMaxLengthProp, countConfig));
+	const attributes = $derived(definedOptions({ ...restProps, disabled: effectiveDisabled, size: nativeSize, maxlength: countState.nativeMaxLength }));
 	const selectedFiles = $derived(files ? Array.from(files) : []);
 	const selectedFileLabel = $derived.by(() => {
 		const firstFile = selectedFiles[0];
@@ -140,6 +148,7 @@
 
 	const inputState = $derived.by((): InputState => {
 		if (effectiveDisabled) return "disabled";
+		if (countState.exceeded && countState.errorOnly) return "error";
 		if (status === "loading") return "loading";
 		if (status === "error" || ariaInvalid === true || ariaInvalid === "true") return "error";
 		if (status === "warning") return "warning";
@@ -173,12 +182,18 @@
 		onclear?.();
 	}
 
-	const effectiveShowCount = $derived(Boolean(showCount || showWordLimit));
+	const countConfigVisible = $derived(countConfig !== undefined && countConfig.show !== false);
+	const effectiveShowCount = $derived(Boolean(showCount || showWordLimit || countConfigVisible));
 	const effectiveAddonBefore = $derived(addonBefore ?? prepend);
 	const effectiveAddonAfter = $derived(addonAfter ?? append);
 	const hasWrapper = $derived(!isFileInput && Boolean(allowClear || effectiveShowCount || prefix || suffix || effectiveAddonBefore || effectiveAddonAfter));
-	const resolvedMaxLength = $derived(maxLength ?? (typeof restProps.maxlength === 'number' ? restProps.maxlength : undefined));
-	const currentCharCount = $derived(typeof value === 'string' || typeof value === 'number' ? String(value).length : 0);
+
+	$effect(() => {
+		if (!countConfig?.exceedFormatter || typeof value === "number") return;
+		if (countState.displayValue !== rawValue) {
+			value = countState.displayValue as InputValue;
+		}
+	});
 	const recipeClasses = $derived(inputRecipe({ wrapped: hasWrapper }));
 	const anatomy = $derived(
 		resolveSemanticAnatomy({
@@ -200,6 +215,7 @@
 		data-size={size}
 		data-variant={variant}
 		data-input-state={inputState}
+		data-exceeded={countState.exceeded ? "true" : undefined}
 		aria-invalid={ariaInvalid}
 		aria-busy={inputState === "loading" ? "true" : undefined}
 		style={joinInlineStyles(!hasWrapper && typeof styleProp === 'string' ? styleProp : undefined, anatomy.styles.input)}
@@ -251,6 +267,7 @@
 		data-size={size}
 		data-variant={variant}
 		data-input-state={inputState}
+		data-exceeded={countState.exceeded ? "true" : undefined}
 		data-has-addon-before={effectiveAddonBefore ? "true" : undefined}
 		data-has-addon-after={effectiveAddonAfter ? "true" : undefined}
 	>
@@ -276,8 +293,14 @@
 			</button>
 		{/if}
 		{#if effectiveShowCount}
-			<span class={anatomy.classes.count} style={anatomy.styles.count} data-svadmin-input-count>
-				{resolvedMaxLength !== undefined ? `${currentCharCount}/${resolvedMaxLength}` : currentCharCount}
+			<span
+				class={anatomy.classes.count}
+				style={joinInlineStyles(anatomy.styles.count, countState.exceeded ? 'color: var(--destructive)' : undefined)}
+				data-svadmin-input-count
+				data-slot="input-word-limit"
+				data-limit-state={countState.exceeded ? "error" : undefined}
+			>
+				{countState.counterText}
 			</span>
 		{/if}
 		{#if suffix}

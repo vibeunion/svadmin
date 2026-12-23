@@ -1,9 +1,15 @@
 /**
- * Horizon-13 `h13-8`: AST-level `@Each(collection, "item", WidgetCtor(...))` widget subtree expansion.
+ * Horizon-13 `h13-8` & Horizon-16 `h16-6`: AST-level `@Each(collection, "item", WidgetCtor(...))`
+ * widget subtree expansion & two-stage nested container child-ID splicing.
  * Pure TypeScript, zero `eval`.
  */
 
-import { createCompactOpenUISignatureManifest, type CompactWidgetSignature } from './openui-compact.js';
+import {
+  createCompactOpenUISignatureManifest,
+  OPENUI_CONSTRUCTOR_ALIASES,
+  type CompactWidgetSignature,
+} from './openui-compact.js';
+import { spliceExpandedEachContainerWidgetIds } from './openui-container-refs.js';
 import { instantiateCompactWidgetNode } from './openui-streaming-node.js';
 import { evaluateOpenUIComputed } from './openui-expressions.js';
 import {
@@ -173,7 +179,6 @@ function resolveCollection(argText: string, scope: EvalScope): unknown[] {
   const trimmed = argText.trim().replace(/^\$/, '');
   if (Object.hasOwn(scope.dataBySource, trimmed)) return unwrapCollection(scope.dataBySource[trimmed]);
   if (Object.hasOwn(scope.params, trimmed)) return unwrapCollection(scope.params[trimmed]);
-  // Support dotted source path e.g. `orders.items`
   const parts = trimmed.split('.');
   if (parts.length > 1) {
     const rootVal = Object.hasOwn(scope.dataBySource, parts[0] ?? '') ? scope.dataBySource[parts[0] as string] : undefined;
@@ -196,16 +201,26 @@ function instantiateExpandedWidget(
   index: number,
   catalog: SurfaceCatalog,
   knownSourceIds: ReadonlySet<string>,
+  usedIds: Set<string>,
+  varPrefix?: string,
 ): SurfaceWidget | null {
-  const sig: CompactWidgetSignature | undefined = createCompactOpenUISignatureManifest(catalog).find((s) => s.openUiName === callee);
+  const manifests = createCompactOpenUISignatureManifest(catalog);
+  const canonicalCallee = OPENUI_CONSTRUCTOR_ALIASES[callee] ?? callee;
+  const sig: CompactWidgetSignature | undefined =
+    manifests.find((s) => s.openUiName === callee) ??
+    manifests.find((s) => s.openUiName === canonicalCallee);
   const def = catalog.widgets.find((w) => w.type === (sig?.widgetType ?? ''));
   if (!sig || !def) return null;
   const evaluated = rawArgs.map((a) => evalScopedValue(a, scope));
   if (evaluated.length === 0) return null;
   const baseId = evaluated[0] !== null && evaluated[0] !== undefined && String(evaluated[0]).trim()
-    ? String(evaluated[0]).trim().slice(0, 48)
+    ? String(evaluated[0]).trim().slice(0, 44)
     : callee.toLowerCase();
-  const id = `${baseId}__each_${index}`;
+  let id = `${baseId}__each_${index}`;
+  if (usedIds.has(id) && varPrefix) {
+    id = `${varPrefix}_${baseId}__each_${index}`.slice(0, 62);
+  }
+  usedIds.add(id);
   const rest = evaluated.slice(1);
   try {
     return instantiateCompactWidgetNode(sig, def, [id, ...rest], knownSourceIds);
@@ -232,6 +247,8 @@ function expandEachText(
   params: Readonly<Record<string, JsonValue>>,
   catalog: SurfaceCatalog,
   knownSourceIds: ReadonlySet<string>,
+  usedIds: Set<string>,
+  varPrefix?: string,
   inheritedBindings: Readonly<Record<string, unknown>> = {},
 ): SurfaceWidget[] {
   const expanded: SurfaceWidget[] = [];
@@ -269,17 +286,198 @@ function expandEachText(
           idx,
           catalog,
           knownSourceIds,
+          usedIds,
+          varPrefix,
         );
         if (widget) { expanded.push(widget); expandedFromTemplate = true; }
       });
+      if (rows.length === 0) expandedFromTemplate = true;
     }
     if (!expandedFromTemplate) {
-      // Nested @Each inside template or template without constructor still scans inner source.
-      expanded.push(...expandEachText(template, dataBySource, params, catalog, knownSourceIds, inheritedBindings));
+      expanded.push(...expandEachText(template, dataBySource, params, catalog, knownSourceIds, usedIds, varPrefix, inheritedBindings));
     }
     eachRe.lastIndex = call.endIdx;
   }
   return expanded;
+}
+
+export interface HoistedOpenUIEachProgram {
+  /** Program with `@Each(...)` hoisted to stub declarations so Stage-1 container validation passes cleanly. */
+  readonly sanitizedProgram: string;
+  /** Mapping from `@Each` variable or hoisted placeholder name to its raw `@Each(...)` expression. */
+  readonly eachCallsByVar: ReadonlyMap<string, string>;
+}
+
+function resolveStubDeclaration(varName: string, catalog?: SurfaceCatalog): string | null {
+  const effectiveCatalog = catalog ?? createRichSurfaceDefinitions();
+  if (effectiveCatalog.widgets.some((w) => w.type === 'callout')) {
+    return `${varName} = Callout(${JSON.stringify(varName)}, ${JSON.stringify(varName)}, "pending")`;
+  }
+  const fallbackDef = effectiveCatalog.widgets.find((w) => w.dataKind === 'none' && (w.examples?.length ?? 0) > 0);
+  if (!fallbackDef) return null;
+  const sig = createCompactOpenUISignatureManifest(effectiveCatalog).find((s) => s.widgetType === fallbackDef.type);
+  if (!sig) return null;
+  return `${varName} = ${sig.openUiName}(${JSON.stringify(varName)}, ${JSON.stringify(fallbackDef.examples?.[0] ?? {})})`;
+}
+
+function ensureEachStubsInExplicitSurfaceRoot(programText: string, eachVars: readonly string[]): string {
+  if (eachVars.length === 0) return programText;
+  return programText.replace(
+    /(\broot\s*=\s*Surface\s*\([^[\n]*\[[^\]]*\]\s*,\s*\[)([^\]]*)(\])/u,
+    (_full, prefix: string, listBody: string, suffix: string) => {
+      const existing = listBody
+        .split(',')
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0);
+      const seen = new Set(existing);
+      for (const v of eachVars) {
+        if (!seen.has(v)) {
+          seen.add(v);
+          existing.push(v);
+        }
+      }
+      return `${prefix}${existing.join(', ')}${suffix}`;
+    },
+  );
+}
+
+/**
+ * Quote-aware scanner that extracts both named `lhs = @Each(...)` statements and inline `@Each(...)`
+ * arguments inside container calls (`Stack`, `Grid`, `Card`, `Tabs`, `Collapse`, `Split`, `Surface`)
+ * and emits valid Stage-1 stub widget declarations so container hierarchy checks pass prior to live data splicing.
+ */
+export function hoistOpenUIEachStatements(
+  rawProgram: string,
+  options: { readonly catalog?: SurfaceCatalog } = {},
+): HoistedOpenUIEachProgram {
+  if (!rawProgram.includes('@Each')) {
+    return { sanitizedProgram: rawProgram, eachCallsByVar: new Map() };
+  }
+  const eachCallsByVar = new Map<string, string>();
+  let inlineCounter = 0;
+
+  // Step 1: Extract top-level `lhs = @Each(...)` declarations.
+  let working = '';
+  let cursor = 0;
+  const topRe = /(?:^|\n)[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*@Each\s*\(/gu;
+  let topMatch: RegExpExecArray | null;
+  while ((topMatch = topRe.exec(rawProgram)) !== null) {
+    const varName = topMatch[1];
+    const eachStart = rawProgram.indexOf('@Each', topMatch.index);
+    const call = eachStart >= 0 ? extractEachCallAt(rawProgram, eachStart) : null;
+    if (!varName || !call) continue;
+    const stmtStart = topMatch[0].startsWith('\n') ? topMatch.index + 1 : topMatch.index;
+    working += rawProgram.slice(cursor, stmtStart);
+    eachCallsByVar.set(varName, rawProgram.slice(eachStart, call.endIdx));
+    cursor = call.endIdx;
+    topRe.lastIndex = call.endIdx;
+  }
+  working += rawProgram.slice(cursor);
+
+  // Step 2: Hoist inline `@Each(...)` spans outside string literals.
+  let out = '';
+  let idx = 0;
+  let quote: '"' | "'" | null = null;
+  let escape = false;
+  while (idx < working.length) {
+    const ch = working.charAt(idx);
+    if (quote) {
+      out += ch;
+      if (escape) escape = false;
+      else if (ch === '\\') escape = true;
+      else if (ch === quote) quote = null;
+      idx += 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      out += ch;
+      idx += 1;
+      continue;
+    }
+    if (ch === '@' && working.slice(idx).startsWith('@Each')) {
+      const afterKeyword = working.slice(idx + 5);
+      if (/^\s*\(/u.test(afterKeyword)) {
+        const call = extractEachCallAt(working, idx);
+        if (call) {
+          const syntheticVar = `each_slot_${inlineCounter}`;
+          inlineCounter += 1;
+          eachCallsByVar.set(syntheticVar, working.slice(idx, call.endIdx));
+          out += syntheticVar;
+          idx = call.endIdx;
+          continue;
+        }
+      }
+    }
+    out += ch;
+    idx += 1;
+  }
+
+  const stubLines: string[] = [];
+  for (const varName of eachCallsByVar.keys()) {
+    const stub = resolveStubDeclaration(varName, options.catalog);
+    if (stub) stubLines.push(stub);
+  }
+
+  const bodyLines = out
+    .split(/\r?\n/u)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+
+  const combined = ensureEachStubsInExplicitSurfaceRoot(
+    [...stubLines, ...bodyLines].join('\n'),
+    [...eachCallsByVar.keys()],
+  );
+
+  return {
+    sanitizedProgram: combined,
+    eachCallsByVar,
+  };
+}
+
+export interface ExpandedOpenUIEachStatementMapResult {
+  readonly sanitizedProgram: string;
+  readonly widgets: readonly SurfaceWidget[];
+  readonly varToExpandedIds: ReadonlyMap<string, readonly string[]>;
+}
+
+export function expandOpenUIEachStatementMap(
+  rawProgram: string,
+  dataBySource: Readonly<Record<string, unknown>> = {},
+  params: Readonly<Record<string, JsonValue>> = {},
+  options: { readonly catalog?: SurfaceCatalog } = {},
+): ExpandedOpenUIEachStatementMapResult {
+  ensureComputedDelegate();
+  const catalog = options.catalog ?? createRichSurfaceDefinitions();
+  const hoisted = hoistOpenUIEachStatements(rawProgram, { catalog });
+  const knownSourceIds = new Set<string>(Object.keys(dataBySource));
+  const usedIds = new Set<string>();
+  const varToExpandedIds = new Map<string, readonly string[]>();
+  const rawWidgets: SurfaceWidget[] = [];
+
+  for (const [varName, eachExpr] of hoisted.eachCallsByVar) {
+    const batch = expandEachText(
+      eachExpr,
+      dataBySource,
+      params,
+      catalog,
+      knownSourceIds,
+      usedIds,
+      varName,
+    );
+    varToExpandedIds.set(
+      varName,
+      batch.map((w) => w.id),
+    );
+    rawWidgets.push(...batch);
+  }
+
+  const widgets = spliceExpandedEachContainerWidgetIds(rawWidgets, varToExpandedIds);
+  return {
+    sanitizedProgram: hoisted.sanitizedProgram,
+    widgets,
+    varToExpandedIds,
+  };
 }
 
 function collectEachStrings(value: unknown, out: string[]): void {
@@ -299,8 +497,7 @@ function collectEachStrings(value: unknown, out: string[]): void {
 /**
  * Expands AST-level `@Each(collection, "item", WidgetCtor(...))` subtrees from either an OpenUI
  * program string or a `SurfaceSpec` into concrete scoped `SurfaceWidget[]` instances whose ids
- * follow `${id}__each_${idx}`. Supports scoped `item.*` / `itemIndex` refs inside props and
- * `@Run` / `@Set` / `@ToAssistant` action arguments.
+ * follow `${id}__each_${idx}`.
  */
 export function expandOpenUIEachWidgetSubtrees(
   programOrSpec: string | SurfaceSpec,
@@ -309,6 +506,12 @@ export function expandOpenUIEachWidgetSubtrees(
   options: { readonly catalog?: SurfaceCatalog } = {},
 ): SurfaceWidget[] {
   ensureComputedDelegate();
+  if (typeof programOrSpec === 'string') {
+    const mapped = expandOpenUIEachStatementMap(programOrSpec, dataBySource, params, options);
+    if (mapped.widgets.length > 0 || mapped.varToExpandedIds.size > 0) {
+      return [...mapped.widgets];
+    }
+  }
   const catalog = options.catalog ?? createRichSurfaceDefinitions();
   const knownSourceIds = new Set<string>([
     ...Object.keys(dataBySource),
@@ -325,9 +528,10 @@ export function expandOpenUIEachWidgetSubtrees(
       }
     }
   }
+  const usedIds = new Set<string>();
   const expanded: SurfaceWidget[] = [];
   for (const source of sources) {
-    expanded.push(...expandEachText(source, dataBySource, params, catalog, knownSourceIds));
+    expanded.push(...expandEachText(source, dataBySource, params, catalog, knownSourceIds, usedIds));
   }
   return expanded;
 }

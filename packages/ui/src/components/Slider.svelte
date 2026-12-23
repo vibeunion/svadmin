@@ -350,6 +350,7 @@
   data-size={resolvedSize}
   data-reverse={reverse ? 'true' : undefined}
   data-vertical={vertical ? 'true' : undefined}
+  data-dragging={dragging ? 'true' : undefined}
 >
   <div class="svadmin-slider__control">
     {#if name}
@@ -398,6 +399,7 @@
         aria-disabled={disabled ? 'true' : undefined}
         aria-invalid={invalid ? 'true' : undefined}
         aria-describedby={describedby}
+        data-dragging={dragging ? 'true' : undefined}
         data-value={normalizedValue}
         style={vertical ? `bottom:${displayPct}%;` : `${startProp}:${displayPct}%;`}
         onpointerdown={handleThumbPointerDown}
@@ -413,7 +415,7 @@
         {disabled}
         value={normalizedValue}
         aria-label={ariaLabel ? `${ariaLabel} ${sliderInputLabel}` : sliderInputLabel}
-        class="svadmin-input h-7 w-16 text-xs"
+        class="svadmin-input h-7 w-16 text-xs rounded-[2px] border-transparent bg-[var(--svadmin-fill-2)] hover:bg-[var(--svadmin-fill-3)] focus:bg-[var(--card)] focus:border-[var(--ring)]"
         onchange={(e) => commitNumber(Number((e.currentTarget as HTMLInputElement).value))}
       />
     {/if}
@@ -518,6 +520,18 @@
 
   .svadmin-slider__thumb:hover:not([aria-disabled='true']) {
     transform: translate(-50%, -50%) scale(1.15);
+  }
+
+  .svadmin-slider__thumb:hover:not([aria-disabled='true']),
+  .svadmin-slider__thumb:focus-visible,
+  .svadmin-slider__thumb[data-dragging='true'] {
+    box-shadow: var(--svadmin-shadow-control, 0 1px 2px rgb(0 0 0 / 0.1)), 0 0 0 4px var(--primary-light-2, color-mix(in srgb, var(--primary) 20%, transparent));
+  }
+
+  .svadmin-slider[data-invalid='true'] .svadmin-slider__thumb:hover:not([aria-disabled='true']),
+  .svadmin-slider[data-invalid='true'] .svadmin-slider__thumb:focus-visible,
+  .svadmin-slider[data-invalid='true'] .svadmin-slider__thumb[data-dragging='true'] {
+    box-shadow: var(--svadmin-shadow-control, 0 1px 2px rgb(0 0 0 / 0.1)), 0 0 0 4px var(--danger-light-2, color-mix(in srgb, var(--destructive) 20%, transparent));
   }
 
   .svadmin-slider__thumb:focus-visible {

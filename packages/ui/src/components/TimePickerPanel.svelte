@@ -2,6 +2,7 @@
   import { tick, untrack } from 'svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import { Button } from './ui/button/index.js';
+  import { cn } from '../utils.js';
   import { componentText, resolveComponentLocale } from './component-messages.js';
   import { hasComponentConfig } from './component-config.js';
   import { isRtlDirection, useComponentConfig } from './component-config.js';
@@ -177,8 +178,8 @@
 </script>
 
 <div bind:this={panelEl} class="svadmin-time-panel" data-svadmin-component="TimePickerPanel" lang={activeLocale}>
-  <div class="svadmin-time-panel__columns">
-    <div class="svadmin-time-panel__col" role="listbox" aria-label={hoursLabel} data-time-col="hour">
+  <div class="svadmin-time-panel__columns flex gap-0">
+    <div class="svadmin-time-panel__col w-16 max-h-56 overflow-y-auto border-e border-border pb-[196px] last:border-e-0" role="listbox" aria-label={hoursLabel} data-time-col="hour">
       {#each hours as h, idx (h)}
         {@const h24 = use12Hours ? to24HourValue(h, period) : h}
         {@const isDisabled = disabledHourSet.has(h24)}
@@ -189,8 +190,10 @@
           aria-selected={isSelected}
           tabindex={isDisabled ? -1 : isSelected || (idx === 0 && !hours.some((item) => item === currentHourDisplay)) ? 0 : -1}
           disabled={isDisabled}
-          class="svadmin-time-panel__cell"
-          class:is-selected={isSelected}
+          class={cn(
+            'svadmin-time-panel__cell flex h-7 w-full items-center justify-center rounded-none px-1.5 text-sm tabular-nums transition-colors cursor-pointer hover:bg-[var(--svadmin-fill-2)] disabled:cursor-not-allowed disabled:text-[var(--svadmin-text-4)] disabled:hover:bg-transparent',
+            isSelected && 'is-selected bg-[var(--svadmin-fill-2)] font-medium text-foreground',
+          )}
           onkeydown={handleColumnKeydown}
           onclick={() => selectHour(h)}
         >
@@ -199,7 +202,7 @@
       {/each}
     </div>
 
-    <div class="svadmin-time-panel__col" role="listbox" aria-label={minutesLabel} data-time-col="minute">
+    <div class="svadmin-time-panel__col w-16 max-h-56 overflow-y-auto border-e border-border pb-[196px] last:border-e-0" role="listbox" aria-label={minutesLabel} data-time-col="minute">
       {#each minutes as m, idx (m)}
         {@const isDisabled = disabledMinuteSet.has(m)}
         {@const isSelected = parts.minute === m}
@@ -209,8 +212,10 @@
           aria-selected={isSelected}
           tabindex={isDisabled ? -1 : isSelected || (idx === 0 && !minutes.includes(parts.minute)) ? 0 : -1}
           disabled={isDisabled}
-          class="svadmin-time-panel__cell"
-          class:is-selected={isSelected}
+          class={cn(
+            'svadmin-time-panel__cell flex h-7 w-full items-center justify-center rounded-none px-1.5 text-sm tabular-nums transition-colors cursor-pointer hover:bg-[var(--svadmin-fill-2)] disabled:cursor-not-allowed disabled:text-[var(--svadmin-text-4)] disabled:hover:bg-transparent',
+            isSelected && 'is-selected bg-[var(--svadmin-fill-2)] font-medium text-foreground',
+          )}
           onkeydown={handleColumnKeydown}
           onclick={() => selectMinute(m)}
         >
@@ -220,7 +225,7 @@
     </div>
 
     {#if showSecond}
-      <div class="svadmin-time-panel__col" role="listbox" aria-label={secondsLabel} data-time-col="second">
+      <div class="svadmin-time-panel__col w-16 max-h-56 overflow-y-auto border-e border-border pb-[196px] last:border-e-0" role="listbox" aria-label={secondsLabel} data-time-col="second">
         {#each seconds as s, idx (s)}
           {@const isDisabled = disabledSecondSet.has(s)}
           {@const isSelected = parts.second === s}
@@ -230,8 +235,10 @@
             aria-selected={isSelected}
             tabindex={isDisabled ? -1 : isSelected || (idx === 0 && !seconds.includes(parts.second)) ? 0 : -1}
             disabled={isDisabled}
-            class="svadmin-time-panel__cell"
-            class:is-selected={isSelected}
+            class={cn(
+              'svadmin-time-panel__cell flex h-7 w-full items-center justify-center rounded-none px-1.5 text-sm tabular-nums transition-colors cursor-pointer hover:bg-[var(--svadmin-fill-2)] disabled:cursor-not-allowed disabled:text-[var(--svadmin-text-4)] disabled:hover:bg-transparent',
+              isSelected && 'is-selected bg-[var(--svadmin-fill-2)] font-medium text-foreground',
+            )}
             onkeydown={handleColumnKeydown}
             onclick={() => selectSecond(s)}
           >
@@ -242,7 +249,7 @@
     {/if}
 
     {#if use12Hours}
-      <div class="svadmin-time-panel__col" role="listbox" aria-label={periodLabel} data-time-col="period">
+      <div class="svadmin-time-panel__col w-16 max-h-56 overflow-y-auto border-e border-border pb-[196px] last:border-e-0" role="listbox" aria-label={periodLabel} data-time-col="period">
         {#each ['AM', 'PM'] as const as p (p)}
           {@const isSelected = period === p}
           <button
@@ -250,8 +257,10 @@
             role="option"
             aria-selected={isSelected}
             tabindex={isSelected ? 0 : -1}
-            class="svadmin-time-panel__cell"
-            class:is-selected={isSelected}
+            class={cn(
+              'svadmin-time-panel__cell flex h-7 w-full items-center justify-center rounded-none px-1.5 text-sm tabular-nums transition-colors cursor-pointer hover:bg-[var(--svadmin-fill-2)]',
+              isSelected && 'is-selected bg-[var(--svadmin-fill-2)] font-medium text-foreground',
+            )}
             onkeydown={handleColumnKeydown}
             onclick={() => selectPeriod(p)}
           >

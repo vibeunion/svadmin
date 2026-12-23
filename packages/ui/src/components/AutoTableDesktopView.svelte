@@ -3,13 +3,9 @@
   import { untrack } from 'svelte';
   import type { Column, Header, HeaderGroup, Row, SortingState, Table, TableFeatures } from '@tanstack/table-core';
   import {
-    column_getCanResize,
     column_getCanSort,
-    column_getIsResizing,
     column_getIsSorted,
     column_getSize,
-    column_resetSize,
-    header_getResizeHandler,
     row_getVisibleCells,
     table_getIsAllRowsSelected,
   } from '@tanstack/table-core/static-functions';
@@ -38,7 +34,6 @@
   import TableDualSummaryFooter from './TableDualSummaryFooter.svelte';
   import AutoTableCellRenderer from './AutoTableCellRenderer.svelte';
   import AutoTableRowContextMenu from './AutoTableRowContextMenu.svelte';
-  import { componentText } from './component-messages.js';
   import {
     computeCellSpanMatrix,
     getHeaderFilterMatch,
@@ -83,6 +78,9 @@
     virtualWindow: ReturnType<typeof computeVirtualWindow<Row<TableFeatures, TableRecord>>> | null;
     currentDensity: 'compact' | 'default' | 'comfortable';
     resizableColumns: boolean;
+    reorderableColumns?: boolean | undefined;
+    onColumnResize?: ((columnId: string, width: number) => void) | undefined;
+    onColumnReorder?: ((fromColumnId: string, toColumnId: string) => void) | undefined;
     stickyEdgeIds: { left?: string | undefined; right?: string | undefined };
     selectionMode: 'checkbox' | 'radio';
     hasBatchSelectionHandler: boolean;
@@ -160,7 +158,7 @@
     desktopTableEl = $bindable(undefined), tbl, headerGroups, displayTableRows, pageRecordsData,
     visibleFields, visibleLeafColumnIds, firstDataColumnId, writableFields, columnGroups, stickyHeader,
     bordered, tableSize, stripe = false, scrollStartEdge, scrollEndEdge, virtual, virtualViewportHeight,
-    virtualWindow, currentDensity, resizableColumns, stickyEdgeIds, selectionMode, hasBatchSelectionHandler,
+    virtualWindow, currentDensity, resizableColumns, reorderableColumns = false, onColumnResize, onColumnReorder, stickyEdgeIds, selectionMode, hasBatchSelectionHandler,
     allMatchingSelected, acEnabled, canEdit, canShow, canDelete, deleteResourceLoading, deleteResourceAllowed,
     primaryKey, resourceName, multiSort, headerFilter, tableSorting, activeFilters, draggableRows, dragSortKey,
     dragSortHandlerRender, cellSpanMatrix, treeMetaMap, expandedTreeKeys, editableConfig, editableCtrl,
@@ -389,18 +387,14 @@
                     onToggleSort={(event: MouseEvent) => onToggleColumnSort(header.column, event)}
                     onApplyFilter={(operator: CrudOperator, val: unknown) => { if (headField) onApplyHeaderFilter(headField.key, operator, val); }}
                     onClearFilter={() => { if (headField) onClearHeaderFilter(headField.key); }}
+                    resizable={resizableColumns}
+                    columnWidth={column_getSize(header.column)}
+                    minWidth={headField?.minWidth}
+                    maxWidth={headField?.maxWidth}
+                    reorderable={reorderableColumns}
+                    {onColumnResize}
+                    {onColumnReorder}
                   />
-                {/if}
-                {#if resizableColumns && column_getCanResize(header.column)}
-                  <button
-                    type="button"
-                    class="svadmin-table-resizer"
-                    data-resizing={column_getIsResizing(header.column) ? 'true' : undefined}
-                    aria-label={componentText(i18n, i18n.locale, 'table.resizeColumn')}
-                    onmousedown={header_getResizeHandler(header)}
-                    ontouchstart={header_getResizeHandler(header)}
-                    ondblclick={() => column_resetSize(header.column)}
-                  ></button>
                 {/if}
               </TableUI.Head>
               {/if}
@@ -459,18 +453,14 @@
                       onToggleSort={(event: MouseEvent) => onToggleColumnSort(header.column, event)}
                       onApplyFilter={(operator: CrudOperator, val: unknown) => { if (groupHeadField) onApplyHeaderFilter(groupHeadField.key, operator, val); }}
                       onClearFilter={() => { if (groupHeadField) onClearHeaderFilter(groupHeadField.key); }}
+                      resizable={resizableColumns}
+                      columnWidth={column_getSize(header.column)}
+                      minWidth={groupHeadField?.minWidth}
+                      maxWidth={groupHeadField?.maxWidth}
+                      reorderable={reorderableColumns}
+                      {onColumnResize}
+                      {onColumnReorder}
                     />
-                  {/if}
-                  {#if !isGroupHeader && resizableColumns && column_getCanResize(header.column)}
-                    <button
-                      type="button"
-                      class="svadmin-table-resizer"
-                      data-resizing={column_getIsResizing(header.column) ? 'true' : undefined}
-                      aria-label={componentText(i18n, i18n.locale, 'table.resizeColumn')}
-                      onmousedown={header_getResizeHandler(header)}
-                      ontouchstart={header_getResizeHandler(header)}
-                      ondblclick={() => column_resetSize(header.column)}
-                    ></button>
                   {/if}
                 </TableUI.Head>
               {/if}

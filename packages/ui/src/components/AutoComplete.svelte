@@ -23,9 +23,12 @@
   import { cn } from '../utils.js';
   import { useComponentConfig, useRenderEmpty, type ControlVariant } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
-
-  type AutoCompleteSize = 'mini' | 'small' | 'compact' | 'default' | 'large';
-  type AutoCompleteStatus = 'normal' | 'error' | 'warning' | 'success';
+  import {
+    resolveAutoCompleteInputClass,
+    resolveAutoCompleteOptionClass,
+    type AutoCompleteSize,
+    type AutoCompleteStatus,
+  } from './autocomplete-styles.js';
 
   interface Props {
     resource?: string | undefined;
@@ -599,34 +602,41 @@
 </script>
 
 {#snippet optionBtn(option: Option, index: number, rowStyle?: string)}
+  {@const isSelected = option.value === value}
+  {@const isActive = index === activeIndex}
   <button
     type="button"
     tabindex={-1}
     id={optionId(index)}
     role="option"
     disabled={option.disabled}
-    aria-selected={option.value === value}
+    aria-selected={isSelected}
     aria-posinset={index + 1}
     aria-setsize={availableOptions.length}
-    class={cn("autocomplete-option", slotMap.classes.option)}
-    class:active={index === activeIndex}
-    style={[rowStyle, slotMap.styles.option].filter(Boolean).join(";") || undefined}
+    class={resolveAutoCompleteOptionClass({
+      disabled: option.disabled,
+      isSelected,
+      isActive,
+      slotClass: slotMap.classes.option,
+    })}
+    style={[rowStyle, slotMap.styles.option].filter(Boolean).join(';') || undefined}
     onmousedown={(event: MouseEvent) => event.preventDefault()}
     onclick={() => pick(option)}
   >
     {#if renderOption}
-      {@render renderOption(option, option.value === value)}
+      {@render renderOption(option, isSelected)}
     {:else}
-      <span>{option.label}</span>
-      {#if option.description}<span class="autocomplete-desc">{option.description}</span>{/if}
+      <span class="truncate">{option.label}</span>
+      {#if option.description}<span class="autocomplete-desc ms-auto ps-2 text-xs text-muted-foreground">{option.description}</span>{/if}
     {/if}
   </button>
 {/snippet}
 
 <div
-  class={cn("autocomplete", slotMap.classes.root, className)}
+  class={cn('autocomplete group/autocomplete relative flex min-w-0 flex-col', slotMap.classes.root, className)}
   style={slotMap.styles.root}
   data-svadmin-component="AutoComplete"
+  data-state={open ? 'open' : 'closed'}
   data-size={resolvedSize}
   data-variant={resolvedVariant}
   data-status={status}
@@ -637,7 +647,14 @@
 >
   <input
     bind:this={inputElement}
-    class={slotMap.classes.input}
+    class={resolveAutoCompleteInputClass({
+      size: resolvedSize,
+      variant: resolvedVariant,
+      status,
+      open,
+      disabled,
+      slotClass: slotMap.classes.input,
+    })}
     style={slotMap.styles.input}
     id={inputId}
     type="text"
@@ -663,7 +680,7 @@
   {#if allowClear && value !== null && value !== undefined && !disabled}
     <button
       type="button"
-      class="autocomplete-clear"
+      class="autocomplete-clear absolute end-2 top-1/2 inline-flex size-4 -translate-y-1/2 items-center justify-center rounded-full border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
       title={i18n.t('common.clear')}
       aria-label={i18n.t('common.clear')}
       onclick={(event: MouseEvent) => {
@@ -674,14 +691,17 @@
         emitChange(null);
       }}
     >
-      <X aria-hidden="true" />
+      <X class="size-3.5" aria-hidden="true" />
     </button>
   {/if}
   {#if open && !disabled}
     <PopupPortal kind="popover" anchor={rootElement}>
       <div
         bind:this={popupElement}
-        class={cn("autocomplete-popup", slotMap.classes.dropdown)}
+        class={cn(
+          'autocomplete-popup overflow-hidden rounded-[4px] border border-border bg-popover text-popover-foreground shadow-md',
+          slotMap.classes.dropdown,
+        )}
         style={slotMap.styles.dropdown}
         style:position="fixed"
         style:top={`${popupCoords.top}px`}
@@ -694,6 +714,7 @@
           id={listboxId}
           role="listbox"
           tabindex={-1}
+          class="max-h-72 overflow-y-auto py-1 px-0 outline-none"
           style={shouldVirtualize
             ? `height:${normalizedViewportHeight}px;max-height:${normalizedViewportHeight}px;overflow-y:auto;` : undefined}
           onscroll={(event: Event) => {
@@ -701,27 +722,33 @@
           }}
         >
           {#if isLoadingState}
-            <div role="status" class="autocomplete-state">{i18n.t('common.loading')}</div>
+            <div role="status" class="autocomplete-state px-3 py-2.5 text-sm text-muted-foreground">{i18n.t('common.loading')}</div>
           {:else if invalidOptions}
-            <div role="alert" class="autocomplete-error">
+            <div role="alert" class="autocomplete-error flex items-center gap-2 px-3 py-2 text-sm text-destructive">
               <span>{i18n.t('select.loadFailed')}</span>
-              <button type="button" disabled={select?.isFetching ?? false}
-                title={i18n.t('common.retry')} aria-label={i18n.t('common.retry')} onclick={() => void select?.refetch()}>
-                <RotateCw aria-hidden="true" />
+              <button
+                type="button"
+                class="inline-flex size-5 items-center justify-center border-0 bg-transparent p-0 text-inherit cursor-pointer"
+                disabled={select?.isFetching ?? false}
+                title={i18n.t('common.retry')}
+                aria-label={i18n.t('common.retry')}
+                onclick={() => void select?.refetch()}
+              >
+                <RotateCw class="size-3.5" aria-hidden="true" />
               </button>
             </div>
           {:else if !availableOptions.length}
             {#if renderEmpty}
-              <div class="autocomplete-state">{@render renderEmpty()}</div>
+              <div class="autocomplete-state px-3 py-2.5 text-sm text-muted-foreground">{@render renderEmpty()}</div>
             {:else}
-              <div class={cn("autocomplete-state", slotMap.classes.empty)} style={slotMap.styles.empty}>{i18n.t('select.noResults')}</div>
+              <div class={cn('autocomplete-state px-3 py-2.5 text-sm text-muted-foreground', slotMap.classes.empty)} style={slotMap.styles.empty}>{i18n.t('select.noResults')}</div>
             {/if}
           {:else if shouldVirtualize}
             <div style={`height:${virtualTotalHeight}px;position:relative;`}>
               <div style={`position:absolute;top:${virtualStart * normalizedItemHeight}px;left:0;right:0;`}>
                 {#each renderedVirtualRows as row, offset (row.kind === 'group' ? `grp:${virtualStart + offset}:${row.label}` : `${typeof row.opt.value}:${row.opt.value}`)}
                   {#if row.kind === 'group'}
-                    <div class="autocomplete-group" role="presentation" style={`height:${normalizedItemHeight}px;`}>{row.label}</div>
+                    <div class="autocomplete-group flex items-center px-3 pt-1.5 pb-1 text-[11px] font-semibold text-muted-foreground" role="presentation" style={`height:${normalizedItemHeight}px;`}>{row.label}</div>
                   {:else}
                     {@render optionBtn(row.opt, row.optionIndex, `height:${normalizedItemHeight}px;`)}
                   {/if}
@@ -731,15 +758,20 @@
           {:else}
             {#each availableOptions as option, index (`${typeof option.value}:${option.value}`)}
               {#if option.group && (index === 0 || availableOptions[index - 1]?.group !== option.group)}
-                <div class="autocomplete-group" role="presentation">{option.group}</div>
+                <div class="autocomplete-group px-3 pt-1.5 pb-1 text-[11px] font-semibold text-muted-foreground" role="presentation">{option.group}</div>
               {/if}
               {@render optionBtn(option, index)}
             {/each}
           {/if}
         </div>
         {#if hasMore}
-          <button type="button" class="autocomplete-more" aria-disabled={select?.isFetching ?? false}
-            aria-busy={select?.isFetching ?? false} onclick={loadMore}>
+          <button
+            type="button"
+            class="autocomplete-more block w-full border-0 border-t border-border bg-transparent px-3 py-2 text-center text-sm text-primary hover:bg-[var(--svadmin-fill-2)] cursor-pointer"
+            aria-disabled={select?.isFetching ?? false}
+            aria-busy={select?.isFetching ?? false}
+            onclick={loadMore}
+          >
             {i18n.t('select.loadMore')}
           </button>
         {/if}
@@ -747,32 +779,3 @@
     </PopupPortal>
   {/if}
 </div>
-
-<style>
-  .autocomplete { position: relative; display: flex; flex-direction: column; min-inline-size: 0; }
-  .autocomplete > input { width: 100%; box-sizing: border-box; border: 1px solid var(--border); border-radius: var(--border-radius-small, 2px); background: var(--card); color: var(--foreground); padding-block: 0.5rem; padding-inline: 0.75rem 2rem; font-size: 0.875rem; outline: none; }
-  .autocomplete-clear { position: absolute; inset-block-start: 50%; inset-inline-end: 0.5rem; display: inline-flex; transform: translateY(-50%); border: 0; background: transparent; color: var(--muted-foreground); cursor: pointer; }
-  .autocomplete-clear :global(svg), .autocomplete-error :global(svg) { width: 1rem; height: 1rem; }
-  .autocomplete > input:focus-visible { border-color: var(--ring); box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 35%, transparent); }
-  .autocomplete > input:disabled { cursor: not-allowed; opacity: 1; background: var(--svadmin-fill-2, var(--muted)); color: var(--svadmin-text-4); border-color: var(--border); }
-  .autocomplete[data-size='mini'] > input { padding-block: 0.2rem; padding-inline: 0.5rem 1.75rem; font-size: 0.75rem; }
-  .autocomplete:is([data-size='small'], [data-size='compact']) > input { padding-block: 0.3rem; padding-inline: 0.625rem 1.85rem; font-size: 0.8125rem; }
-  .autocomplete[data-size='large'] > input { padding-block: 0.625rem; padding-inline: 0.875rem 2.25rem; font-size: 0.9375rem; }
-  .autocomplete[data-variant='filled'] > input { background: var(--svadmin-fill-2, var(--muted)); border-color: transparent; }
-  .autocomplete[data-variant='borderless'] > input { background: transparent; border-color: transparent; }
-  .autocomplete[data-variant='underlined'] > input { background: transparent; border-width: 0 0 1px 0; border-radius: 0; padding-inline: 0; }
-  .autocomplete[data-status='error'] > input { border-color: var(--destructive); }
-  .autocomplete[data-status='warning'] > input { border-color: var(--warning); }
-  .autocomplete[data-status='success'] > input { border-color: var(--success); }
-  .autocomplete-popup { overflow: hidden; border: 1px solid var(--border); border-radius: var(--border-radius-small, 2px); background: var(--popover); color: var(--popover-foreground); box-shadow: 0 8px 24px color-mix(in oklab, var(--foreground) 12%, transparent); }
-  .autocomplete-popup [role='listbox'] { max-height: 18rem; overflow-y: auto; padding: 4px; }
-  .autocomplete-option { display: flex; width: 100%; border: 0; background: transparent; color: inherit; text-align: start; align-items: center; border-radius: 0.125rem; padding: 0.375rem 0.5rem; font-size: 0.875rem; cursor: default; user-select: none; }
-  .autocomplete-option.active, .autocomplete-option[aria-selected='true'] { background: var(--accent); color: var(--accent-foreground); }
-  .autocomplete-state { padding: 0.75rem; color: var(--muted-foreground); font-size: 0.875rem; }
-  .autocomplete-error { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; color: var(--destructive); font-size: 0.875rem; }
-  .autocomplete-error button, .autocomplete-more { border: 0; background: transparent; color: inherit; cursor: pointer; }
-  .autocomplete-more { display: block; width: 100%; border-top: 1px solid var(--border); padding: 0.5rem; font-size: 0.875rem; }
-  .autocomplete-group { padding: 0.35rem 0.75rem 0.2rem; font-size: 0.7rem; font-weight: 600; color: var(--muted-foreground); }
-  .autocomplete-desc { margin-inline-start: auto; font-size: 0.75rem; color: var(--muted-foreground); }
-  .autocomplete-option[disabled] { opacity: 1; color: var(--svadmin-text-4); cursor: not-allowed; }
-</style>

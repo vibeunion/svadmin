@@ -978,6 +978,14 @@
   background: var(--primary);
 }
 
+.svadmin-switch:not([data-state="checked"], :disabled, [data-loading="true"]):hover {
+  background: var(--svadmin-fill-3, var(--border));
+}
+
+.svadmin-switch[data-state="checked"]:not(:disabled, [data-loading="true"]):hover {
+  background: var(--primary-5, color-mix(in srgb, var(--primary) 88%, white));
+}
+
 .svadmin-switch[data-size="small"] {
   --svadmin-switch-width: var(--svadmin-switch-width-sm);
   --svadmin-switch-height: var(--svadmin-switch-height-sm);
@@ -1038,12 +1046,30 @@
   background: var(--color-bg-white, #fff);
   box-shadow: none;
   transform: translateX(0);
-  transition: transform var(--svadmin-duration-1) var(--svadmin-easing-standard);
+  transition:
+    transform var(--svadmin-duration-1) var(--svadmin-easing-standard),
+    width var(--svadmin-duration-1) var(--svadmin-easing-standard);
   pointer-events: none;
 }
 
 .svadmin-switch[data-state="checked"] .svadmin-switch-thumb {
   transform: translateX(calc((var(--svadmin-switch-width) - var(--svadmin-switch-dot) - (var(--svadmin-switch-dot-inset) * 2)) * var(--svadmin-switch-dir, 1)));
+}
+
+.svadmin-switch:not(:disabled, [data-loading="true"]):active .svadmin-switch-thumb {
+  width: calc(var(--svadmin-switch-dot) + 4px);
+}
+
+.svadmin-switch[data-size="small"]:not(:disabled, [data-loading="true"]):active .svadmin-switch-thumb {
+  width: calc(var(--svadmin-switch-dot) + 3px);
+}
+
+.svadmin-switch[data-state="checked"]:not(.svadmin-switch--with-text):not(:disabled, [data-loading="true"]):active .svadmin-switch-thumb {
+  transform: translateX(calc(((var(--svadmin-switch-width) - var(--svadmin-switch-dot) - (var(--svadmin-switch-dot-inset) * 2)) - 4px) * var(--svadmin-switch-dir, 1)));
+}
+
+.svadmin-switch[data-size="small"][data-state="checked"]:not(.svadmin-switch--with-text):not(:disabled, [data-loading="true"]):active .svadmin-switch-thumb {
+  transform: translateX(calc(((var(--svadmin-switch-width) - var(--svadmin-switch-dot) - (var(--svadmin-switch-dot-inset) * 2)) - 3px) * var(--svadmin-switch-dir, 1)));
 }
 .svadmin-switch[data-switch-type="round"],
 .svadmin-switch[data-switch-type="round"]::before,

@@ -1,9 +1,20 @@
+<script module lang="ts">
+  import type {
+    TreeDragInfo as _TreeDragInfo,
+    TreeDraggableConfig as _TreeDraggableConfig,
+    TreeDropPositionNumber as _TreeDropPositionNumber,
+  } from './tree-dnd.js';
+  export type TreeDragInfo = _TreeDragInfo;
+  export type TreeDraggableConfig = _TreeDraggableConfig;
+  export type TreeDropPositionNumber = _TreeDropPositionNumber;
+</script>
+
 <script lang="ts">
   import { tick, untrack, type Snippet } from 'svelte';
-  import { ChevronRight, Loader2 } from '@lucide/svelte';
+  import { ChevronRight, GripVertical, Loader2 } from '@lucide/svelte';
   import { Checkbox } from './ui/checkbox/index.js';
-  import { translateForLocale, useTranslation } from '@svadmin/core/i18n';
-  import { componentText, resolveComponentLocale } from './component-messages.js';
+  import { useTranslation } from '@svadmin/core/i18n';
+  import { componentLocaleFallbackText, componentText, resolveComponentLocale } from './component-messages.js';
   import { hasComponentConfig, isRtlDirection, resolveSizeToken, useComponentConfig, useRenderEmpty } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { treeRecipe } from '../recipes.js';
@@ -14,8 +25,9 @@
     type SemanticSlotResolver,
     type SemanticSlotsFor,
   } from '../semantic-anatomy.js';
-  import { splitHighlightSegments } from './text-highlight.js';
-  import { filterTreeNodes, isDescendantKey, remapTreeFieldNames, type TreeFieldNames } from './tree-utils.js';
+  import SearchHighlightLabel from './SearchHighlightLabel.svelte';
+  import { buildVisibleTreeRows, collectTreeNodeIds, filterTreeNodes, isDescendantKey, normalizeTreeNodes, remapTreeFieldNames, type NormalizedTreeNode, type TreeFieldNames, type VisibleTreeRow } from './tree-utils.js';
+  import { computeTreeDropPosition, createTreeHoverExpandController, isTreeNodeDraggable, isTreeDragHandleVisible, toTreeDropPositionNumber } from './tree-dnd.js';
 
   export type TreeNode = {
     id?: string | undefined;
@@ -28,36 +40,9 @@
     hasChildren?: boolean | undefined;
   };
 
-  /** 归一化后 id / label 一定存在，后续索引与渲染都按这个类型收窄。 */
-  type NormalizedTreeNode = Omit<TreeNode, 'children'> & {
-    id: string;
-    label: string;
-    children?: NormalizedTreeNode[] | undefined;
-  };
-  /** 子节点来源既可能是归一化结果，也可能是调用方传入的原始节点。 */
-  type NaiveNodeLike = TreeNode;
-
-  function normalizeNode(raw: TreeNode): NormalizedTreeNode {
-    const id = raw.id ?? raw.key ?? '';
-    const label = raw.label ?? raw.title ?? '';
-    const { children, ...rest } = raw;
-    return {
-      ...rest,
-      id,
-      label,
-      ...(children === undefined ? {} : { children: children.map(normalizeNode) }),
-    };
-  }
-
   export interface TreeCheckInfo {
     checkedKeys: string[];
     halfCheckedKeys: string[];
-  }
-
-  export interface TreeDragInfo {
-    dragId: string;
-    dropId: string;
-    position: 'before' | 'inside' | 'after';
   }
 
   interface Props {
@@ -83,7 +68,7 @@
     multiple?: boolean;
     defaultExpandAll?: boolean;
     showLine?: boolean;
-    draggable?: boolean;
+    draggable?: TreeDraggableConfig | undefined;
     allowDrop?: (info: TreeDragInfo) => boolean;
     disabled?: boolean;
     searchValue?: string;
@@ -117,6 +102,9 @@
     onLoad?: (id: string, children: TreeNode[]) => void;
     ondragend?: (info: TreeDragInfo) => void;
     ondrop?: (info: TreeDragInfo) => void;
+    onDrop?: ((info: TreeDragInfo) => void) | undefined;
+    onDragStart?: ((node: TreeNode) => void) | undefined;
+    onDragEnd?: ((info?: TreeDragInfo) => void) | undefined;
     ondoubleclick?: ((node: TreeNode) => void) | undefined;
   }
 
@@ -142,6 +130,9 @@
     onLoad,
     ondragend,
     ondrop,
+    onDrop,
+    onDragStart,
+    onDragEnd,
     ondoubleclick,
   }: Props = $props();
 
@@ -157,35 +148,19 @@
   const size = $derived(resolveSizeToken(sizeProp, config, formCtx?.size()));
   const disabled = $derived(disabledProp ?? formCtx?.disabled() ?? config.componentDisabled ?? false);
   const emptyText = $derived(emptyTextProp ?? componentText(i18n, activeLocale, 'common.noData', config.localeMessages));
-  const loadFailedText = $derived.by(() => {
-    const override = config.localeMessages?.['tree.loadFailed'];
-    if (override !== undefined) return override;
-    const normalizedTarget = activeLocale.trim().toLowerCase();
-    const normalizedCurrent = i18n.locale?.trim().toLowerCase();
-    const useDirect = !normalizedTarget || !normalizedCurrent || normalizedTarget === normalizedCurrent;
-    const translated = useDirect ? i18n.t('tree.loadFailed') : translateForLocale(activeLocale, 'tree.loadFailed');
-    if (translated && translated !== 'tree.loadFailed') return translated;
-    return normalizedTarget.startsWith('zh') ? '加载失败' : 'Load failed';
-  });
-  const selectLabelPrefix = $derived.by(() => {
-    const normalizedTarget = activeLocale.trim().toLowerCase();
-    const normalizedCurrent = i18n.locale?.trim().toLowerCase();
-    const useDirect = !normalizedTarget || !normalizedCurrent || normalizedTarget === normalizedCurrent;
-    const translated = useDirect ? i18n.t('common.select') : translateForLocale(activeLocale, 'common.select');
-    if (translated && translated !== 'common.select') return translated;
-    return normalizedTarget.startsWith('zh') ? '选择' : 'Select';
-  });
+  const loadFailedText = $derived(componentLocaleFallbackText(i18n, activeLocale, 'tree.loadFailed', '加载失败', 'Load failed'));
+  const selectLabelPrefix = $derived(componentLocaleFallbackText(i18n, activeLocale, 'common.select', '选择', 'Select'));
 
   const uid = $props.id();
   const nodeDomId = (id: string) => `svadmin-tree-${uid}-node-${id}`;
   let treeEl = $state<HTMLElement | null>(null);
   const rawInputNodes = $derived(remapTreeFieldNames(data ?? treeData ?? nodes, fieldNames));
-  const normalizedNodes = $derived(rawInputNodes.map(normalizeNode));
+  const normalizedNodes = $derived(normalizeTreeNodes(rawInputNodes));
 
   let internalExpanded = $state<string[]>(
     untrack(() => {
       if (defaultExpandedKeys !== undefined) return defaultExpandedKeys;
-      return defaultExpandAll ? collectIds(untrack(() => rawInputNodes.map(normalizeNode))) : [];
+      return defaultExpandAll ? collectTreeNodeIds(normalizeTreeNodes(untrack(() => rawInputNodes))) : [];
     })
   );
   let loaded = $state<Record<string, TreeNode[]>>({});
@@ -194,6 +169,9 @@
   let focusedId = $state<string | undefined>(undefined);
   let dragId = $state<string | undefined>(undefined);
   let dropTarget = $state<{ id: string; position: TreeDragInfo['position'] } | undefined>(undefined);
+  let lastDragInfo: TreeDragInfo | undefined;
+  const hoverExpand = createTreeHoverExpandController(400);
+  $effect(() => () => hoverExpand.clear());
 
   let initialKeySync = false;
   $effect.pre(() => {
@@ -208,14 +186,10 @@
     }
   });
 
-  function collectIds(items: NormalizedTreeNode[]): string[] {
-    return items.flatMap((node) => [node.id, ...(node.children ? collectIds(node.children as NormalizedTreeNode[]) : [])]);
-  }
-
-  function childrenOf(node: NaiveNodeLike): NormalizedTreeNode[] | undefined {
+  function childrenOf(node: TreeNode): NormalizedTreeNode[] | undefined {
     const overridden = node.id === undefined ? undefined : loaded[node.id];
-    if (overridden) return overridden.map(normalizeNode);
-    return node.children?.map(normalizeNode);
+    if (overridden) return normalizeTreeNodes(overridden);
+    return node.children === undefined ? undefined : normalizeTreeNodes(node.children);
   }
 
   function mergeLoadedChildren(items: NormalizedTreeNode[]): NormalizedTreeNode[] {
@@ -248,27 +222,7 @@
     return filterTreeNodes(effectiveNodes, q, filterTreeNode);
   });
 
-  const visible = $derived.by(() => {
-    const out: Array<{
-      node: NormalizedTreeNode;
-      depth: number;
-      parentId?: string;
-      ancestorLines: boolean[];
-      isLast: boolean;
-    }> = [];
-    const walk = (items: NormalizedTreeNode[], depth: number, ancestorLines: boolean[], parentId?: string) => {
-      items.forEach((node, idx) => {
-        const isLast = idx === items.length - 1;
-        out.push({ node, depth, ancestorLines, isLast, ...(parentId === undefined ? {} : { parentId }) });
-        const children = childrenOf(node);
-        if (children && (expanded.has(node.id) || searchValue.trim().length > 0)) {
-          walk(children, depth + 1, [...ancestorLines, !isLast], node.id);
-        }
-      });
-    };
-    walk(filteredEffectiveNodes, 0, []);
-    return out;
-  });
+  const visible = $derived(buildVisibleTreeRows(filteredEffectiveNodes, expanded, searchValue.trim().length > 0, childrenOf));
 
   let treeScrollTop = $state(0);
   const viewportHeight = $derived(virtualHeight ?? viewportHeightProp);
@@ -517,7 +471,7 @@
     focusTreeNodeById(visible[next]?.node.id);
   }
 
-  function handleKeydown(event: KeyboardEvent, item: { node: NormalizedTreeNode; parentId?: string }): void {
+  function handleKeydown(event: KeyboardEvent, item: { node: NormalizedTreeNode; parentId?: string | undefined }): void {
     if (disabled) return;
     const node = item.node;
     const isRtl = isRtlDirection(event.currentTarget as Element, config.direction);
@@ -544,43 +498,73 @@
   }
 
   function handleDragStart(event: DragEvent, node: NormalizedTreeNode): void {
-    if (!draggable || disabled || node.disabled) return;
+    if (!isTreeNodeDraggable(draggable, node, disabled)) return;
     dragId = node.id;
+    lastDragInfo = undefined;
     event.dataTransfer?.setData('text/plain', node.id);
     if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+    onDragStart?.(node);
+  }
+
+  function buildDragInfo(sourceId: string, targetId: string, position: TreeDragInfo['position']): TreeDragInfo | undefined {
+    const dragNode = index.get(sourceId)?.node;
+    const dropNode = index.get(targetId)?.node;
+    if (!dragNode || !dropNode) return undefined;
+    return { dragId: sourceId, dropId: targetId, position, dropPosition: toTreeDropPositionNumber(position), dragNode, dropNode };
   }
 
   function canAcceptDrop(sourceId: string, targetId: string, position: TreeDragInfo['position']): boolean {
     if (sourceId === targetId) return false;
     if (isDescendantKey(effectiveNodes, sourceId, targetId)) return false;
-    return allowDrop ? allowDrop({ dragId: sourceId, dropId: targetId, position }) : true;
+    const info = buildDragInfo(sourceId, targetId, position);
+    if (!info) return false;
+    return allowDrop ? allowDrop(info) : true;
   }
 
   function handleDragOver(event: DragEvent, node: NormalizedTreeNode): void {
     if (!draggable || disabled || node.disabled || dragId === undefined || dragId === node.id) return;
     const target = event.currentTarget as HTMLElement;
     const rect = target.getBoundingClientRect();
-    const offset = event.clientY - rect.top;
-    const position: TreeDragInfo['position'] = offset < rect.height / 3 ? 'before' : offset > (rect.height * 2) / 3 ? 'after' : 'inside';
+    const { position } = computeTreeDropPosition(event.clientY - rect.top, rect.height);
     if (!canAcceptDrop(dragId, node.id, position)) {
       dropTarget = undefined;
+      hoverExpand.clear();
       return;
     }
     event.preventDefault();
     dropTarget = { id: node.id, position };
+    hoverExpand.schedule(node, expanded.has(node.id), toggleable(node), (targetNode) => { void toggleExpand(targetNode as NormalizedTreeNode); });
+  }
+
+  function handleDragLeave(node: NormalizedTreeNode): void {
+    if (dropTarget?.id === node.id) dropTarget = undefined;
+    hoverExpand.clear();
   }
 
   function handleDrop(event: DragEvent, node: NormalizedTreeNode): void {
     if (!draggable || dragId === undefined) return;
     event.preventDefault();
+    hoverExpand.clear();
     const position = dropTarget?.id === node.id ? dropTarget.position : 'inside';
     if (canAcceptDrop(dragId, node.id, position)) {
-      const info: TreeDragInfo = { dragId, dropId: node.id, position };
-      ondragend?.(info);
-      ondrop?.(info);
+      const info = buildDragInfo(dragId, node.id, position);
+      if (info) {
+        lastDragInfo = info;
+        ondragend?.(info);
+        ondrop?.(info);
+        onDrop?.(info);
+      }
     }
     dragId = undefined;
     dropTarget = undefined;
+  }
+
+  function handleDragEnd(): void {
+    hoverExpand.clear();
+    dragId = undefined;
+    dropTarget = undefined;
+    onDragEnd?.(lastDragInfo);
+    lastDragInfo = undefined;
   }
 
   const toggleable = (node: NormalizedTreeNode): boolean => Boolean(childrenOf(node)?.length) || needsLoad(node);
@@ -599,7 +583,7 @@
   const slots = $derived(anatomy.classes);
 </script>
 
-{#snippet treeRow(item: { node: NormalizedTreeNode; depth: number; parentId?: string; ancestorLines: boolean[]; isLast: boolean }, position: number, rowHeight?: number)}
+{#snippet treeRow(item: VisibleTreeRow, position: number, rowHeight?: number)}
   {@const node = item.node}
   {@const state = checkable ? checkState(node) : 'none'}
   <div
@@ -611,15 +595,18 @@
     class:is-dragging={dragId === node.id}
     data-drop-position={dropTarget?.id === node.id ? dropTarget.position : undefined}
     data-drop-level={dropTarget?.id === node.id ? item.depth : undefined}
-    draggable={draggable && !disabled && !node.disabled ? 'true' : undefined}
+    draggable={isTreeNodeDraggable(draggable, node, disabled) ? 'true' : undefined}
     style={joinInlineStyles(`${rowHeight !== undefined ? `height:${rowHeight}px;` : ''}--svadmin-tree-line-offset:${item.depth * 1.25}rem;`, anatomy.styles.row)}
     data-has-depth={item.depth > 0 ? 'true' : undefined}
     ondragstart={(event) => handleDragStart(event, node)}
     ondragover={(event) => handleDragOver(event, node)}
-    ondragleave={() => { if (dropTarget?.id === node.id) dropTarget = undefined; }}
+    ondragleave={() => handleDragLeave(node)}
     ondrop={(event) => handleDrop(event, node)}
-    ondragend={() => { dragId = undefined; dropTarget = undefined; }}
+    ondragend={handleDragEnd}
   >
+    {#if dropTarget?.id === node.id && dropTarget.position !== 'inside'}
+      <span class="svadmin-tree__drop-indicator" data-position={dropTarget.position} aria-hidden="true"></span>
+    {/if}
     {#if showLine && item.depth > 0}
       {#each item.ancestorLines.slice(0, item.depth - 1) as hasContinuation, lvl (lvl)}
         {#if hasContinuation}
@@ -634,6 +621,9 @@
       ></span>
     {/if}
     <span class={slots.indent} style={joinInlineStyles(`padding-inline-start:${item.depth * 1.25}rem`, anatomy.styles.indent)}>
+      {#if isTreeDragHandleVisible(draggable, node, disabled)}
+        <span class="svadmin-tree__drag-handle" aria-hidden="true"><GripVertical size={12} /></span>
+      {/if}
       {#if toggleable(node)}
         <button
           type="button"
@@ -688,9 +678,7 @@
           {#if titleRender}
             {@render titleRender(node)}
           {:else if highlightSearch && searchValue.trim()}
-            {#each splitHighlightSegments(node.label, searchValue) as seg, sIdx (sIdx)}
-              {#if seg.match}<mark class="svadmin-highlight-mark bg-primary/15 text-primary rounded-xs">{seg.text}</mark>{:else}{seg.text}{/if}
-            {/each}
+            <SearchHighlightLabel text={node.label} query={searchValue} />
           {:else}
             {node.label}
           {/if}
@@ -748,10 +736,11 @@
   .svadmin-tree__row.is-disabled { cursor: not-allowed; opacity: 1; color: var(--svadmin-text-4); }
   .svadmin-tree__row.is-dragging { opacity: 0.45; }
   .svadmin-tree__row[data-drop-position='inside'] { background: color-mix(in srgb, var(--primary) 14%, transparent); box-shadow: inset 0 0 0 1px var(--primary); }
-  .svadmin-tree__row[data-drop-position='before']::before,
-  .svadmin-tree__row[data-drop-position='after']::after { position: absolute; inset-inline-start: var(--svadmin-tree-line-offset, 0px); inset-inline-end: 0; height: 2px; background: var(--primary); border-radius: 999px; content: ''; }
-  .svadmin-tree__row[data-drop-position='before']::before { inset-block-start: 0; }
-  .svadmin-tree__row[data-drop-position='after']::after { inset-block-end: 0; }
+  .svadmin-tree__drop-indicator { position: absolute; inset-inline-start: calc(var(--svadmin-tree-line-offset, 0px) + 6px); inset-inline-end: 0; height: 2px; background: var(--primary); border-radius: 999px; pointer-events: none; z-index: 1; }
+  .svadmin-tree__drop-indicator[data-position='before'] { inset-block-start: 0; }
+  .svadmin-tree__drop-indicator[data-position='after'] { inset-block-end: 0; }
+  .svadmin-tree__drop-indicator::before { position: absolute; inset-inline-start: -6px; inset-block-start: 50%; width: 6px; height: 6px; margin-block-start: -3px; border: 2px solid var(--primary); border-radius: 999px; background: var(--card); box-sizing: border-box; content: ''; }
+  .svadmin-tree__drag-handle { display: inline-flex; align-items: center; color: var(--muted-foreground); cursor: grab; }
   .svadmin-tree__indent { display: flex; align-items: center; gap: var(--svadmin-space-1); min-height: var(--svadmin-tree-node-height, 2rem); padding-block: 0.2rem; padding-inline-end: var(--svadmin-space-2); }
   .svadmin-tree__switcher { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 1.25rem; height: 1.25rem; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted-foreground); cursor: pointer; }
   .svadmin-tree__switcher:hover { background: var(--muted); color: var(--foreground); }

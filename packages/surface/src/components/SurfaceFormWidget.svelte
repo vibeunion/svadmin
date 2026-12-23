@@ -8,12 +8,14 @@
     isSurfaceFileHandle,
     isSurfaceFormFieldVisible,
     validateAndShapeScopedSurfaceForm,
+    validateOpenUIFieldRules,
+    validateOpenUIFormValues,
     type RuntimeSurfaceFormFieldSpec,
   } from '../openui-form-runtime.js';
   import type { SurfaceFormWidgetProps } from '../rich-definitions.js';
   import type { JsonObject, JsonValue } from '../types.js';
 
-  let { widgetId, props, onSubmitValues }: SurfaceWidgetRendererProps = $props();
+  let { widgetId, props, onSubmitValues, initialFormValues, onFormValuesChange }: SurfaceWidgetRendererProps = $props();
   const typed = $derived(props as unknown as SurfaceFormWidgetProps);
   const replayGuard = createFormSubmitReplayGuard();
 
@@ -41,6 +43,7 @@
 
   let draft = $state<Record<string, JsonValue>>(untrack(() => buildDefaults(typed.fields)));
   let fieldErrors = $state<Record<string, string>>({});
+  let dirtyFields = $state<readonly string[]>([]);
   let currentStep = $state(0);
 
   const wizardSteps = $derived(typed.wizardSteps ?? []);
@@ -52,6 +55,49 @@
     ),
   );
 
+  $effect(() => {
+    const incoming = initialFormValues;
+    if (!incoming) return;
+    let next = draft;
+    let changed = false;
+    for (const field of runtimeFields) {
+      if (dirtyFields.includes(field.name)) continue;
+      if (!Object.hasOwn(incoming, field.name)) continue;
+      const value = incoming[field.name];
+      if (value === undefined) continue;
+      if (JSON.stringify(next[field.name]) !== JSON.stringify(value)) {
+        if (!changed) {
+          next = { ...draft };
+          changed = true;
+        }
+        next[field.name] = value;
+      }
+    }
+    if (changed) draft = next;
+  });
+
+  function findRawFieldConfig(name: string) {
+    return (typed.fields ?? []).find((f) => f.name === name);
+  }
+
+  function validateSingleField(field: RuntimeSurfaceFormFieldSpec, value: JsonValue): void {
+    if (field.kind === 'boolean' || field.kind === 'file' || field.kind === 'date-range') return;
+    const raw = findRawFieldConfig(field.name);
+    if (!raw) return;
+    const rules = {
+      ...raw,
+      ...(field.kind === 'number' || field.kind === 'slider' ? { numeric: true } : {}),
+    };
+    const result = validateOpenUIFieldRules(value, rules, field.label);
+    if (!result.ok) {
+      const message = result.error ?? result.errors[0] ?? 'Invalid value';
+      fieldErrors = { ...fieldErrors, [field.name]: message };
+    } else if (fieldErrors[field.name]) {
+      const { [field.name]: _cleared, ...next } = fieldErrors;
+      fieldErrors = next;
+    }
+  }
+
   function runValidation(candidate: Record<string, JsonValue>, stepFilter?: number) {
     const verdict = validateAndShapeScopedSurfaceForm({
       widgetId,
@@ -59,13 +105,29 @@
       candidateState: candidate,
       ...(stepFilter !== undefined ? { activeWizardStep: stepFilter } : {}),
     });
-    fieldErrors = { ...verdict.fieldErrors };
-    return verdict;
+    const visibleForRules = runtimeFields.filter((f) =>
+      evaluateSurfaceFormFieldCondition(f.visibleWhen, candidate) &&
+      (stepFilter === undefined || f.stepIndex === undefined || f.stepIndex === stepFilter),
+    );
+    const ruleVerdict = validateOpenUIFormValues(candidate, visibleForRules);
+    const mergedErrors: Record<string, string> = { ...verdict.fieldErrors };
+    for (const [key, message] of Object.entries(ruleVerdict.fieldErrors)) {
+      if (!mergedErrors[key]) mergedErrors[key] = message;
+    }
+    fieldErrors = mergedErrors;
+    return {
+      ...verdict,
+      ok: verdict.ok && ruleVerdict.ok,
+      fieldErrors: mergedErrors,
+    };
   }
 
   function updateField(name: string, nextValue: JsonValue): void {
     const nextDraft: Record<string, JsonValue> = { ...draft, [name]: nextValue };
     draft = nextDraft;
+    const nextDirty = dirtyFields.includes(name) ? dirtyFields : [...dirtyFields, name];
+    dirtyFields = nextDirty;
+    onFormValuesChange?.({ ...nextDraft }, nextDirty);
     if (typed.liveSubmit && onSubmitValues) {
       const verdict = runValidation(nextDraft);
       if (verdict.ok) {
@@ -106,8 +168,10 @@
     const next = buildDefaults(typed.fields);
     draft = next;
     fieldErrors = {};
+    dirtyFields = [];
     currentStep = 0;
     replayGuard.reset();
+    onFormValuesChange?.({ ...next }, []);
     const verdict = validateAndShapeScopedSurfaceForm({
       widgetId,
       fields: runtimeFields,
@@ -165,7 +229,10 @@
                 class="svadmin-surface-form__seg-btn"
                 class:is-active={active}
                 data-surface-segmented-option={String(opt.value)}
-                onclick={() => updateField(field.name, opt.value)}
+                onclick={() => {
+                  updateField(field.name, opt.value);
+                  validateSingleField(field, opt.value);
+                }}
               >
                 {opt.label}
               </button>
@@ -182,7 +249,11 @@
               max={field.max ?? 100}
               step={rawCfg?.step ?? 1}
               value={typeof draft[field.name] === 'number' ? String(draft[field.name]) : String(field.min ?? 0)}
-              oninput={(e) => updateField(field.name, Number((e.currentTarget as HTMLInputElement).value))}
+              oninput={(e) => {
+                const val = Number((e.currentTarget as HTMLInputElement).value);
+                updateField(field.name, val);
+                validateSingleField(field, val);
+              }}
             />
             <output class="svadmin-surface-form__slider-val">{String(draft[field.name] ?? field.min ?? 0)}</output>
           </div>
@@ -196,7 +267,9 @@
             onchange={(e) => {
               const raw = (e.currentTarget as HTMLSelectElement).value;
               const opt = rawCfg.options?.find((item) => String(item.value) === raw);
-              updateField(field.name, opt ? opt.value : raw);
+              const nextVal = opt ? opt.value : raw;
+              updateField(field.name, nextVal);
+              validateSingleField(field, nextVal);
             }}
           >
             {#each rawCfg.options as opt (`${field.name}:${opt.value}`)}
@@ -209,7 +282,11 @@
             aria-label={field.label}
             data-surface-form-field={field.name}
             checked={draft[field.name] === true}
-            onchange={(e) => updateField(field.name, (e.currentTarget as HTMLInputElement).checked)}
+            onchange={(e) => {
+              const val = (e.currentTarget as HTMLInputElement).checked;
+              updateField(field.name, val);
+              validateSingleField(field, val);
+            }}
           />
         {:else if field.kind === 'textarea'}
           <textarea
@@ -221,6 +298,7 @@
             rows={2}
             value={typeof draft[field.name] === 'string' ? (draft[field.name] as string) : ''}
             oninput={(e) => updateField(field.name, (e.currentTarget as HTMLTextAreaElement).value)}
+            onblur={() => validateSingleField(field, draft[field.name] ?? null)}
           ></textarea>
         {:else if field.kind === 'date'}
           <input
@@ -231,6 +309,7 @@
             aria-invalid={err ? 'true' : undefined}
             value={typeof draft[field.name] === 'string' ? (draft[field.name] as string) : ''}
             oninput={(e) => updateField(field.name, (e.currentTarget as HTMLInputElement).value)}
+            onblur={() => validateSingleField(field, draft[field.name] ?? null)}
           />
         {:else if field.kind === 'date-range'}
           {@const pair = Array.isArray(draft[field.name]) ? (draft[field.name] as readonly string[]) : ['', '']}
@@ -288,6 +367,7 @@
               const raw = (e.currentTarget as HTMLInputElement).value;
               updateField(field.name, raw.trim() === '' ? null : raw);
             }}
+            onblur={() => validateSingleField(field, draft[field.name] ?? null)}
           />
         {:else}
           <input
@@ -299,6 +379,7 @@
             placeholder={rawCfg?.placeholder}
             value={typeof draft[field.name] === 'string' ? (draft[field.name] as string) : ''}
             oninput={(e) => updateField(field.name, (e.currentTarget as HTMLInputElement).value)}
+            onblur={() => validateSingleField(field, draft[field.name] ?? null)}
           />
         {/if}
         {#if err}

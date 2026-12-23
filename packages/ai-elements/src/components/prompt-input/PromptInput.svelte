@@ -32,6 +32,8 @@
     maxFiles?: number;
     maxFileSize?: number;
     globalDrop?: boolean;
+    /** 是否允许附件上传（默认 true）；由 `AIProvider.allowAttachments` 继承。 */
+    allowAttachments?: boolean | undefined;
     /** Optional external drop/paste container resolver (e.g. enclosing Copilot panel or chat shell) that feeds FileCard items into PromptInput. */
     getDropContainer?: (() => HTMLElement | null | undefined) | undefined;
     syncHiddenInput?: boolean;
@@ -88,6 +90,7 @@
     maxFiles,
     maxFileSize,
     globalDrop = false,
+    allowAttachments = true,
     getDropContainer,
     syncHiddenInput = false,
     placeholder = 'What would you like to know?',
@@ -164,7 +167,7 @@
 
   function addFiles(incoming: File[] | FileList): PromptInputFile[] {
     const files = Array.from(incoming);
-    if (files.length === 0) return [];
+    if (!allowAttachments || files.length === 0) return [];
     const accepted = files.filter(matchesAccept);
     if (accepted.length === 0) {
       reportError('accept', 'No files match the accepted types.');
@@ -312,6 +315,7 @@
   }
 
   function handlePaste(event: ClipboardEvent): void {
+    if (!allowAttachments) return;
     const files = Array.from(event.clipboardData?.files ?? []);
     if (files.length > 0) { event.preventDefault(); addFiles(files); }
   }
@@ -356,7 +360,7 @@
   });
 
   $effect(() => {
-    if (typeof document === 'undefined') return;
+    if (typeof document === 'undefined' || !allowAttachments) return;
     const externalTarget = getDropContainer ? getDropContainer() : (globalDrop ? document : null);
     if (!externalTarget) return;
     const onDragEnter = (event: Event) => {
@@ -450,9 +454,11 @@
   }}
   onsubmit={submit}
 >
-  <input bind:this={inputElement} class="svadmin-ai__sr-only" type="file" {accept} {multiple} disabled={disabled} aria-label="Upload files" onchange={(event) => addFiles((event.currentTarget as HTMLInputElement).files ?? [])} />
+  {#if allowAttachments}
+    <input bind:this={inputElement} class="svadmin-ai__sr-only" type="file" {accept} {multiple} disabled={disabled} aria-label="Upload files" onchange={(event) => addFiles((event.currentTarget as HTMLInputElement).files ?? [])} />
+  {/if}
   {#if syncHiddenInput}<input type="hidden" name="message" value={activeText} />{/if}
-  {#if activeFiles.length > 0 && !children}
+  {#if activeFiles.length > 0 && !children && allowAttachments}
     <ul class="flex flex-wrap gap-2" aria-label="Attachments" data-testid="prompt-input-file-tray">
       {#each activeFiles as file, index (file.id)}
         <li class="min-w-0">
@@ -471,7 +477,11 @@
   {#if children}{@render children()}{:else}
     <textarea class="svadmin-ai__textarea min-h-20 border-0 bg-transparent outline-none" name={syncHiddenInput ? undefined : 'message'} value={activeText} {disabled} maxlength={maxLength} {placeholder} aria-label={ariaLabel} oninput={(event) => setValue(event.currentTarget.value)} onkeydown={handleKeydown} onpaste={handlePaste} oncompositionstart={() => composition = true} oncompositionend={() => composition = false}></textarea>
     <div class="flex items-center justify-between gap-2">
-      <button type="button" class="svadmin-ai__button svadmin-ai__button--ghost size-8 min-h-8 p-0" aria-label="Add attachments" title="Add attachments" disabled={disabled} onclick={openFileDialog}><Paperclip size={15} aria-hidden="true" /></button>
+      {#if allowAttachments}
+        <button type="button" class="svadmin-ai__button svadmin-ai__button--ghost size-8 min-h-8 p-0" aria-label="Add attachments" title="Add attachments" disabled={disabled} onclick={openFileDialog}><Paperclip size={15} aria-hidden="true" /></button>
+      {:else}
+        <span></span>
+      {/if}
       {#if busy}<button type="button" class="svadmin-ai__button svadmin-ai__button--ghost min-h-8 px-3" onclick={() => onstop?.()}><Square size={13} fill="currentColor" aria-hidden="true" /> Stop</button>{:else}<button type="submit" class="svadmin-ai__button min-h-8 px-3" disabled={!canSubmit}><Send size={14} aria-hidden="true" /> Send</button>{/if}
     </div>
   {/if}

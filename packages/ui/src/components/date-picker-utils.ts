@@ -1,5 +1,32 @@
 import { DEFAULT_ISO_DATE_ADAPTER, getDateAdapter } from './date-adapter.js';
 
+export interface DatePreset {
+  label: string;
+  value: string | (() => string);
+}
+
+/** 解析快捷预设值；支持惰性函数，在悬浮预览与点击时按需求值。 */
+export function resolveDatePresetValue(preset: DatePreset): string {
+  return typeof preset.value === 'function' ? preset.value() : preset.value;
+}
+
+export function resolveDatePresetPreviewKey(
+  previewIso: string | null,
+  viewMode: 'day' | 'month' | 'year' | 'quarter',
+): string | null {
+  if (!previewIso) return null;
+  if (viewMode === 'month') return previewIso.slice(0, 7);
+  if (viewMode === 'year') return previewIso.slice(0, 4);
+  if (viewMode === 'quarter') {
+    const quarterMatch = /^(\d{4})-Q([1-4])/i.exec(previewIso);
+    if (quarterMatch) return `${quarterMatch[1]}-Q${quarterMatch[2]}`;
+    const monthMatch = /^(\d{4})-(\d{2})/.exec(previewIso);
+    if (!monthMatch || !monthMatch[1] || !monthMatch[2]) return null;
+    return `${monthMatch[1]}-Q${Math.floor((Number(monthMatch[2]) - 1) / 3) + 1}`;
+  }
+  return previewIso.slice(0, 10);
+}
+
 export interface CalendarDayCell {
   date: Date;
   iso: string;
