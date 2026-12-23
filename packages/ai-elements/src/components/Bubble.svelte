@@ -12,12 +12,22 @@
 
   export type BubbleVariant = 'filled' | 'outlined' | 'shadow' | 'borderless';
   export type BubbleShape = 'default' | 'round' | 'corner';
+  export type BubblePlacement = 'start' | 'end';
   export type BubbleStreamingAnimation = 'none' | 'fade' | 'gradient';
+
+  export interface BubbleTypingConfig {
+    readonly step?: number;
+    readonly interval?: number;
+    readonly suffix?: string;
+  }
 
   export type BubbleProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'style'> & {
     from?: string;
+    placement?: BubblePlacement | undefined;
     variant?: BubbleVariant;
     shape?: BubbleShape;
+    typing?: boolean | BubbleTypingConfig | undefined;
+    onTypingComplete?: (() => void) | undefined;
     editable?: boolean;
     text?: string;
     editPlaceholder?: string;
@@ -26,7 +36,6 @@
     currentSibling?: number;
     onSwitchBranch?: (nextIndex: number) => void;
     streamingAnimation?: BubbleStreamingAnimation;
-    /** 覆盖 `AIProvider` 注入的 locale / 方向。 */
     locale?: string | undefined;
     direction?: AIProviderDirection | undefined;
     class?: string;
@@ -54,8 +63,11 @@
 
   let {
     from = 'assistant',
+    placement: placementProp,
     variant = 'filled',
     shape = 'default',
+    typing,
+    onTypingComplete,
     editable = false,
     text = '',
     editPlaceholder,
@@ -88,34 +100,108 @@
   );
   const copy = $derived(aiContext.messages.bubble);
   const effectiveEditPlaceholder = $derived(editPlaceholder ?? `${copy.edit}…`);
+  const effectivePlacement = $derived<BubblePlacement>(
+    placementProp ?? (from === 'user' ? 'end' : 'start'),
+  );
 
   let editing = $state(false);
   let editDraft = $state('');
   let textareaEl = $state<HTMLTextAreaElement | null>(null);
 
+  const typingOptions = $derived.by<{
+    readonly enabled: boolean;
+    readonly step: number;
+    readonly interval: number;
+    readonly suffix: string;
+  }>(() => {
+    if (!typing) return { enabled: false, step: 0, interval: 0, suffix: '' };
+    if (typing === true) return { enabled: true, step: 2, interval: 28, suffix: '▍' };
+    return {
+      enabled: true,
+      step: Math.max(1, Math.trunc(typing.step ?? 2)),
+      interval: Math.max(10, Math.trunc(typing.interval ?? 28)),
+      suffix: typing.suffix ?? '▍',
+    };
+  });
+
+  const codePoints = $derived(Array.from(text));
+  let typedCount = $state(0);
+  let notifiedCompleteForLen = -1;
+
+  $effect(() => {
+    const total = codePoints.length;
+    const cfg = typingOptions;
+    if (!cfg.enabled) {
+      typedCount = total;
+      return;
+    }
+    if (typedCount > total) {
+      typedCount = total;
+    }
+    if (typedCount >= total) {
+      if (total > 0 && notifiedCompleteForLen !== total) {
+        notifiedCompleteForLen = total;
+        onTypingComplete?.();
+      }
+      return;
+    }
+    const timer = setInterval(() => {
+      const next = Math.min(codePoints.length, typedCount + cfg.step);
+      typedCount = next;
+      if (next >= codePoints.length && codePoints.length > 0 && notifiedCompleteForLen !== codePoints.length) {
+        notifiedCompleteForLen = codePoints.length;
+        clearInterval(timer);
+        onTypingComplete?.();
+      }
+    }, cfg.interval);
+    return () => clearInterval(timer);
+  });
+
+  const isTypingActive = $derived(typingOptions.enabled && typedCount < codePoints.length);
+  const renderedText = $derived(
+    typingOptions.enabled ? codePoints.slice(0, typedCount).join('') : text,
+  );
+
   const safeTotal = $derived(Math.max(0, Math.floor(siblingCount)));
   const normalizedSibling = $derived(
-    safeTotal > 0
-      ? ((Math.floor(currentSibling) % safeTotal) + safeTotal) % safeTotal
-      : 0,
+    safeTotal > 0 ? ((Math.floor(currentSibling) % safeTotal) + safeTotal) % safeTotal : 0,
   );
   const canSwitchBranch = $derived(safeTotal > 1 && typeof onSwitchBranch === 'function');
   const canEdit = $derived(editable && typeof onEditSubmit === 'function');
 
   const slotMap = $derived.by(() => {
-    const ctx = { from, variant, shape, id };
+    const ctx = { from, placement: effectivePlacement, variant, shape, id };
     const cls = typeof classNames === 'function' ? classNames({ props: ctx }) : classNames;
     const st = typeof styles === 'function' ? styles({ props: ctx }) : styles;
     const classes: Record<string, string> = {};
     const resolvedStyles: Record<string, string | undefined> = {};
     for (const slot of BUBBLE_SLOTS) {
       classes[slot] = cls?.[slot] ?? '';
-      resolvedStyles[slot] = slot === 'root'
-        ? [rootStyle, st?.root].filter(Boolean).join('; ') || undefined
-        : st?.[slot];
+      resolvedStyles[slot] =
+        slot === 'root' ? [rootStyle, st?.root].filter(Boolean).join('; ') || undefined : st?.[slot];
     }
     return { classes, styles: resolvedStyles };
   });
+
+  const variantClass = $derived(
+    variant === 'outlined'
+      ? 'border-border bg-transparent'
+      : variant === 'shadow'
+        ? 'border-transparent bg-card shadow-md'
+        : variant === 'borderless'
+          ? 'border-transparent bg-transparent'
+          : 'border-transparent bg-muted',
+  );
+
+  const shapeClass = $derived(
+    shape === 'round'
+      ? 'rounded-[20px]'
+      : shape === 'corner'
+        ? effectivePlacement === 'end'
+          ? 'rounded-xl rounded-se-[2px]'
+          : 'rounded-xl rounded-ss-[2px]'
+        : 'rounded-[10px]',
+  );
 
   function beginEdit(): void {
     if (!canEdit) return;
@@ -165,6 +251,12 @@
     `svadmin-ai-bubble--${variant}`,
     `svadmin-ai-bubble--${shape}`,
     from === 'user' ? 'is-user' : 'is-assistant',
+    'flex w-full max-w-[95%] gap-2 border px-3 py-2 text-sm text-foreground',
+    effectivePlacement === 'end' && 'ms-auto flex-row-reverse justify-end',
+    variantClass,
+    shapeClass,
+    streamingAnimation === 'fade' && 'animate-in fade-in duration-500 motion-reduce:animate-none',
+    streamingAnimation === 'gradient' && 'animate-pulse motion-reduce:animate-none',
     slotMap.classes['root'],
     className,
   )}
@@ -174,27 +266,37 @@
   data-variant={variant}
   data-shape={shape}
   data-from={from}
+  data-placement={effectivePlacement}
+  data-typing={isTypingActive ? 'true' : 'false'}
   data-streaming-animation={streamingAnimation}
   data-editable={canEdit ? 'true' : 'false'}
 >
   {#if avatar}
-    <div class={cn('svadmin-ai-bubble__avatar', slotMap.classes['avatar'])} style={slotMap.styles['avatar']} data-slot="bubble-avatar">
+    <div
+      class={cn('svadmin-ai-bubble__avatar flex shrink-0 items-start', slotMap.classes['avatar'])}
+      style={slotMap.styles['avatar']}
+      data-slot="bubble-avatar"
+    >
       {@render avatar()}
     </div>
   {/if}
 
-  <div class="svadmin-ai-bubble__body">
+  <div class="svadmin-ai-bubble__body flex min-w-0 flex-1 flex-col gap-1.5">
     {#if header}
-      <div class={cn('svadmin-ai-bubble__header', slotMap.classes['header'])} style={slotMap.styles['header']} data-slot="bubble-header">
+      <div
+        class={cn('svadmin-ai-bubble__header flex items-center gap-1.5 text-xs text-muted-foreground', slotMap.classes['header'])}
+        style={slotMap.styles['header']}
+        data-slot="bubble-header"
+      >
         {@render header()}
       </div>
     {/if}
 
     {#if editing}
-      <div class="svadmin-ai-bubble__editor" data-testid="bubble-edit-box">
+      <div class="svadmin-ai-bubble__editor flex flex-col gap-1.5" data-testid="bubble-edit-box">
         <textarea
           bind:this={textareaEl}
-          class="svadmin-ai-bubble__textarea"
+          class="svadmin-ai-bubble__textarea min-h-16 w-full resize-y rounded-[4px] border border-border bg-background px-2 py-1.5 font-sans text-sm text-foreground focus-visible:border-ring focus-visible:outline-none"
           aria-label="Edit bubble content"
           data-testid="bubble-edit-textarea"
           placeholder={effectiveEditPlaceholder}
@@ -209,10 +311,10 @@
             }
           }}
         ></textarea>
-        <div class="svadmin-ai-bubble__edit-actions">
+        <div class="svadmin-ai-bubble__edit-actions flex items-center gap-1.5">
           <button
             type="button"
-            class="svadmin-ai-bubble__btn svadmin-ai-bubble__btn--primary"
+            class="svadmin-ai-bubble__btn svadmin-ai-bubble__btn--primary inline-flex items-center gap-1 rounded-[2px] border border-primary bg-primary px-2 py-0.5 text-xs text-primary-foreground cursor-pointer"
             data-testid="bubble-edit-save"
             onclick={submitEdit}
           >
@@ -221,7 +323,7 @@
           </button>
           <button
             type="button"
-            class="svadmin-ai-bubble__btn"
+            class="svadmin-ai-bubble__btn inline-flex items-center gap-1 rounded-[2px] border border-border bg-transparent px-2 py-0.5 text-xs text-foreground cursor-pointer"
             data-testid="bubble-edit-cancel"
             onclick={cancelEdit}
           >
@@ -231,16 +333,26 @@
         </div>
       </div>
     {:else}
-      <div class={cn('svadmin-ai-bubble__content', slotMap.classes['content'])} style={slotMap.styles['content']} data-slot="bubble-content">
+      <div
+        class={cn('svadmin-ai-bubble__content flex min-w-0 items-start gap-1.5 [&>:first-child]:min-w-0 [&>:first-child]:flex-1', slotMap.classes['content'])}
+        style={slotMap.styles['content']}
+        data-slot="bubble-content"
+      >
         {#if children}
           {@render children()}
         {:else}
-          <span>{text}</span>
+          <span data-testid="bubble-rendered-text">
+            {renderedText}{#if isTypingActive && typingOptions.suffix}<span
+                class="ms-0.5 inline-block animate-pulse text-primary"
+                data-testid="bubble-typing-cursor"
+                aria-hidden="true"
+              >{typingOptions.suffix}</span>{/if}
+          </span>
         {/if}
         {#if canEdit}
           <button
             type="button"
-            class="svadmin-ai-bubble__edit-trigger"
+            class="svadmin-ai-bubble__edit-trigger inline-flex size-5.5 items-center justify-center rounded-[2px] border border-transparent bg-transparent p-0 text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-primary cursor-pointer"
             aria-label={copy.edit}
             data-testid="bubble-edit-trigger"
             onclick={beginEdit}
@@ -252,22 +364,22 @@
     {/if}
 
     {#if canSwitchBranch}
-      <div class="svadmin-ai-bubble__branches" data-testid="bubble-branch-switcher">
+      <div class="svadmin-ai-bubble__branches inline-flex items-center gap-1 text-xs text-muted-foreground" data-testid="bubble-branch-switcher">
         <button
           type="button"
-          class="svadmin-ai-bubble__branch-btn"
+          class="svadmin-ai-bubble__branch-btn inline-flex size-5.5 items-center justify-center rounded-[2px] border border-transparent bg-transparent p-0 text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-primary cursor-pointer"
           aria-label={copy.branchPrev}
           data-testid="bubble-branch-prev"
           onclick={() => switchBranch(-1)}
         >
           <ChevronLeft size={12} aria-hidden="true" />
         </button>
-        <span class="svadmin-ai-bubble__branch-label" aria-live="polite">
+        <span class="svadmin-ai-bubble__branch-label tabular-nums" aria-live="polite">
           {normalizedSibling + 1} / {safeTotal}
         </span>
         <button
           type="button"
-          class="svadmin-ai-bubble__branch-btn"
+          class="svadmin-ai-bubble__branch-btn inline-flex size-5.5 items-center justify-center rounded-[2px] border border-transparent bg-transparent p-0 text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-primary cursor-pointer"
           aria-label={copy.branchNext}
           data-testid="bubble-branch-next"
           onclick={() => switchBranch(1)}
@@ -278,57 +390,23 @@
     {/if}
 
     {#if footer}
-      <div class={cn('svadmin-ai-bubble__footer', slotMap.classes['footer'])} style={slotMap.styles['footer']} data-slot="bubble-footer">
+      <div
+        class={cn('svadmin-ai-bubble__footer flex items-center gap-1.5 text-xs text-muted-foreground', slotMap.classes['footer'])}
+        style={slotMap.styles['footer']}
+        data-slot="bubble-footer"
+      >
         {@render footer()}
       </div>
     {/if}
   </div>
 
   {#if extra}
-    <div class={cn('svadmin-ai-bubble__extra', slotMap.classes['extra'])} style={slotMap.styles['extra']} data-slot="bubble-extra">
+    <div
+      class={cn('svadmin-ai-bubble__extra flex items-center gap-1.5 text-xs text-muted-foreground', slotMap.classes['extra'])}
+      style={slotMap.styles['extra']}
+      data-slot="bubble-extra"
+    >
       {@render extra()}
     </div>
   {/if}
 </div>
-
-<style>
-  .svadmin-ai-bubble {
-    display: flex;
-    width: 100%;
-    max-width: 95%;
-    gap: 0.5rem;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid transparent;
-    border-radius: 0.625rem;
-    font-size: 0.875rem;
-    color: var(--foreground, inherit);
-  }
-  .svadmin-ai-bubble.is-user { margin-inline-start: auto; justify-content: flex-end; }
-  .svadmin-ai-bubble--filled { background: var(--muted, rgba(127, 127, 127, 0.12)); }
-  .svadmin-ai-bubble--outlined { border-color: var(--border, currentColor); background: transparent; }
-  .svadmin-ai-bubble--shadow { background: var(--card, transparent); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12); }
-  .svadmin-ai-bubble--borderless { border-color: transparent; background: transparent; }
-  .svadmin-ai-bubble--round { border-radius: 1.25rem; }
-  .svadmin-ai-bubble--corner { border-radius: 0.125rem 0.75rem 0.75rem 0.75rem; }
-  .svadmin-ai-bubble__body { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 0.375rem; }
-  .svadmin-ai-bubble__content { display: flex; align-items: flex-start; gap: 0.375rem; min-width: 0; }
-  .svadmin-ai-bubble__content > :first-child { min-width: 0; flex: 1; }
-  .svadmin-ai-bubble__avatar { display: flex; align-items: flex-start; flex-shrink: 0; }
-  .svadmin-ai-bubble__header, .svadmin-ai-bubble__footer, .svadmin-ai-bubble__extra { display: flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; color: var(--muted-foreground, inherit); }
-  .svadmin-ai-bubble__edit-trigger, .svadmin-ai-bubble__branch-btn { display: inline-flex; align-items: center; justify-content: center; width: 1.375rem; height: 1.375rem; padding: 0; border: 1px solid transparent; border-radius: 0.25rem; background: transparent; color: var(--muted-foreground, inherit); cursor: pointer; }
-  .svadmin-ai-bubble__edit-trigger:hover, .svadmin-ai-bubble__branch-btn:hover { border-color: var(--border, currentColor); background: var(--muted, rgba(127, 127, 127, 0.12)); color: var(--primary, inherit); }
-  .svadmin-ai-bubble__editor { display: flex; flex-direction: column; gap: 0.375rem; }
-  .svadmin-ai-bubble__textarea { width: 100%; min-height: 4rem; resize: vertical; padding: 0.375rem 0.5rem; border: 1px solid var(--border, currentColor); border-radius: 0.375rem; background: var(--background, transparent); color: inherit; font: inherit; }
-  .svadmin-ai-bubble__edit-actions { display: flex; align-items: center; gap: 0.375rem; }
-  .svadmin-ai-bubble__btn { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.1875rem 0.5rem; border: 1px solid var(--border, currentColor); border-radius: 0.25rem; background: transparent; color: inherit; font-size: 0.75rem; cursor: pointer; }
-  .svadmin-ai-bubble__btn--primary { border-color: var(--primary, currentColor); background: var(--primary, rgba(127, 127, 127, 0.16)); color: var(--primary-foreground, inherit); }
-  .svadmin-ai-bubble__branches { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; color: var(--muted-foreground, inherit); }
-  .svadmin-ai-bubble__branch-label { font-variant-numeric: tabular-nums; }
-  .svadmin-ai-bubble[data-streaming-animation='fade'] { animation: svadmin-bubble-fade 0.6s ease-out; }
-  .svadmin-ai-bubble[data-streaming-animation='gradient'] { background-image: linear-gradient(90deg, transparent, var(--primary, rgba(127, 127, 127, 0.14)), transparent); background-size: 200% 100%; animation: svadmin-bubble-gradient 1.8s linear infinite; }
-  @keyframes svadmin-bubble-fade { from { opacity: 0.4; } to { opacity: 1; } }
-  @keyframes svadmin-bubble-gradient { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-  @media (prefers-reduced-motion: reduce) {
-    .svadmin-ai-bubble[data-streaming-animation='fade'], .svadmin-ai-bubble[data-streaming-animation='gradient'] { animation: none; }
-  }
-</style>

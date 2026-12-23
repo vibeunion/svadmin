@@ -157,6 +157,28 @@ function summarizeWidgetLines(widgets: readonly SurfaceWidget[]): {
         .map((it) => `${String(it['label'] ?? '')}: ${String(it['value'] ?? 0)}${typeof it['unit'] === 'string' ? it['unit'] : '%'}`);
       markdownLines.push(`**${title}** — ${bars.join(', ')}`);
       htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(bars.join(', '))}`);
+    } else if (w.type === 'ranked-list') {
+      const items = Array.isArray(p['items']) ? p['items'] : [];
+      const top = items
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .slice(0, 5)
+        .map((it, i) => `#${i + 1} ${String(it['label'] ?? '')} (${String(it['formattedValue'] ?? it['value'] ?? 0)})`);
+      markdownLines.push(`**${title}**: ${top.join(' · ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: ${escapeNotificationHtml(top.join(' · '))}`);
+    } else if (w.type === 'status-timeline') {
+      const items = Array.isArray(p['items']) ? p['items'] : [];
+      const events = items
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => `${typeof it['time'] === 'string' ? `[${it['time']}] ` : ''}${String(it['title'] ?? '')}`);
+      markdownLines.push(`**${title}** — ${events.join(' -> ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(events.join(' -> '))}`);
+    } else if (w.type === 'segmented-filter' || w.type === 'filter-pills') {
+      const opts = Array.isArray(p['options']) ? p['options'] : [];
+      const labels = opts
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => String(it['label'] ?? it['value'] ?? ''));
+      markdownLines.push(`**${title}**: [${labels.join(' | ')}]`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: [${escapeNotificationHtml(labels.join(' | '))}]`);
     } else {
       markdownLines.push(`• **${title}** (${w.type})`);
       htmlLines.push(`• <b>${escapeNotificationHtml(title)}</b> (${escapeNotificationHtml(w.type)})`);

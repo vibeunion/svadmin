@@ -223,10 +223,10 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
 
     const semantic = renderCanonicalLlmsSemanticMd();
     expect(semantic).toContain('Horizon-17 Tailwind-First Controls');
-    expect(semantic).toContain('Horizon-18 Pure-Tailwind Control Completion');
+    expect(semantic).toContain('Horizon-18/19 Zero-`<style>` Pure-Tailwind Completion');
   });
 
-  test('surfaces Horizon-18 Tailwind-first controls, OpenUI executive widgets/stdlib, and AI workbench components', () => {
+  test('surfaces Horizon-18 and Horizon-19 Tailwind-first controls, OpenUI widgets/stdlib, and 4-stage AI workbench components', () => {
     expect(searchCatalog('SegmentedControl').components.some((c) => c.name === 'SegmentedControl')).toBe(true);
     expect(searchCatalog('InputSearch').components.some((c) => c.name === 'InputSearch')).toBe(true);
     expect(searchCatalog('capsLockIndicator').components.some((c) => c.name === 'PasswordInput')).toBe(true);
@@ -237,5 +237,10 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('Suggestion').components.some((c) => c.name === 'Suggestion')).toBe(true);
     expect(searchCatalog('FeedbackActions').components.some((c) => c.name === 'FeedbackActions')).toBe(true);
     expect(searchCatalog('AIFileTree').components.some((c) => c.name === 'AIFileTree')).toBe(true);
+    expect(searchCatalog('dotType').components.some((c) => c.name === 'Timeline')).toBe(true);
+    expect(searchCatalog('SegmentedFilter').components.some((c) => c.name === 'InteractiveFilterWidgets')).toBe(true);
+    expect(searchCatalog('@FormatDate').components.some((c) => c.name === 'OpenUIDateCollectionStdlib')).toBe(true);
+    expect(searchCatalog('Attachments').components.some((c) => c.name === 'Attachments')).toBe(true);
+    expect(searchCatalog('ConfirmationCard').components.some((c) => c.name === 'ConfirmationCard')).toBe(true);
   });
 });

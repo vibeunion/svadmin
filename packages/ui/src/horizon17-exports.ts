@@ -27,4 +27,11 @@ export {
   PRESET_TAG_COLOR_CLASSES,
   resolveTagSizeClass,
 } from './components/tag-styles.js';
+export {
+  resolveTimelineDotClass,
+  resolveTimelineLineBorderStyle,
+  type TimelineDotType,
+  type TimelineLineType,
+  type TimelineTone,
+} from './components/timeline-styles.js';
 export type { SplitterCollapsibleConfig } from './components/splitter-context.js';

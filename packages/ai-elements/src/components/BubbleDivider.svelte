@@ -24,18 +24,28 @@
     children,
     ...rest
   }: BubbleDividerProps = $props();
+
+  const lineClass = $derived(
+    kind === 'context-cleared'
+      ? 'h-0 flex-1 border-t border-dashed border-border opacity-75'
+      : 'h-px flex-1 bg-border opacity-75',
+  );
 </script>
 
 <div
   {...rest}
-  class={cn('svadmin-ai-bubble-divider', className)}
+  class={cn(
+    'svadmin-ai-bubble-divider my-3 flex w-full items-center gap-2 text-[11px] font-semibold tracking-wide text-muted-foreground',
+    kind !== 'date' && 'uppercase',
+    className,
+  )}
   role="separator"
   aria-label={label || undefined}
   data-slot="bubble-divider"
   data-divider-kind={kind}
 >
-  <span class="svadmin-ai-bubble-divider__line" aria-hidden="true"></span>
-  <span class="svadmin-ai-bubble-divider__label">
+  <span class={cn('svadmin-ai-bubble-divider__line', lineClass)} aria-hidden="true"></span>
+  <span class="svadmin-ai-bubble-divider__label whitespace-nowrap">
     {#if children}
       {@render children()}
     {:else}
@@ -43,35 +53,12 @@
     {/if}
   </span>
   {#if badge}
-    <span class="svadmin-ai-bubble-divider__badge" data-testid="bubble-divider-badge">{badge}</span>
+    <span
+      class="svadmin-ai-bubble-divider__badge rounded-full border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium normal-case text-foreground"
+      data-testid="bubble-divider-badge"
+    >
+      {badge}
+    </span>
   {/if}
-  <span class="svadmin-ai-bubble-divider__line" aria-hidden="true"></span>
+  <span class={cn('svadmin-ai-bubble-divider__line', lineClass)} aria-hidden="true"></span>
 </div>
-
-<style>
-  .svadmin-ai-bubble-divider {
-    display: flex;
-    width: 100%;
-    align-items: center;
-    gap: 0.5rem;
-    margin: 0.75rem 0;
-    color: var(--muted-foreground, inherit);
-    font-size: 0.6875rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-  }
-  .svadmin-ai-bubble-divider__line { height: 1px; flex: 1; background: var(--border, currentColor); opacity: 0.75; }
-  .svadmin-ai-bubble-divider__label { white-space: nowrap; }
-  .svadmin-ai-bubble-divider__badge {
-    padding: 0.0625rem 0.375rem;
-    border: 1px solid var(--border, currentColor);
-    border-radius: 999px;
-    background: var(--muted, rgba(127, 127, 127, 0.1));
-    color: var(--foreground, inherit);
-    font-size: 0.625rem;
-    text-transform: none;
-  }
-  .svadmin-ai-bubble-divider[data-divider-kind='date'] { text-transform: none; }
-  .svadmin-ai-bubble-divider[data-divider-kind='context-cleared'] .svadmin-ai-bubble-divider__line { border-top: 1px dashed var(--border, currentColor); background: transparent; }
-</style>

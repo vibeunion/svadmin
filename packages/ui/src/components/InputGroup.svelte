@@ -3,9 +3,7 @@
   import { cn } from '../utils.js';
 
   export interface InputGroupProps {
-    /** Leading addon rendered before the control (design-system `addBefore` slot). */
     addBefore?: string | Snippet | undefined;
-    /** Trailing addon rendered after the control (design-system `addAfter` slot). */
     addAfter?: string | Snippet | undefined;
     size?: 'mini' | 'small' | 'default' | 'large' | 'compact' | undefined;
     compact?: boolean | undefined;
@@ -31,10 +29,28 @@
   const size = $derived(compact && sizeProp === 'default' ? 'compact' : sizeProp);
   const hasBefore = $derived(addBefore !== undefined);
   const hasAfter = $derived(addAfter !== undefined);
+
+  const addonSizeClass = $derived(
+    size === 'mini' || size === 'small' || size === 'compact'
+      ? 'px-2 text-xs'
+      : size === 'large'
+        ? 'px-3.5 text-sm'
+        : 'px-3 text-[13px]',
+  );
+  const addonToneClass = $derived(
+    invalid
+      ? 'border-destructive/40 bg-[var(--danger-light-1)] text-destructive'
+      : 'border-transparent bg-[var(--svadmin-fill-2)] text-muted-foreground group-focus-within/input-group:border-[var(--ring)] group-focus-within/input-group:text-foreground',
+  );
 </script>
 
 <div
-  class={cn('svadmin-input-group', compact && 'svadmin-input-group--compact', className)}
+  class={cn(
+    'svadmin-input-group group/input-group flex w-full min-w-0 items-stretch',
+    compact && 'svadmin-input-group--compact',
+    disabled && 'opacity-60',
+    className,
+  )}
   data-size={size}
   data-compact={compact ? 'true' : undefined}
   data-invalid={invalid ? 'true' : undefined}
@@ -45,135 +61,38 @@
   aria-label={label}
 >
   {#if hasBefore}
-    <span class="svadmin-input-group__addon svadmin-input-group__addon--before" aria-hidden="true">
+    <span
+      class={cn(
+        'svadmin-input-group__addon svadmin-input-group__addon--before inline-flex shrink-0 items-center justify-center rounded-s-[2px] border border-e-0 leading-none whitespace-nowrap transition-colors',
+        addonSizeClass,
+        addonToneClass,
+      )}
+      aria-hidden="true"
+    >
       {#if typeof addBefore === 'string'}{addBefore}{:else if addBefore}{@render addBefore()}{/if}
     </span>
   {/if}
-  <span class="svadmin-input-group__control">
+  <span
+    class={cn(
+      'svadmin-input-group__control flex min-w-0 flex-1 items-stretch [&>.svadmin-input]:w-full',
+      hasBefore && '[&>*:first-child]:rounded-s-none',
+      hasAfter && '[&>*:last-child]:rounded-e-none',
+      compact &&
+        '[&>*:not(:first-child)]:-ms-px [&>*:not(:first-child)]:rounded-s-none [&>*:not(:last-child)]:rounded-e-none [&>*:hover]:relative [&>*:hover]:z-10 [&>*:focus-within]:relative [&>*:focus-within]:z-10 [&>*:focus]:relative [&>*:focus]:z-10',
+    )}
+  >
     {@render children()}
   </span>
   {#if hasAfter}
-    <span class="svadmin-input-group__addon svadmin-input-group__addon--after" aria-hidden="true">
+    <span
+      class={cn(
+        'svadmin-input-group__addon svadmin-input-group__addon--after inline-flex shrink-0 items-center justify-center rounded-e-[2px] border border-s-0 leading-none whitespace-nowrap transition-colors',
+        addonSizeClass,
+        addonToneClass,
+      )}
+      aria-hidden="true"
+    >
       {#if typeof addAfter === 'string'}{addAfter}{:else if addAfter}{@render addAfter()}{/if}
     </span>
   {/if}
 </div>
-
-<style>
-  .svadmin-input-group {
-    display: flex;
-    width: 100%;
-    min-width: 0;
-    align-items: stretch;
-  }
-
-  .svadmin-input-group__control {
-    display: flex;
-    flex: 1 1 auto;
-    min-width: 0;
-    align-items: stretch;
-  }
-
-  .svadmin-input-group__control :global(.svadmin-input) {
-    width: 100%;
-  }
-
-  /* Compact joined controls: strip inner radii and merge adjacent borders (-ms-px) */
-  .svadmin-input-group--compact .svadmin-input-group__control > :global(*:not(:first-child)) {
-    margin-inline-start: -1px;
-    border-start-start-radius: 0;
-    border-end-start-radius: 0;
-  }
-
-  .svadmin-input-group--compact .svadmin-input-group__control > :global(*:not(:last-child)) {
-    border-start-end-radius: 0;
-    border-end-end-radius: 0;
-  }
-
-  .svadmin-input-group--compact .svadmin-input-group__control > :global(*:not(:first-child) :is(.svadmin-input, .svadmin-input-wrapper, .svadmin-select, .svadmin-button, button, input, select)) {
-    border-start-start-radius: 0;
-    border-end-start-radius: 0;
-  }
-
-  .svadmin-input-group--compact .svadmin-input-group__control > :global(*:not(:last-child) :is(.svadmin-input, .svadmin-input-wrapper, .svadmin-select, .svadmin-button, button, input, select)) {
-    border-start-end-radius: 0;
-    border-end-end-radius: 0;
-  }
-
-  .svadmin-input-group--compact .svadmin-input-group__control > :global(*:hover),
-  .svadmin-input-group--compact .svadmin-input-group__control > :global(*:focus-within),
-  .svadmin-input-group--compact .svadmin-input-group__control > :global(*:focus) {
-    position: relative;
-    z-index: 2;
-  }
-
-  .svadmin-input-group__addon {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    padding: 0 0.75rem;
-    border: 1px solid var(--border);
-    background: var(--muted);
-    color: var(--muted-foreground);
-    font-size: var(--svadmin-text-label, 0.8125rem);
-    line-height: 1;
-    white-space: nowrap;
-    transition: border-color var(--svadmin-motion-fast, 120ms)
-      var(--svadmin-motion-easing, cubic-bezier(0.4, 0, 0.2, 1));
-  }
-
-  .svadmin-input-group[data-size='mini'] .svadmin-input-group__addon {
-    padding: 0 0.5rem;
-    font-size: var(--svadmin-text-caption, 0.75rem);
-  }
-
-  .svadmin-input-group[data-size='small'] .svadmin-input-group__addon,
-  .svadmin-input-group[data-size='compact'] .svadmin-input-group__addon {
-    padding: 0 0.5rem;
-    font-size: var(--svadmin-text-caption, 0.75rem);
-  }
-
-  .svadmin-input-group[data-size='large'] .svadmin-input-group__addon {
-    padding: 0 1rem;
-    font-size: var(--svadmin-text-body, 0.875rem);
-  }
-
-  .svadmin-input-group__addon--before {
-    border-inline-end: 0;
-    border-start-start-radius: var(--radius-sm, 0.25rem);
-    border-end-start-radius: var(--radius-sm, 0.25rem);
-  }
-
-  .svadmin-input-group__addon--after {
-    border-inline-start: 0;
-    border-start-end-radius: var(--radius-sm, 0.25rem);
-    border-end-end-radius: var(--radius-sm, 0.25rem);
-  }
-
-  .svadmin-input-group[data-has-before='true'] .svadmin-input-group__control :global(.svadmin-input),
-  .svadmin-input-group[data-has-before='true'] .svadmin-input-group__control > :global(*:first-child) {
-    border-start-start-radius: 0;
-    border-end-start-radius: 0;
-  }
-
-  .svadmin-input-group[data-has-after='true'] .svadmin-input-group__control :global(.svadmin-input),
-  .svadmin-input-group[data-has-after='true'] .svadmin-input-group__control > :global(*:last-child) {
-    border-start-end-radius: 0;
-    border-end-end-radius: 0;
-  }
-
-  .svadmin-input-group:focus-within .svadmin-input-group__addon {
-    border-color: var(--ring);
-    color: var(--foreground);
-  }
-
-  .svadmin-input-group[data-invalid='true'] .svadmin-input-group__addon {
-    border-color: var(--destructive);
-    color: var(--destructive);
-  }
-
-  .svadmin-input-group[data-disabled='true'] {
-    opacity: 0.6;
-  }
-</style>

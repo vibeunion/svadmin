@@ -282,6 +282,15 @@
       const p = widget.props as Record<string, unknown>;
       if (typeof p['brushStartParam'] === 'string' || typeof p['brushEndParam'] === 'string') return true;
     }
+    if (
+      eventKind === 'submit-values' &&
+      (widget?.type === 'segmented-filter' ||
+        widget?.type === 'filter-pills' ||
+        widget?.type === 'ranked-list')
+    ) {
+      const p = widget.props as Record<string, unknown>;
+      if (typeof p['param'] === 'string' && p['param'].length > 0) return true;
+    }
     return Boolean(paramBindings?.actions?.some((a) => a.widgetId === widgetId && a.event === eventKind));
   }
 

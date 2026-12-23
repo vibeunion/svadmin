@@ -558,6 +558,38 @@ export function renderSurfaceWidgetMarkup(
       lines.push(`${innerIndent}    <div class="flex items-center justify-between text-xs"><span>${escapeSvelteText(String(item['label'] ?? ''))}</span><span>${pct}%</span></div>`);
     }
     lines.push(`${innerIndent}  </div></Card.Content></Card.Root>`);
+  } else if (widget.type === 'segmented-filter' || widget.type === 'filter-pills') {
+    const opts = Array.isArray(p['options']) ? p['options'] : [];
+    const paramKey = typeof p['param'] === 'string' ? p['param'].replace(/^\$/u, '') : 'filter';
+    lines.push(`${innerIndent}  <Card.Root data-surface-widget=${JSON.stringify(widget.type)}><Card.Content><div class="flex flex-wrap items-center gap-1.5" role="group" aria-label=${JSON.stringify(title)}>`);
+    for (const rawOpt of opts) {
+      if (!rawOpt || typeof rawOpt !== 'object') continue;
+      const opt = rawOpt as Record<string, unknown>;
+      const val = typeof opt['value'] === 'number' ? opt['value'] : String(opt['value'] ?? '');
+      lines.push(`${innerIndent}    <Button type="button" variant="outline" onclick={() => { params[${JSON.stringify(paramKey)}] = ${JSON.stringify(val)}; }}>${escapeSvelteText(String(opt['label'] ?? val))}</Button>`);
+    }
+    lines.push(`${innerIndent}  </div></Card.Content></Card.Root>`);
+  } else if (widget.type === 'ranked-list') {
+    const items = Array.isArray(p['items']) ? p['items'] : [];
+    lines.push(`${innerIndent}  <Card.Root data-surface-widget="ranked-list"><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header><Card.Content><ol class="flex flex-col gap-2">`);
+    let rIdx = 1;
+    for (const rawItem of items) {
+      if (!rawItem || typeof rawItem !== 'object') continue;
+      const item = rawItem as Record<string, unknown>;
+      lines.push(`${innerIndent}    <li class="flex items-center justify-between text-xs"><span>#${rIdx} ${escapeSvelteText(String(item['label'] ?? ''))}</span><strong>${escapeSvelteText(String(item['formattedValue'] ?? item['value'] ?? 0))}</strong></li>`);
+      rIdx += 1;
+    }
+    lines.push(`${innerIndent}  </ol></Card.Content></Card.Root>`);
+  } else if (widget.type === 'status-timeline') {
+    const items = Array.isArray(p['items']) ? p['items'] : [];
+    lines.push(`${innerIndent}  <Card.Root data-surface-widget="status-timeline"><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header><Card.Content><ol class="flex flex-col gap-2">`);
+    for (const rawItem of items) {
+      if (!rawItem || typeof rawItem !== 'object') continue;
+      const item = rawItem as Record<string, unknown>;
+      const tStr = typeof item['time'] === 'string' ? ` (${escapeSvelteText(item['time'])})` : '';
+      lines.push(`${innerIndent}    <li class="text-xs"><strong>${escapeSvelteText(String(item['title'] ?? ''))}</strong>${tStr}</li>`);
+    }
+    lines.push(`${innerIndent}  </ol></Card.Content></Card.Root>`);
   } else {
     lines.push(
       `${innerIndent}  <Card.Root><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header></Card.Root>`,

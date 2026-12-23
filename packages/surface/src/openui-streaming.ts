@@ -364,7 +364,12 @@ function evaluateOpenUILexerSnapshot(
       validatedActions.push(...verdict.invocations);
       continue;
     }
-    if (OPENUI_CONTROL_MACROS.has(stmt.callee)) {
+    const isLegacyControlMacro =
+      OPENUI_CONTROL_MACROS.has(stmt.callee) &&
+      (stmt.callee !== 'SegmentedFilter' ||
+        !defByType.has('segmented-filter') ||
+        (typeof stmt.args[1] === 'string' && typeof stmt.args[2] === 'string'));
+    if (isLegacyControlMacro) {
       if (!hasSurfaceFormInCatalog) {
         if (final) {
           throw new SurfaceOpenUIError('unsupported', `${stmt.callee} requires surface-form in the SurfaceCatalog`);
@@ -384,8 +389,24 @@ function evaluateOpenUILexerSnapshot(
       continue;
     }
     const knownIds = new Set([...sourcesByVar.values()].map((s) => s.id));
-    widgetsByVar.set(stmt.lhs, instantiateCompactWidgetNode(sig, def, stmt.args, knownIds));
+    const createdNode = instantiateCompactWidgetNode(sig, def, stmt.args, knownIds);
+    widgetsByVar.set(stmt.lhs, createdNode);
     orderedWidgetVars.push(stmt.lhs);
+    if (
+      (createdNode.type === 'segmented-filter' ||
+        createdNode.type === 'filter-pills' ||
+        createdNode.type === 'ranked-list') &&
+      typeof createdNode.props['param'] === 'string'
+    ) {
+      const cleanParam = createdNode.props['param'].trim().replace(/^\$/u, '');
+      if (cleanParam) {
+        actionBindings.push({
+          widgetId: createdNode.id,
+          event: 'submit-values',
+          paramMap: { [cleanParam]: cleanParam },
+        });
+      }
+    }
   }
   const partialWidget = final ? null : extractInFlightOpenUIPartialWidget(pendingBuffer);
   const pendingPropSlots = final ? null : extractPendingWidgetPropSlots(pendingBuffer, options.catalog);
