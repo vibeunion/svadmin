@@ -48,7 +48,7 @@
   {dir}
   {classPrefix}
   {pricingConfig}
-  telemetry={telemetryHooks}
+  {...(telemetryHooks !== undefined ? { telemetry: telemetryHooks } : {})}
 >
   <Response content={responseContent} {streaming} />
   <InferenceMetricsBar telemetry={metrics} />

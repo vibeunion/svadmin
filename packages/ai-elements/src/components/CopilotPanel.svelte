@@ -652,7 +652,7 @@
                 artifacts={extractedArtifacts}
                 onOpenArtifactStudio={(payload) => {
                   if (!enableArtifactStudio) return;
-                  
+
                   artifactStudioOpen = true;
                   onOpenArtifactStudio?.(payload);
                 }}

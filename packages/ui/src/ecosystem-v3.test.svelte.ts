@@ -418,7 +418,7 @@ describe('UI Ecosystem Gap Closure V3 (28-Group Semantic Anatomy, Scoped Dark/Li
   });
 
   it('renders TokenAnatomyInspector across 47 groups / 184 tokens, computes WCAG contrast, and exports ConfigProvider & CSS', async () => {
-    expect(Object.keys(SEMANTIC_SLOT_CATALOG).length).toBe(94);
+    expect(Object.keys(SEMANTIC_SLOT_CATALOG).length).toBe(96);
     expect(computeWcagContrastRatio('#ffffff', '#165dff')).toBeGreaterThan(4.5);
     expect(evaluateWcagContrastBadge(computeWcagContrastRatio('#ffffff', '#17171a')).level).toBe('AAA');
     expect(evaluateWcagContrastBadge(computeWcagContrastRatio('#cccccc', '#ffffff')).level).toBe('Fail');

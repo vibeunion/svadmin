@@ -94,6 +94,10 @@ const allowedImageOwners = new Set([
   // 布局背景图是 aria-hidden 的固定装饰层，不承担媒体预览与失败回退。
   'packages/ui/src/components/Layout.svelte',
   'packages/ui/src/components/ImageCropper.svelte',
+  // 裁切弹窗内部使用受控隐藏 img 作为 Canvas 绘制源，与 ImageCropper 同属图像裁切状态机。
+  'packages/ui/src/components/ImageCropModal.svelte',
+  // ProList 头像缩略图是固定尺寸身份展示，允许自定义渲染与首字母回退。
+  'packages/ui/src/components/ProList.svelte',
   'packages/ui/src/components/ImagePreview.svelte',
   'packages/ui/src/components/MediaGallery.svelte',
   'packages/ui/src/components/MediaLibraryModal.svelte',

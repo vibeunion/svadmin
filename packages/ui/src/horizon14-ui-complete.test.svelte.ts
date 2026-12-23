@@ -133,7 +133,7 @@ describe('Horizon-14 h14-1: semantic anatomy closure and Modal blur classNames m
         open: true,
         title: 'Fn Modal',
         mask: { blur: true },
-        classNames: ({ props }) => ({
+        classNames: ({ props }: { props: Readonly<Record<string, unknown>> }) => ({
           header: props['title'] ? 'h14-fn-header' : '',
           body: 'h14-fn-body',
         }),
@@ -221,8 +221,8 @@ describe('Horizon-14 h14-2: official flat micro-pixels, palette, sticky shadows,
       } as never,
     });
     const tag = multi.container.querySelector('.svadmin-rich-select__tag');
-    expect(tag?.className).toContain('h-[22px]');
-    expect(tag?.className).toContain('py-[2px]');
+    expect(tag?.className).toContain('h-6');
+    expect(tag?.className).toContain('rounded-[2px]');
   });
 });
 

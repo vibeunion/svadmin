@@ -73,7 +73,7 @@ describe('Horizon-18 Lane 1A & 1B: Pure-Tailwind 0-<style> Controls & Enhanced S
     const mentionsView = render(MentionsInput, {
       value: '@',
       status: 'warning',
-      options: [{ value: 'alice', label: 'Alice Ops' }],
+      options: [{ id: 'alice', label: 'Alice Ops' }],
     });
     const mentionsTextarea = mustQuery<HTMLTextAreaElement>(mentionsView.container, 'textarea');
     expect(mentionsTextarea.className).toContain('rounded-[2px]');

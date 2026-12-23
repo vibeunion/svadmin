@@ -16,18 +16,18 @@ export function resolveTimelineDotClass(options: {
 
   const toneBorder =
     tone === 'success'
-      ? 'border-emerald-500 text-emerald-500'
+      ? 'border-success text-success'
       : tone === 'warning'
-        ? 'border-amber-500 text-amber-500'
+        ? 'border-warning text-warning'
         : tone === 'danger'
           ? 'border-destructive text-destructive'
           : 'border-primary text-primary';
 
   const toneFill =
     tone === 'success'
-      ? 'bg-emerald-500 border-emerald-500'
+      ? 'bg-success border-success'
       : tone === 'warning'
-        ? 'bg-amber-500 border-amber-500'
+        ? 'bg-warning border-warning'
         : tone === 'danger'
           ? 'bg-destructive border-destructive'
           : 'bg-primary border-primary';

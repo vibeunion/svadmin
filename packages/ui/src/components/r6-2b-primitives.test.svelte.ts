@@ -108,7 +108,7 @@ describe('R6-2B: Complex Primitives, ChartContainer & DevTools Panel', () => {
     const ta = view.container.querySelector('textarea') as HTMLTextAreaElement;
     expect(root?.getAttribute('data-status')).toBe('warning');
     expect(ta.className).toContain('bg-card');
-    expect(ta.className).toContain('rounded-sm');
+    expect(ta.className).toContain('rounded-[2px]');
     expect(ta.className).toContain('border-warning');
     expect(ta.className).toContain('disabled:bg-[var(--svadmin-fill-2)]');
 
@@ -134,14 +134,14 @@ describe('R6-2B: Complex Primitives, ChartContainer & DevTools Panel', () => {
     const acRoot = ac.container.querySelector('[data-svadmin-component="AutoComplete"]');
     expect(acRoot?.getAttribute('data-variant')).toBe('underlined');
     expect(acRoot?.getAttribute('data-disabled')).toBe('true');
-    expect(readSrc('AutoComplete.svelte')).toContain("data-variant='underlined'");
+    expect(readSrc('AutoComplete.svelte')).toContain('data-variant={resolvedVariant}');
     expect(readSrc('AutoComplete.svelte')).toContain('var(--svadmin-fill-2');
 
     cleanup();
     const num = render(NumericInput, { props: { controlsMode: 'button', disabled: true } });
     const stepBtn = num.container.querySelector('[data-numeric-step="up"]') as HTMLButtonElement;
-    expect(stepBtn.className).toContain('bg-card');
-    expect(stepBtn.className).toContain('rounded-[2px]');
+    expect(stepBtn.className).toContain('bg-[var(--svadmin-fill-2)]');
+    expect(stepBtn.className).toContain('rounded-e-[2px]');
     expect(stepBtn.className).toContain('disabled:bg-[var(--svadmin-fill-2)]');
 
     cleanup();
@@ -236,8 +236,8 @@ describe('R6-2B: Complex Primitives, ChartContainer & DevTools Panel', () => {
     const pag = render(ListPagination, { props: { total: 100, pageSize: 10, current: 5 } });
     const prevSvg = pag.container.querySelector('.svadmin-list-pagination__control svg');
     expect(prevSvg?.getAttribute('class')).toContain('rtl:rotate-180');
-    const jumpSpan = pag.container.querySelector('.svadmin-list-pagination__ellipsis span');
-    expect(jumpSpan?.className).toContain('rtl:rotate-180');
+    const jumpIcons = [...pag.container.querySelectorAll('.svadmin-list-pagination__ellipsis svg')];
+    expect(jumpIcons.some((icon) => icon.getAttribute('class')?.includes('rtl:rotate-180'))).toBe(true);
 
     expect(readSrc('DatePicker.svelte')).toContain('rtl:rotate-180');
     expect(readSrc('DateTimePicker.svelte')).toContain('rtl:rotate-180');

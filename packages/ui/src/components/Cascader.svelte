@@ -15,7 +15,6 @@
     type SemanticSlotsFor,
   } from '../semantic-anatomy.js';
   import { computeResponsiveVisibleTagCount, observeContainerInlineWidth } from '../responsive-tag-collapse.js';
-  import { Button } from './ui/button/index.js';
   import * as Popover from './ui/popover/index.js';
   import CascaderPanel from './CascaderPanel.svelte';
   import ResponsiveOverflowTagsPopover from './ResponsiveOverflowTagsPopover.svelte';

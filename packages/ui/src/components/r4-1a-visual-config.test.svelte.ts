@@ -138,10 +138,11 @@ describe('R4-1A CSS tokens, dark-mode inheritance & visual contracts', () => {
     expect(legacyCss).toContain('[data-slot="tabs-list"][data-variant="line"][data-orientation="vertical"]');
     expect(legacyCss).toContain('height: auto;');
 
-    // Statistic tabular-nums & Countdown --svadmin-text-title
-    expect(readComponent('Statistic.svelte')).toContain('font-variant-numeric: tabular-nums');
+    // Statistic/Countdown Tailwind tabular-nums and 26px value scale
+    expect(readComponent('Statistic.svelte')).toContain('tabular-nums');
     const countdownSource = readComponent('Countdown.svelte');
-    expect(countdownSource).toContain('var(--svadmin-text-title)');
+    expect(countdownSource).toContain('text-[26px]');
+    expect(countdownSource).toContain('tabular-nums');
     expect(countdownSource).not.toContain('--svadmin-text-heading');
 
     const statView = render(Statistic, { props: { title: 'Users', value: 1234 } });

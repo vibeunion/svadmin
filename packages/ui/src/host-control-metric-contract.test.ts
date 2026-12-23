@@ -26,24 +26,21 @@ describe('Host control metrics for newly landed APIs', () => {
 
   it('keeps tag entry on the default control height and the official small radius', () => {
     const source = read('components/TagsInput.svelte');
-    const field = block(source, '.svadmin-tags-input {');
-    expect(field).toContain('min-block-size: var(--svadmin-control-h)');
-    expect(field).toContain('border-radius: var(--border-radius-small, 2px)');
-    expect(field).not.toContain('6px');
-    const tag = block(source, '.svadmin-tags-input__tag {');
-    expect(tag).toContain('height: 24px');
-    expect(tag).toContain('font-size: var(--svadmin-text-caption)');
-    expect(tag).toContain('line-height: calc(22 / 12)');
-    expect(block(source, '.svadmin-tags-input__clear {')).toContain('font-size: var(--svadmin-text-caption)');
+    expect(source).not.toContain('<style');
+    expect(source).toContain('rounded-[2px] border px-1.5 py-0.5 text-sm');
+    expect(source).toContain("size === 'mini' ? 'min-h-6 text-xs' : size === 'small' ? 'min-h-7 text-xs' : size === 'large' ? 'min-h-9 text-sm' : 'min-h-8 text-sm'");
+    expect(source).toContain("size === 'mini' ? 'h-[18px]' : size === 'small' ? 'h-5' : size === 'large' ? 'h-[26px]' : 'h-6'");
+    expect(source).toContain('svadmin-tags-input__tag-edit');
   });
 
   it('uses the official statistic extra size and empty description body size', () => {
-    const extra = block(read('components/Statistic.svelte'), '.svadmin-statistic__extra {');
-    expect(extra).toContain('font-size: var(--svadmin-text-body)');
-    expect(extra).toContain('margin-top: 8px');
-    const empty = block(read('components/EmptyState.svelte'), '.empty-state--vertical p');
-    expect(empty).toContain('font-size: var(--svadmin-text-body)');
-    expect(empty).toContain('line-height: 1.5715');
+    const statistic = read('components/Statistic.svelte');
+    expect(statistic).not.toContain('<style');
+    expect(statistic).toContain('svadmin-statistic__extra mt-2 text-sm text-muted-foreground');
+    const empty = read('components/EmptyState.svelte');
+    expect(empty).not.toContain('<style');
+    expect(empty).toContain('mt-1 mb-0 leading-[1.5715] text-muted-foreground');
+    expect(empty).toContain("isSimpleVariant ? 'text-xs' : 'text-sm'");
     expect(empty).not.toContain('--svadmin-text-label');
   });
 

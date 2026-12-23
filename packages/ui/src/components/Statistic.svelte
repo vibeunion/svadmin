@@ -138,7 +138,7 @@
   {#if title || resolvedTip}
     <div
       class={cn(
-        'svadmin-statistic__title mb-2 flex items-center gap-1 text-xs text-[var(--svadmin-statistic-title-color,var(--muted-foreground))]',
+        'svadmin-statistic__title mb-2 flex items-center gap-1 text-sm text-[var(--svadmin-statistic-title-color,var(--muted-foreground))]',
         slotMap.classes.title,
       )}
       style={slotMap.styles.title}
@@ -187,7 +187,7 @@
     <p
       class={cn(
         'svadmin-statistic__trend mt-1 mb-0 flex items-center gap-1 text-xs tabular-nums',
-        trend === 'up' ? 'text-emerald-600 dark:text-emerald-400' : trend === 'down' ? 'text-destructive' : 'text-muted-foreground',
+        trend === 'up' ? 'text-success' : trend === 'down' ? 'text-destructive' : 'text-muted-foreground',
       )}
       data-trend={trend ?? 'neutral'}
     >
@@ -196,7 +196,7 @@
     </p>
   {/if}
   {#if extra}
-    <div class="svadmin-statistic__extra mt-2 text-xs text-muted-foreground">
+    <div class="svadmin-statistic__extra mt-2 text-sm text-muted-foreground">
       {#if typeof extra === 'string'}{extra}{:else}{@render extra()}{/if}
     </div>
   {/if}

@@ -14,7 +14,8 @@ describe("Tag Color and Icon Enhancements", () => {
     const tag = container.querySelector('[data-slot="tag"]');
     expect(tag).not.toBeNull();
     expect(tag?.getAttribute("data-color")).toBe("blue");
-    expect(tag?.classList.contains("text-primary")).toBe(true);
+    expect(tag?.className).toContain("bg-[var(--color-blue-1)]");
+    expect(tag?.className).toContain("text-[var(--color-blue-6)]");
 
     const icon = container.querySelector(".svadmin-tag__icon");
     expect(icon).not.toBeNull();

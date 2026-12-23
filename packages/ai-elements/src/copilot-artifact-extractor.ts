@@ -158,4 +158,3 @@ export function extractStreamedArtifactsFromTurns(
   }
   return artifacts;
 }
-

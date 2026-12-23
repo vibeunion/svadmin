@@ -169,6 +169,7 @@
   class={joinSemanticClasses(footerBase, footerClass)}
   style={footerStyle}
   data-svadmin-dual-summary
+  data-svadmin-summary-columns
   data-summary-fixed={resolvedFixed}
 >
   {#if hasPageSummary}

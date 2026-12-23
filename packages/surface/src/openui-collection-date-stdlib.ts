@@ -4,7 +4,8 @@
  */
 
 import { defineOpenUIFunction, type CustomOpenUIFunctionSpec } from './openui-lang-v1.js';
-import type { JsonValue } from './types.js';
+import { evaluateOpenUIHashJoin } from './openui-analytics-functions.js';
+import type { JsonObject, JsonValue } from './types.js';
 
 function parseDateTimestamp(raw: JsonValue | undefined): number | null {
   if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
@@ -189,8 +190,21 @@ export const BUILTIN_COLLECTION_DATE_STDLIB_FUNCTIONS: readonly CustomOpenUIFunc
   }),
   defineOpenUIFunction({
     name: '@Join',
-    description: 'Joins array elements into a delimited string (default separator ", ").',
+    description:
+      'Joins array elements into a delimited string (default separator ", "), or performs an O(N + M) hash join when two row arrays are supplied.',
     fn: (args) => {
+      if (Array.isArray(args[0]) && Array.isArray(args[1])) {
+        const asRows = (value: readonly JsonValue[]): readonly JsonObject[] =>
+          value.filter(
+            (item): item is JsonObject => Boolean(item) && typeof item === 'object' && !Array.isArray(item),
+          );
+        const leftRows = asRows(args[0]);
+        const rightRows = asRows(args[1]);
+        const leftKey = typeof args[2] === 'string' ? args[2] : '';
+        const rightKey = typeof args[3] === 'string' && args[3] ? args[3] : leftKey;
+        const joinType = args[4] === 'inner' ? 'inner' : 'left';
+        return evaluateOpenUIHashJoin(leftRows, rightRows, leftKey, rightKey, joinType) as unknown as JsonValue;
+      }
       if (!Array.isArray(args[0])) return '';
       const sep = typeof args[1] === 'string' ? args[1] : ', ';
       return args[0]

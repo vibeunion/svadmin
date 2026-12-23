@@ -139,7 +139,7 @@ describe('svadmin swizzle', () => {
       });
       expect(schemaFormPlan.files.length).toBeGreaterThanOrEqual(2);
       expect(schemaFormPlan.files.some((f) => f.relativePath.endsWith('BetaSchemaForm.svelte'))).toBe(true);
-      expect(schemaFormPlan.files.some((f) => f.relativePath.endsWith('beta-schema-columns.ts') && f.kind === 'helper')).toBe(true);
+      expect(schemaFormPlan.files.some((f) => f.relativePath.endsWith('beta-schema-layout.ts') && f.kind === 'helper')).toBe(true);
       expect(schemaFormPlan.content).toContain("from '@svadmin/ui/components/JsonSchemaForm.svelte'");
 
       const templatePlan = planSwizzle({
@@ -160,7 +160,7 @@ describe('svadmin swizzle', () => {
 
       await swizzleCommand(['BetaSchemaForm', tempDir, '--eject', '--write']);
       expect(fs.existsSync(path.join(tempDir, 'src/components/svadmin/BetaSchemaForm.svelte'))).toBe(true);
-      expect(fs.existsSync(path.join(tempDir, 'src/components/svadmin/beta-schema-columns.ts'))).toBe(true);
+      expect(fs.existsSync(path.join(tempDir, 'src/components/svadmin/_helpers/beta-schema-layout.ts'))).toBe(true);
     } finally {
       fs.rmSync(tempDir, { recursive: true, force: true });
     }

@@ -32,7 +32,7 @@
   let headerVisible = $state(untrack(() => headerOpen));
 </script>
 
-<AIProvider {locale} {classNames} shortcuts={{ submit: submitMode }}>
+<AIProvider {locale} {...(classNames !== undefined ? { classNames } : {})} shortcuts={{ submit: submitMode }}>
   <Sender bind:value bind:headerOpen={headerVisible} onSubmit={(next) => onSubmit?.(next)}>
     {#snippet header()}
       <div data-testid="sender-header-slot">Context drawer</div>
