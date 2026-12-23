@@ -61,7 +61,7 @@ function str(value: unknown): string | undefined {
 export function detectVendorChunkFormat(rawObj: unknown): VendorProtocol {
   const obj = asRecord(typeof rawObj === 'string' ? safeJson(rawObj) : rawObj);
   if (!obj) return 'openai-chat';
-  const type = str(obj.type) ?? '';
+  const type = str(obj['type']) ?? '';
   if (/^(?:TEXT_MESSAGE_CONTENT|TEXT_MESSAGE_START|TOOL_CALL_ARGS|TOOL_CALL_START|RUN_FINISHED|RUN_STARTED|RUN_ERROR)$/u.test(type)) {
     return 'ag-ui';
   }
@@ -69,20 +69,20 @@ export function detectVendorChunkFormat(rawObj: unknown): VendorProtocol {
   if (/^(?:message_start|message_delta|message_stop|content_block_start|content_block_delta|content_block_stop)$/u.test(type)) {
     return 'anthropic';
   }
-  if (Array.isArray(obj.candidates) || obj.usageMetadata !== undefined || obj.promptFeedback !== undefined) {
+  if (Array.isArray(obj['candidates']) || obj['usageMetadata'] !== undefined || obj['promptFeedback'] !== undefined) {
     return 'gemini';
   }
-  if (Array.isArray(obj.choices) || obj.choices !== undefined) {
-    const choices = Array.isArray(obj.choices) ? obj.choices : [];
+  if (Array.isArray(obj['choices']) || obj['choices'] !== undefined) {
+    const choices = Array.isArray(obj['choices']) ? obj['choices'] : [];
     const first = asRecord(choices[0]);
-    const delta = asRecord(first?.delta);
-    const usage = asRecord(obj.usage);
-    if (delta?.reasoning_content !== undefined || usage?.prompt_cache_hit_tokens !== undefined) {
+    const delta = asRecord(first?.['delta']);
+    const usage = asRecord(obj['usage']);
+    if (delta?.['reasoning_content'] !== undefined || usage?.['prompt_cache_hit_tokens'] !== undefined) {
       return 'deepseek';
     }
     return 'openai-chat';
   }
-  if (obj.delta !== undefined && obj.role) return 'openai-chat';
+  if (obj['delta'] !== undefined && obj['role']) return 'openai-chat';
   return 'openai-chat';
 }
 
@@ -150,8 +150,8 @@ export function createUnifiedVendorStreamParser(
     const sticky = detected && isOpenAiFamily(detected) && isOpenAiFamily(autoDetected) ? detected : undefined;
     const resolved = vendor === 'auto' ? (sticky ?? autoDetected) : vendor;
     detected = resolved;
-    if (typeof obj.model === 'string') model = obj.model;
-    if (typeof obj.modelVersion === 'string') model = obj.modelVersion;
+    if (typeof obj['model'] === 'string') model = obj['model'];
+    if (typeof obj['modelVersion'] === 'string') model = obj['modelVersion'];
 
     if (resolved === 'ag-ui') return parseAgUi(obj);
     if (resolved === 'openai-responses') return parseOpenAiResponses(obj);
@@ -162,27 +162,27 @@ export function createUnifiedVendorStreamParser(
 
   function parseOpenAiChat(obj: JsonRecord): NormalizedVendorStreamEvent[] {
     const events: NormalizedVendorStreamEvent[] = [];
-    const err = asRecord(obj.error);
-    if (err) return [make('error', { error: str(err.message) ?? 'OpenAI compatible stream error' })];
-    if (typeof obj.model === 'string') model = obj.model;
-    const choices = Array.isArray(obj.choices) ? obj.choices : [];
+    const err = asRecord(obj['error']);
+    if (err) return [make('error', { error: str(err['message']) ?? 'OpenAI compatible stream error' })];
+    if (typeof obj['model'] === 'string') model = obj['model'];
+    const choices = Array.isArray(obj['choices']) ? obj['choices'] : [];
     for (const choiceRaw of choices) {
       const choice = asRecord(choiceRaw);
       if (!choice) continue;
-      const delta = asRecord(choice.delta);
+      const delta = asRecord(choice['delta']);
       if (delta) {
-        const reasoning = str(delta.reasoning_content) ?? str(delta.reasoning);
+        const reasoning = str(delta['reasoning_content']) ?? str(delta['reasoning']);
         if (reasoning) events.push(make('reasoning_delta', { delta: reasoning, text: reasoning }));
-        const content = str(delta.content);
+        const content = str(delta['content']);
         if (content) events.push(make('text_delta', { delta: content, text: content }));
-        const toolCalls = Array.isArray(delta.tool_calls) ? delta.tool_calls : [];
+        const toolCalls = Array.isArray(delta['tool_calls']) ? delta['tool_calls'] : [];
         for (const tcRaw of toolCalls) {
           const tc = asRecord(tcRaw);
           if (!tc) continue;
-          const fn = asRecord(tc.function);
-          const toolCallId = str(tc.id) ?? (tc.index !== undefined ? `call_${String(tc.index)}` : undefined);
-          const toolName = str(fn?.name);
-          const argumentsDelta = str(fn?.arguments);
+          const fn = asRecord(tc['function']);
+          const toolCallId = str(tc['id']) ?? (tc['index'] !== undefined ? `call_${String(tc['index'])}` : undefined);
+          const toolName = str(fn?.['name']);
+          const argumentsDelta = str(fn?.['arguments']);
           if (toolCallId && toolName) toolNamesById.set(toolCallId, toolName);
           events.push(make('tool_call_delta', {
             ...(toolCallId ? { toolCallId } : {}),
@@ -191,18 +191,18 @@ export function createUnifiedVendorStreamParser(
           }));
         }
       }
-      const finishReason = str(choice.finish_reason);
+      const finishReason = str(choice['finish_reason']);
       if (finishReason) events.push(...emitDone(finishReason));
     }
-    const usage = asRecord(obj.usage);
+    const usage = asRecord(obj['usage']);
     if (usage) {
-      const details = asRecord(usage.prompt_tokens_details);
-      const completionDetails = asRecord(usage.completion_tokens_details);
+      const details = asRecord(usage['prompt_tokens_details']);
+      const completionDetails = asRecord(usage['completion_tokens_details']);
       events.push(...usageEvent({
-        inputTokens: num(usage.prompt_tokens) ?? num(usage.input_tokens),
-        outputTokens: num(usage.completion_tokens) ?? num(usage.output_tokens),
-        reasoningTokens: num(completionDetails?.reasoning_tokens),
-        cachedInputTokens: num(details?.cached_tokens) ?? num(usage.prompt_cache_hit_tokens),
+        inputTokens: num(usage['prompt_tokens']) ?? num(usage['input_tokens']),
+        outputTokens: num(usage['completion_tokens']) ?? num(usage['output_tokens']),
+        reasoningTokens: num(completionDetails?.['reasoning_tokens']),
+        cachedInputTokens: num(details?.['cached_tokens']) ?? num(usage['prompt_cache_hit_tokens']),
       }));
     }
     return events;
@@ -210,22 +210,22 @@ export function createUnifiedVendorStreamParser(
 
   function parseOpenAiResponses(obj: JsonRecord): NormalizedVendorStreamEvent[] {
     const events: NormalizedVendorStreamEvent[] = [];
-    const type = str(obj.type) ?? '';
-    if (typeof obj.model === 'string') model = obj.model;
+    const type = str(obj['type']) ?? '';
+    if (typeof obj['model'] === 'string') model = obj['model'];
     if (type === 'response.output_text.delta') {
-      const delta = str(obj.delta) ?? str(obj.text);
+      const delta = str(obj['delta']) ?? str(obj['text']);
       if (delta) events.push(make('text_delta', { delta, text: delta }));
       return events;
     }
     if (type === 'response.reasoning_summary_text.delta' || type === 'response.reasoning_text.delta') {
-      const delta = str(obj.delta) ?? str(obj.text);
+      const delta = str(obj['delta']) ?? str(obj['text']);
       if (delta) events.push(make('reasoning_delta', { delta, text: delta }));
       return events;
     }
     if (type === 'response.output_item.added') {
-      const item = asRecord(obj.item);
-      const callId = str(item?.call_id) ?? str(item?.id);
-      const name = str(item?.name);
+      const item = asRecord(obj['item']);
+      const callId = str(item?.['call_id']) ?? str(item?.['id']);
+      const name = str(item?.['name']);
       if (callId && name) {
         toolNamesById.set(callId, name);
         events.push(make('tool_call_delta', { toolCallId: callId, toolName: name, argumentsDelta: '', delta: '' }));
@@ -233,8 +233,8 @@ export function createUnifiedVendorStreamParser(
       return events;
     }
     if (type === 'response.function_call_arguments.delta') {
-      const callId = str(obj.call_id) ?? str(obj.item_id);
-      const delta = str(obj.delta) ?? '';
+      const callId = str(obj['call_id']) ?? str(obj['item_id']);
+      const delta = str(obj['delta']) ?? '';
       events.push(make('tool_call_delta', {
         ...(callId ? { toolCallId: callId } : {}),
         ...(callId && toolNamesById.has(callId) ? { toolName: toolNamesById.get(callId) } : {}),
@@ -243,23 +243,23 @@ export function createUnifiedVendorStreamParser(
       }));
       return events;
     }
-    if (type === 'response.failed' || type === 'error' || obj.error !== undefined) {
-      const err = asRecord(obj.error) ?? asRecord(asRecord(obj.response)?.error);
-      events.push(make('error', { error: str(err?.message) ?? str(obj.message) ?? 'Responses stream error' }));
+    if (type === 'response.failed' || type === 'error' || obj['error'] !== undefined) {
+      const err = asRecord(obj['error']) ?? asRecord(asRecord(obj['response'])?.['error']);
+      events.push(make('error', { error: str(err?.['message']) ?? str(obj['message']) ?? 'Responses stream error' }));
       return events;
     }
     if (type === 'response.completed' || type === 'response.done') {
-      const response = asRecord(obj.response) ?? obj;
-      if (typeof response.model === 'string') model = response.model;
-      const usage = asRecord(response.usage);
+      const response = asRecord(obj['response']) ?? obj;
+      if (typeof response['model'] === 'string') model = response['model'];
+      const usage = asRecord(response['usage']);
       if (usage) {
-        const inputDetails = asRecord(usage.input_tokens_details);
-        const outputDetails = asRecord(usage.output_tokens_details);
+        const inputDetails = asRecord(usage['input_tokens_details']);
+        const outputDetails = asRecord(usage['output_tokens_details']);
         events.push(...usageEvent({
-          inputTokens: num(usage.input_tokens),
-          outputTokens: num(usage.output_tokens),
-          reasoningTokens: num(outputDetails?.reasoning_tokens),
-          cachedInputTokens: num(inputDetails?.cached_tokens),
+          inputTokens: num(usage['input_tokens']),
+          outputTokens: num(usage['output_tokens']),
+          reasoningTokens: num(outputDetails?.['reasoning_tokens']),
+          cachedInputTokens: num(inputDetails?.['cached_tokens']),
         }));
       }
       events.push(...emitDone('completed'));
@@ -269,30 +269,30 @@ export function createUnifiedVendorStreamParser(
 
   function parseAnthropic(obj: JsonRecord): NormalizedVendorStreamEvent[] {
     const events: NormalizedVendorStreamEvent[] = [];
-    const type = str(obj.type) ?? '';
+    const type = str(obj['type']) ?? '';
     if (type === 'error') {
-      const err = asRecord(obj.error);
-      return [make('error', { error: str(err?.message) ?? 'Anthropic stream error' })];
+      const err = asRecord(obj['error']);
+      return [make('error', { error: str(err?.['message']) ?? 'Anthropic stream error' })];
     }
     if (type === 'message_start') {
-      const message = asRecord(obj.message);
-      if (typeof message?.model === 'string') model = message.model;
-      const usage = asRecord(message?.usage);
+      const message = asRecord(obj['message']);
+      if (typeof message?.['model'] === 'string') model = message['model'];
+      const usage = asRecord(message?.['usage']);
       if (usage) {
         events.push(...usageEvent({
-          inputTokens: num(usage.input_tokens),
-          outputTokens: num(usage.output_tokens),
-          cachedInputTokens: num(usage.cache_read_input_tokens),
+          inputTokens: num(usage['input_tokens']),
+          outputTokens: num(usage['output_tokens']),
+          cachedInputTokens: num(usage['cache_read_input_tokens']),
         }));
       }
       return events;
     }
     if (type === 'content_block_start') {
-      const index = num(obj.index) ?? 0;
-      const block = asRecord(obj.content_block);
-      if (block?.type === 'tool_use') {
-        const id = str(block.id);
-        const name = str(block.name);
+      const index = num(obj['index']) ?? 0;
+      const block = asRecord(obj['content_block']);
+      if (block?.['type'] === 'tool_use') {
+        const id = str(block['id']);
+        const name = str(block['name']);
         anthropicBlocks.set(index, { ...(id ? { id } : {}), ...(name ? { name } : {}) });
         events.push(make('tool_call_delta', {
           ...(id ? { toolCallId: id } : {}),
@@ -304,17 +304,17 @@ export function createUnifiedVendorStreamParser(
       return events;
     }
     if (type === 'content_block_delta') {
-      const index = num(obj.index) ?? 0;
-      const delta = asRecord(obj.delta);
-      const deltaType = str(delta?.type) ?? '';
+      const index = num(obj['index']) ?? 0;
+      const delta = asRecord(obj['delta']);
+      const deltaType = str(delta?.['type']) ?? '';
       if (deltaType === 'text_delta') {
-        const text = str(delta?.text) ?? '';
+        const text = str(delta?.['text']) ?? '';
         if (text) events.push(make('text_delta', { delta: text, text }));
       } else if (deltaType === 'thinking_delta') {
-        const thinking = str(delta?.thinking) ?? '';
+        const thinking = str(delta?.['thinking']) ?? '';
         if (thinking) events.push(make('reasoning_delta', { delta: thinking, text: thinking }));
       } else if (deltaType === 'input_json_delta') {
-        const partial = str(delta?.partial_json) ?? '';
+        const partial = str(delta?.['partial_json']) ?? '';
         const state = anthropicBlocks.get(index);
         events.push(make('tool_call_delta', {
           ...(state?.id ? { toolCallId: state.id } : {}),
@@ -326,16 +326,16 @@ export function createUnifiedVendorStreamParser(
       return events;
     }
     if (type === 'message_delta') {
-      const usage = asRecord(obj.usage);
+      const usage = asRecord(obj['usage']);
       if (usage) {
         events.push(...usageEvent({
-          inputTokens: num(usage.input_tokens),
-          outputTokens: num(usage.output_tokens),
-          cachedInputTokens: num(usage.cache_read_input_tokens),
+          inputTokens: num(usage['input_tokens']),
+          outputTokens: num(usage['output_tokens']),
+          cachedInputTokens: num(usage['cache_read_input_tokens']),
         }));
       }
-      const delta = asRecord(obj.delta);
-      const stopReason = str(delta?.stop_reason);
+      const delta = asRecord(obj['delta']);
+      const stopReason = str(delta?.['stop_reason']);
       if (stopReason) events.push(...emitDone(stopReason));
       return events;
     }
@@ -347,25 +347,25 @@ export function createUnifiedVendorStreamParser(
 
   function parseGemini(obj: JsonRecord): NormalizedVendorStreamEvent[] {
     const events: NormalizedVendorStreamEvent[] = [];
-    if (obj.error !== undefined) {
-      const err = asRecord(obj.error);
-      return [make('error', { error: str(err?.message) ?? 'Gemini stream error' })];
+    if (obj['error'] !== undefined) {
+      const err = asRecord(obj['error']);
+      return [make('error', { error: str(err?.['message']) ?? 'Gemini stream error' })];
     }
-    if (typeof obj.modelVersion === 'string') model = obj.modelVersion;
-    const candidates = Array.isArray(obj.candidates) ? obj.candidates : [];
+    if (typeof obj['modelVersion'] === 'string') model = obj['modelVersion'];
+    const candidates = Array.isArray(obj['candidates']) ? obj['candidates'] : [];
     let finishReason: string | undefined;
     for (const candidateRaw of candidates) {
       const candidate = asRecord(candidateRaw);
       if (!candidate) continue;
-      const content = asRecord(candidate.content);
-      const parts = Array.isArray(content?.parts) ? content.parts : [];
+      const content = asRecord(candidate['content']);
+      const parts = Array.isArray(content?.['parts']) ? content['parts'] : [];
       for (const partRaw of parts) {
         const part = asRecord(partRaw);
         if (!part) continue;
-        if (part.functionCall) {
-          const fc = asRecord(part.functionCall);
-          const name = str(fc?.name);
-          const args = fc?.args !== undefined ? JSON.stringify(fc.args) : '';
+        if (part['functionCall']) {
+          const fc = asRecord(part['functionCall']);
+          const name = str(fc?.['name']);
+          const args = fc?.['args'] !== undefined ? JSON.stringify(fc['args']) : '';
           events.push(make('tool_call_delta', {
             ...(name ? { toolName: name } : {}),
             ...(name ? { toolCallId: `gemini_${name}` } : {}),
@@ -374,21 +374,21 @@ export function createUnifiedVendorStreamParser(
           }));
           continue;
         }
-        const text = str(part.text);
+        const text = str(part['text']);
         if (!text) continue;
-        if (part.thought === true) events.push(make('reasoning_delta', { delta: text, text }));
+        if (part['thought'] === true) events.push(make('reasoning_delta', { delta: text, text }));
         else events.push(make('text_delta', { delta: text, text }));
       }
-      const candidateFinish = str(candidate.finishReason);
+      const candidateFinish = str(candidate['finishReason']);
       if (candidateFinish) finishReason = candidateFinish;
     }
-    const usage = asRecord(obj.usageMetadata);
+    const usage = asRecord(obj['usageMetadata']);
     if (usage) {
       events.push(...usageEvent({
-        inputTokens: num(usage.promptTokenCount),
-        outputTokens: num(usage.candidatesTokenCount),
-        reasoningTokens: num(usage.thoughtsTokenCount),
-        cachedInputTokens: num(usage.cachedContentTokenCount),
+        inputTokens: num(usage['promptTokenCount']),
+        outputTokens: num(usage['candidatesTokenCount']),
+        reasoningTokens: num(usage['thoughtsTokenCount']),
+        cachedInputTokens: num(usage['cachedContentTokenCount']),
       }));
     }
     if (finishReason) events.push(...emitDone(finishReason));
@@ -396,18 +396,18 @@ export function createUnifiedVendorStreamParser(
   }
 
   function parseAgUi(obj: JsonRecord): NormalizedVendorStreamEvent[] {
-    const type = str(obj.type) ?? '';
+    const type = str(obj['type']) ?? '';
     if (type === 'TEXT_MESSAGE_CONTENT') {
-      const delta = str(obj.delta) ?? str(obj.content) ?? '';
+      const delta = str(obj['delta']) ?? str(obj['content']) ?? '';
       return delta ? [make('text_delta', { delta, text: delta })] : [];
     }
     if (type === 'THINKING_TEXT_MESSAGE_CONTENT' || type === 'REASONING_MESSAGE_CONTENT') {
-      const delta = str(obj.delta) ?? str(obj.content) ?? '';
+      const delta = str(obj['delta']) ?? str(obj['content']) ?? '';
       return delta ? [make('reasoning_delta', { delta, text: delta })] : [];
     }
     if (type === 'TOOL_CALL_START') {
-      const id = str(obj.toolCallId) ?? str(obj.tool_call_id);
-      const name = str(obj.toolCallName) ?? str(obj.tool_call_name);
+      const id = str(obj['toolCallId']) ?? str(obj['tool_call_id']);
+      const name = str(obj['toolCallName']) ?? str(obj['tool_call_name']);
       if (id && name) toolNamesById.set(id, name);
       return [make('tool_call_delta', {
         ...(id ? { toolCallId: id } : {}),
@@ -417,8 +417,8 @@ export function createUnifiedVendorStreamParser(
       })];
     }
     if (type === 'TOOL_CALL_ARGS') {
-      const id = str(obj.toolCallId) ?? str(obj.tool_call_id);
-      const delta = str(obj.delta) ?? str(obj.args) ?? '';
+      const id = str(obj['toolCallId']) ?? str(obj['tool_call_id']);
+      const delta = str(obj['delta']) ?? str(obj['args']) ?? '';
       return [make('tool_call_delta', {
         ...(id ? { toolCallId: id } : {}),
         ...(id && toolNamesById.has(id) ? { toolName: toolNamesById.get(id) } : {}),
@@ -427,20 +427,20 @@ export function createUnifiedVendorStreamParser(
       })];
     }
     if (type === 'RUN_ERROR') {
-      return [make('error', { error: str(obj.message) ?? 'AG-UI run error' })];
+      return [make('error', { error: str(obj['message']) ?? 'AG-UI run error' })];
     }
     if (type === 'RUN_FINISHED') {
       const events: NormalizedVendorStreamEvent[] = [];
-      const usage = asRecord(obj.usage);
+      const usage = asRecord(obj['usage']);
       if (usage) {
         events.push(...usageEvent({
-          inputTokens: num(usage.inputTokens) ?? num(usage.prompt_tokens),
-          outputTokens: num(usage.outputTokens) ?? num(usage.completion_tokens),
-          reasoningTokens: num(usage.reasoningTokens),
-          cachedInputTokens: num(usage.cachedInputTokens),
+          inputTokens: num(usage['inputTokens']) ?? num(usage['prompt_tokens']),
+          outputTokens: num(usage['outputTokens']) ?? num(usage['completion_tokens']),
+          reasoningTokens: num(usage['reasoningTokens']),
+          cachedInputTokens: num(usage['cachedInputTokens']),
         }));
       }
-      events.push(...emitDone(str(obj.result) ?? 'finished'));
+      events.push(...emitDone(str(obj['result']) ?? 'finished'));
       return events;
     }
     return [];

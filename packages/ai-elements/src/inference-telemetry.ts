@@ -48,7 +48,7 @@ export interface InferenceTelemetryTracker {
 
 function isPricingEntry(value: unknown): value is InferencePricingEntry {
   const rec = asRecord(value);
-  return Boolean(rec && (typeof rec.inputPerMillion === 'number' || typeof rec.outputPerMillion === 'number'));
+  return Boolean(rec && (typeof rec['inputPerMillion'] === 'number' || typeof rec['outputPerMillion'] === 'number'));
 }
 
 function resolvePricing(

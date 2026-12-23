@@ -8,9 +8,9 @@ import {
   buildOpenUIV1Message,
   createOpenUIActionInvocation,
   createOpenUIQualityTelemetry,
-  registerOpenUISurfaceCustomElement,
   serializeOpenUILiveContext,
 } from './openui.js';
+import { registerOpenUISurfaceCustomElement } from './openui-web-component.js';
 import type { SurfacePolicy, SurfaceSpec } from './types.js';
 
 const TEST_POLICY: SurfacePolicy = {
