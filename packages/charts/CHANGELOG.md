@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/vibeunion/svadmin/compare/charts-v0.7.0...charts-v0.8.0) (2026-12-23)
+
+
+### 🚀 Features
+
+* **horizon14:** micro-pixel anatomy closure, OpenUI Web Component & multi-vendor AI ([#1048](https://github.com/vibeunion/svadmin/issues/1048)) ([f09b86c](https://github.com/vibeunion/svadmin/commit/f09b86cd26c2f3f386ed345c4ad80a91b9eb7424))
+
 ## [0.7.0](https://github.com/vibeunion/svadmin/compare/charts-v0.6.0...charts-v0.7.0) (2026-12-22)
 
 

@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.33.0](https://github.com/vibeunion/svadmin/compare/surface-v0.32.0...surface-v0.33.0) (2026-12-23)
+
+
+### 🚀 Features
+
+* **horizon13:** flat trigger states, DSM importer, OpenUI AST & branching Copilot ([#1046](https://github.com/vibeunion/svadmin/issues/1046)) ([57c55ca](https://github.com/vibeunion/svadmin/commit/57c55ca84ae849bdd583ee035aeed71b455fcc34))
+* **horizon14:** micro-pixel anatomy closure, OpenUI Web Component & multi-vendor AI ([#1048](https://github.com/vibeunion/svadmin/issues/1048)) ([f09b86c](https://github.com/vibeunion/svadmin/commit/f09b86cd26c2f3f386ed345c4ad80a91b9eb7424))
+* **horizon15-18:** pure-Tailwind flat controls, OpenUI 1.3 MCP/stdlib & AI workbench closure ([96d735b](https://github.com/vibeunion/svadmin/commit/96d735bb0186f6e32ed30306e5a94d67b93828a7))
+* **horizon19:** pure-Tailwind flat display/nav controls, OpenUI filter/date stdlib & AI HITL cards ([6fcecee](https://github.com/vibeunion/svadmin/commit/6fceceedf9631858fd31129dbddae69c4ee876a0))
+* **horizon20:** pure-Tailwind style elimination, OpenUI feedback/metric stdlib & AI execution plan ([28810be](https://github.com/vibeunion/svadmin/commit/28810be93863c7faa0949fbc8bb1d3e0b1d99a1c))
+
+
+### 🐛 Bug Fixes
+
+* **ci:** clear horizon14 type, test, whitespace, and summary selector failures ([#1049](https://github.com/vibeunion/svadmin/issues/1049)) ([b4099d9](https://github.com/vibeunion/svadmin/commit/b4099d9fda929b0c4575a0e55ad6251aa9a92ce9))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/charts bumped from ^0.7.0 to ^0.8.0
+  * peerDependencies
+    * @svadmin/ui bumped from >=0.127.0 <0.157.0 to >=0.157.0
+
 ## [0.32.0](https://github.com/vibeunion/svadmin/compare/surface-v0.31.0...surface-v0.32.0) (2026-12-22)
 
 
