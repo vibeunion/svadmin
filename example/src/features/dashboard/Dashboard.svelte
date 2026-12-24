@@ -276,7 +276,7 @@
   function orderStatusLabel(status: string): string { return translateDashboardKey(i18n.t, 'dashboard.orderStatus', status); }
 </script>
 
-<div class="operations-dashboard-view" data-svadmin-component="OperationsDashboard" data-svadmin-resource="dashboard">
+<div class="operations-dashboard-view tabular-nums [&_[data-svadmin-content-page='operations-dashboard']_.svadmin-audit-section__body>.divide-y>div]:px-4 [&_[data-svadmin-content-page='operations-dashboard']_.svadmin-audit-section__body>.divide-y>div]:py-3 [&_[data-svadmin-content-page='operations-dashboard']_.truncate]:whitespace-normal [&_[data-svadmin-content-page='operations-dashboard']_.truncate]:[overflow-wrap:anywhere] [&_[data-svadmin-content-page='operations-dashboard']_[data-svadmin-metric-value]]:text-2xl [&_[data-svadmin-content-page='operations-dashboard']_[data-svadmin-metric-value]]:leading-[1.3]" data-svadmin-component="OperationsDashboard" data-svadmin-resource="dashboard">
 <DashboardPage pageId="operations-dashboard"
   title={i18n.t('dashboard.pageTitle')}
   description={i18n.t('dashboard.pageDescription')}>
@@ -335,7 +335,7 @@
   {/snippet}
 
   <!-- Inventory Health + Operations Queue -->
-  <div class="dashboard-primary-grid" data-svadmin-component="DashboardPrimaryGrid">
+  <div class="dashboard-primary-grid grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-2 min-[1200px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" data-svadmin-component="DashboardPrimaryGrid">
     <AuditSection title={i18n.t('dashboard.section.stockRisk')}
       accent={lowStockProducts.length ? 'warning' : 'neutral'}
       state={sectionState(productsQuery, lowStockProducts.length)}
@@ -363,7 +363,7 @@
     </AuditSection>
 
     <AuditSection title={i18n.t('dashboard.section.operationsQueue')} accent="neutral">
-      <div class="grid gap-x-5 sm:grid-cols-2" data-dashboard-queue data-svadmin-component="OperationsQueue" data-svadmin-resource="sales_orders">
+      <div class="grid gap-x-5 px-4 sm:grid-cols-2" data-dashboard-queue data-svadmin-component="OperationsQueue" data-svadmin-resource="sales_orders">
         {#each orderSummary as item (item.label)}
           <a href={item.href} class="flex items-center justify-between gap-3 border-b border-border py-3 transition hover:bg-muted/50" data-svadmin-component="QueueItem">
             <div class="flex items-center gap-3">
@@ -461,7 +461,7 @@
       </div>
     </ChartContainer>
 
-  <div class="dashboard-primary-grid" data-svadmin-component="DashboardAnalyticsGrid" data-testid="dashboard-analytics-grid">
+  <div class="dashboard-primary-grid grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-2 min-[1200px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" data-svadmin-component="DashboardAnalyticsGrid" data-testid="dashboard-analytics-grid">
     <ChartContainer
       title={i18n.t('dashboard.section.bestSellers')}
       state={analyticsState}
@@ -543,7 +543,7 @@
   </div>
   </section>
 
-  <details class="svadmin-collapsible dashboard-secondary" data-dashboard-summary>
+  <details class="svadmin-collapsible dashboard-secondary min-w-0 [&[open]>:not(summary)]:mb-4" data-dashboard-summary>
     <summary>{i18n.t('dashboard.stat.settings')}</summary>
     <section class="grid grid-cols-2 gap-x-6 gap-y-3 pb-4 xl:grid-cols-3" data-svadmin-component="DashboardStatsGrid">
       {#each stats as stat (stat.label)}
@@ -581,9 +581,9 @@
   </details>
 
   <!-- Calendar / AI / Notifications columns -->
-  <details class="svadmin-collapsible dashboard-secondary">
+  <details class="svadmin-collapsible dashboard-secondary min-w-0 [&[open]>:not(summary)]:mb-4">
     <summary>{i18n.t('dashboard.section.scheduleCollaboration')}</summary>
-    <div class="dashboard-support-grid" data-svadmin-component="DashboardSupportGrid">
+    <div class="dashboard-support-grid grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-2 min-[1200px]:grid-cols-3" data-svadmin-component="DashboardSupportGrid">
       <AuditSection title={i18n.t('dashboard.section.calendar')} accent="neutral"
         state={sectionState(calendarQuery, calendarEvents.length)} retry={() => void calendarQuery.refetch()}>
         {#snippet actions()}
@@ -665,10 +665,10 @@
     </div>
   </details>
 
-  <div class="dashboard-primary-grid" data-svadmin-component="DashboardSalesGrid">
+  <div class="dashboard-primary-grid grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-2 min-[1200px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" data-svadmin-component="DashboardSalesGrid">
     <AuditSection title={i18n.t('dashboard.section.salesActivity')} accent="neutral"
       state={sectionState(salesOrdersQuery, salesOrders.length)} retry={() => void salesOrdersQuery.refetch()}>
-      <div class="dashboard-sales" data-svadmin-component="SalesActivityCard" data-svadmin-resource="sales_orders">
+      <div class="dashboard-sales px-4 py-3" data-svadmin-component="SalesActivityCard" data-svadmin-resource="sales_orders">
         <div class="border-b pb-4">
           <p class="text-xs font-medium text-muted-foreground">{i18n.t('dashboard.order.salesOrders')}</p>
           <p class="mt-2 text-xl font-semibold tabular-nums text-foreground">{salesOrders.length}</p>
@@ -713,7 +713,7 @@
   </div>
 
   <!-- Recent Stock Movements -->
-  <details class="svadmin-collapsible dashboard-secondary">
+  <details class="svadmin-collapsible dashboard-secondary min-w-0 [&[open]>:not(summary)]:mb-4">
     <summary>{i18n.t('dashboard.section.stockMovementsExt')}</summary>
     <AuditSection title={i18n.t('dashboard.section.recentMovements')} accent="neutral"
       state={sectionState(movementsQuery, movements.length)} retry={() => void movementsQuery.refetch()}>

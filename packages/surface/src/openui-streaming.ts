@@ -60,7 +60,7 @@ const VISIBILITY_OPERATORS = new Set<SurfaceVisibilityOperator>([
 const ACTION_PARAM_WIDGET_TYPES = new Set<string>([
   'alert-banner', 'command-snippet', 'property-card', 'slo-burn-card',
   'quota-usage-card', 'anomaly-alert-card', 'sla-countdown-card', 'rate-limit-gauge',
-  'incident-postmortem-card', 'secret-rotation-card',
+  'incident-postmortem-card', 'secret-rotation-card', 'cron-job-schedule-card',
 ]);
 const PARAM_BOUND_WIDGET_TYPES = new Set<string>([
   'segmented-filter', 'filter-pills', 'ranked-list', 'tag-group', 'checklist-card', 'step-tracker',
@@ -72,6 +72,7 @@ const PARAM_BOUND_WIDGET_TYPES = new Set<string>([
   'timeline-feed', 'audit-diff-card', 'environment-matrix',
   'kanban-swimlane', 'feature-flag-table', 'api-endpoint-catalog',
   'webhook-delivery-table', 'queue-backlog-card', 'compliance-control-table',
+  'certificate-expiry-table', 'migration-history-table', 'risk-matrix-card',
 ]);
 export interface StreamingOpenUIOptions {
   readonly catalog: SurfaceCatalog;

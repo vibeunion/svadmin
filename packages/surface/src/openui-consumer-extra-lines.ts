@@ -207,5 +207,53 @@ export function summarizeExtendedEnterpriseWidget(
       html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
     };
   }
+  if (w.type === 'certificate-expiry-table') {
+    const certs = Array.isArray(p['certificates']) ? p['certificates'] : [];
+    const parts = certs
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['domain'] ?? '')} (${String(it['daysRemaining'] ?? 0)}d ${String(it['status'] ?? 'valid')})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'cron-job-schedule-card') {
+    const jobs = Array.isArray(p['jobs']) ? p['jobs'] : [];
+    const parts = jobs
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['name'] ?? '')} [${String(it['schedule'] ?? '')}] (${String(it['status'] ?? 'succeeded')})`)
+      .join(' | ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'migration-history-table') {
+    const migrations = Array.isArray(p['migrations']) ? p['migrations'] : [];
+    const parts = migrations
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['version'] ?? '')}:${String(it['name'] ?? '')} (${String(it['status'] ?? 'applied')})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'risk-matrix-card') {
+    const risks = Array.isArray(p['risks']) ? p['risks'] : [];
+    const parts = risks
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['title'] ?? '')} [L${String(it['likelihood'] ?? 1)}xI${String(it['impact'] ?? 1)}]`)
+      .join(' | ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
   return null;
 }

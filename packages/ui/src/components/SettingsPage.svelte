@@ -137,7 +137,7 @@
 
 <div class="svadmin-settings-layout">
   <!-- Left sidebar navigation -->
-  <nav class="svadmin-settings-layout__nav bg-muted/10 shadow-[inset_0_-1px_0_rgba(0,0,0,0.05)] lg:shadow-[inset_-1px_0_0_rgba(0,0,0,0.05)] dark:shadow-[inset_-1px_0_0_rgba(255,255,255,0.05)]">
+  <nav class="svadmin-settings-layout__nav border-b border-border/60 bg-muted/10 lg:border-b-0 lg:border-e">
     <!-- Mobile: horizontal scroll tabs -->
     <div class="svadmin-settings-layout__mobile-nav overflow-x-auto px-4 py-2 gap-1">
       {#each resolvedSections as section, _i (_i)}

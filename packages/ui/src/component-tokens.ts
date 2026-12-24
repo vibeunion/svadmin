@@ -337,11 +337,11 @@ export const COMPONENT_TOKEN_REGISTRY: readonly ComponentTokenSpec[] = /* @__PUR
 
   // Tour
   { component: 'Tour', token: 'bg', cssVar: '--svadmin-tour-bg', fallback: 'var(--popover)', description: 'Tour guide step card background', descriptionZh: '漫游式引导卡片背景色' },
-  { component: 'Tour', token: 'maskColor', cssVar: '--svadmin-tour-mask-color', fallback: 'var(--svadmin-mask, rgba(0, 0, 0, 0.45))', description: 'Tour spotlight overlay mask color', descriptionZh: '漫游式引导遮罩颜色' },
+  { component: 'Tour', token: 'maskColor', cssVar: '--svadmin-tour-mask-color', fallback: 'var(--svadmin-mask, color-mix(in oklab, CanvasText 45%, transparent))', description: 'Tour spotlight overlay mask color', descriptionZh: '漫游式引导遮罩颜色' },
   { component: 'Tour', token: 'radius', cssVar: '--svadmin-tour-radius', fallback: 'var(--radius-md)', description: 'Tour guide card border radius', descriptionZh: '漫游式引导卡片圆角' },
 
   // Watermark
-  { component: 'Watermark', token: 'fontColor', cssVar: '--svadmin-watermark-font-color', fallback: 'rgba(128, 128, 128, 0.16)', description: 'Watermark text stamp color', descriptionZh: '水印文字颜色' },
+  { component: 'Watermark', token: 'fontColor', cssVar: '--svadmin-watermark-font-color', fallback: 'color-mix(in oklab, var(--foreground, CanvasText) 16%, transparent)', description: 'Watermark text stamp color', descriptionZh: '水印文字颜色' },
   { component: 'Watermark', token: 'fontSize', cssVar: '--svadmin-watermark-font-size', fallback: '14px', description: 'Watermark text font size', descriptionZh: '水印文字字号' },
 ]);
 

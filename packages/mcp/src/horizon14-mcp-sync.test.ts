@@ -284,5 +284,8 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('WebhookDeliveryTable').components.some((c) => c.name === 'WebhookSecretQueueComplianceWidgets')).toBe(true);
     expect(searchCatalog('@DrainEtaMinutes').components.some((c) => c.name === 'OpenUIWebhookQueueComplianceStdlib')).toBe(true);
     expect(searchCatalog('AgentSandboxExecutionCard').components.some((c) => c.name === 'AgentSandboxExecutionCard')).toBe(true);
+    expect(searchCatalog('CertificateExpiryTable').components.some((c) => c.name === 'CertCronMigrationRiskWidgets')).toBe(true);
+    expect(searchCatalog('@RiskBand').components.some((c) => c.name === 'OpenUICertCronRiskStdlib')).toBe(true);
+    expect(searchCatalog('ContextCacheMetricsCard').components.some((c) => c.name === 'ContextCacheMetricsCard')).toBe(true);
   });
 });
