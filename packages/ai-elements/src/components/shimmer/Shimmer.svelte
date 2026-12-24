@@ -3,12 +3,12 @@
   import type { SvelteHTMLElements } from 'svelte/elements';
 
   export interface TextShimmerProps {
-    text?: string;
-    as?: keyof SvelteHTMLElements & string;
-    class?: string;
-    duration?: number;
-    spread?: number;
-    children?: Snippet;
+    text?: string | undefined;
+    as?: (keyof SvelteHTMLElements & string) | undefined;
+    class?: string | undefined;
+    duration?: number | undefined;
+    spread?: number | undefined;
+    children?: Snippet | undefined;
     [key: string]: unknown;
   }
 </script>
@@ -28,47 +28,20 @@
   }: TextShimmerProps = $props();
 
   const dynamicSpread = $derived(Math.max((text?.length ?? 12) * spread, 12));
-  const computedStyle = $derived(`--svadmin-ai-shimmer-duration: ${duration}s; --svadmin-ai-shimmer-spread: ${dynamicSpread}px; ${typeof style === 'string' ? style : ''}`);
+  const computedStyle = $derived(
+    `--svadmin-ai-shimmer-duration: ${duration}s; --svadmin-ai-shimmer-spread: ${dynamicSpread}px; ${typeof style === 'string' ? style : ''}`,
+  );
 </script>
 
 <svelte:element
   this={as}
-  class={cn('svadmin-ai svadmin-ai-shimmer', className)}
+  class={cn(
+    'svadmin-ai svadmin-ai-shimmer inline-block bg-clip-text bg-no-repeat text-transparent [animation:svadmin-ai-shimmer_var(--svadmin-ai-shimmer-duration)_linear_infinite] [background-image:linear-gradient(90deg,transparent_calc(50%-var(--svadmin-ai-shimmer-spread)),var(--foreground,currentColor)_50%,transparent_calc(50%+var(--svadmin-ai-shimmer-spread))),linear-gradient(var(--muted-foreground,currentColor),var(--muted-foreground,currentColor))] [background-position:100%_center,center] [background-size:250%_100%,auto] motion-reduce:animate-none motion-reduce:bg-none motion-reduce:text-muted-foreground',
+    className,
+  )}
   style={computedStyle}
   data-slot="shimmer"
   {...rest}
 >
   {#if text !== undefined}{text}{:else}{@render children?.()}{/if}
 </svelte:element>
-
-<style>
-  .svadmin-ai-shimmer {
-    display: inline-block;
-    color: transparent;
-    background-image:
-      linear-gradient(
-        90deg,
-        transparent calc(50% - var(--svadmin-ai-shimmer-spread)),
-        var(--foreground, currentColor) 50%,
-        transparent calc(50% + var(--svadmin-ai-shimmer-spread))
-      ),
-      linear-gradient(var(--muted-foreground, currentColor), var(--muted-foreground, currentColor));
-    background-position: 100% center, center;
-    background-size: 250% 100%, auto;
-    background-repeat: no-repeat, no-repeat;
-    background-clip: text;
-    animation: svadmin-ai-shimmer var(--svadmin-ai-shimmer-duration) linear infinite;
-  }
-
-  @keyframes svadmin-ai-shimmer {
-    to { background-position: -100% center, center; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .svadmin-ai-shimmer {
-      color: var(--muted-foreground, currentColor);
-      background: none;
-      animation: none;
-    }
-  }
-</style>

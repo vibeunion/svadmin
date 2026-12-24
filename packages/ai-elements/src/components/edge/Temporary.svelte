@@ -44,10 +44,3 @@
   class="svadmin-ai-edge-temporary"
   style="stroke-dasharray: 5, 5"
 />
-
-<style>
-  :global(.svadmin-ai-edge-temporary) {
-    stroke: var(--ring, currentColor);
-    stroke-width: 1;
-  }
-</style>

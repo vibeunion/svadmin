@@ -91,6 +91,7 @@
     'exception-500': () => import('./demos/FeedbackDemo.svelte'),
     login: () => import('./demos/LoginDemo.svelte'),
     register: () => import('./demos/RegisterDemo.svelte'),
+    'menu-management': () => import('./demos/MenuManagementDemo.svelte'),
   };
 
   const activeLoader = $derived(DEMO_LOADERS[active] ?? WORKPLACE_LOADER);
@@ -158,11 +159,16 @@
   });
 </script>
 
-<div class="svadmin-template-gallery" class:is-standalone={standalone}>
+<div
+  class="svadmin-template-gallery grid grid-cols-[minmax(0,1fr)] gap-sv-5 p-sv-4 {standalone ? 'is-standalone' : 'min-[60.0625rem]:grid-cols-[minmax(12rem,16rem)_minmax(0,1fr)]'}"
+>
   {#if !standalone}
-    <aside class="svadmin-template-gallery__nav" aria-label={isZh ? '页面模板导航' : 'Template navigation'}>
+    <aside
+      class="svadmin-template-gallery__nav self-start rounded-lg border border-border bg-card p-sv-3 min-[60.0625rem]:sticky min-[60.0625rem]:top-sv-4 min-[60.0625rem]:max-h-[calc(100vh-5rem)] min-[60.0625rem]:overflow-y-auto"
+      aria-label={isZh ? '页面模板导航' : 'Template navigation'}
+    >
       <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <p class="svadmin-template-gallery__eyebrow !mb-0">
+        <p class="svadmin-template-gallery__eyebrow m-0 text-sv-caption tracking-[0.06em] text-muted-foreground uppercase">
           {isZh ? `页面模板 (${navItems.length})` : `Page templates (${navItems.length})`}
         </p>
         <SegmentedControl
@@ -180,10 +186,10 @@
     </aside>
   {/if}
 
-  <div role="region" aria-label={isZh ? '模板预览区' : 'Template preview'} class="svadmin-template-gallery__main">
+  <div role="region" aria-label={isZh ? '模板预览区' : 'Template preview'} class="svadmin-template-gallery__main min-w-0">
     {#if standalone}
-      <div class="svadmin-template-gallery__standalone-nav">
-        <a class="svadmin-template-gallery__back" href="#/templates">
+      <div class="svadmin-template-gallery__standalone-nav mb-sv-3 grid gap-sv-2">
+        <a class="svadmin-template-gallery__back inline-flex text-sv-label text-primary no-underline hover:underline" href="#/templates">
           {isZh ? '← 返回页面模板库' : '← All page templates'}
         </a>
       </div>
@@ -200,15 +206,3 @@
     {/await}
   </div>
 </div>
-
-<style>
-  .svadmin-template-gallery { display: grid; grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr); gap: var(--svadmin-space-5); padding: var(--svadmin-space-4); }
-  .svadmin-template-gallery.is-standalone { grid-template-columns: minmax(0, 1fr); }
-  .svadmin-template-gallery__standalone-nav { display: grid; gap: var(--svadmin-space-2); margin-block-end: var(--svadmin-space-3); }
-  .svadmin-template-gallery__back { display: inline-flex; color: var(--primary); font-size: var(--svadmin-text-label); text-decoration: none; }
-  .svadmin-template-gallery__back:hover { text-decoration: underline; }
-  .svadmin-template-gallery__nav { position: sticky; inset-block-start: var(--svadmin-space-4); align-self: start; max-height: calc(100vh - 5rem); overflow-y: auto; padding: var(--svadmin-space-3); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); }
-  .svadmin-template-gallery__eyebrow { margin: 0 0 var(--svadmin-space-3); color: var(--muted-foreground); font-size: var(--svadmin-text-caption); text-transform: uppercase; letter-spacing: 0.06em; }
-  .svadmin-template-gallery__main { min-width: 0; }
-  @media (max-width: 60rem) { .svadmin-template-gallery { grid-template-columns: minmax(0, 1fr); } .svadmin-template-gallery__nav { position: static; max-height: none; overflow-y: visible; } }
-</style>

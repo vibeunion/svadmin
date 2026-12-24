@@ -88,18 +88,3 @@
     />
   </g>
 {/if}
-
-<style>
-  .svadmin-ai-connection path.animated {
-    stroke-dasharray: 5 5;
-    animation: svadmin-ai-connection-dash 0.8s linear infinite;
-  }
-
-  @keyframes svadmin-ai-connection-dash {
-    to { stroke-dashoffset: -10; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .svadmin-ai-connection path.animated { animation: none; }
-  }
-</style>

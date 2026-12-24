@@ -28,7 +28,7 @@
 
 <div
   {...rest}
-  class={cn('svadmin-ai svadmin-ai-node', className)}
+  class={cn('svadmin-ai svadmin-ai-node relative grid h-auto gap-0 overflow-visible', className)}
   data-slot="node"
 >
   {#if handles.target}
@@ -39,27 +39,3 @@
   {/if}
   {@render children?.()}
 </div>
-
-<style>
-  .svadmin-ai-node {
-    position: relative;
-    display: grid;
-    width: min(20rem, 100%);
-    min-width: 12rem;
-    height: auto;
-    gap: 0;
-    overflow: visible;
-    border: 1px solid var(--border, currentColor);
-    border-radius: min(var(--radius, 0.5rem), 0.5rem);
-    background: var(--card, var(--background, transparent));
-    color: var(--card-foreground, var(--foreground, currentColor));
-    box-shadow: 0 1px 2px color-mix(in oklch, var(--foreground, currentColor) 7%, transparent);
-  }
-
-  :global(.svadmin-ai-node .svelte-flow__handle) {
-    width: 0.625rem;
-    height: 0.625rem;
-    border: 2px solid var(--background, transparent);
-    background: var(--primary, currentColor);
-  }
-</style>

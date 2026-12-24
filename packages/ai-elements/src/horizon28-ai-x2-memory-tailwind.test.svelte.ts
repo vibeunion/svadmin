@@ -11,20 +11,7 @@ const readFile = (rel: string): string => readFileSync(join(currentDir, rel), 'u
 const RAW_PALETTE_RE =
   /\b(?:emerald|amber|orange|slate|zinc|gray|red|green|blue|yellow)-\d{2,3}\b|\btext-white\b|\bbg-black\b/u;
 
-const ALLOWED_ENGINE_STYLE_FILES = new Set([
-  'Canvas.svelte',
-  'CodeBlockLine.svelte',
-  'Connection.svelte',
-  'Controls.svelte',
-  'Animated.svelte',
-  'Temporary.svelte',
-  'Node.svelte',
-  'Panel.svelte',
-  'Shimmer.svelte',
-  'TerminalContent.svelte',
-  'TerminalStatus.svelte',
-  'Toolbar.svelte',
-]);
+const ALLOWED_ENGINE_STYLE_FILES = new Set<string>([]);
 
 function collectSvelteFiles(dir: string): string[] {
   const out: string[] = [];
