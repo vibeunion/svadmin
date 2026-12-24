@@ -1,4 +1,4 @@
-import type { SsoConnection } from './SsoConnectionStudio.svelte';
+import type { SsoConnection, SsoProtocol } from './SsoConnectionStudio.svelte';
 
 // 默认 SSO 连接示例，集中存放保持组件精简。
 export const defaultSsoConnections: SsoConnection[] = [
@@ -59,3 +59,44 @@ export const defaultSsoConnections: SsoConnection[] = [
         testStatus: 'untested',
       },
 ];
+
+const englishDefaultConnectionNames: Record<string, string> = {
+  'conn-feishu-suite': 'Feishu Custom App Enterprise Login',
+};
+
+export function cloneSsoConnections(connections: readonly SsoConnection[]): SsoConnection[] {
+  return connections.map((connection) => ({
+    ...connection,
+    domains: [...connection.domains],
+    claimMappings: connection.claimMappings
+      ? connection.claimMappings.map((mapping) => ({ ...mapping }))
+      : [],
+  }));
+}
+
+export function createDefaultSsoConnections(isZh = true): SsoConnection[] {
+  const cloned = cloneSsoConnections(defaultSsoConnections);
+  if (!isZh) {
+    for (const connection of cloned) {
+      const englishName = englishDefaultConnectionNames[connection.id];
+      if (englishName) connection.name = englishName;
+    }
+  }
+  return cloned;
+}
+
+export function getSsoProtocolBadgeClass(proto: SsoProtocol): string {
+  switch (proto) {
+    case 'saml':
+      return 'bg-primary/10 text-primary border-primary/20';
+    case 'oidc':
+    case 'feishu':
+      return 'bg-info/10 text-info border-info/20';
+    case 'dingtalk':
+      return 'bg-warning/10 text-warning border-warning/20';
+    case 'wecom':
+      return 'bg-success/10 text-success border-success/20';
+    default:
+      return 'bg-muted text-muted-foreground border-border';
+  }
+}
