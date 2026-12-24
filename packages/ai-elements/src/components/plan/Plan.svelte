@@ -51,88 +51,57 @@
   }
 </script>
 
-<section class={cn('svadmin-ai-plan', className)} aria-labelledby={children ? undefined : `${componentId}-title`} data-slot="plan">
+<section class={cn('svadmin-ai-plan grid gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground', className)} aria-labelledby={children ? undefined : `${componentId}-title`} data-slot="plan">
   {#if children}
     {@render children()}
   {:else}
-  <header class="svadmin-ai-plan__header">
-    <div class="svadmin-ai-plan__title-wrap">
-      <span class="svadmin-ai-plan__icon" aria-hidden="true"><ListChecks size={16} /></span>
+  <header class="svadmin-ai-plan__header flex items-center justify-between gap-4">
+    <div class="svadmin-ai-plan__title-wrap flex min-w-0 items-center gap-2.5">
+      <span class="svadmin-ai-plan__icon inline-flex text-primary" aria-hidden="true"><ListChecks size={16} /></span>
       <div>
-        <h3 id={`${componentId}-title`}>{title}</h3>
-        {#if description}<p>{description}</p>{/if}
+        <h3 id={`${componentId}-title`} class="m-0 text-[0.95rem] font-semibold">{title}</h3>
+        {#if description}<p class="mt-0.5 mb-0 text-[0.8rem] text-muted-foreground">{description}</p>{/if}
       </div>
     </div>
-    <div class="svadmin-ai-plan__header-actions">
-      <span class="svadmin-ai-plan__progress" aria-label={`${completedCount} of ${resolvedSteps.length} steps complete`}>{completedCount}/{resolvedSteps.length}</span>
-      <button class="svadmin-ai-plan__toggle" type="button" aria-expanded={open} aria-controls={`${componentId}-steps`} onclick={() => { open = !open; }}>
+    <div class="svadmin-ai-plan__header-actions flex items-center gap-2.5">
+      <span class="svadmin-ai-plan__progress text-xs tabular-nums text-muted-foreground" aria-label={`${completedCount} of ${resolvedSteps.length} steps complete`}>{completedCount}/{resolvedSteps.length}</span>
+      <button class="svadmin-ai-plan__toggle cursor-pointer border-0 bg-transparent text-xs text-primary [font:inherit] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="button" aria-expanded={open} aria-controls={`${componentId}-steps`} onclick={() => { open = !open; }}>
         {open ? 'Hide' : 'Show'} steps
       </button>
     </div>
   </header>
 
-  <div class="svadmin-ai-plan__meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={progress} aria-label="Plan completion">
-    <span style={`width: ${progress}%`}></span>
+  <div class="svadmin-ai-plan__meter h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={progress} aria-label="Plan completion">
+    <span class="block h-full rounded-full bg-primary transition-[width] duration-150 motion-reduce:transition-none" style={`width: ${progress}%`}></span>
   </div>
 
   {#if open}
-    <ol id={`${componentId}-steps`} class="svadmin-ai-plan__steps">
+    <ol id={`${componentId}-steps`} class="svadmin-ai-plan__steps m-0 grid list-none gap-0.5 p-0">
       {#each resolvedSteps as step, index (step.id)}
         {@const status = stepStatus(step)}
-        <li class={cn('svadmin-ai-plan__step', `svadmin-ai-plan__step--${status}`)}>
+        {@const markerStatusCls = status === 'active' ? 'border-primary text-primary' : status === 'complete' ? 'border-success text-success' : status === 'error' ? 'border-destructive text-destructive' : 'border-border text-muted-foreground'}
+        <li class={cn("svadmin-ai-plan__step relative not-last:after:absolute not-last:after:top-[1.85rem] not-last:after:-bottom-0.5 not-last:after:left-[0.82rem] not-last:after:w-px not-last:after:bg-border not-last:after:content-['']", `svadmin-ai-plan__step--${status}`, status === 'skipped' && 'text-muted-foreground')}>
           {#if onstepclick}
-            <button type="button" class="svadmin-ai-plan__step-button" aria-current={status === 'active' ? 'step' : undefined} onclick={() => onstepclick?.(step, index)}>
-              <span class="svadmin-ai-plan__marker" aria-hidden="true">
+            <button type="button" class="svadmin-ai-plan__step-button relative z-10 flex w-full cursor-pointer items-start gap-2.5 border-0 bg-transparent px-1 py-2 text-left text-inherit [font:inherit] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-current={status === 'active' ? 'step' : undefined} onclick={() => onstepclick?.(step, index)}>
+              <span class={cn('svadmin-ai-plan__marker inline-flex size-[1.65rem] flex-none items-center justify-center rounded-full border bg-background text-[0.72rem]', markerStatusCls)} aria-hidden="true">
                 {#if status === 'complete'}<Check size={13} />{:else if status === 'error'}<CircleAlert size={13} />{:else if status === 'skipped'}<Minus size={13} />{:else if status === 'active'}<CircleDot size={13} />{:else}<span>{index + 1}</span>{/if}
               </span>
-              <span class="svadmin-ai-plan__step-copy"><strong>{step.title}</strong>{#if step.description}<small>{step.description}</small>{/if}</span>
+              <span class="svadmin-ai-plan__step-copy grid min-w-0 gap-0.5 pt-0.5"><strong class="text-[0.82rem] font-semibold">{step.title}</strong>{#if step.description}<small class="text-xs leading-[1.4] text-muted-foreground">{step.description}</small>{/if}</span>
             </button>
           {:else}
-            <div class="svadmin-ai-plan__step-button" aria-current={status === 'active' ? 'step' : undefined}>
-              <span class="svadmin-ai-plan__marker" aria-hidden="true">
+            <div class="svadmin-ai-plan__step-button relative z-10 flex w-full cursor-default items-start gap-2.5 px-1 py-2 text-left" aria-current={status === 'active' ? 'step' : undefined}>
+              <span class={cn('svadmin-ai-plan__marker inline-flex size-[1.65rem] flex-none items-center justify-center rounded-full border bg-background text-[0.72rem]', markerStatusCls)} aria-hidden="true">
                 {#if status === 'complete'}<Check size={13} />{:else if status === 'error'}<CircleAlert size={13} />{:else if status === 'skipped'}<Minus size={13} />{:else if status === 'active'}<CircleDot size={13} />{:else}<span>{index + 1}</span>{/if}
               </span>
-              <span class="svadmin-ai-plan__step-copy"><strong>{step.title}</strong>{#if step.description}<small>{step.description}</small>{/if}</span>
+              <span class="svadmin-ai-plan__step-copy grid min-w-0 gap-0.5 pt-0.5"><strong class="text-[0.82rem] font-semibold">{step.title}</strong>{#if step.description}<small class="text-xs leading-[1.4] text-muted-foreground">{step.description}</small>{/if}</span>
             </div>
           {/if}
         </li>
       {:else}
-        <li class="svadmin-ai-plan__empty">No plan steps yet.</li>
+        <li class="svadmin-ai-plan__empty py-3 text-[0.8rem] text-muted-foreground">No plan steps yet.</li>
       {/each}
     </ol>
   {/if}
 
   {/if}
 </section>
-
-<style>
-  .svadmin-ai-plan { display: grid; gap: .8rem; padding: 1rem; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .5rem); background: var(--card, var(--background, transparent)); color: var(--card-foreground, var(--foreground, currentColor)); }
-  .svadmin-ai-plan__header, .svadmin-ai-plan__title-wrap, .svadmin-ai-plan__header-actions { display: flex; align-items: center; }
-  .svadmin-ai-plan__header { justify-content: space-between; gap: 1rem; }
-  .svadmin-ai-plan__title-wrap { min-width: 0; gap: .6rem; }
-  .svadmin-ai-plan__icon { display: inline-flex; color: var(--primary, currentColor); }
-  h3 { margin: 0; font-size: .95rem; font-weight: 650; }
-  p { margin: .2rem 0 0; color: var(--muted-foreground, currentColor); font-size: .8rem; }
-  .svadmin-ai-plan__header-actions { gap: .6rem; }
-  .svadmin-ai-plan__progress { color: var(--muted-foreground, currentColor); font-size: .75rem; font-variant-numeric: tabular-nums; }
-  .svadmin-ai-plan__toggle { border: 0; background: transparent; color: var(--primary, currentColor); font: inherit; font-size: .75rem; cursor: pointer; }
-  .svadmin-ai-plan__toggle:focus-visible, .svadmin-ai-plan__step-button:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-  .svadmin-ai-plan__meter { height: .3rem; overflow: hidden; border-radius: 999px; background: var(--muted, color-mix(in oklch, var(--foreground, currentColor) 12%, transparent)); }
-  .svadmin-ai-plan__meter span { display: block; height: 100%; border-radius: inherit; background: var(--primary, currentColor); transition: width 180ms ease; }
-  .svadmin-ai-plan__steps { display: grid; gap: .15rem; margin: 0; padding: 0; list-style: none; }
-  .svadmin-ai-plan__step { position: relative; }
-  .svadmin-ai-plan__step:not(:last-child)::after { content: ''; position: absolute; top: 1.85rem; bottom: -.15rem; left: .82rem; width: 1px; background: var(--border, currentColor); }
-  .svadmin-ai-plan__step-button { position: relative; z-index: 1; display: flex; width: 100%; align-items: flex-start; gap: .65rem; padding: .45rem .2rem; border: 0; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }
-  div.svadmin-ai-plan__step-button { cursor: default; }
-  .svadmin-ai-plan__marker { display: inline-flex; width: 1.65rem; height: 1.65rem; flex: none; align-items: center; justify-content: center; border: 1px solid var(--border, currentColor); border-radius: 50%; background: var(--background, transparent); color: var(--muted-foreground, currentColor); font-size: .72rem; }
-  .svadmin-ai-plan__step-copy { display: grid; gap: .15rem; min-width: 0; padding-top: .1rem; }
-  .svadmin-ai-plan__step-copy strong { font-size: .82rem; font-weight: 600; }
-  .svadmin-ai-plan__step-copy small { color: var(--muted-foreground, currentColor); font-size: .75rem; line-height: 1.4; }
-  .svadmin-ai-plan__step--active .svadmin-ai-plan__marker { border-color: var(--primary, currentColor); color: var(--primary, currentColor); }
-  .svadmin-ai-plan__step--complete .svadmin-ai-plan__marker { border-color: var(--success, currentColor); color: var(--success, currentColor); }
-  .svadmin-ai-plan__step--error .svadmin-ai-plan__marker { border-color: var(--destructive, currentColor); color: var(--destructive, currentColor); }
-  .svadmin-ai-plan__step--skipped { color: var(--muted-foreground, currentColor); }
-  .svadmin-ai-plan__empty { padding: .75rem 0; color: var(--muted-foreground, currentColor); font-size: .8rem; }
-  .svadmin-ai-plan__footer { border-top: 1px solid var(--border, currentColor); padding-top: .75rem; }
-  @media (prefers-reduced-motion: reduce) { .svadmin-ai-plan__meter span { transition: none; } }
-</style>

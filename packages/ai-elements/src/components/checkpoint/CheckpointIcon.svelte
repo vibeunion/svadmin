@@ -11,19 +11,15 @@
 </script>
 
 {#if children}
-  <span class={cn('svadmin-ai svadmin-ai-checkpoint-icon', className)} data-slot="checkpoint-icon">
+  <span class={cn('svadmin-ai svadmin-ai-checkpoint-icon inline-flex flex-none', className)} data-slot="checkpoint-icon">
     {@render children()}
   </span>
 {:else}
   <Bookmark
     {...rest}
     {size}
-    class={cn('svadmin-ai svadmin-ai-checkpoint-icon', className)}
+    class={cn('svadmin-ai svadmin-ai-checkpoint-icon inline-flex flex-none', className)}
     data-slot="checkpoint-icon"
     aria-hidden="true"
   />
 {/if}
-
-<style>
-  :global(.svadmin-ai-checkpoint-icon) { display: inline-flex; flex: none; }
-</style>

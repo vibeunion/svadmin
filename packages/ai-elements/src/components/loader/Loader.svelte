@@ -15,12 +15,6 @@
   let { size = 16, label = 'Loading', class: className = '', ...rest }: LoaderProps = $props();
 </script>
 
-<div {...rest} class={cn('svadmin-ai-loader', className)} role="status" aria-label={label} aria-live="polite" data-slot="loader">
+<div {...rest} class={cn('svadmin-ai-loader inline-flex animate-[spin_800ms_linear_infinite] items-center justify-center motion-reduce:animate-[spin_1600ms_linear_infinite]', className)} role="status" aria-label={label} aria-live="polite" data-slot="loader">
   <LoaderIcon {size} />
 </div>
-
-<style>
-  .svadmin-ai-loader { display: inline-flex; align-items: center; justify-content: center; animation: svadmin-ai-loader-spin 800ms linear infinite; }
-  @keyframes svadmin-ai-loader-spin { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .svadmin-ai-loader { animation-duration: 1600ms; } }
-</style>

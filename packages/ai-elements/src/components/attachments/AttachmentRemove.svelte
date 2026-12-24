@@ -29,7 +29,10 @@
   <button
     {...rest}
     {type}
-    class={cn('svadmin-ai-attachment-remove', className)}
+    class={cn(
+      'svadmin-ai-attachment-remove inline-flex flex-none cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-destructive focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[variant=grid]:absolute data-[variant=grid]:top-2 data-[variant=grid]:right-2 data-[variant=grid]:size-6 data-[variant=grid]:bg-background/85 data-[variant=grid]:opacity-0 data-[variant=inline]:size-5 data-[variant=inline]:opacity-0 data-[variant=list]:size-8 group-hover/ai-att:data-[variant=grid]:opacity-100 group-hover/ai-att:data-[variant=inline]:opacity-100 [&_svg]:size-3.5',
+      className,
+    )}
     data-slot="attachment-remove"
     data-variant={context.variant}
     aria-label={label}
@@ -39,15 +42,3 @@
     {#if children}{@render children()}{:else}<X aria-hidden="true" />{/if}
   </button>
 {/if}
-
-<style>
-  .svadmin-ai-attachment-remove { display: inline-flex; flex: none; align-items: center; justify-content: center; border: 0; border-radius: min(var(--radius, .5rem), .375rem); background: transparent; color: var(--muted-foreground, currentColor); cursor: pointer; }
-  .svadmin-ai-attachment-remove[data-variant='grid'] { position: absolute; top: .5rem; right: .5rem; width: 1.5rem; height: 1.5rem; background: color-mix(in oklch, var(--background, transparent) 84%, transparent); opacity: 0; }
-  :global(.svadmin-ai-attachment:hover) .svadmin-ai-attachment-remove[data-variant='grid'], .svadmin-ai-attachment-remove:focus-visible { opacity: 1; }
-  .svadmin-ai-attachment-remove[data-variant='inline'] { width: 1.25rem; height: 1.25rem; opacity: 0; }
-  :global(.svadmin-ai-attachment:hover) .svadmin-ai-attachment-remove[data-variant='inline'], .svadmin-ai-attachment-remove:focus-visible { opacity: 1; }
-  .svadmin-ai-attachment-remove[data-variant='list'] { width: 2rem; height: 2rem; }
-  .svadmin-ai-attachment-remove:hover { background: var(--muted, transparent); color: var(--destructive, currentColor); }
-  .svadmin-ai-attachment-remove:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-  .svadmin-ai-attachment-remove :global(svg) { width: .875rem; height: .875rem; }
-</style>

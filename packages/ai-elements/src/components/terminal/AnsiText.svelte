@@ -7,6 +7,7 @@
 
 {#each segments as segment, index (`${index}-${segment.text}`)}
   <span
+    class="data-[ansi-bold=true]:font-bold data-[ansi-dim=true]:opacity-65 data-[ansi-italic=true]:italic data-[ansi-underline=true]:underline data-[ansi-strikethrough=true]:line-through data-[ansi-foreground=black]:text-muted-foreground data-[ansi-foreground=red]:text-destructive data-[ansi-foreground=green]:text-success data-[ansi-foreground=yellow]:text-warning data-[ansi-foreground=blue]:text-[var(--info,var(--primary))] data-[ansi-foreground=magenta]:text-[var(--chart-4,var(--primary))] data-[ansi-foreground=cyan]:text-[var(--chart-5,var(--info,var(--primary)))] data-[ansi-foreground=white]:text-foreground data-[ansi-background=black]:bg-muted data-[ansi-background=red]:bg-destructive/20 data-[ansi-background=green]:bg-success/20 data-[ansi-background=yellow]:bg-warning/20 data-[ansi-background=blue]:bg-[var(--info,var(--primary))]/20 data-[ansi-background=magenta]:bg-[var(--chart-4,var(--primary))]/20 data-[ansi-background=cyan]:bg-[var(--chart-5,var(--info,var(--primary)))]/20 data-[ansi-background=white]:bg-foreground/20"
     data-ansi-foreground={segment.foreground}
     data-ansi-background={segment.background}
     data-ansi-bold={segment.bold || undefined}
@@ -16,27 +17,3 @@
     data-ansi-strikethrough={segment.strikethrough || undefined}
   >{segment.text}</span>
 {/each}
-
-<style>
-  [data-ansi-bold='true'] { font-weight: 700; }
-  [data-ansi-dim='true'] { opacity: .65; }
-  [data-ansi-italic='true'] { font-style: italic; }
-  [data-ansi-underline='true'] { text-decoration: underline; }
-  [data-ansi-strikethrough='true'] { text-decoration: line-through; }
-  [data-ansi-foreground='black'] { color: var(--muted-foreground, currentColor); }
-  [data-ansi-foreground='red'] { color: var(--destructive, currentColor); }
-  [data-ansi-foreground='green'] { color: var(--success, currentColor); }
-  [data-ansi-foreground='yellow'] { color: var(--warning, currentColor); }
-  [data-ansi-foreground='blue'] { color: var(--info, var(--primary, currentColor)); }
-  [data-ansi-foreground='magenta'] { color: var(--chart-4, var(--primary, currentColor)); }
-  [data-ansi-foreground='cyan'] { color: var(--chart-5, var(--info, currentColor)); }
-  [data-ansi-foreground='white'] { color: var(--foreground, currentColor); }
-  [data-ansi-background='black'] { background: var(--muted, transparent); }
-  [data-ansi-background='red'] { background: color-mix(in srgb, var(--destructive, currentColor) 22%, transparent); }
-  [data-ansi-background='green'] { background: color-mix(in srgb, var(--success, currentColor) 22%, transparent); }
-  [data-ansi-background='yellow'] { background: color-mix(in srgb, var(--warning, currentColor) 22%, transparent); }
-  [data-ansi-background='blue'] { background: color-mix(in srgb, var(--info, var(--primary, currentColor)) 22%, transparent); }
-  [data-ansi-background='magenta'] { background: color-mix(in srgb, var(--chart-4, var(--primary, currentColor)) 22%, transparent); }
-  [data-ansi-background='cyan'] { background: color-mix(in srgb, var(--chart-5, var(--info, currentColor)) 22%, transparent); }
-  [data-ansi-background='white'] { background: color-mix(in srgb, var(--foreground, currentColor) 18%, transparent); }
-</style>

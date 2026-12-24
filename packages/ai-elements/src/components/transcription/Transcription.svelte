@@ -93,61 +93,37 @@
   });
 </script>
 
-<section aria-label={title} {...rest} class={cn('svadmin-ai-transcription', children && 'svadmin-ai-transcription--compound', className)} data-slot="transcription">
+<section aria-label={title} {...rest} class={cn('svadmin-ai-transcription overflow-hidden rounded-lg border border-border bg-card text-card-foreground', children ? 'svadmin-ai-transcription--compound flex flex-wrap gap-1 p-2' : 'grid gap-2.5', className)} data-slot="transcription">
   {#if children}
     {#each indexedSegments.filter(({ segment }) => segment.text.trim()) as entry (entry.key)}
       {@render children(entry.segment, entry.index)}
     {/each}
   {:else}
-  <header class="svadmin-ai-transcription__header">
-    <div><h3>{title}</h3><span>{segments.length ? `${segments.length} segments` : `${transcriptText.length} characters`}</span></div>
-    <button type="button" class="svadmin-ai-transcription__copy" aria-label={copied ? 'Transcript copied' : 'Copy transcript'} title={copied ? 'Copied' : 'Copy transcript'} onclick={() => void copyTranscript()} disabled={!transcriptText}>
-      {#if copied}<Check size={14} aria-hidden="true" />{:else}<Copy size={14} aria-hidden="true" />{/if}<span class="svadmin-ai__sr-only">{copied ? 'Copied' : 'Copy transcript'}</span>
+  <header class="svadmin-ai-transcription__header flex items-center justify-between gap-3 px-3 pt-2.5 pb-0.5">
+    <div class="grid min-w-0 gap-0.5"><h3 class="m-0 text-[0.82rem] font-semibold">{title}</h3><span class="text-[0.7rem] text-muted-foreground">{segments.length ? `${segments.length} segments` : `${transcriptText.length} characters`}</span></div>
+    <button type="button" class="svadmin-ai-transcription__copy inline-flex size-8 cursor-pointer items-center justify-center rounded-md border border-border bg-transparent text-inherit focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45" aria-label={copied ? 'Transcript copied' : 'Copy transcript'} title={copied ? 'Copied' : 'Copy transcript'} onclick={() => void copyTranscript()} disabled={!transcriptText}>
+      {#if copied}<Check size={14} aria-hidden="true" />{:else}<Copy size={14} aria-hidden="true" />{/if}<span class="svadmin-ai__sr-only sr-only">{copied ? 'Copied' : 'Copy transcript'}</span>
     </button>
   </header>
-  <div class="svadmin-ai-transcription__toolbar">
-    <label><Search size={14} aria-hidden="true" /><span class="svadmin-ai__sr-only">Search transcript</span><input class="svadmin-ai__input" type="search" bind:value={search} placeholder="Search transcript" /></label>
+  <div class="svadmin-ai-transcription__toolbar px-3">
+    <label class="flex items-center gap-1.5 text-muted-foreground"><Search size={14} aria-hidden="true" /><span class="svadmin-ai__sr-only sr-only">Search transcript</span><input class="svadmin-ai__input min-h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="search" bind:value={search} placeholder="Search transcript" /></label>
   </div>
   {#if segments.length}
-    <ol class="svadmin-ai-transcription__segments" aria-label="Transcript segments">
+    <ol class="svadmin-ai-transcription__segments m-0 grid max-h-96 list-none gap-0.5 overflow-auto px-2 pb-2" aria-label="Transcript segments">
       {#each visibleSegments as entry (entry.key)}
-        <li class={cn('svadmin-ai-transcription__segment', activeIndex === entry.index && 'svadmin-ai-transcription__segment--active')}>
-          <button type="button" onclick={() => selectSegment(entry.segment)} aria-current={activeIndex === entry.index ? 'true' : undefined}>
-            <span class="svadmin-ai-transcription__time">{formatTime(segmentStart(entry.segment))}</span>
-            <span class="svadmin-ai-transcription__segment-copy">{#if entry.segment.speaker}<strong>{entry.segment.speaker}</strong>{/if}<span>{entry.segment.text}</span></span>
-            {#if entry.segment.confidence !== undefined}<span class="svadmin-ai-transcription__confidence" aria-label={`${Math.round(entry.segment.confidence * 100)} percent confidence`}>{Math.round(entry.segment.confidence * 100)}%</span>{/if}
+        <li class={cn('svadmin-ai-transcription__segment rounded-md', activeIndex === entry.index && 'svadmin-ai-transcription__segment--active bg-accent')}>
+          <button class="grid w-full cursor-pointer grid-cols-[3rem_minmax(0,1fr)_auto] items-start gap-2 rounded-[inherit] border-0 bg-transparent p-2 text-left text-inherit [font:inherit] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="button" onclick={() => selectSegment(entry.segment)} aria-current={activeIndex === entry.index ? 'true' : undefined}>
+            <span class="svadmin-ai-transcription__time text-[0.68rem] tabular-nums text-muted-foreground">{formatTime(segmentStart(entry.segment))}</span>
+            <span class="svadmin-ai-transcription__segment-copy grid min-w-0 gap-0.5 leading-[1.45]">{#if entry.segment.speaker}<strong class="text-[0.7rem] text-primary">{entry.segment.speaker}</strong>{/if}<span class="text-[0.78rem] wrap-anywhere">{entry.segment.text}</span></span>
+            {#if entry.segment.confidence !== undefined}<span class="svadmin-ai-transcription__confidence text-[0.68rem] tabular-nums text-muted-foreground" aria-label={`${Math.round(entry.segment.confidence * 100)} percent confidence`}>{Math.round(entry.segment.confidence * 100)}%</span>{/if}
           </button>
         </li>
       {:else}
-        <li class="svadmin-ai-transcription__empty">No matching transcript segments.</li>
+        <li class="svadmin-ai-transcription__empty m-0 p-3 text-[0.78rem] leading-[1.55] text-muted-foreground">No matching transcript segments.</li>
       {/each}
     </ol>
   {:else}
-    <p class="svadmin-ai-transcription__plain">{transcriptText || 'No transcript available.'}</p>
+    <p class="svadmin-ai-transcription__plain m-0 p-3 text-[0.78rem] leading-[1.55] text-muted-foreground">{transcriptText || 'No transcript available.'}</p>
   {/if}
   {/if}
 </section>
-
-<style>
-  .svadmin-ai-transcription { display: grid; gap: .6rem; overflow: hidden; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .5rem); background: var(--card, transparent); color: var(--card-foreground, var(--foreground, currentColor)); }
-  .svadmin-ai-transcription__header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .7rem .8rem .15rem; }
-  .svadmin-ai-transcription__header > div { display: grid; min-width: 0; gap: .15rem; }
-  h3 { margin: 0; font-size: .82rem; font-weight: 650; }
-  .svadmin-ai-transcription__header span { color: var(--muted-foreground, currentColor); font-size: .7rem; }
-  .svadmin-ai-transcription__copy { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .35rem); background: transparent; color: inherit; cursor: pointer; }
-  .svadmin-ai-transcription__copy:disabled { cursor: not-allowed; opacity: .45; }
-  .svadmin-ai-transcription__copy:focus-visible, .svadmin-ai-transcription__segment button:focus-visible, .svadmin-ai__input:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-  .svadmin-ai-transcription__toolbar { padding: 0 .8rem; }
-  .svadmin-ai-transcription__toolbar label { display: flex; align-items: center; gap: .4rem; color: var(--muted-foreground, currentColor); }
-  .svadmin-ai__input { min-height: 2rem; padding: .35rem .55rem; font-size: .75rem; }
-  .svadmin-ai-transcription__segments { display: grid; max-height: 24rem; overflow: auto; gap: .15rem; margin: 0; padding: 0 .5rem .55rem; list-style: none; }
-  .svadmin-ai-transcription__segment { border-radius: min(var(--radius, .5rem), .35rem); }
-  .svadmin-ai-transcription__segment--active { background: var(--accent, var(--muted, transparent)); }
-  .svadmin-ai-transcription__segment button { display: grid; width: 100%; grid-template-columns: 3rem minmax(0, 1fr) auto; align-items: start; gap: .55rem; padding: .5rem; border: 0; border-radius: inherit; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }
-  .svadmin-ai-transcription__time, .svadmin-ai-transcription__confidence { color: var(--muted-foreground, currentColor); font-size: .68rem; font-variant-numeric: tabular-nums; }
-  .svadmin-ai-transcription__segment-copy { display: grid; min-width: 0; gap: .12rem; line-height: 1.45; }
-  .svadmin-ai-transcription__segment-copy strong { color: var(--primary, currentColor); font-size: .7rem; }
-  .svadmin-ai-transcription__segment-copy span { overflow-wrap: anywhere; font-size: .78rem; }
-  .svadmin-ai-transcription__empty, .svadmin-ai-transcription__plain { margin: 0; padding: .8rem; color: var(--muted-foreground, currentColor); font-size: .78rem; line-height: 1.55; }
-  .svadmin-ai-transcription--compound { display: flex; flex-wrap: wrap; gap: .25rem; padding: .5rem; }
-</style>

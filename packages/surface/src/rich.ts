@@ -22,6 +22,7 @@ import TelemetryControlSurfaceWidget from './components/TelemetryControlSurfaceW
 import IncidentGovernanceSurfaceWidget from './components/IncidentGovernanceSurfaceWidget.svelte';
 import FinOpsTraceSurfaceWidget from './components/FinOpsTraceSurfaceWidget.svelte';
 import OpsCohortTopologySurfaceWidget from './components/OpsCohortTopologySurfaceWidget.svelte';
+import PivotCheckCascaderSlaSurfaceWidget from './components/PivotCheckCascaderSlaSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -34,6 +35,7 @@ import { telemetryControlWidgetDefinitions } from './telemetry-control-definitio
 import { incidentGovernanceWidgetDefinitions } from './incident-governance-definitions.js';
 import { finopsTraceWidgetDefinitions } from './finops-trace-definitions.js';
 import { opsCohortTopologyWidgetDefinitions } from './ops-cohort-topology-definitions.js';
+import { pivotCheckCascaderSlaWidgetDefinitions } from './pivot-check-cascader-sla-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -182,6 +184,9 @@ export function createRichSurfaceCatalog(
   }
   for (const oc of opsCohortTopologyWidgetDefinitions) {
     components.set(oc.type, OpsCohortTopologySurfaceWidget);
+  }
+  for (const pc of pivotCheckCascaderSlaWidgetDefinitions) {
+    components.set(pc.type, PivotCheckCascaderSlaSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

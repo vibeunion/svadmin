@@ -169,52 +169,33 @@
   $effect(() => () => stopPreview());
 </script>
 
-<section class={cn('svadmin-ai-voice-selector', className)} aria-label={label}>
-  <div class="svadmin-ai-voice-selector__header"><h3>{label}</h3><span>{visibleVoices.length} voices</span></div>
-  <label class="svadmin-ai-voice-selector__search">
+<section class={cn('svadmin-ai-voice-selector grid gap-2.5 rounded-lg border border-border bg-card p-3 text-card-foreground', className)} aria-label={label}>
+  <div class="svadmin-ai-voice-selector__header flex items-center justify-between gap-3"><h3 class="m-0 text-[0.82rem] font-semibold">{label}</h3><span class="text-[0.7rem] text-muted-foreground">{visibleVoices.length} voices</span></div>
+  <label class="svadmin-ai-voice-selector__search flex items-center gap-1.5 text-muted-foreground">
     <Search size={14} aria-hidden="true" />
-    <span class="svadmin-ai__sr-only">Search voices</span>
-    <input class="svadmin-ai__input" type="search" bind:value={search} placeholder="Search voices" {disabled} />
+    <span class="svadmin-ai__sr-only sr-only">Search voices</span>
+    <input class="svadmin-ai__input min-h-9 w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-[0.78rem] text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="search" bind:value={search} placeholder="Search voices" {disabled} />
   </label>
-  <div class="svadmin-ai-voice-selector__controls">
-    <label class="svadmin-ai-voice-selector__select-label">
-      <span class="svadmin-ai__sr-only">{label}</span>
-      <select class="svadmin-ai__select" value={value} onchange={handleChange} {disabled}>
+  <div class="svadmin-ai-voice-selector__controls flex items-center gap-2">
+    <label class="svadmin-ai-voice-selector__select-label min-w-0 flex-1">
+      <span class="svadmin-ai__sr-only sr-only">{label}</span>
+      <select class="svadmin-ai__select min-h-9 w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-[0.78rem] text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" value={value} onchange={handleChange} {disabled}>
         <option value="">{placeholder}</option>
         {#each visibleVoices as voice (voice.id)}
           <option value={voice.id}>{voice.name}{voice.language ? ` · ${voice.language}` : ''}{voice.default ? ' · Default' : ''}</option>
         {/each}
       </select>
     </label>
-    <button type="button" class="svadmin-ai-voice-selector__preview" aria-label={previewing ? 'Stop voice preview' : 'Preview selected voice'} title={previewing ? 'Stop preview' : 'Preview voice'} disabled={disabled || !selectedVoice} onclick={previewing ? stopPreview : preview}>
+    <button type="button" class="svadmin-ai-voice-selector__preview inline-flex size-9 flex-none cursor-pointer items-center justify-center rounded-md border border-border bg-transparent text-inherit enabled:hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45" aria-label={previewing ? 'Stop voice preview' : 'Preview selected voice'} title={previewing ? 'Stop preview' : 'Preview voice'} disabled={disabled || !selectedVoice} onclick={previewing ? stopPreview : preview}>
       {#if previewing}<Square size={14} aria-hidden="true" />{:else}<Volume2 size={14} aria-hidden="true" />{/if}
     </button>
   </div>
   {#if selectedVoice}
-    <div class="svadmin-ai-voice-selector__selected" aria-live="polite">
-      <strong>{selectedVoice.name}</strong>
-      <span>{[selectedVoice.language, selectedVoice.provider, selectedVoice.local ? 'Local' : undefined].filter(Boolean).join(' · ')}</span>
-      {#if selectedVoice.description}<p>{selectedVoice.description}</p>{/if}
+    <div class="svadmin-ai-voice-selector__selected grid gap-0.5 rounded-md bg-muted px-2.5 py-2" aria-live="polite">
+      <strong class="text-xs">{selectedVoice.name}</strong>
+      <span class="text-[0.69rem] text-muted-foreground">{[selectedVoice.language, selectedVoice.provider, selectedVoice.local ? 'Local' : undefined].filter(Boolean).join(' · ')}</span>
+      {#if selectedVoice.description}<p class="mt-1 mb-0 text-[0.69rem] leading-[1.45] text-muted-foreground">{selectedVoice.description}</p>{/if}
     </div>
   {/if}
   {@render children?.()}
 </section>
-
-<style>
-  .svadmin-ai-voice-selector { display: grid; gap: .6rem; padding: .8rem; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .5rem); background: var(--card, transparent); color: var(--card-foreground, var(--foreground, currentColor)); }
-  .svadmin-ai-voice-selector__header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
-  h3 { margin: 0; font-size: .82rem; font-weight: 650; }
-  .svadmin-ai-voice-selector__header span { color: var(--muted-foreground, currentColor); font-size: .7rem; }
-  .svadmin-ai-voice-selector__search { display: flex; align-items: center; gap: .4rem; color: var(--muted-foreground, currentColor); }
-  .svadmin-ai__input, .svadmin-ai__select { min-height: 2.25rem; padding: .4rem .6rem; font-size: .78rem; }
-  .svadmin-ai-voice-selector__controls { display: flex; align-items: center; gap: .45rem; }
-  .svadmin-ai-voice-selector__select-label { min-width: 0; flex: 1; }
-  .svadmin-ai-voice-selector__preview { display: inline-flex; width: 2.25rem; height: 2.25rem; flex: none; align-items: center; justify-content: center; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .35rem); background: transparent; color: inherit; cursor: pointer; }
-  .svadmin-ai-voice-selector__preview:hover:not(:disabled) { background: var(--muted, transparent); }
-  .svadmin-ai-voice-selector__preview:focus-visible, .svadmin-ai__input:focus-visible, .svadmin-ai__select:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-  .svadmin-ai-voice-selector__preview:disabled { cursor: not-allowed; opacity: .45; }
-  .svadmin-ai-voice-selector__selected { display: grid; gap: .12rem; padding: .55rem .65rem; border-radius: min(var(--radius, .5rem), .35rem); background: var(--muted, transparent); }
-  .svadmin-ai-voice-selector__selected strong { font-size: .76rem; }
-  .svadmin-ai-voice-selector__selected span, .svadmin-ai-voice-selector__selected p { color: var(--muted-foreground, currentColor); font-size: .69rem; }
-  .svadmin-ai-voice-selector__selected p { margin: .2rem 0 0; line-height: 1.45; }
-</style>

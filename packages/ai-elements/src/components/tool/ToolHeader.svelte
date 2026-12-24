@@ -25,27 +25,15 @@
   const derivedName = $derived(title ?? toolName ?? (type === 'dynamic-tool' ? toolName : type?.split('-').slice(1).join('-')) ?? tool.name);
 </script>
 
-<summary {...rest} class={cn('svadmin-ai-tool-header', className)} data-slot="tool-header">
+<summary {...rest} class={cn('svadmin-ai-tool-header flex w-full cursor-pointer list-none items-center justify-between gap-4 p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden [&>svg:last-child]:flex-none [&>svg:last-child]:text-muted-foreground [&>svg:last-child]:transition-transform [&>svg:last-child]:duration-150 motion-reduce:[&>svg:last-child]:transition-none', className)} data-slot="tool-header">
   {#if children}
     {@render children()}
   {:else}
-    <span class="svadmin-ai-tool-header__summary">
+    <span class="svadmin-ai-tool-header__summary inline-flex min-w-0 items-center gap-2 [&>svg]:text-muted-foreground">
       <Wrench size={16} aria-hidden="true" />
-      <strong>{derivedName}</strong>
+      <strong class="truncate text-sm font-semibold">{derivedName}</strong>
       <ToolStatusBadge state={resolvedState} />
     </span>
-    <ChevronDown class={cn(tool.open && 'svadmin-ai-tool-header__chevron--open')} size={16} aria-hidden="true" />
+    <ChevronDown class={cn(tool.open && 'svadmin-ai-tool-header__chevron--open rotate-180')} size={16} aria-hidden="true" />
   {/if}
 </summary>
-
-<style>
-  .svadmin-ai-tool-header { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem; cursor: pointer; list-style: none; }
-  .svadmin-ai-tool-header::-webkit-details-marker { display: none; }
-  .svadmin-ai-tool-header__summary { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 0; }
-  .svadmin-ai-tool-header__summary strong { overflow: hidden; font-size: 0.875rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-  .svadmin-ai-tool-header__summary > :global(svg) { color: var(--muted-foreground, currentColor); }
-  .svadmin-ai-tool-header > :global(svg:last-child) { flex: none; color: var(--muted-foreground, currentColor); transition: transform 150ms ease; }
-  .svadmin-ai-tool-header > :global(.svadmin-ai-tool-header__chevron--open) { transform: rotate(180deg); }
-  .svadmin-ai-tool-header:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-  @media (prefers-reduced-motion: reduce) { .svadmin-ai-tool-header > :global(svg:last-child) { transition: none; } }
-</style>

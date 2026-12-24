@@ -20,7 +20,15 @@
   const label = $derived(getAttachmentLabel(context.data));
 </script>
 
-<div {...rest} class={cn('svadmin-ai-attachment-preview', className)} data-slot="attachment-preview" data-variant={context.variant}>
+<div
+  {...rest}
+  class={cn(
+    'svadmin-ai-attachment-preview flex flex-none items-center justify-center overflow-hidden bg-muted text-muted-foreground data-[variant=grid]:size-full data-[variant=inline]:size-5 data-[variant=inline]:rounded-sm data-[variant=inline]:bg-background data-[variant=list]:size-12 data-[variant=list]:rounded-md [&_img]:size-full [&_img]:object-cover [&_video]:size-full [&_video]:object-cover [&_svg]:size-4 data-[variant=inline]:[&_svg]:size-3',
+    className,
+  )}
+  data-slot="attachment-preview"
+  data-variant={context.variant}
+>
   {#if context.mediaCategory === 'image' && context.data.type === 'file' && url}
     <img src={url} alt={label} width="96" height="96" />
   {:else if context.mediaCategory === 'video' && context.data.type === 'file' && url}
@@ -41,13 +49,3 @@
     <Paperclip aria-hidden="true" />
   {/if}
 </div>
-
-<style>
-  .svadmin-ai-attachment-preview { display: flex; flex: none; align-items: center; justify-content: center; overflow: hidden; background: var(--muted, transparent); color: var(--muted-foreground, currentColor); }
-  .svadmin-ai-attachment-preview[data-variant='grid'] { width: 100%; height: 100%; }
-  .svadmin-ai-attachment-preview[data-variant='inline'] { width: 1.25rem; height: 1.25rem; border-radius: min(var(--radius, .5rem), .25rem); background: var(--background, transparent); }
-  .svadmin-ai-attachment-preview[data-variant='list'] { width: 3rem; height: 3rem; border-radius: min(var(--radius, .5rem), .375rem); }
-  .svadmin-ai-attachment-preview :global(img), .svadmin-ai-attachment-preview :global(video) { width: 100%; height: 100%; object-fit: cover; }
-  .svadmin-ai-attachment-preview :global(svg) { width: 1rem; height: 1rem; }
-  .svadmin-ai-attachment-preview[data-variant='inline'] :global(svg) { width: .75rem; height: .75rem; }
-</style>

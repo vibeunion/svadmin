@@ -590,6 +590,21 @@ export const HORIZON_COMPONENT_CATALOG: readonly HorizonDesignSpec[] = [
     ['runId', 'title', 'candidateModel', 'baselineModel', 'sampleCount', 'dimensions', 'failureCases', 'collapsible', 'defaultExpanded', 'onSelectDimension', 'onPromoteCandidate', 'computeEvalScorecardSummary'],
     [], [], ['root', 'header', 'summary', 'dimensions', 'cases', 'actions'], '--svadmin-ai-',
     ['Render `EvalScorecard` in prompt engineering or CI release workbenches to compare candidate models against baseline thresholds, inspect failing regression prompts, and gate promotion.']),
+  spec('PivotCheckCascaderSlaWidgets', '@svadmin/surface', '@svadmin/surface/rich', SURFACE_STYLE, 'generative-surface',
+    'Zero-`<style>` pure-Tailwind in-canvas OpenUI selectable check-card grid, row×column pivot cross-tab, hierarchical cascader path bar & incident SLA countdown cards (`CheckCardGroup`, `PivotCrossTab` + `computePivotCrossTabSummary`, `CascaderPathBar`, `SlaCountdownCard` + `computeSlaCountdownState`) across Rich/Chat catalogs, Svelte 5 codegen, and 8-channel IM compilers.',
+    ['CheckCardGroup', 'PivotCrossTab', 'CascaderPathBar', 'SlaCountdownCard', 'options', 'columns', 'rows', 'path', 'childrenOptions', 'remainingMinutes', 'budgetMinutes', 'param', 'actionParam'],
+    [], [], ['surface', 'check-card-group', 'pivot-cross-tab', 'cascader-path-bar', 'sla-countdown-card'], '--svadmin-surface-',
+    ['Use `CheckCardGroup` for rich tier/plan card selection, aggregate two-dimensional matrices with `PivotCrossTab`, drill down hierarchical scopes via `CascaderPathBar`, and track incident SLA budgets with `SlaCountdownCard`.']),
+  spec('OpenUIFinanceFuzzyStdlib', '@svadmin/surface', '@svadmin/surface/openui', SURFACE_STYLE, 'generative-surface',
+    'Zero-eval OpenUI financial valuation, histogram/Pareto distribution, competition ranking & Levenshtein fuzzy-matching stdlib (`@Npv`, `@Pmt`, `@Histogram`, `@Pareto`, `@RankBy`, `@EditDistance`, `@FuzzyRatio`, `@FormatSla`) in `BUILTIN_FINANCE_FUZZY_STDLIB_FUNCTIONS`.',
+    ['@Npv', '@Pmt', '@Histogram', '@Pareto', '@RankBy', '@EditDistance', '@FuzzyRatio', '@FormatSla'],
+    [], [], ['surface', 'expression'], '--svadmin-surface-',
+    ['Use `@Npv(0.08, cashflows)`, `@Pmt(0.005, 36, principal)`, `@Pareto(rows, "name", "cost")`, `@Histogram(rows, 5, "latency")`, `@RankBy(rows, "score")`, and `@FuzzyRatio(a, b)` inside zero-eval OpenUI expressions.']),
+  spec('MemoryContextCard', '@svadmin/ai-elements', '@svadmin/ai-elements', AI_STYLE, 'ai-workspace',
+    'Zero-`<style>` pure-Tailwind enterprise agent memory & context governance inspector card (`profile | episodic | procedural | workspace`, `recalled | created | updated | stale`, `computeMemoryContextSummary`, scope filter tabs, confidence scores, pin/unpin & forget HITL controls, `onClearStale`, and `AIProvider` telemetry).',
+    ['sessionId', 'title', 'subtitle', 'entries', 'defaultScope', 'collapsible', 'defaultExpanded', 'onSelectMemory', 'onTogglePin', 'onForgetMemory', 'onClearStale', 'computeMemoryContextSummary'],
+    [], [], ['root', 'header', 'summary', 'scopes', 'items', 'actions'], '--svadmin-ai-',
+    ['Mount `MemoryContextCard` in agent sidebars or turn footers so users can audit recalled/written memories, pin critical instructions, and forget or prune stale memories.']),
 ];
 
 export const HORIZON_SEMANTIC_GUIDANCE: readonly string[] = [

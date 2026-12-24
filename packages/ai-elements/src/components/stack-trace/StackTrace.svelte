@@ -106,69 +106,45 @@
 </script>
 
 {#if children}
-<section {...rest} class={cn('svadmin-ai-stack-trace', 'svadmin-ai-stack-trace--compound', className)} data-slot="stack-trace">
+<section {...rest} class={cn('svadmin-ai-stack-trace svadmin-ai-stack-trace--compound overflow-hidden rounded-lg border border-border bg-card text-card-foreground', className)} data-slot="stack-trace">
   {@render children()}
 </section>
 {:else}
-<details {...rest} class={cn('svadmin-ai-stack-trace', className)} {open} ontoggle={(event) => { const next = (event.currentTarget as HTMLDetailsElement).open; open = next; onopenchange?.(next); if (onOpenChange !== onopenchange) onOpenChange?.(next); }}>
-  <summary class="svadmin-ai-stack-trace__summary">
-    <span class="svadmin-ai-stack-trace__summary-main">
-      <span class="svadmin-ai-stack-trace__chevron" aria-hidden="true"><ChevronDown size={15} /></span>
+<details {...rest} class={cn('svadmin-ai-stack-trace group/stack rounded-lg border border-border bg-card text-card-foreground', className)} {open} ontoggle={(event) => { const next = (event.currentTarget as HTMLDetailsElement).open; open = next; onopenchange?.(next); if (onOpenChange !== onopenchange) onOpenChange?.(next); }}>
+  <summary class="svadmin-ai-stack-trace__summary flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+    <span class="svadmin-ai-stack-trace__summary-main inline-flex min-w-0 items-center gap-2 text-[0.82rem]">
+      <span class="svadmin-ai-stack-trace__chevron transition-transform duration-150 group-open/stack:rotate-180" aria-hidden="true"><ChevronDown size={15} /></span>
       <span>{title}</span>
-      {#if errorMessage}<strong>{errorMessage}</strong>{/if}
+      {#if errorMessage}<strong class="truncate font-semibold text-destructive">{errorMessage}</strong>{/if}
     </span>
-    <button type="button" class="svadmin-ai-stack-trace__copy" aria-label={copied ? 'Stack copied' : 'Copy stack trace'} title={copied ? 'Copied' : 'Copy stack trace'} onclick={(event) => { event.preventDefault(); void copyStack(); }} disabled={!stackText}>
+    <button type="button" class="svadmin-ai-stack-trace__copy inline-flex cursor-pointer items-center justify-center border-0 bg-transparent text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45" aria-label={copied ? 'Stack copied' : 'Copy stack trace'} title={copied ? 'Copied' : 'Copy stack trace'} onclick={(event) => { event.preventDefault(); void copyStack(); }} disabled={!stackText}>
       <Copy size={14} aria-hidden="true" />
-      <span class="svadmin-ai__sr-only">{copied ? 'Copied' : 'Copy stack trace'}</span>
+      <span class="svadmin-ai__sr-only sr-only">{copied ? 'Copied' : 'Copy stack trace'}</span>
     </button>
   </summary>
 
-  <div class="svadmin-ai-stack-trace__content">
+  <div class="svadmin-ai-stack-trace__content border-t border-border p-2">
     {#if resolvedFrames.length}
-      <ol class="svadmin-ai-stack-trace__frames" aria-label="Stack frames">
+      <ol class="svadmin-ai-stack-trace__frames m-0 grid list-none gap-1 p-0" aria-label="Stack frames">
         {#each resolvedFrames as frame, index (frame.id ?? `${index}-${frame.source ?? frame.file}`)}
-          <li class={cn('svadmin-ai-stack-trace__frame', selectedFrame?.id === frame.id && 'svadmin-ai-stack-trace__frame--selected')}>
-            <button type="button" onclick={() => { selectedId = frame.id; onframeclick?.(frame, index); if (frame.file) (onfilepathclick ?? onFilePathClick)?.(frame.file, frame.line, frame.column); }}>
-              <span class="svadmin-ai-stack-trace__index" aria-hidden="true">{index + 1}</span>
-              <span class="svadmin-ai-stack-trace__frame-copy">
-                <strong>{frame.functionName ?? 'anonymous'}</strong>
-                <span>{frame.file ?? frame.source ?? 'Unknown location'}{#if frame.line}:{frame.line}{/if}{#if frame.column}:{frame.column}{/if}</span>
+          <li class={cn('svadmin-ai-stack-trace__frame rounded-md', selectedFrame?.id === frame.id && 'svadmin-ai-stack-trace__frame--selected bg-muted')}>
+            <button class="flex w-full cursor-pointer items-center gap-2.5 rounded-[inherit] border-0 bg-transparent p-2 text-left text-inherit [font:inherit] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="button" onclick={() => { selectedId = frame.id; onframeclick?.(frame, index); if (frame.file) (onfilepathclick ?? onFilePathClick)?.(frame.file, frame.line, frame.column); }}>
+              <span class="svadmin-ai-stack-trace__index w-5 flex-none text-right text-[0.7rem] text-muted-foreground" aria-hidden="true">{index + 1}</span>
+              <span class="svadmin-ai-stack-trace__frame-copy grid min-w-0 flex-1 gap-0.5">
+                <strong class="truncate text-xs">{frame.functionName ?? 'anonymous'}</strong>
+                <span class="truncate font-mono text-[0.72rem] text-muted-foreground">{frame.file ?? frame.source ?? 'Unknown location'}{#if frame.line}:{frame.line}{/if}{#if frame.column}:{frame.column}{/if}</span>
               </span>
               {#if frame.file && (onfilepathclick || onFilePathClick)}<ExternalLink size={13} aria-hidden="true" />{/if}
             </button>
             {#if selectedFrame?.id === frame.id && frame.context?.length}
-              <pre>{frame.context.join('\n')}</pre>
+              <pre class="mt-0.5 mr-2.5 mb-2.5 ml-10 overflow-auto rounded-md bg-muted p-2.5 text-[0.72rem] leading-normal">{frame.context.join('\n')}</pre>
             {/if}
           </li>
         {/each}
       </ol>
     {:else}
-      <p class="svadmin-ai-stack-trace__empty">No stack frames available.</p>
+      <p class="svadmin-ai-stack-trace__empty m-0 p-3 text-[0.8rem] text-muted-foreground">No stack frames available.</p>
     {/if}
   </div>
 </details>
 {/if}
-
-<style>
-  .svadmin-ai-stack-trace { border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .5rem); background: var(--card, transparent); color: var(--card-foreground, var(--foreground, currentColor)); }
-  .svadmin-ai-stack-trace__summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .65rem .8rem; cursor: pointer; list-style: none; }
-  .svadmin-ai-stack-trace__summary::-webkit-details-marker { display: none; }
-  .svadmin-ai-stack-trace__summary:focus-visible, .svadmin-ai-stack-trace__copy:focus-visible, .svadmin-ai-stack-trace__frame button:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-  .svadmin-ai-stack-trace__summary-main { display: inline-flex; min-width: 0; align-items: center; gap: .45rem; font-size: .82rem; }
-  .svadmin-ai-stack-trace[open] .svadmin-ai-stack-trace__chevron { transform: rotate(180deg); }
-  .svadmin-ai-stack-trace__summary-main strong { overflow: hidden; color: var(--destructive, currentColor); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-  .svadmin-ai-stack-trace__copy { display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--muted-foreground, currentColor); cursor: pointer; }
-  .svadmin-ai-stack-trace__copy:disabled { cursor: not-allowed; opacity: .45; }
-  .svadmin-ai-stack-trace__content { border-top: 1px solid var(--border, currentColor); padding: .5rem; }
-  .svadmin-ai-stack-trace__frames { display: grid; gap: .25rem; margin: 0; padding: 0; list-style: none; }
-  .svadmin-ai-stack-trace__frame { border-radius: min(var(--radius, .5rem), .35rem); }
-  .svadmin-ai-stack-trace__frame--selected { background: var(--muted, transparent); }
-  .svadmin-ai-stack-trace__frame button { display: flex; width: 100%; align-items: center; gap: .6rem; padding: .5rem; border: 0; border-radius: inherit; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }
-  .svadmin-ai-stack-trace__index { width: 1.35rem; flex: none; color: var(--muted-foreground, currentColor); font-size: .7rem; text-align: right; }
-  .svadmin-ai-stack-trace__frame-copy { display: grid; min-width: 0; gap: .12rem; flex: 1; }
-  .svadmin-ai-stack-trace__frame-copy strong { overflow: hidden; font-size: .77rem; text-overflow: ellipsis; white-space: nowrap; }
-  .svadmin-ai-stack-trace__frame-copy span { overflow: hidden; color: var(--muted-foreground, currentColor); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .72rem; text-overflow: ellipsis; white-space: nowrap; }
-  pre { margin: .1rem .6rem .6rem 2.55rem; overflow: auto; padding: .6rem; border-radius: .35rem; background: var(--muted, transparent); font-size: .72rem; line-height: 1.5; }
-  .svadmin-ai-stack-trace__empty { margin: 0; padding: .75rem; color: var(--muted-foreground, currentColor); font-size: .8rem; }
-  .svadmin-ai-stack-trace--compound { overflow: hidden; }
-</style>

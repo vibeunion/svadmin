@@ -750,3 +750,5 @@ export * from './finops-trace-definitions.js';
 export * from './openui-math-text-stdlib.js';
 export * from './ops-cohort-topology-definitions.js';
 export * from './openui-timeseries-url-stdlib.js';
+export * from './pivot-check-cascader-sla-definitions.js';
+export * from './openui-finance-fuzzy-stdlib.js';
