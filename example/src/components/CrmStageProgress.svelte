@@ -9,70 +9,25 @@
   const percentage = $derived(total > 0 ? Math.min(100, Math.max(0, count / total * 100)) : 0);
 </script>
 
-<div class="stage">
-  <div class="heading">
-    <span class="label">{label}</span>
-    <span class="count">{count}</span>
+<div class="min-w-0 border-b border-border py-4">
+  <div class="mb-2 flex items-baseline justify-between gap-4 text-sm leading-5 text-foreground">
+    <span class="font-medium wrap-anywhere">{label}</span>
+    <span class="shrink-0 tabular-nums">{count}</span>
   </div>
   <div
-    class="track"
+    class="h-1.5 w-full overflow-hidden rounded-full bg-muted"
     role="progressbar"
     aria-label={label}
     aria-valuemin={0}
     aria-valuemax={100}
     aria-valuenow={percentage}
   >
-    <div class="fill" style:width={`${percentage}%`}></div>
+    <div
+      class="fill h-full rounded-full bg-primary transition-[width] duration-200 ease-out motion-reduce:transition-none"
+      style:width={`${percentage}%`}
+    ></div>
   </div>
-  {#if amount}<div class="amount">{amount}</div>{/if}
+  {#if amount}
+    <div class="mt-2 text-xs leading-4 text-muted-foreground tabular-nums wrap-anywhere">{amount}</div>
+  {/if}
 </div>
-
-<style>
-  .stage {
-    min-width: 0;
-    padding: 16px 0;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .heading {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 8px;
-    font-size: 14px;
-    line-height: 20px;
-    color: var(--foreground);
-  }
-
-  .label { overflow-wrap: anywhere; font-weight: 500; }
-  .count { flex-shrink: 0; font-variant-numeric: tabular-nums; }
-
-  .track {
-    height: 6px;
-    width: 100%;
-    overflow: hidden;
-    border-radius: 999px;
-    background: var(--muted);
-  }
-
-  .fill {
-    height: 100%;
-    border-radius: inherit;
-    background: var(--primary);
-    transition: width 200ms ease-out;
-  }
-
-  .amount {
-    margin-top: 8px;
-    font-size: 12px;
-    line-height: 16px;
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
-    color: var(--muted-foreground);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .fill { transition: none; }
-  }
-</style>

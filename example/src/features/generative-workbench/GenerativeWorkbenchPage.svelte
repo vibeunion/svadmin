@@ -258,7 +258,7 @@
 </script>
 
 {#snippet headerActions()}
-  <div class="workbench-actions">
+  <div class="flex flex-wrap items-center gap-2">
     <Button
       variant={activePreset === 'progressive_dsl' ? 'default' : 'outline'}
       onclick={() => void refreshRoleAndRun(activeRole, 'progressive_dsl')}
@@ -289,16 +289,16 @@
       title={isZh ? '原生生成式后台工作台' : 'Native Generative Admin Workbench'}
       actions={headerActions}
     />
-    <p class="workbench-lead">
+    <p class="mt-0 mb-4 text-sm leading-normal text-muted-foreground">
       {isZh
         ? '零外部 OpenUI 运行时依赖 · 串联 RBAC 策略裁剪 (deriveAuthorizedSurfacePolicy)、按行流式骨架屏 (surface-dsl/v1)、本地确定性修复 (repairSurfaceProposal) 与 DevTools 自愈诊断。'
         : 'Zero external OpenUI runtime · chains RBAC policy derivation, surface-dsl/v1 progressive grid skeletons, deterministic proposal repair, and DevTools self-healing diagnostics.'}
     </p>
 
-    <section class="workbench-card" aria-label={isZh ? '角色与 RBAC 策略切换' : 'Role and RBAC policy switcher'}>
-      <div class="workbench-card-head">
+    <section class="mb-4 rounded-[var(--radius,4px)] border border-border bg-card p-4" aria-label={isZh ? '角色与 RBAC 策略切换' : 'Role and RBAC policy switcher'}>
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
         <strong>{isZh ? '当前演示角色（驱动 AccessControlProvider 与 SurfacePolicy 裁剪）' : 'Active Role (drives AccessControlProvider & SurfacePolicy)'}</strong>
-        <div class="workbench-role-bar">
+        <div class="flex flex-wrap items-center gap-2">
           {#each WORKBENCH_ROLES as role (role.id)}
             <Button
               size="sm"
@@ -314,31 +314,31 @@
           {/each}
         </div>
       </div>
-      <div class="workbench-meta-row">
-        <span class="workbench-badge-group">
+      <div class="mb-2 flex flex-wrap gap-4 text-[0.8125rem] text-muted-foreground">
+        <span class="inline-flex flex-wrap items-center gap-1.5">
           {isZh ? '已授权资源：' : 'Authorized:'}
           {#each Object.keys(activePolicy.resources) as resName (resName)}
             <Badge variant="outline">{resName}</Badge>
           {/each}
         </span>
-        <span class="workbench-badge-group">
+        <span class="inline-flex flex-wrap items-center gap-1.5">
           {isZh ? '已前置裁剪排除：' : 'Pruned by RBAC:'}
           {#each excludedResources as deniedName (deniedName)}
             <Badge variant="secondary">{deniedName}</Badge>
           {/each}
         </span>
       </div>
-      <details class="workbench-details svadmin-collapsible" data-testid="workbench-contract-details">
-        <summary>{isZh ? '查看派生的资源字典提示词与 surface-dsl/v1 系统契约' : 'Inspect derived resource dictionary & surface-dsl/v1 system contract'}</summary>
-        <pre class="workbench-code" data-testid="derived-context-prompt">{contextPrompt}</pre>
-        <pre class="workbench-code">{systemPromptPreview}</pre>
+      <details class="svadmin-collapsible" data-testid="workbench-contract-details">
+        <summary class="cursor-pointer text-[0.8125rem] text-primary">{isZh ? '查看派生的资源字典提示词与 surface-dsl/v1 系统契约' : 'Inspect derived resource dictionary & surface-dsl/v1 system contract'}</summary>
+        <pre class="mt-2 mb-0 overflow-x-auto rounded-[var(--radius,4px)] border border-border bg-background p-3 text-xs leading-[1.45] break-words whitespace-pre-wrap" data-testid="derived-context-prompt">{contextPrompt}</pre>
+        <pre class="mt-2 mb-0 overflow-x-auto rounded-[var(--radius,4px)] border border-border bg-background p-3 text-xs leading-[1.45] break-words whitespace-pre-wrap">{systemPromptPreview}</pre>
       </details>
     </section>
 
-    <div class="workbench-main-grid">
-      <section class="workbench-card" aria-label={isZh ? '流式输入与修复控制台' : 'Stream input & repair console'}>
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(22rem,27rem)_minmax(0,1fr)]">
+      <section class="mb-4 rounded-[var(--radius,4px)] border border-border bg-card p-4" aria-label={isZh ? '流式输入与修复控制台' : 'Stream input & repair console'}>
         {#if activePreset === 'noisy_json_repair'}
-          <div class="workbench-card-head">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
             <strong>{isZh ? '带瑕疵的模型 JSON 输出' : 'Noisy Model JSON Output'}</strong>
             <Button size="sm" onclick={() => runRepairScenario()} data-testid="run-repair-btn">
               {isZh ? '执行本地修复并校验' : 'Run Repair & Validate'}
@@ -346,9 +346,9 @@
           </div>
           <Textarea class="workbench-editor" bind:value={repairJsonSource} rows={14} />
           {#if currentRepairs.length > 0}
-            <div class="workbench-repair-list" data-testid="repair-actions-list">
+            <div class="mt-3 border-t border-border pt-3 text-[0.8125rem]" data-testid="repair-actions-list">
               <strong>{isZh ? `已记录的确定性修复动作 (${currentRepairs.length})` : `Recorded Repair Actions (${currentRepairs.length})`}</strong>
-              <ul>
+              <ul class="mt-2 mb-0 flex flex-col gap-1.5 pl-4.5 text-[0.8125rem]">
                 {#each currentRepairs as item, idx (`${item.code}:${item.path}:${idx}`)}
                   <li><code>{item.code}</code> <span>{item.path || '/'}</span> — {item.detail}</li>
                 {/each}
@@ -356,9 +356,9 @@
             </div>
           {/if}
         {:else}
-          <div class="workbench-card-head">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
             <strong>{isZh ? 'surface-dsl/v1 声明流源码' : 'surface-dsl/v1 Stream Source'}</strong>
-            <div class="workbench-role-bar">
+            <div class="flex flex-wrap items-center gap-2">
               <Button size="sm" variant="outline" onclick={stepNextDslLine} data-testid="step-dsl-line-btn">
                 {isZh ? `单步推进 (${consumedLineCount}/${totalLineCount})` : `Step Line (${consumedLineCount}/${totalLineCount})`}
               </Button>
@@ -371,17 +371,17 @@
         {/if}
 
         {#if statusBanner}
-          <p class="workbench-status-ok" role="status" data-testid="workbench-status">{statusBanner}</p>
+          <p class="mt-3 mb-0 rounded-[var(--radius,4px)] border border-border bg-background px-3 py-2 text-[0.8125rem]" role="status" data-testid="workbench-status">{statusBanner}</p>
         {/if}
         {#if errorBanner}
-          <p class="workbench-status-err" role="alert" data-testid="workbench-error">{errorBanner}</p>
+          <p class="mt-3 mb-0 rounded-[var(--radius,4px)] border border-destructive px-3 py-2 text-[0.8125rem] text-destructive" role="alert" data-testid="workbench-error">{errorBanner}</p>
         {/if}
       </section>
 
-      <section class="workbench-card" aria-label={isZh ? 'SurfaceRenderer 实时渲染画布' : 'SurfaceRenderer live canvas'}>
-        <div class="workbench-card-head">
+      <section class="mb-4 rounded-[var(--radius,4px)] border border-border bg-card p-4" aria-label={isZh ? 'SurfaceRenderer 实时渲染画布' : 'SurfaceRenderer live canvas'}>
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
           <strong>{isZh ? 'SurfaceRenderer 实时受控渲染（绑定示例内存 DataProvider）' : 'Live SurfaceRenderer (bound to in-memory DataProvider)'}</strong>
-          <div class="workbench-role-bar">
+          <div class="flex flex-wrap items-center gap-2">
             <Button
               size="sm"
               variant={surgicalInspectMode ? 'default' : 'outline'}
@@ -418,7 +418,7 @@
             onInteraction={handleSurfaceInteraction}
           />
         {:else}
-          <div class="workbench-empty" data-testid="workbench-empty-surface">
+          <div class="rounded-[var(--radius,4px)] border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground" data-testid="workbench-empty-surface">
             {isZh
               ? '当前无通过校验的 Surface 提案（被策略门禁拒绝或尚未推入首行 root 声明）。'
               : 'No validated Surface proposal active (rejected by policy gate or awaiting root declaration).'}
@@ -426,10 +426,10 @@
         {/if}
 
         {#if followUpLog.length > 0}
-          <div class="workbench-followup" data-testid="workbench-followup-log">
+          <div class="mt-3 border-t border-border pt-3 text-[0.8125rem]" data-testid="workbench-followup-log">
             <strong>{isZh ? '受控行选择回传上下文（仅投影已授权列）' : 'Projected Row Selection Context'}</strong>
             {#each followUpLog as entry, idx (`${idx}:${entry}`)}
-              <pre class="workbench-code">{entry}</pre>
+              <pre class="mt-2 mb-0 overflow-x-auto rounded-[var(--radius,4px)] border border-border bg-background p-3 text-xs leading-[1.45] break-words whitespace-pre-wrap">{entry}</pre>
             {/each}
           </div>
         {/if}
@@ -459,11 +459,11 @@
     />
 
     <section
-      class="workbench-card"
+      class="mb-4 rounded-[var(--radius,4px)] border border-border bg-card p-4"
       aria-label={isZh ? 'Svelte 5 代码固化与 CLI 导出面板' : 'Svelte 5 Codegen & CLI Export Panel'}
       data-testid="workbench-codegen-panel"
     >
-      <div class="workbench-card-head">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
           <strong>
             {isZh
@@ -471,7 +471,7 @@
               : 'Svelte 5 Codegen & CLI Export (@svadmin/surface/codegen + create-svadmin surface)'}
           </strong>
         </div>
-        <div class="workbench-role-bar">
+        <div class="flex flex-wrap items-center gap-2">
           <Button
             size="sm"
             variant={workbenchCodegenTab === 'svelte' ? 'default' : 'outline'}
@@ -519,9 +519,9 @@
       />
 
       {#if workbenchExportBundle}
-        <pre class="workbench-code" data-testid="workbench-codegen-output">{workbenchCompiledPreview}</pre>
+        <pre class="mt-2 mb-0 overflow-x-auto rounded-[var(--radius,4px)] border border-border bg-background p-3 text-xs leading-[1.45] break-words whitespace-pre-wrap" data-testid="workbench-codegen-output">{workbenchCompiledPreview}</pre>
       {:else}
-        <p class="workbench-muted workbench-codegen-locked" data-testid="workbench-codegen-locked">
+        <p class="mt-2.5 mb-0 text-[0.8125rem] text-muted-foreground" data-testid="workbench-codegen-locked">
           {isZh
             ? '当前提案尚未通过 SurfacePolicy 门禁（例如越权字段被 Fail-Closed 拦截），代码固化与文件下载已自动锁定。'
             : 'Codegen and downloads are locked until the active Surface proposal passes Fail-Closed policy validation.'}
@@ -529,8 +529,8 @@
       {/if}
     </section>
 
-    <section class="workbench-card" aria-label={isZh ? 'DevTools 诊断与自愈报告' : 'DevTools diagnostics and self-healing report'} data-testid="workbench-devtools-panel">
-      <div class="workbench-card-head">
+    <section class="mb-4 rounded-[var(--radius,4px)] border border-border bg-card p-4" aria-label={isZh ? 'DevTools 诊断与自愈报告' : 'DevTools diagnostics and self-healing report'} data-testid="workbench-devtools-panel">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
         <strong>{isZh ? `DevTools 生成式 UI 诊断轨迹 (${diagnostics.length})` : `DevTools Generative UI Diagnostics (${diagnostics.length})`}</strong>
         <Button size="sm" variant="outline" onclick={clearDiagnostics} data-testid="clear-diagnostics-btn">
           {isZh ? '清空诊断记录' : 'Clear Diagnostics'}
@@ -538,11 +538,11 @@
       </div>
 
       {#if diagnostics.length === 0}
-        <p class="workbench-muted">{isZh ? '暂无异常或修复事件。点击上方“2. 瑕疵 JSON 修复”或“3. 越权字段拦截”可观察实时诊断与自愈提示词。' : 'No repair or error diagnostics recorded yet.'}</p>
+        <p class="m-0 text-[0.8125rem] text-muted-foreground">{isZh ? '暂无异常或修复事件。点击上方“2. 瑕疵 JSON 修复”或“3. 越权字段拦截”可观察实时诊断与自愈提示词。' : 'No repair or error diagnostics recorded yet.'}</p>
       {:else}
-        <ul class="workbench-diag-list">
+        <ul class="mt-2 mb-0 flex list-none flex-col gap-1.5 pl-0 text-[0.8125rem]">
           {#each diagnostics as diag, idx (`${diag.code}:${idx}`)}
-            <li data-severity={diag.severity}>
+            <li class="flex flex-wrap items-center gap-2 border-b border-border py-1.5" data-severity={diag.severity}>
               <Badge variant={diag.severity === 'error' ? 'destructive' : 'secondary'}>{diag.severity}</Badge>
               <code>{diag.code}</code>
               <span>{diag.message}</span>
@@ -552,9 +552,9 @@
       {/if}
 
       {#if selfHealing.hasErrors}
-        <div class="workbench-self-healing" data-testid="self-healing-prompt">
+        <div class="mt-3 border-t border-border pt-3 text-[0.8125rem]" data-testid="self-healing-prompt">
           <strong>{isZh ? 'AI 自动生成的自愈修复提示词 (buildSelfHealingReport)' : 'Generated AI Self-Healing Prompt'}</strong>
-          <pre class="workbench-code">{selfHealing.agentPrompt}</pre>
+          <pre class="mt-2 mb-0 overflow-x-auto rounded-[var(--radius,4px)] border border-border bg-background p-3 text-xs leading-[1.45] break-words whitespace-pre-wrap">{selfHealing.agentPrompt}</pre>
         </div>
       {/if}
     </section>
@@ -564,27 +564,3 @@
     {/await}
   </ContentPageShell>
 </div>
-
-<style>
-  .workbench-lead { margin: 0 0 1rem; color: var(--muted-foreground); font-size: 0.875rem; line-height: 1.5; }
-  .workbench-actions, .workbench-role-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-  .workbench-card { margin-bottom: 1rem; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius, 4px); background: var(--card); }
-  .workbench-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
-  .workbench-meta-row { display: flex; flex-wrap: wrap; gap: 1rem; font-size: 0.8125rem; color: var(--muted-foreground); margin-bottom: 0.5rem; }
-  .workbench-badge-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
-  .workbench-details summary { cursor: pointer; font-size: 0.8125rem; color: var(--primary); }
-  .workbench-main-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-  @media (min-width: 64rem) {
-    .workbench-main-grid { grid-template-columns: minmax(22rem, 27rem) minmax(0, 1fr); }
-  }
-  .workbench-code { margin: 0.5rem 0 0; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius, 4px); background: var(--background); font-size: 0.75rem; line-height: 1.45; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
-  .workbench-repair-list, .workbench-followup, .workbench-self-healing { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border); font-size: 0.8125rem; }
-  .workbench-repair-list ul, .workbench-diag-list { margin: 0.5rem 0 0; padding-left: 1.125rem; display: flex; flex-direction: column; gap: 0.375rem; font-size: 0.8125rem; }
-  .workbench-diag-list { list-style: none; padding-left: 0; }
-  .workbench-diag-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.375rem 0; border-bottom: 1px solid var(--border); }
-  .workbench-status-ok { margin: 0.75rem 0 0; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius, 4px); background: var(--background); font-size: 0.8125rem; }
-  .workbench-status-err { margin: 0.75rem 0 0; padding: 0.5rem 0.75rem; border: 1px solid var(--destructive); border-radius: var(--radius, 4px); color: var(--destructive); font-size: 0.8125rem; }
-  .workbench-empty { padding: 2rem 1rem; border: 1px dashed var(--border); border-radius: var(--radius, 4px); text-align: center; color: var(--muted-foreground); font-size: 0.875rem; }
-  .workbench-muted { margin: 0; color: var(--muted-foreground); font-size: 0.8125rem; }
-  .workbench-codegen-locked { margin-top: 0.625rem; }
-</style>

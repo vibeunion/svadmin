@@ -48,10 +48,15 @@
   ] satisfies ProDescriptionItem[]);
 </script>
 
-<div class="sv-wf-card not-content" data-sv-demo="pro-workflow">
-  <div class="sv-wf-top">
-    <h4>{isZh ? 'Pro 工作流演练（LightFilter · CheckCardGroup · ProDescriptions · ProCardGroup）' : 'Pro Workflow Playground (Live @svadmin/ui/pro Runtime)'}</h4>
-    <div class="sv-wf-controls">
+<div
+  class="not-content my-5 grid gap-3.5 rounded-[10px] border border-[var(--sl-color-hairline)] bg-[var(--sl-color-bg-nav,var(--sl-color-bg))] p-4 text-[var(--sl-color-text)]"
+  data-sv-demo="pro-workflow"
+>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h4 class="m-0 text-[0.95rem] font-semibold">
+      {isZh ? 'Pro 工作流演练（LightFilter · CheckCardGroup · ProDescriptions · ProCardGroup）' : 'Pro Workflow Playground (Live @svadmin/ui/pro Runtime)'}
+    </h4>
+    <div class="flex gap-1.5">
       {#each ([1, 2, 3] as const) as cols (cols)}
         <Button
           type="button"
@@ -75,7 +80,7 @@
       <ProDescriptions items={metrics} columns={descColumns} bordered />
     </ProCard>
     <ProCard colSpan={10} title={isZh ? '24 栅格分栏卡' : '24-Grid ProCard'}>
-      <p class="sv-wf-note">
+      <p class="m-0 text-[0.8125rem] text-[var(--sl-color-gray-3,var(--sl-color-text))]">
         {isZh
           ? `ProCard 支持 24 栅格 colSpan (14 / 10) 与 gutter 间距协同排版。`
           : `ProCard supports responsive 24-column colSpan (14 / 10) and gutter composition.`}
@@ -83,20 +88,3 @@
     </ProCard>
   </ProCardGroup>
 </div>
-
-<style>
-  .sv-wf-card {
-    margin: 1.25rem 0;
-    padding: 1rem;
-    border: 1px solid var(--sl-color-hairline);
-    border-radius: 0.625rem;
-    background: var(--sl-color-bg-nav, var(--sl-color-bg));
-    color: var(--sl-color-text);
-    display: grid;
-    gap: 0.875rem;
-  }
-  .sv-wf-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
-  .sv-wf-top h4 { margin: 0; font-size: 0.95rem; font-weight: 600; }
-  .sv-wf-controls { display: flex; gap: 0.375rem; }
-  .sv-wf-note { margin: 0; font-size: 0.8125rem; color: var(--sl-color-gray-3, var(--sl-color-text)); }
-</style>

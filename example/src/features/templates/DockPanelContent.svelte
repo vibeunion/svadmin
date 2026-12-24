@@ -50,7 +50,7 @@
 </script>
 
 {#if kind === 'overview'}
-  <div class="dock-panel-grid">
+  <div class="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-sv-4 p-sv-4">
     <Statistic title="Availability" value={99.98} suffix="%" trend="up" trendLabel="0.03%" />
     <Statistic title="Requests" value={248000} trend="up" trendLabel="12%" />
     <Statistic title="P95 latency" value={184} suffix="ms" trend="down" trendLabel="18ms" />
@@ -62,12 +62,3 @@
 {:else}
   <GraphChart data={graph} height={300} />
 {/if}
-
-<style>
-  .dock-panel-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-    gap: var(--svadmin-space-4);
-    padding: var(--svadmin-space-4);
-  }
-</style>

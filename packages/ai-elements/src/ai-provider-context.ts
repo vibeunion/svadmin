@@ -30,6 +30,7 @@ export type AIComponentName =
   | 'PromptVariableFormCard'
   | 'CitationVerificationCard'
   | 'ToolApprovalBatchCard'
+  | 'ModelRoutingCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

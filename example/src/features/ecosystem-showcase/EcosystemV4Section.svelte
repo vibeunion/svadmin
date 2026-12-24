@@ -23,15 +23,18 @@
 </script>
 
 <!-- 板块五：FormProvider 跨表单命名协同、ComponentPlayground 交互沙箱与 BlockGalleryShowcase 区块画廊 -->
-<section class="v4-lab-section" aria-label={isZh ? '多表单协同、交互式沙箱与区块市场' : 'Multi-form coordination, playground, and block gallery'}>
-  <div class="v4-lab-head">
+<section
+  class="mb-5 rounded-[var(--radius,6px)] border border-border bg-card p-4"
+  aria-label={isZh ? '多表单协同、交互式沙箱与区块市场' : 'Multi-form coordination, playground, and block gallery'}
+>
+  <div class="mb-3.5 flex flex-wrap items-start justify-between gap-3">
     <div>
-      <h2 class="v4-lab-title">
+      <h2 class="m-0 mb-1 text-base font-semibold text-foreground">
         {isZh
           ? '5. 跨表单协同 (FormProvider)、交互式属性沙箱 (ComponentPlayground) 与区块画廊 (BlockGallery)'
           : '5. FormProvider Multi-Form Orchestration, ComponentPlayground & BlockGalleryShowcase'}
       </h2>
-      <p class="v4-lab-desc">
+      <p class="m-0 max-w-[62rem] text-[0.8125rem] leading-6 text-muted-foreground">
         {isZh
           ? '通过 FormProvider 统筹多个命名子表单的联动重算与提交汇总，结合零初始包体积的交互式组件调参沙箱与响应式页面区块预览画廊。'
           : 'Coordinate named child forms via FormProvider, live-tune component dials with Svelte 5 source generation, and preview responsive page blocks with DAG dependency metadata.'}
@@ -42,7 +45,7 @@
     </Badge>
   </div>
 
-  <div class="v4-form-grid">
+  <div class="mb-4 grid grid-cols-[repeat(auto-fit,minmax(18rem,1fr))] gap-3.5">
     <FormProvider
       onFormChange={(name, info) => {
         if (name === 'quotaConfig') {
@@ -53,8 +56,8 @@
         }
       }}
     >
-      <div class="v4-card">
-        <strong class="v4-card-title">
+      <div class="flex flex-col gap-2.5 rounded-[var(--radius,6px)] border border-border bg-background p-3.5">
+        <strong class="text-[0.8125rem] text-foreground">
           {isZh ? '子表单 A: 配额参数 (name="quotaConfig")' : 'Form A: Quota Inputs (name="quotaConfig")'}
         </strong>
         <Form name="quotaConfig" bind:model={quotaModel} layout="vertical">
@@ -84,8 +87,8 @@
         </Form>
       </div>
 
-      <div class="v4-card">
-        <strong class="v4-card-title">
+      <div class="flex flex-col gap-2.5 rounded-[var(--radius,6px)] border border-border bg-background p-3.5">
+        <strong class="text-[0.8125rem] text-foreground">
           {isZh ? '子表单 B: 账单预估汇总 (name="billingPreview")' : 'Form B: Billing Summary (name="billingPreview")'}
         </strong>
         <Form name="billingPreview" bind:model={billingModel} layout="vertical">
@@ -99,7 +102,7 @@
     </FormProvider>
   </div>
 
-  <div class="v4-stack">
+  <div class="flex flex-col gap-4">
     <ComponentPlayground
       title={isZh ? 'Button 实时属性调参沙箱' : 'Button Interactive Prop Playground'}
       componentName="Button"
@@ -153,40 +156,3 @@
     />
   </div>
 </section>
-
-<style>
-  .v4-lab-section {
-    margin-bottom: 1.25rem;
-    padding: 1.125rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 6px);
-    background: var(--card);
-  }
-  .v4-lab-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.75rem;
-    margin-bottom: 0.875rem;
-  }
-  .v4-lab-title { margin: 0 0 0.25rem; color: var(--foreground); font-size: 1rem; font-weight: 600; }
-  .v4-lab-desc { margin: 0; max-width: 62rem; color: var(--muted-foreground); font-size: 0.8125rem; line-height: 1.5; }
-  .v4-form-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-    gap: 0.875rem;
-    margin-bottom: 1rem;
-  }
-  .v4-card {
-    padding: 0.875rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 6px);
-    background: var(--background);
-    display: flex;
-    flex-direction: column;
-    gap: 0.625rem;
-  }
-  .v4-card-title { font-size: 0.8125rem; color: var(--foreground); }
-  .v4-stack { display: flex; flex-direction: column; gap: 1rem; }
-</style>

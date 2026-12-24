@@ -166,32 +166,31 @@
   );
 </script>
 
-<section class="v7-section" data-testid="ecosystem-v7-section" aria-label={isZh ? 'AI 上下文卡片、16 语言与紧凑 OpenUI 实验台' : 'AI Context Cards, 16-Locale & Compact OpenUI Lab'}>
-  <div class="v7-head">
+<section class="mb-5 grid gap-4 rounded-[var(--radius,6px)] border border-border bg-card p-4.5" data-testid="ecosystem-v7-section" aria-label={isZh ? 'AI 上下文卡片、16 语言与紧凑 OpenUI 实验台' : 'AI Context Cards, 16-Locale & Compact OpenUI Lab'}>
+  <div class="flex flex-wrap items-start justify-between gap-3">
     <div>
-      <h2 class="v7-title">
+      <h2 class="mt-0 mb-1 text-base font-semibold text-foreground">
         {isZh
           ? '7. AI 组件上下文卡片、16 语种 + 三层 OKLCH 推导与紧凑响应式 OpenUI'
           : '7. AI Component Context Cards, 16-Locale + 3-Tier OKLCH & Compact Reactive OpenUI'}
       </h2>
-      <p class="v7-desc">
+      <p class="m-0 max-w-[62rem] text-[0.8125rem] leading-normal text-muted-foreground">
         {isZh
           ? `汇聚 ${catalogSummary.totalComponents} 个组件交互式规格与 ${catalogSummary.totalComponentTokens} 项组件令牌，提供 16 语种（含 RTL 阿拉伯语）局部 OKLCH 派生预览，以及节省 ${compactSavingsPct}% 系统提示词体积的 $param 紧凑 OpenUI Lang 解析器。`
           : `Unifies ${catalogSummary.totalComponents} interactive component specs & ${catalogSummary.totalComponentTokens} tokens, 16-locale (incl. RTL) scoped OKLCH derivation, and a -${compactSavingsPct}% compact $param OpenUI Lang bridge.`}
       </p>
     </div>
-    <div class="v7-badges">
+    <div class="flex flex-wrap items-center gap-[0.45rem]">
       <Badge variant="secondary">Locales: {SUPPORTED_COMPONENT_LOCALES.length}</Badge>
       <Badge variant="outline">OpenUI Prompt: -{compactSavingsPct}%</Badge>
     </div>
   </div>
 
-  <div class="v7-grid">
-    <!-- 卡片 A: @svadmin/ui/doc-catalog AI Context & Svelte 5 Snippet -->
-    <div class="v7-card">
-      <div class="v7-card-head">
+  <div class="grid grid-cols-[minmax(0,1fr)] gap-3.5 min-[58rem]:grid-cols-2">
+    <div class="flex min-w-0 flex-col gap-[0.65rem] rounded-[var(--radius,6px)] border border-border bg-background p-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[0.85rem] text-foreground">
         <strong>{isZh ? 'AI 组件上下文卡片 (@svadmin/ui/doc-catalog)' : 'AI Component Context Card (@svadmin/ui/doc-catalog)'}</strong>
-        <div class="v7-row">
+        <div class="flex flex-wrap items-center gap-[0.45rem]">
           <Button
             size="sm"
             variant={activeCodeView === 'ai-prompt' ? 'default' : 'outline'}
@@ -212,7 +211,7 @@
         </div>
       </div>
 
-      <div class="v7-row" role="group" aria-label="Component selector">
+      <div class="flex flex-wrap items-center gap-[0.45rem]" role="group" aria-label="Component selector">
         {#each featuredComponents as comp (comp)}
           <Button
             size="sm"
@@ -225,18 +224,17 @@
       </div>
 
       {#if activeDocPayload}
-        <p class="v7-meta">
+        <p class="m-0 text-xs text-muted-foreground">
           Slots: <code>{activeDocPayload.semanticSlots.join(', ') || 'class'}</code> · Tokens: <code>{activeDocPayload.componentTokens.length}</code>
         </p>
-        <pre class="v7-pre" data-testid="doc-catalog-preview">{activeCodeView === 'ai-prompt' ? activeDocPayload.aiContextPrompt : activeDocPayload.svelte5Snippet}</pre>
+        <pre class="m-0 max-h-54 overflow-auto rounded-[var(--radius,4px)] border border-border bg-card p-[0.65rem] text-[0.72rem] leading-[1.45] break-words whitespace-pre-wrap text-foreground" data-testid="doc-catalog-preview">{activeCodeView === 'ai-prompt' ? activeDocPayload.aiContextPrompt : activeDocPayload.svelte5Snippet}</pre>
       {/if}
     </div>
 
-    <!-- 卡片 B: 16 语种 + 局部三层 OKLCH 派生 + FormItem errorDisplay="popover" -->
-    <div class="v7-card">
-      <div class="v7-card-head">
+    <div class="flex min-w-0 flex-col gap-[0.65rem] rounded-[var(--radius,6px)] border border-border bg-background p-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[0.85rem] text-foreground">
         <strong>{isZh ? '16 语种切换 (含 RTL) 与三层 OKLCH 局部主题' : '16-Locale Switcher (RTL) & Scoped 3-Tier OKLCH'}</strong>
-        <div class="v7-row">
+        <div class="flex flex-wrap items-center gap-[0.45rem]">
           <Button
             size="sm"
             variant={enableDarkAlg ? 'default' : 'outline'}
@@ -254,11 +252,11 @@
         </div>
       </div>
 
-      <div class="v7-row">
-        <label class="v7-label">
+      <div class="flex flex-wrap items-center gap-[0.45rem]">
+        <label class="inline-flex items-center gap-[0.4rem] text-[0.78rem] text-foreground">
           <span>Locale:</span>
           <select
-            class="v7-select"
+            class="rounded-[var(--radius,4px)] border border-border bg-card px-2 py-1 text-[0.78rem] text-foreground"
             bind:value={activeLocale}
             aria-label={isZh ? '选择预览语言包' : 'Select preview locale'}
             data-testid="v7-locale-select"
@@ -268,7 +266,7 @@
             {/each}
           </select>
         </label>
-        <div class="v7-row" role="group" aria-label="Brand seed color">
+        <div class="flex flex-wrap items-center gap-[0.45rem]" role="group" aria-label="Brand seed color">
           {#each BRAND_SEEDS as seed (seed.color)}
             <Button
               size="sm"
@@ -282,14 +280,14 @@
       </div>
 
       <div
-        class="v7-scoped-preview"
+        class="rounded-[var(--radius,6px)] border border-border bg-background p-[0.85rem] text-foreground"
         dir={activeDirection}
         style={scopedInlineStyle}
         data-testid="v7-scoped-locale-box"
       >
         <ConfigProvider locale={activeLocale} direction={activeDirection} size={enableCompactAlg ? 'small' : 'default'}>
-          <div class="v7-preview-inner">
-            <div class="v7-row">
+          <div class="grid gap-[0.65rem]">
+            <div class="flex flex-wrap items-center gap-[0.45rem]">
               <Badge variant="outline">dir={activeDirection}</Badge>
               <Badge variant="secondary">{activePack?.messages['common.confirm'] ?? 'Confirm'}</Badge>
               <Badge variant="outline">{activePack?.messages['queryFilter.search'] ?? 'Search'}</Badge>
@@ -317,15 +315,14 @@
     </div>
   </div>
 
-  <!-- 卡片 C: @svadmin/surface/openui 紧凑位置签名与 $param 联动 -->
-  <div class="v7-card v7-card-wide">
-    <div class="v7-card-head">
+  <div class="col-span-full flex min-w-0 flex-col gap-[0.65rem] rounded-[var(--radius,6px)] border border-border bg-background p-3.5">
+    <div class="flex flex-wrap items-center justify-between gap-2 text-[0.85rem] text-foreground">
       <strong>
         {isZh
           ? `紧凑位置签名与 $param 响应式 OpenUI Lang（提示词 ${legacyMessages[0]?.content.length ?? 0} -> ${compactMessages[0].content.length} 字符，节省 ${compactSavingsPct}%）`
           : `Compact Positional & $param Reactive OpenUI Lang (${legacyMessages[0]?.content.length ?? 0} -> ${compactMessages[0].content.length} chars, -${compactSavingsPct}%)`}
       </strong>
-      <div class="v7-row" role="group" aria-label="Reactive $status parameter">
+      <div class="flex flex-wrap items-center gap-[0.45rem]" role="group" aria-label="Reactive $status parameter">
         {#each ['active', 'pending', 'closed'] as const as st (st)}
           <Button
             size="sm"
@@ -339,13 +336,13 @@
       </div>
     </div>
 
-    <div class="v7-grid">
-      <pre class="v7-pre">{compactOpenUiProgram}</pre>
-      <div class="v7-openui-state" data-testid="v7-openui-resolved">
-        <p class="v7-meta">
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-3.5 min-[58rem]:grid-cols-2">
+      <pre class="m-0 max-h-54 overflow-auto rounded-[var(--radius,4px)] border border-border bg-card p-[0.65rem] text-[0.72rem] leading-[1.45] break-words whitespace-pre-wrap text-foreground">{compactOpenUiProgram}</pre>
+      <div class="flex min-w-0 flex-col gap-[0.45rem]" data-testid="v7-openui-resolved">
+        <p class="m-0 text-xs text-muted-foreground">
           {isZh ? '编译后实时生效过滤条件与可见组件：' : 'Resolved DataProvider filters & visible widgets:'}
         </p>
-        <pre class="v7-pre">{JSON.stringify(
+        <pre class="m-0 max-h-54 overflow-auto rounded-[var(--radius,4px)] border border-border bg-card p-[0.65rem] text-[0.72rem] leading-[1.45] break-words whitespace-pre-wrap text-foreground">{JSON.stringify(
           {
             activeFilters: resolvedReactiveSpec.dataSources[0]?.type === 'resource-list' ? resolvedReactiveSpec.dataSources[0].filters : [],
             visibleWidgetIds: visibleReactiveWidgets.map((w) => ({ id: w.id, type: w.type, props: w.props })),
@@ -357,125 +354,3 @@
     </div>
   </div>
 </section>
-
-<style>
-  .v7-section {
-    margin-bottom: 1.25rem;
-    padding: 1.125rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 6px);
-    background: var(--card);
-    display: grid;
-    gap: 1rem;
-  }
-  .v7-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.75rem;
-  }
-  .v7-title {
-    margin: 0 0 0.25rem;
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--foreground);
-  }
-  .v7-desc {
-    margin: 0;
-    max-width: 62rem;
-    font-size: 0.8125rem;
-    line-height: 1.5;
-    color: var(--muted-foreground);
-  }
-  .v7-badges,
-  .v7-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.45rem;
-  }
-  .v7-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.875rem;
-  }
-  @media (min-width: 58rem) {
-    .v7-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  .v7-card {
-    padding: 0.875rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 6px);
-    background: var(--background);
-    display: flex;
-    flex-direction: column;
-    gap: 0.65rem;
-    min-width: 0;
-  }
-  .v7-card-wide {
-    grid-column: 1 / -1;
-  }
-  .v7-card-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    font-size: 0.85rem;
-    color: var(--foreground);
-  }
-  .v7-meta {
-    margin: 0;
-    font-size: 0.75rem;
-    color: var(--muted-foreground);
-  }
-  .v7-pre {
-    margin: 0;
-    max-height: 13.5rem;
-    overflow: auto;
-    padding: 0.65rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 4px);
-    background: var(--card);
-    color: var(--foreground);
-    font-size: 0.72rem;
-    line-height: 1.45;
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
-  .v7-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: 0.78rem;
-    color: var(--foreground);
-  }
-  .v7-select {
-    padding: 0.25rem 0.5rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 4px);
-    background: var(--card);
-    color: var(--foreground);
-    font-size: 0.78rem;
-  }
-  .v7-scoped-preview {
-    padding: 0.85rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 6px);
-    background: var(--background);
-    color: var(--foreground);
-  }
-  .v7-preview-inner {
-    display: grid;
-    gap: 0.65rem;
-  }
-  .v7-openui-state {
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-    min-width: 0;
-  }
-</style>

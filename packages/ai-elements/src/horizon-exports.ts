@@ -590,3 +590,15 @@ export {
   type ToolApprovalBatchSummary,
   type ToolApprovalRiskLevel,
 } from './components/ToolApprovalBatchCard.svelte';
+
+// Horizon-32 Lane 3: pure-Tailwind ModelRoutingCard.
+export {
+  default as ModelRoutingCard,
+  computeModelRoutingSummary,
+  type ModelCandidateStatus,
+  type ModelRouteCandidate,
+  type ModelRoutingCardProps,
+  type ModelRoutingSemanticSlot,
+  type ModelRoutingStrategy,
+  type ModelRoutingSummary,
+} from './components/ModelRoutingCard.svelte';

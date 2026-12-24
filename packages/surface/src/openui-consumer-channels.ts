@@ -512,6 +512,38 @@ function summarizeWidgetLines(widgets: readonly SurfaceWidget[]): {
         .join(' · ');
       markdownLines.push(`**${title}** — ${parts}`);
       htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`);
+    } else if (w.type === 'kanban-swimlane') {
+      const lanes = Array.isArray(p['lanes']) ? p['lanes'] : [];
+      const parts = lanes
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => `${String(it['label'] ?? it['id'] ?? '')} (${Array.isArray(it['cards']) ? it['cards'].length : 0})`)
+        .join(' · ');
+      markdownLines.push(`**${title}** — ${parts}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`);
+    } else if (w.type === 'incident-postmortem-card') {
+      const inc = typeof p['incidentId'] === 'string' ? p['incidentId'] : 'INC';
+      const sev = typeof p['severity'] === 'string' ? p['severity'].toUpperCase() : 'SEV';
+      const rc = typeof p['rootCause'] === 'string' ? p['rootCause'] : '';
+      markdownLines.push(`**[${sev}] ${inc} ${title}** — ${rc}`);
+      htmlLines.push(`<b>[${escapeNotificationHtml(sev)}] ${escapeNotificationHtml(inc)} ${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(rc)}`);
+    } else if (w.type === 'feature-flag-table') {
+      const flags = Array.isArray(p['flags']) ? p['flags'] : [];
+      const parts = flags
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .slice(0, 5)
+        .map((it) => `${String(it['key'] ?? '')}=${it['enabled'] === true ? `${String(it['rolloutPercent'] ?? 100)}%` : 'OFF'}`)
+        .join(' | ');
+      markdownLines.push(`**${title}** — ${parts}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`);
+    } else if (w.type === 'api-endpoint-catalog') {
+      const endpoints = Array.isArray(p['endpoints']) ? p['endpoints'] : [];
+      const parts = endpoints
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .slice(0, 5)
+        .map((it) => `${String(it['method'] ?? 'GET')} ${String(it['path'] ?? '/')}`)
+        .join(' · ');
+      markdownLines.push(`**${title}** — ${parts}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`);
     } else if (w.type === 'segmented-filter' || w.type === 'filter-pills') {
       const opts = Array.isArray(p['options']) ? p['options'] : [];
       const labels = opts

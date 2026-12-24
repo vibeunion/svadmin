@@ -75,8 +75,8 @@
 </script>
 
 {#snippet richSelectFooter()}
-  <div class="v8-rich-footer" data-testid="v8-richselect-footer">
-    <span class="v8-footer-label">
+  <div class="flex flex-wrap items-center gap-[0.4rem]" data-testid="v8-richselect-footer">
+    <span class="text-[0.72rem] text-muted-foreground">
       {isZh ? '批量快捷栏：' : 'Batch quick bar:'}
     </span>
     <Button size="sm" variant="outline" onclick={applyPastedTokens} data-testid="v8-footer-paste-btn">
@@ -94,38 +94,38 @@
 {/snippet}
 
 <section
-  class="v8-section"
+  class="mb-5 grid gap-4 rounded-[var(--radius,6px)] border border-border bg-card p-4.5"
   data-testid="ecosystem-v8-section"
   aria-label={isZh ? '企业级 .xlsx 导出、层级合并与跨时区业务预设' : 'Enterprise .xlsx Export, Hierarchical Row Span & Timezone Presets'}
 >
-  <div class="v8-head">
+  <div class="flex flex-wrap items-start justify-between gap-3">
     <div>
-      <h2 class="v8-title">
+      <h2 class="mt-0 mb-1 text-base font-semibold text-foreground">
         {isZh
           ? '8. 企业级 .xlsx 多表导出、声明式层级合并、批量粘贴分词与跨时区业务预设'
           : '8. Styled Multi-Sheet .xlsx Export, Hierarchical Row Span, Batch Paste Tokens & Timezone Presets'}
       </h2>
-      <p class="v8-desc">
+      <p class="m-0 max-w-[62rem] text-[0.8125rem] leading-normal text-muted-foreground">
         {isZh
           ? '零第三方依赖生成 PKZIP/OOXML 多工作表样式化 .xlsx（含冻结表头、合并单元格与 <f>SUM(...)</f> 公式），联动 AutoTable 层级合并、RichSelect 批量粘贴分词与 IANA 时区财年区间。'
           : 'Zero-dependency PKZIP/OOXML multi-sheet .xlsx with frozen headers, merged cells and <f>SUM(...)</f> formulas, paired with AutoTable hierarchical spans, RichSelect batch paste tokens and IANA fiscal ranges.'}
       </p>
     </div>
-    <div class="v8-badges">
+    <div class="flex flex-wrap items-center gap-[0.45rem]">
       <Badge variant="secondary">{isZh ? 'Sheet 数' : 'Sheets'}: {xlsxArtifact.sheetNames.length}</Badge>
       <Badge variant="outline">.xlsx: {xlsxArtifact.byteLength} B</Badge>
       <Badge variant="outline">autoRowSpan: {mergedHierarchyCount}</Badge>
     </div>
   </div>
 
-  <div class="v8-card v8-card-wide" data-testid="v8-xlsx-card">
-    <div class="v8-card-head">
+  <div class="col-span-full flex min-w-0 flex-col gap-[0.65rem] rounded-[var(--radius,6px)] border border-border bg-background p-3.5" data-testid="v8-xlsx-card">
+    <div class="flex flex-wrap items-center justify-between gap-2 text-[0.85rem] text-foreground">
       <strong>
         {isZh
           ? 'A. 声明式层级 autoRowSpan + 多表样式化 .xlsx 导出'
           : 'A. Declarative autoRowSpan + Styled Multi-Sheet .xlsx Export'}
       </strong>
-      <div class="v8-row">
+      <div class="flex flex-wrap items-center gap-[0.45rem]">
         <Badge variant="outline" data-testid="v8-xlsx-magic">PKZIP {xlsxArtifact.magicHex}</Badge>
         <Button size="sm" onclick={handleDownloadXlsx} data-testid="v8-download-xlsx-btn">
           {isZh ? '下载 .xlsx' : 'Download .xlsx'}
@@ -147,22 +147,22 @@
       />
     {/await}
 
-    <div class="v8-summary-grid">
-      <div class="v8-summary-item">
-        <span class="v8-summary-label">{isZh ? '工作表' : 'Sheets'}</span>
-        <code data-testid="v8-xlsx-sheets">{xlsxArtifact.sheetNames.join(' · ')}</code>
+    <div class="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-2">
+      <div class="flex min-w-0 flex-col gap-1 rounded-[var(--radius,4px)] border border-border bg-card px-2.5 py-2">
+        <span class="text-[0.72rem] text-muted-foreground">{isZh ? '工作表' : 'Sheets'}</span>
+        <code class="font-mono text-[0.72rem] break-words text-foreground" data-testid="v8-xlsx-sheets">{xlsxArtifact.sheetNames.join(' · ')}</code>
       </div>
-      <div class="v8-summary-item">
-        <span class="v8-summary-label">{isZh ? '公式汇总' : 'Formulas'}</span>
-        <code data-testid="v8-xlsx-formulas">{xlsxArtifact.formulas.join(' | ') || '—'}</code>
+      <div class="flex min-w-0 flex-col gap-1 rounded-[var(--radius,4px)] border border-border bg-card px-2.5 py-2">
+        <span class="text-[0.72rem] text-muted-foreground">{isZh ? '公式汇总' : 'Formulas'}</span>
+        <code class="font-mono text-[0.72rem] break-words text-foreground" data-testid="v8-xlsx-formulas">{xlsxArtifact.formulas.join(' | ') || '—'}</code>
       </div>
-      <div class="v8-summary-item">
-        <span class="v8-summary-label">{isZh ? '合并单元格' : 'Merged Ranges'}</span>
-        <code data-testid="v8-xlsx-merges">{xlsxArtifact.mergeRanges.join(', ') || '—'}</code>
+      <div class="flex min-w-0 flex-col gap-1 rounded-[var(--radius,4px)] border border-border bg-card px-2.5 py-2">
+        <span class="text-[0.72rem] text-muted-foreground">{isZh ? '合并单元格' : 'Merged Ranges'}</span>
+        <code class="font-mono text-[0.72rem] break-words text-foreground" data-testid="v8-xlsx-merges">{xlsxArtifact.mergeRanges.join(', ') || '—'}</code>
       </div>
-      <div class="v8-summary-item">
-        <span class="v8-summary-label">{isZh ? '层级合并行' : 'Hierarchy Span Rows'}</span>
-        <code data-testid="v8-rowspan-summary">
+      <div class="flex min-w-0 flex-col gap-1 rounded-[var(--radius,4px)] border border-border bg-card px-2.5 py-2">
+        <span class="text-[0.72rem] text-muted-foreground">{isZh ? '层级合并行' : 'Hierarchy Span Rows'}</span>
+        <code class="font-mono text-[0.72rem] break-words text-foreground" data-testid="v8-rowspan-summary">
           {hierarchySpans
             .map((span) => `r${span.rowIndex}:R${span.regionRowSpan}/T${span.teamRowSpan}`)
             .join(' · ')}
@@ -171,9 +171,9 @@
     </div>
   </div>
 
-  <div class="v8-grid">
-    <div class="v8-card" data-testid="v8-richselect-card">
-      <div class="v8-card-head">
+  <div class="grid grid-cols-[minmax(0,1fr)] gap-3.5 min-[58rem]:grid-cols-2">
+    <div class="flex min-w-0 flex-col gap-[0.65rem] rounded-[var(--radius,6px)] border border-border bg-background p-3.5" data-testid="v8-richselect-card">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[0.85rem] text-foreground">
         <strong>
           {isZh ? 'B. 批量粘贴分词 RichSelect + 自定义下拉 footer' : 'B. Batch Paste Tokenization RichSelect + Custom Footer'}
         </strong>
@@ -196,14 +196,14 @@
       />
 
       <textarea
-        class="v8-textarea"
+        class="w-full resize-y rounded-[var(--radius,4px)] border border-border bg-card px-2.5 py-2 font-mono text-xs text-foreground"
         rows={4}
         bind:value={pasteDraft}
         aria-label={isZh ? '剪贴板批量粘贴文本框' : 'Batch clipboard paste textarea'}
         data-testid="v8-paste-textarea"
       ></textarea>
 
-      <div class="v8-row">
+      <div class="flex flex-wrap items-center gap-[0.45rem]">
         <Button size="sm" onclick={applyPastedTokens} data-testid="v8-simulate-paste-btn">
           {isZh ? '一键模拟剪贴板批量粘贴' : 'Simulate Clipboard Batch Paste'}
         </Button>
@@ -217,31 +217,31 @@
         </Button>
       </div>
 
-      <div class="v8-paste-result" data-testid="v8-paste-result">
-        <p class="v8-kv">
+      <div class="grid gap-[0.3rem] border-t border-border pt-2" data-testid="v8-paste-result">
+        <p class="m-0 flex flex-wrap items-center gap-[0.4rem] text-[0.78rem] text-muted-foreground">
           <span>{isZh ? '匹配已有选项：' : 'Matched existing:'}</span>
-          <code>{pastePreview.matchedValues.join(', ') || '—'}</code>
+          <code class="font-mono text-[0.72rem] break-words text-foreground">{pastePreview.matchedValues.join(', ') || '—'}</code>
         </p>
-        <p class="v8-kv">
+        <p class="m-0 flex flex-wrap items-center gap-[0.4rem] text-[0.78rem] text-muted-foreground">
           <span>{isZh ? '去重后新增：' : 'Created after dedupe:'}</span>
-          <code>{pastePreview.addedValues.join(', ') || '—'}</code>
+          <code class="font-mono text-[0.72rem] break-words text-foreground">{pastePreview.addedValues.join(', ') || '—'}</code>
         </p>
-        <p class="v8-kv">
+        <p class="m-0 flex flex-wrap items-center gap-[0.4rem] text-[0.78rem] text-muted-foreground">
           <span>{isZh ? '当前已选：' : 'Selected now:'}</span>
-          <code>{selectedValueList().join(', ') || '—'}</code>
+          <code class="font-mono text-[0.72rem] break-words text-foreground">{selectedValueList().join(', ') || '—'}</code>
         </p>
       </div>
     </div>
 
-    <div class="v8-card" data-testid="v8-timezone-card">
-      <div class="v8-card-head">
+    <div class="flex min-w-0 flex-col gap-[0.65rem] rounded-[var(--radius,6px)] border border-border bg-background p-3.5" data-testid="v8-timezone-card">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[0.85rem] text-foreground">
         <strong>
           {isZh ? 'C. 跨时区业务预设与财年区间' : 'C. Cross-Timezone Business & Fiscal Presets'}
         </strong>
         <Badge variant="outline">IANA TZ</Badge>
       </div>
 
-      <div class="v8-row" role="group" aria-label={isZh ? '时区选择' : 'Timezone selector'}>
+      <div class="flex flex-wrap items-center gap-[0.45rem]" role="group" aria-label={isZh ? '时区选择' : 'Timezone selector'}>
         {#each V8_TIMEZONES as tz (tz)}
           <Button
             size="sm"
@@ -254,10 +254,10 @@
         {/each}
       </div>
 
-      <label class="v8-label">
+      <label class="inline-flex items-center gap-[0.4rem] text-[0.78rem] text-foreground">
         <span>{isZh ? '财年起始月：' : 'Fiscal year start:'}</span>
         <select
-          class="v8-select"
+          class="rounded-[var(--radius,4px)] border border-border bg-card px-2 py-1 text-[0.78rem] text-foreground"
           value={fiscalStartMonth}
           onchange={(event) => {
             fiscalStartMonth = Number((event.currentTarget as HTMLSelectElement).value) as V8FiscalStartMonth;
@@ -270,192 +270,19 @@
         </select>
       </label>
 
-      <p class="v8-kv" data-testid="v8-zoned-wallclock">
+      <p class="m-0 flex flex-wrap items-center gap-[0.4rem] text-[0.78rem] text-muted-foreground" data-testid="v8-zoned-wallclock">
         <span>{isZh ? '参考时刻换算：' : 'Reference wall clock:'}</span>
-        <code>{zonedWallClock}</code>
+        <code class="font-mono text-[0.72rem] break-words text-foreground">{zonedWallClock}</code>
       </p>
 
-      <ul class="v8-preset-list" data-testid="v8-business-presets">
+      <ul class="m-0 grid list-none gap-[0.35rem] p-0 text-[0.78rem]" data-testid="v8-business-presets">
         {#each businessPresets as preset (preset.label)}
-          <li>
+          <li class="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius,4px)] border border-border bg-card px-2 py-[0.35rem] text-foreground">
             <strong>{preset.label}</strong>
-            <code>{preset.start} ~ {preset.end}</code>
+            <code class="font-mono text-[0.72rem] text-muted-foreground">{preset.start} ~ {preset.end}</code>
           </li>
         {/each}
       </ul>
     </div>
   </div>
 </section>
-
-<style>
-  .v8-section {
-    margin-bottom: 1.25rem;
-    padding: 1.125rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 6px);
-    background: var(--card);
-    display: grid;
-    gap: 1rem;
-  }
-  .v8-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.75rem;
-  }
-  .v8-title {
-    margin: 0 0 0.25rem;
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--foreground);
-  }
-  .v8-desc {
-    margin: 0;
-    max-width: 62rem;
-    font-size: 0.8125rem;
-    line-height: 1.5;
-    color: var(--muted-foreground);
-  }
-  .v8-badges,
-  .v8-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.45rem;
-  }
-  .v8-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.875rem;
-  }
-  @media (min-width: 58rem) {
-    .v8-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  .v8-card {
-    padding: 0.875rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 6px);
-    background: var(--background);
-    display: flex;
-    flex-direction: column;
-    gap: 0.65rem;
-    min-width: 0;
-  }
-  .v8-card-wide {
-    grid-column: 1 / -1;
-  }
-  .v8-card-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    font-size: 0.85rem;
-    color: var(--foreground);
-  }
-  .v8-summary-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-    gap: 0.5rem;
-  }
-  .v8-summary-item {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    padding: 0.5rem 0.625rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 4px);
-    background: var(--card);
-    min-width: 0;
-  }
-  .v8-summary-label {
-    font-size: 0.72rem;
-    color: var(--muted-foreground);
-  }
-  .v8-summary-item code,
-  .v8-kv code {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.72rem;
-    color: var(--foreground);
-    word-break: break-word;
-  }
-  .v8-textarea {
-    width: 100%;
-    padding: 0.5rem 0.625rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 4px);
-    background: var(--card);
-    color: var(--foreground);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.75rem;
-    resize: vertical;
-  }
-  .v8-paste-result {
-    display: grid;
-    gap: 0.3rem;
-    padding-top: 0.5rem;
-    border-top: 1px solid var(--border);
-  }
-  .v8-kv {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem;
-    margin: 0;
-    font-size: 0.78rem;
-    color: var(--muted-foreground);
-  }
-  .v8-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: 0.78rem;
-    color: var(--foreground);
-  }
-  .v8-select {
-    padding: 0.25rem 0.5rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 4px);
-    background: var(--card);
-    color: var(--foreground);
-    font-size: 0.78rem;
-  }
-  .v8-preset-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: grid;
-    gap: 0.35rem;
-    font-size: 0.78rem;
-  }
-  .v8-preset-list li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.35rem 0.5rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 4px);
-    background: var(--card);
-    color: var(--foreground);
-  }
-  .v8-preset-list code {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.72rem;
-    color: var(--muted-foreground);
-  }
-  .v8-rich-footer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem;
-  }
-  .v8-footer-label {
-    font-size: 0.72rem;
-    color: var(--muted-foreground);
-  }
-</style>

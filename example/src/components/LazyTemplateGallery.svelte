@@ -8,7 +8,7 @@
   let page = $state.raw(loader());
 </script>
 
-<div class="svadmin-lazy-template-gallery" data-template-route={route}>
+<div class="svadmin-lazy-template-gallery contents" data-template-route={route}>
   {#await page}
     <p role="status" aria-live="polite">{i18n.t('common.loading')}</p>
   {:then module}
@@ -20,7 +20,3 @@
     </div>
   {/await}
 </div>
-
-<style>
-  .svadmin-lazy-template-gallery { display: contents; }
-</style>

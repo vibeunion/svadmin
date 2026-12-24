@@ -28,15 +28,20 @@
   ]);
 </script>
 
-<div class="sv-demo-card not-content" data-sv-demo="feedback-overlay">
-  <div class="sv-demo-header">
-    <h4>{isZh ? '反馈、进度环与浮层确认（@svadmin/ui 真实运行时）' : 'Feedback, Progress Steps & Popconfirm (Live @svadmin/ui)'}</h4>
+<div
+  class="not-content my-4 rounded-xl border border-[var(--sl-color-hairline)] bg-[var(--sl-color-bg-nav,var(--sl-color-bg))] p-4"
+  data-sv-demo="feedback-overlay"
+>
+  <div>
+    <h4 class="m-0 mb-3 text-[0.95rem] font-semibold">
+      {isZh ? '反馈、进度环与浮层确认（@svadmin/ui 真实运行时）' : 'Feedback, Progress Steps & Popconfirm (Live @svadmin/ui)'}
+    </h4>
   </div>
 
-  <div class="sv-demo-grid">
-    <section class="sv-demo-section">
-      <div class="sv-demo-label">{isZh ? 'Popconfirm 异步确认与状态徽标' : 'Popconfirm Async & Badge'}</div>
-      <div class="sv-row">
+  <div class="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-3">
+    <section class="grid content-start gap-2 rounded-lg border border-[var(--sl-color-hairline)] bg-[var(--sl-color-bg)] p-3">
+      <div class="text-xs font-semibold text-[var(--sl-color-gray-2,var(--sl-color-text))]">{isZh ? 'Popconfirm 异步确认与状态徽标' : 'Popconfirm Async & Badge'}</div>
+      <div class="flex flex-wrap items-center gap-1.5">
         <Popconfirm
           title={isZh ? '确认提交并清理缓存？' : 'Confirm action and invalidate cache?'}
           okLoading={popLoading}
@@ -50,9 +55,9 @@
       </div>
     </section>
 
-    <section class="sv-demo-section">
-      <div class="sv-demo-label">{isZh ? 'Steps 圆形进度环与 inline 紧凑态' : 'Steps Ring & Inline Mode'}</div>
-      <div class="sv-row">
+    <section class="grid content-start gap-2 rounded-lg border border-[var(--sl-color-hairline)] bg-[var(--sl-color-bg)] p-3">
+      <div class="text-xs font-semibold text-[var(--sl-color-gray-2,var(--sl-color-text))]">{isZh ? 'Steps 圆形进度环与 inline 紧凑态' : 'Steps Ring & Inline Mode'}</div>
+      <div class="flex flex-wrap items-center gap-1.5">
         <Button type="button" size="sm" variant="outline" onclick={() => { stepPercent = stepPercent === 65 ? 90 : 65; }}>
           {stepPercent}%
         </Button>
@@ -63,9 +68,9 @@
       <Steps current={1} items={stepItems} percent={stepPercent} type={inlineSteps ? 'inline' : 'default'} />
     </section>
 
-    <section class="sv-demo-section">
-      <div class="sv-demo-label">{isZh ? 'Alert 与 Tag 语义语气切换' : 'Semantic Alert & Tag Tones'}</div>
-      <div class="sv-row">
+    <section class="grid content-start gap-2 rounded-lg border border-[var(--sl-color-hairline)] bg-[var(--sl-color-bg)] p-3">
+      <div class="text-xs font-semibold text-[var(--sl-color-gray-2,var(--sl-color-text))]">{isZh ? 'Alert 与 Tag 语义语气切换' : 'Semantic Alert & Tag Tones'}</div>
+      <div class="flex flex-wrap items-center gap-1.5">
         {#each (['info', 'warning', 'destructive'] as const) as tone (tone)}
           <Button
             type="button"
@@ -91,26 +96,3 @@
     </section>
   </div>
 </div>
-
-<style>
-  .sv-demo-card {
-    margin: 1rem 0;
-    padding: 1rem;
-    border: 1px solid var(--sl-color-hairline);
-    border-radius: 0.75rem;
-    background: var(--sl-color-bg-nav, var(--sl-color-bg));
-  }
-  .sv-demo-header h4 { margin: 0 0 0.75rem; font-size: 0.95rem; font-weight: 600; }
-  .sv-demo-grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-  .sv-demo-section {
-    display: grid;
-    gap: 0.55rem;
-    align-content: start;
-    padding: 0.75rem;
-    border: 1px solid var(--sl-color-hairline);
-    border-radius: 0.5rem;
-    background: var(--sl-color-bg);
-  }
-  .sv-demo-label { font-size: 0.75rem; font-weight: 600; color: var(--sl-color-gray-2, var(--sl-color-text)); }
-  .sv-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
-</style>

@@ -263,10 +263,13 @@
   });
 </script>
 
-<section class="dashboard-workspace" aria-label="Dashboard workspace">
-  <section aria-label="Global filters" class="dashboard-workspace__filters">
-    <form onsubmit={applyFilters}>
-      <label>
+<section class="grid min-w-0 gap-4" aria-label="Dashboard workspace">
+  <section aria-label="Global filters" class="rounded-[8px] border border-border p-3">
+    <form
+      class="grid grid-cols-[minmax(0,1fr)] gap-2.5 min-[801px]:flex min-[801px]:flex-wrap min-[801px]:items-end [&_.svadmin-input]:w-full [&_.svadmin-input]:min-w-0 min-[801px]:[&_.svadmin-input]:max-w-[180px] [&_.svadmin-select]:w-full [&_.svadmin-select]:min-w-0 min-[801px]:[&_.svadmin-select]:max-w-[180px]"
+      onsubmit={applyFilters}
+    >
+      <label class="grid min-w-0 gap-1 text-xs text-muted-foreground">
         <span>{isZh ? '区域' : 'Region'}</span>
         <Select class="svadmin-select--inline min-w-[7rem]" size="small" aria-label="Region filter" bind:value={draftRegion}>
           <option value="">{isZh ? '全部区域' : 'All regions'}</option>
@@ -274,47 +277,47 @@
           <option value="west">{isZh ? '西区' : 'West'}</option>
         </Select>
       </label>
-      <label>
+      <label class="grid min-w-0 gap-1 text-xs text-muted-foreground">
         <span>{isZh ? '开始' : 'From'}</span>
         <Input aria-label="From date" type="date" bind:value={draftFrom} />
       </label>
-      <label>
+      <label class="grid min-w-0 gap-1 text-xs text-muted-foreground">
         <span>{isZh ? '结束' : 'To'}</span>
         <Input aria-label="To date" type="date" bind:value={draftTo} />
       </label>
       <Button type="submit" size="sm">{isZh ? '应用筛选' : 'Apply filters'}</Button>
       <Button type="button" variant="outline" size="sm" onclick={resetFilters}>{isZh ? '重置' : 'Reset'}</Button>
     </form>
-    {#if formError}<p role="alert">{formError}</p>{/if}
+    {#if formError}<p role="alert" class="mt-2 mb-0 text-xs text-destructive">{formError}</p>{/if}
   </section>
 
   {#if route === 'drilldown' && drill}
-    <section class="dashboard-workspace__drilldown" aria-label="Drilldown target" data-testid="dashboard-drilldown">
-      <h3>{isZh ? '钻取' : 'Drilldown'}: {drill.widgetTitle}{drill.metricLabel ? ` · ${drill.metricLabel}` : ''}</h3>
-      <p>
+    <section class="rounded-[8px] border border-border p-3" aria-label="Drilldown target" data-testid="dashboard-drilldown">
+      <h3 class="mt-0 mb-1.5 text-sm font-semibold">{isZh ? '钻取' : 'Drilldown'}: {drill.widgetTitle}{drill.metricLabel ? ` · ${drill.metricLabel}` : ''}</h3>
+      <p class="mt-0 mb-2 text-[13px]">
         {isZh ? '区域' : 'Region'} {appliedRegion || 'all'} · {appliedFrom} {isZh ? '至' : 'to'} {appliedTo}
       </p>
       {#if drillLoading}
-        <p role="status">{isZh ? '正在加载记录…' : 'Loading records…'}</p>
+        <p role="status" class="mt-0 mb-2 text-[13px]">{isZh ? '正在加载记录…' : 'Loading records…'}</p>
       {:else if drillError}
-        <div role="alert">
+        <div role="alert" class="mb-2 flex flex-wrap items-center gap-2 text-[13px]">
           {isZh ? '记录加载失败。' : 'Unable to load drill-down records.'}
           <Button type="button" variant="outline" size="sm" onclick={() => void refreshDrilldownRecords()}>
             {isZh ? '重试' : 'Retry'}
           </Button>
         </div>
       {:else if drillRecords.length > 0}
-        <p>{drillRecords.length} {isZh ? '条记录' : 'records'}</p>
-        <ul class="dashboard-workspace__records">
+        <p class="mt-0 mb-2 text-[13px]">{drillRecords.length} {isZh ? '条记录' : 'records'}</p>
+        <ul class="mt-0 mb-3 grid list-none gap-2 p-0">
           {#each drillRecords as record (record.resource + ':' + record.id)}
-            <li>
-              <a href={record.href}>{record.title}</a>
-              <p>{record.meta}</p>
+            <li class="min-w-0">
+              <a class="text-[13px] font-medium text-primary underline" href={record.href}>{record.title}</a>
+              <p class="mt-0.5 mb-0 text-[13px] text-muted-foreground">{record.meta}</p>
             </li>
           {/each}
         </ul>
       {:else}
-        <p>{isZh ? '没有匹配记录。' : 'No matching records.'}</p>
+        <p class="mt-0 mb-2 text-[13px]">{isZh ? '没有匹配记录。' : 'No matching records.'}</p>
       {/if}
       <Button type="button" variant="outline" size="sm" onclick={backToDashboard}>
         {isZh ? '返回仪表盘' : 'Back to dashboard'}
@@ -331,24 +334,3 @@
     onDrillDown={handleDrillDown}
   />
 </section>
-
-<style>
-  .dashboard-workspace { display: grid; gap: 1rem; min-width: 0; }
-  .dashboard-workspace__filters { border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
-  .dashboard-workspace__filters form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
-  .dashboard-workspace__filters label { display: grid; gap: 4px; min-width: 0; font-size: 12px; color: var(--muted-foreground); }
-  .dashboard-workspace__filters :global(.svadmin-input),
-  .dashboard-workspace__filters :global(.svadmin-select) { min-width: 0; max-width: 180px; }
-  .dashboard-workspace__drilldown { border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
-  .dashboard-workspace__drilldown h3 { margin: 0 0 6px; font-size: 14px; }
-  .dashboard-workspace__drilldown p { margin: 0 0 8px; font-size: 13px; }
-  .dashboard-workspace__records { display: grid; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
-  .dashboard-workspace__records li { min-width: 0; }
-  .dashboard-workspace__records a { color: var(--primary); font-size: 13px; font-weight: 500; text-decoration: underline; }
-  .dashboard-workspace__records p { margin: 2px 0 0; color: var(--muted-foreground); }
-  @media (max-width: 800px) {
-    .dashboard-workspace__filters form { display: grid; grid-template-columns: minmax(0, 1fr); }
-    .dashboard-workspace__filters :global(.svadmin-input),
-    .dashboard-workspace__filters :global(.svadmin-select) { max-width: none; width: 100%; }
-  }
-</style>

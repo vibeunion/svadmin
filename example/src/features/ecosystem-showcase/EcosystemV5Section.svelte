@@ -205,30 +205,30 @@
 </script>
 
 <section
-  class="v5-section"
+  class="mb-5 rounded-[var(--radius,6px)] border border-border bg-card p-4.5"
   data-testid="ecosystem-v5-section"
   aria-label={isZh ? 'V5 高精度金融、AI 推理链、生成转源码与 Open UI 实验台' : 'V5 Precision Finance, ThoughtChain, Surface Codegen & Open UI Lab'}
 >
-  <div class="v5-head">
+  <div class="mb-3.5 flex flex-wrap items-start justify-between gap-3">
     <div>
-      <h2 class="v5-title">
+      <h2 class="mt-0 mb-1 text-base font-semibold text-foreground">
         {isZh
           ? '6. 高精度金融 BigDecimal、AI 思维链 (ThoughtChain)、Surface 源码固化与树形汇总表'
           : '6. BigDecimal stringMode, AI ThoughtChain, Surface-to-Svelte Codegen & Tree VirtualTable'}
       </h2>
-      <p class="v5-desc">
+      <p class="m-0 max-w-[62rem] text-[0.8125rem] leading-normal text-muted-foreground">
         {isZh
           ? '覆盖超 64 位无损十进制步进、OpenAI SSE / AG-UI 多步推理时间线、生成式画布一键编译为 Svelte 5 Runes 组件或区块清单、单组件内渐进列流式骨架、树形吸底汇总虚拟表及非模态漫游引导。'
           : 'Demonstrates >64-bit lossless BigDecimal stepping, OpenAI SSE + AG-UI ThoughtChain timelines, Surface-to-Svelte 5 Runes & Block Registry compilation, intra-widget partial streaming skeletons, hierarchical VirtualTable with sticky summary, and non-modal Tour + Interest Invokers.'}
       </p>
     </div>
-    <div class="v5-toolbar">
+    <div class="flex flex-wrap items-center gap-2">
       <Trigger popoverMode="hint" interestInvoker interestDelay={120} loseInterestDelay={120}>
         <Button size="sm" variant="outline" data-testid="v5-interest-invoker-btn">
           {isZh ? '悬停或 Alt+↑ 预览 Open UI 提示层' : 'Hover or Alt+↑ Interest Preview'}
         </Button>
         {#snippet popup()}
-          <div class="v5-popover-card" data-testid="v5-interest-popover-card">
+          <div class="flex max-w-72 flex-col gap-1 p-1 text-xs" data-testid="v5-interest-popover-card">
             <strong>{isZh ? 'W3C Interest Invoker (popover="hint")' : 'W3C Interest Invoker (popover="hint")'}</strong>
             <span>
               {isZh
@@ -251,16 +251,15 @@
     </div>
   </div>
 
-  <div class="v5-grid-2">
-    <!-- 卡片 A：64 位以上无损 BigDecimal NumericInput + 非模态引导实时输入框 -->
-    <div class="v5-card" id="v5-bigdecimal-anchor">
-      <div class="v5-card-head">
-        <strong class="v5-card-title">
+  <div class="grid grid-cols-[repeat(auto-fit,minmax(21rem,1fr))] gap-3.5">
+    <div class="flex flex-col gap-2.5 rounded-[var(--radius,6px)] border border-border bg-background p-3.5" id="v5-bigdecimal-anchor">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <strong class="text-[0.84375rem] text-foreground">
           {isZh ? '无损任意精度 NumericInput (stringMode)' : 'Lossless Arbitrary-Precision NumericInput (stringMode)'}
         </strong>
         <Badge variant="outline">IEEE-754 Zero Loss</Badge>
       </div>
-      <p class="v5-muted">
+      <p class="m-0 text-[0.78125rem] leading-[1.45] text-muted-foreground">
         {isZh
           ? '基于 BigInt 十进制引擎直接运算 20 位整数 + 18 位小数（如雪花 ID 与链上结算金额），点击步进按钮绝不发生 Number 精度截断。'
           : 'Powered by @svadmin/core/big-decimal: steps 20-digit integer + 18-decimal amounts directly via BigInt without Number coercion.'}
@@ -275,17 +274,17 @@
           controls
         />
       </div>
-      <div class="v5-readout">
+      <div class="flex flex-wrap items-center gap-2 rounded-[var(--radius,4px)] border border-border bg-card px-2.5 py-2 text-xs">
         <span>{isZh ? '当前精确十进制字符串:' : 'Exact Decimal String:'}</span>
-        <code data-testid="v5-bigdecimal-value">{String(settlementAmount ?? '')}</code>
+        <code class="font-mono break-all text-primary" data-testid="v5-bigdecimal-value">{String(settlementAmount ?? '')}</code>
       </div>
-      <label class="v5-note-field">
-        <span class="v5-muted">
+      <label class="flex flex-col gap-1.5">
+        <span class="m-0 text-[0.78125rem] leading-[1.45] text-muted-foreground">
           {isZh ? '非模态漫游透传输入验证区（开启引导后仍可直接打字）:' : 'Non-modal Tour live typing verification input:'}
         </span>
         <input
           id="v5-nonmodal-live-input"
-          class="v5-text-input"
+          class="h-8 rounded-[var(--radius,4px)] border border-border bg-card px-2.5 text-[0.8125rem] text-foreground"
           data-testid="v5-nonmodal-live-input"
           bind:value={liveTourNote}
           placeholder={isZh ? '开启非模态 Tour 后在此输入备注...' : 'Type here while non-modal Tour is open...'}
@@ -293,10 +292,9 @@
       </label>
     </div>
 
-    <!-- 卡片 B：ThoughtChain 多步推理与工具执行时间线 -->
-    <div class="v5-card">
-      <div class="v5-card-head">
-        <strong class="v5-card-title">
+    <div class="flex flex-col gap-2.5 rounded-[var(--radius,6px)] border border-border bg-background p-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <strong class="text-[0.84375rem] text-foreground">
           {isZh ? '多步推理与工具调用思维链 (ThoughtChain)' : 'Multi-Step Agent Reasoning & Tool Timeline (ThoughtChain)'}
         </strong>
         <Button size="sm" variant="outline" onclick={replayAgentTrace} data-testid="v5-run-thought-chain-btn">
@@ -312,17 +310,16 @@
     </div>
   </div>
 
-  <!-- 卡片 C：Surface -> Svelte 5 Runes / Registry Manifest 源码固化 + 组件内半闭合流式骨架 -->
-  <div class="v5-card v5-mt">
-    <div class="v5-card-head">
+  <div class="mt-3.5 flex flex-col gap-2.5 rounded-[var(--radius,6px)] border border-border bg-background p-3.5">
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
-        <strong class="v5-card-title">
+        <strong class="text-[0.84375rem] text-foreground">
           {isZh
             ? '生成式画布转 Svelte 5 源码编译器 (compileSurfaceToSvelte) 与半闭合列流式骨架'
             : 'Generative Surface-to-Svelte 5 Compiler & Intra-Widget Partial Prop Streaming'}
         </strong>
       </div>
-      <div class="v5-toolbar">
+      <div class="flex flex-wrap items-center gap-2">
         <Button
           size="sm"
           variant={showPartialStreamPreview ? 'default' : 'outline'}
@@ -371,7 +368,7 @@
     <SurfaceCodegenToolbar {isZh} testIdPrefix="v5" bundle={v5ExportBundle} />
 
     {#if showPartialStreamPreview && partialSnapshot}
-      <div class="v5-partial-box">
+      <div class="rounded-[var(--radius,6px)] border border-border bg-card p-2.5">
         <SurfaceRenderer
           spec={null}
           policy={v5DemoPolicy}
@@ -381,13 +378,12 @@
       </div>
     {/if}
 
-    <pre class="v5-code" data-testid="v5-codegen-output">{compiledOutput}</pre>
+    <pre class="m-0 max-h-60 overflow-auto rounded-[var(--radius,4px)] border border-border bg-card p-3 text-xs leading-[1.45] whitespace-pre text-foreground" data-testid="v5-codegen-output">{compiledOutput}</pre>
   </div>
 
-  <!-- 卡片 D：VirtualTable 树形分层折叠展开 + 吸底粘性汇总行 -->
-  <div class="v5-card v5-mt" data-testid="v5-tree-virtual-table">
-    <div class="v5-card-head">
-      <strong class="v5-card-title">
+  <div class="mt-3.5 flex flex-col gap-2.5 rounded-[var(--radius,6px)] border border-border bg-background p-3.5" data-testid="v5-tree-virtual-table">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <strong class="text-[0.84375rem] text-foreground">
         {isZh
           ? 'VirtualTable 树形分层展开与吸底粘性汇总行 (Tree Hierarchy + Sticky Summary)'
           : 'VirtualTable Tree Hierarchy Expansion & Sticky Summary Footer'}
@@ -428,101 +424,3 @@
     ]}
   />
 </section>
-
-<style>
-  .v5-section {
-    margin-bottom: 1.25rem;
-    padding: 1.125rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 6px);
-    background: var(--card);
-  }
-  .v5-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.75rem;
-    margin-bottom: 0.875rem;
-  }
-  .v5-title { margin: 0 0 0.25rem; color: var(--foreground); font-size: 1rem; font-weight: 600; }
-  .v5-desc { margin: 0; max-width: 62rem; color: var(--muted-foreground); font-size: 0.8125rem; line-height: 1.5; }
-  .v5-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-  .v5-grid-2 {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(21rem, 1fr));
-    gap: 0.875rem;
-  }
-  .v5-mt { margin-top: 0.875rem; }
-  .v5-card {
-    padding: 0.875rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 6px);
-    background: var(--background);
-    display: flex;
-    flex-direction: column;
-    gap: 0.625rem;
-  }
-  .v5-card-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-  .v5-card-title { font-size: 0.84375rem; color: var(--foreground); }
-  .v5-muted { margin: 0; color: var(--muted-foreground); font-size: 0.78125rem; line-height: 1.45; }
-  .v5-readout {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem 0.625rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 4px);
-    background: var(--card);
-    font-size: 0.75rem;
-  }
-  .v5-readout code {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    color: var(--primary);
-    word-break: break-all;
-  }
-  .v5-note-field { display: flex; flex-direction: column; gap: 0.375rem; }
-  .v5-text-input {
-    height: 2rem;
-    padding: 0 0.625rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 4px);
-    background: var(--card);
-    color: var(--foreground);
-    font-size: 0.8125rem;
-  }
-  .v5-popover-card {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    max-width: 18rem;
-    padding: 0.25rem;
-    font-size: 0.75rem;
-  }
-  .v5-partial-box {
-    padding: 0.625rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 6px);
-    background: var(--card);
-  }
-  .v5-code {
-    margin: 0;
-    max-height: 15rem;
-    padding: 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 4px);
-    background: var(--card);
-    color: var(--foreground);
-    font-size: 0.75rem;
-    line-height: 1.45;
-    overflow: auto;
-    white-space: pre;
-  }
-</style>

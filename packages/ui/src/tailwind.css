@@ -15,6 +15,7 @@
 
 @source "./components";
 @source "./recipes.ts";
+@source inline("relative inline-flex max-w-full flex-col items-center gap-1 w-full justify-end h-auto tabular-nums animate-sv-liquid-wave-front animate-sv-liquid-wave-back motion-reduce:animate-none");
 @source not "./components/**/*.test.*";
 @source not "./components/**/*.spec.*";
 
@@ -97,6 +98,8 @@
   --animate-sv-progress-indeterminate: svadmin-progress-indeterminate 1.25s ease-in-out infinite;
   --animate-sv-progress-sheen: svadmin-progress-active-sheen 1.6s ease-in-out infinite;
   --animate-sv-progress-spin: svadmin-progress-spin 1.1s linear infinite;
+  --animate-sv-liquid-wave-front: svadmin-liquid-shift 4s ease-in-out infinite;
+  --animate-sv-liquid-wave-back: svadmin-liquid-shift 6s ease-in-out infinite reverse;
 }
 
 @keyframes svadmin-top-progress-indeterminate {
@@ -129,4 +132,8 @@
 }
 @keyframes svadmin-progress-spin {
   to { transform: rotate(270deg); }
+}
+@keyframes svadmin-liquid-shift {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(12%); }
 }

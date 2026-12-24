@@ -63,40 +63,48 @@
   );
 </script>
 
-<div class="sv-tok-card not-content" data-sv-demo="theme-tokens">
-  <div class="sv-tok-head">
-    <h4>{isZh ? '在线主题工坊：组件级 Token、Pro 卡片模式与多格式导出（含 Figma Variables）' : 'Online Theme Studio: Component Tokens, Pro Carded Mode & Multi-Format Export (incl. Figma Variables)'}</h4>
+<div
+  class="not-content my-5 grid gap-3 rounded-[10px] border border-[var(--sl-color-hairline)] bg-[var(--sl-color-bg-nav,var(--sl-color-bg))] p-4 text-[var(--sl-color-text)]"
+  data-sv-demo="theme-tokens"
+>
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h4 class="m-0 text-[0.95rem] font-semibold">
+      {isZh ? '在线主题工坊：组件级 Token、Pro 卡片模式与多格式导出（含 Figma Variables）' : 'Online Theme Studio: Component Tokens, Pro Carded Mode & Multi-Format Export (incl. Figma Variables)'}
+    </h4>
     <SegmentedControl options={formatOptions} bind:value={format} size="small" ariaLabel="Token export format" />
   </div>
 
-  <div class="sv-tok-controls">
-    <div class="sv-tok-group">
+  <div class="flex flex-wrap items-end gap-3">
+    <div class="grid gap-1 text-[0.74rem]">
       <span>{isZh ? '页面容器风格' : 'Page Surface'}</span>
       <SegmentedControl options={surfaceOptions} bind:value={surfaceStyle} size="small" ariaLabel="Surface style" />
     </div>
-    <div class="sv-tok-group">
+    <div class="grid gap-1 text-[0.74rem]">
       <span>{isZh ? '圆角' : 'Radius'}</span>
       <SegmentedControl options={radiusOptions} bind:value={radiusPx} size="small" ariaLabel="Radius preset" />
     </div>
-    <div class="sv-tok-group">
+    <div class="grid gap-1 text-[0.74rem]">
       <span>{isZh ? '按钮圆角 (Component Token)' : 'Button.radius'}</span>
       <SegmentedControl options={buttonRadiusOptions} bind:value={buttonRadius} size="small" ariaLabel="Button radius token" />
     </div>
-    <div class="sv-tok-group">
+    <div class="grid gap-1 text-[0.74rem]">
       <span>{isZh ? '字号' : 'Font Size'}</span>
       <SegmentedControl options={fontOptions} bind:value={fontSizePx} size="small" ariaLabel="Font size preset" />
     </div>
-    <div class="sv-tok-group">
+    <div class="grid gap-1 text-[0.74rem]">
       <span>{isZh ? '输入变体' : 'Control Variant'}</span>
       <SegmentedControl options={variantOptions} bind:value={variant} size="small" ariaLabel="Control variant" />
     </div>
-    <div class="sv-tok-group">
+    <div class="grid gap-1 text-[0.74rem]">
       <span>{isZh ? '排版方向' : 'Direction'}</span>
       <SegmentedControl options={dirOptions} bind:value={direction} size="small" ariaLabel="Text direction" />
     </div>
-    <label class="sv-tok-select">
+    <label class="grid gap-1 text-[0.74rem]">
       <span>{isZh ? '字体预设' : 'Font Preset'}</span>
-      <select bind:value={fontPreset}>
+      <select
+        class="h-8 rounded-md border border-[var(--sl-color-hairline)] bg-[var(--sl-color-bg)] px-2 text-[0.78rem] text-[var(--sl-color-text)]"
+        bind:value={fontPreset}
+      >
         <option value="system">System UI</option>
         <option value="sans">Sans</option>
         <option value="mono">Monospace</option>
@@ -116,9 +124,9 @@
       }}
     >
       <ProCard title={isZh ? '实时预览卡片' : 'Live ConfigProvider Surface'}>
-        <div dir={direction} style={`font-size:${fontSizePx}px;`} class="sv-tok-surface">
+        <div dir={direction} style={`font-size:${fontSizePx}px;`} class="grid gap-2">
           <Input value={`variant="${variant}" · surface="${surfaceStyle}" · Button.radius=${buttonRadius}`} aria-label="Theme variant sample" />
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <div class="flex flex-wrap gap-2">
             <Button>{isZh ? '主要操作' : 'Primary'}</Button>
             <Button variant="secondary">{isZh ? '次要操作' : 'Secondary'}</Button>
             <Button variant="outline">{isZh ? '线框按钮' : 'Outline'}</Button>
@@ -128,41 +136,5 @@
     </ConfigProvider>
   </div>
 
-  <pre class="sv-tok-code"><code>{output}</code></pre>
+  <pre class="m-0 overflow-x-auto rounded-lg border border-[var(--sl-color-hairline)] bg-[var(--sl-color-bg)] p-3 text-[0.76rem]"><code>{output}</code></pre>
 </div>
-
-<style>
-  .sv-tok-card {
-    margin: 1.25rem 0;
-    padding: 1rem;
-    border: 1px solid var(--sl-color-hairline);
-    border-radius: 0.625rem;
-    background: var(--sl-color-bg-nav, var(--sl-color-bg));
-    color: var(--sl-color-text);
-    display: grid;
-    gap: 0.75rem;
-  }
-  .sv-tok-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
-  .sv-tok-head h4 { margin: 0; font-size: 0.95rem; font-weight: 600; }
-  .sv-tok-controls { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }
-  .sv-tok-group, .sv-tok-select { display: grid; gap: 0.25rem; font-size: 0.74rem; }
-  .sv-tok-select select {
-    height: 2rem;
-    padding: 0 0.5rem;
-    border: 1px solid var(--sl-color-hairline);
-    border-radius: 0.375rem;
-    background: var(--sl-color-bg);
-    color: var(--sl-color-text);
-    font-size: 0.78rem;
-  }
-  .sv-tok-surface { display: grid; gap: 0.5rem; }
-  .sv-tok-code {
-    margin: 0;
-    padding: 0.75rem;
-    border: 1px solid var(--sl-color-hairline);
-    border-radius: 0.5rem;
-    background: var(--sl-color-bg);
-    font-size: 0.76rem;
-    overflow-x: auto;
-  }
-</style>
