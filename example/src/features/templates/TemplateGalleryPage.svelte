@@ -91,7 +91,6 @@
     'exception-500': () => import('./demos/FeedbackDemo.svelte'),
     login: () => import('./demos/LoginDemo.svelte'),
     register: () => import('./demos/RegisterDemo.svelte'),
-    'menu-management': () => import('./demos/MenuManagementDemo.svelte'),
   };
 
   const activeLoader = $derived(DEMO_LOADERS[active] ?? WORKPLACE_LOADER);
