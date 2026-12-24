@@ -224,7 +224,7 @@ const expectations: PackageExpectation[] = [
     contentAssertions: [
       {
         path: 'dist/flow.css',
-        includes: ["@import '@xyflow/svelte/dist/style.css';"],
+        includes: ["@import '@xyflow/svelte/dist/style.css' layer(base);"],
       },
     ],
   },
