@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.39.0](https://github.com/vibeunion/svadmin/compare/surface-v0.38.0...surface-v0.39.0) (2026-12-24)
+
+
+### 🚀 Features
+
+* **horizon-34:** non-XYFlow zero-style closure, @layer/rgba cleanup (418 components), OpenUI cert/cron/migration/risk (99 Rich / 141 stdlib) & ContextCacheMetricsCard ([#1062](https://github.com/vibeunion/svadmin/issues/1062)) ([76f0d03](https://github.com/vibeunion/svadmin/commit/76f0d0365899817e99c39d2023d6dc4737d306b8))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/ui bumped from >=0.127.0 <0.163.0 to >=0.163.0
+
 ## [0.38.0](https://github.com/vibeunion/svadmin/compare/surface-v0.37.0...surface-v0.38.0) (2026-12-24)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0](https://github.com/vibeunion/svadmin/compare/mcp-v0.19.0...mcp-v0.20.0) (2026-12-24)
+
+
+### 🚀 Features
+
+* **horizon-34:** non-XYFlow zero-style closure, @layer/rgba cleanup (418 components), OpenUI cert/cron/migration/risk (99 Rich / 141 stdlib) & ContextCacheMetricsCard ([#1062](https://github.com/vibeunion/svadmin/issues/1062)) ([76f0d03](https://github.com/vibeunion/svadmin/commit/76f0d0365899817e99c39d2023d6dc4737d306b8))
+
 ## [0.19.0](https://github.com/vibeunion/svadmin/compare/mcp-v0.18.0...mcp-v0.19.0) (2026-12-24)
 
 

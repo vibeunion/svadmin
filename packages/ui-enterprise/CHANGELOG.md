@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.9.1](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.9.0...ui-enterprise-v0.9.1) (2026-12-24)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/ui bumped to 0.163.0
+  * peerDependencies
+    * @svadmin/ui bumped from >=0.140.0 <0.163.0 to >=0.163.0
+
 ## [0.9.0](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.8.3...ui-enterprise-v0.9.0) (2026-12-24)
 
 
