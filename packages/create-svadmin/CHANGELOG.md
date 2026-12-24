@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.76.0](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.75.2...create-svadmin-v0.76.0) (2026-12-24)
+
+
+### 🚀 Features
+
+* **horizon30:** 6-package zero-style Tailwind v4 closure (365 components), OpenUI rollout/schema/cost & 109-fn stdlib ([#1055](https://github.com/vibeunion/svadmin/issues/1055)) ([990e819](https://github.com/vibeunion/svadmin/commit/990e81946fed6dbff344f51c57e478380969198a))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/mcp bumped to 0.16.0
+    * @svadmin/surface bumped to 0.35.0
+
 ## [0.75.2](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.75.1...create-svadmin-v0.75.2) (2026-12-24)
 
 

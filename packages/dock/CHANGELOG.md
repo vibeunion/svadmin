@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/vibeunion/svadmin/compare/dock-v0.3.1...dock-v0.4.0) (2026-12-24)
+
+
+### 🚀 Features
+
+* **horizon29:** 5-package zero-palette Tailwind v4 closure (354 components), OpenUI Gantt/Transfer/RBAC & 101-fn stdlib ([#1054](https://github.com/vibeunion/svadmin/issues/1054)) ([3646ee7](https://github.com/vibeunion/svadmin/commit/3646ee7a2eae57acb6f9cc4f19e624c867196515))
+
 ## [0.3.1](https://github.com/vibeunion/svadmin/compare/dock-v0.3.0...dock-v0.3.1) (2026-12-16)
 
 
