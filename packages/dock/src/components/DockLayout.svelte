@@ -150,65 +150,27 @@
   });
 </script>
 
-<div class={cn('svadmin-dock', className)}>
+<div
+  class={cn(
+    'svadmin-dock relative h-full min-h-72 w-full min-w-0 overflow-hidden rounded-md border border-border bg-background [&_.svadmin-dock__panel]:h-full [&_.svadmin-dock__panel]:w-full [&_.svadmin-dock__panel]:overflow-auto [&_.svadmin-dock__panel]:bg-background [&_.svadmin-dock__panel]:text-foreground',
+    className,
+  )}
+>
   <div
     bind:this={host}
-    class={cn('svadmin-dock__host', darkMode ? 'dockview-theme-dark' : 'dockview-theme-light')}
+    class={cn(
+      'svadmin-dock__host absolute inset-0 [--dv-active-sash-color:var(--primary)] [--dv-activegroup-hiddenpanel-tab-background-color:var(--muted)] [--dv-activegroup-hiddenpanel-tab-color:var(--muted-foreground)] [--dv-activegroup-visiblepanel-tab-background-color:var(--background)] [--dv-activegroup-visiblepanel-tab-color:var(--foreground)] [--dv-drag-over-background-color:var(--primary-light-1,color-mix(in_oklch,var(--primary)_16%,transparent))] [--dv-floating-box-shadow:var(--svadmin-shadow-overlay)] [--dv-group-view-background-color:var(--background)] [--dv-icon-hover-background-color:var(--svadmin-fill-2,var(--muted))] [--dv-inactivegroup-hiddenpanel-tab-background-color:var(--muted)] [--dv-inactivegroup-hiddenpanel-tab-color:var(--muted-foreground)] [--dv-inactivegroup-visiblepanel-tab-background-color:var(--background)] [--dv-inactivegroup-visiblepanel-tab-color:var(--muted-foreground)] [--dv-paneview-header-border-color:var(--border)] [--dv-separator-border:var(--border)] [--dv-tab-divider-color:var(--border)] [--dv-tabs-and-actions-container-background-color:var(--muted)]',
+      darkMode ? 'dockview-theme-dark' : 'dockview-theme-light',
+    )}
     role="region"
     aria-label={resolvedAriaLabel}
   ></div>
   {#if error}
-    <p class="svadmin-dock__error" role="alert">{error}</p>
+    <p
+      class="svadmin-dock__error absolute inset-x-3 top-3 z-[1] m-0 text-sm text-destructive"
+      role="alert"
+    >
+      {error}
+    </p>
   {/if}
 </div>
-
-<style>
-  .svadmin-dock {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    min-width: 0;
-    min-height: 18rem;
-    overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 0.5rem);
-    background: var(--background);
-  }
-  .svadmin-dock__host {
-    position: absolute;
-    inset: 0;
-    --dv-group-view-background-color: var(--background);
-    --dv-tabs-and-actions-container-background-color: var(--muted);
-    --dv-activegroup-visiblepanel-tab-background-color: var(--background);
-    --dv-activegroup-hiddenpanel-tab-background-color: var(--muted);
-    --dv-inactivegroup-visiblepanel-tab-background-color: var(--background);
-    --dv-inactivegroup-hiddenpanel-tab-background-color: var(--muted);
-    --dv-activegroup-visiblepanel-tab-color: var(--foreground);
-    --dv-activegroup-hiddenpanel-tab-color: var(--muted-foreground);
-    --dv-inactivegroup-visiblepanel-tab-color: var(--muted-foreground);
-    --dv-inactivegroup-hiddenpanel-tab-color: var(--muted-foreground);
-    --dv-separator-border: var(--border);
-    --dv-tab-divider-color: var(--border);
-    --dv-paneview-header-border-color: var(--border);
-    --dv-active-sash-color: var(--primary);
-    --dv-floating-box-shadow: var(--svadmin-shadow-overlay);
-    --dv-drag-over-background-color: var(--primary-light-1, rgb(60 126 255 / 16%));
-    --dv-icon-hover-background-color: var(--svadmin-fill-2, var(--muted));
-  }
-  .svadmin-dock :global(.svadmin-dock__panel) {
-    width: 100%;
-    height: 100%;
-    overflow: auto;
-    background: var(--background);
-    color: var(--foreground);
-  }
-  .svadmin-dock__error {
-    position: absolute;
-    inset-block-start: var(--svadmin-space-3, 0.75rem);
-    inset-inline: var(--svadmin-space-3, 0.75rem);
-    z-index: 1;
-    margin: 0;
-    color: var(--destructive);
-    font-size: var(--svadmin-text-label, 0.875rem);
-  }
-</style>

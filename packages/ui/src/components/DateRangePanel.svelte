@@ -418,14 +418,21 @@
   }
 </script>
 
-<div class="svadmin-date-range-panel" class:flex-row-reverse={shortcutsPosition === 'right'} lang={locale}>
+<div
+  class="svadmin-date-range-panel flex bg-popover text-popover-foreground"
+  class:flex-row-reverse={shortcutsPosition === 'right'}
+  lang={locale}
+>
   {#if presets.length > 0 && (shortcutsPosition === 'left' || shortcutsPosition === 'right')}
-    <aside class="svadmin-date-range-panel__presets" aria-label={copy.presets}>
+    <aside
+      class="svadmin-date-range-panel__presets flex min-w-30 flex-col gap-1 border-e border-border p-2"
+      aria-label={copy.presets}
+    >
       {#each presets as preset, index (index)}
         {@const allowed = presetAllowed(preset)}
         <button
           type="button"
-          class="svadmin-date-range-panel__preset"
+          class="svadmin-date-range-panel__preset cursor-pointer rounded-[var(--border-radius-small,2px)] border-0 bg-transparent px-2 py-1.5 text-start text-sv-body text-foreground enabled:hover:bg-muted disabled:cursor-not-allowed disabled:text-[var(--svadmin-text-4,var(--muted-foreground))]"
           data-preset-index={index}
           disabled={disabled || !allowed}
           onmouseenter={() => setPresetHover(preset)}
@@ -440,20 +447,20 @@
     </aside>
   {/if}
 
-  <div class="svadmin-date-range-panel__main">
+  <div class="svadmin-date-range-panel__main flex flex-col">
     {#if tzLock.badgeLabel}
       <div
         class="flex items-center justify-end border-b border-border/60 px-2.5 py-1 text-[11px] font-medium text-muted-foreground"
         data-range-timezone-badge={tzLock.formattedOffset ?? tzLock.ianaZone ?? 'locked'}
       >{tzLock.badgeLabel}</div>
     {/if}
-    <div class="svadmin-date-range-panel__calendars">
+    <div class="svadmin-date-range-panel__calendars flex flex-wrap gap-3 p-2">
       {#each [
         { key: 'left', heading: formatRangePaneHeading(leftMonth, viewMode, isZhLocale), days: leftDays, weeks: leftWeeks, nav: -1 },
         { key: 'right', heading: formatRangePaneHeading(rightMonth, viewMode, isZhLocale), days: rightDays, weeks: rightWeeks, nav: 1 },
       ] as pane (pane.key)}
-        <div class="svadmin-date-range-panel__pane" data-pane={pane.key}>
-          <div class="svadmin-date-range-panel__header">
+        <div class="svadmin-date-range-panel__pane w-62" data-pane={pane.key}>
+          <div class="svadmin-date-range-panel__header mb-2 flex items-center justify-between">
             {#if pane.key === 'left'}
               <div class="flex items-center">
                 <Button type="button" variant="ghost" size="icon-sm" aria-label={componentText(i18n, locale, 'datePicker.previousYear')} onclick={() => moveYears(-1)}>
@@ -494,16 +501,18 @@
             <div class="grid grid-cols-3 gap-1 py-1" data-range-picker-mode={viewMode}>
               {#each units as unit (unit.key)}
                 {@const rangeState = viewMode === picker ? isDateInRange(unit.key, previewStart, previewEnd) : { inRange: false, isStart: false, isEnd: false }}
+                {@const unitSelected = rangeState.isStart || rangeState.isEnd}
+                {@const unitHoverRange = Boolean(pendingStart && rangeState.inRange)}
                 <button
                   type="button"
                   disabled={unit.disabled}
                   data-unit-key={unit.key}
                   data-in-range={rangeState.inRange ? 'true' : undefined}
                   data-range-edge={rangeState.isStart ? 'start' : rangeState.isEnd ? 'end' : undefined}
-                  class="svadmin-date-range-panel__day rounded px-1 py-2 text-xs"
+                  class="svadmin-date-range-panel__day inline-flex h-8 cursor-pointer items-center justify-center border-0 px-1 py-2 font-[inherit] text-xs disabled:cursor-not-allowed disabled:text-[var(--svadmin-text-4,var(--muted-foreground))] {unitSelected ? 'is-selected rounded bg-primary text-primary-foreground' : unitHoverRange ? 'is-in-hover-range rounded-none bg-primary/14 text-foreground' : rangeState.inRange ? 'is-in-range rounded bg-accent text-foreground' : 'rounded bg-transparent text-foreground enabled:hover:bg-muted'}"
                   class:is-in-range={rangeState.inRange}
-                  class:is-in-hover-range={Boolean(pendingStart && rangeState.inRange)}
-                  class:is-selected={rangeState.isStart || rangeState.isEnd}
+                  class:is-in-hover-range={unitHoverRange}
+                  class:is-selected={unitSelected}
                   onmouseenter={() => { if (viewMode === picker && pendingStart && !unit.disabled) hoverIso = unit.key; }}
                   onfocus={() => { if (viewMode === picker && pendingStart && !unit.disabled) hoverIso = unit.key; }}
                   onclick={() => handleUnitClick(unit)}
@@ -523,10 +532,11 @@
               {#each pane.weeks as week (week.weekKey)}
                 {@const weekDisabled = disabled || week.days.every((d) => d.disabled)}
                 {@const rangeState = isDateInRange(week.weekKey, previewStart, previewEnd)}
+                {@const weekSelected = rangeState.isStart || rangeState.isEnd}
                 <div
                   class="svadmin-date-picker__week-row"
                   class:is-in-range={rangeState.inRange}
-                  class:is-selected={rangeState.isStart || rangeState.isEnd}
+                  class:is-selected={weekSelected}
                   data-week={week.weekKey}
                 >
                   <button
@@ -539,42 +549,49 @@
                     <button
                       type="button"
                       disabled={disabled || day.disabled}
-                      class="svadmin-date-range-panel__day"
+                      class="svadmin-date-range-panel__day group/rpday inline-flex h-8 cursor-pointer items-center justify-center border-0 font-[inherit] text-sv-body disabled:cursor-not-allowed disabled:text-[var(--svadmin-text-4,var(--muted-foreground))] {day.outside ? 'is-outside text-[var(--svadmin-text-4,var(--muted-foreground))]' : 'text-foreground'} {rangeState.inRange ? 'is-in-range bg-accent' : 'bg-transparent'}"
                       class:is-outside={day.outside}
                       class:is-in-range={rangeState.inRange}
-                      class:is-selected={rangeState.isStart || rangeState.isEnd}
+                      class:is-selected={weekSelected}
                       onmouseenter={() => { if (pendingStart && !weekDisabled) hoverIso = week.weekKey; }}
                       onclick={() => handleDayClick(week.weekKey, weekDisabled)}
-                    ><span>{day.day}</span></button>
+                    >
+                      <span
+                        class="inline-grid size-6 place-items-center rounded-full {weekSelected ? 'bg-primary text-primary-foreground' : 'group-hover/rpday:group-enabled/rpday:bg-muted'}"
+                      >{day.day}</span>
+                    </button>
                   {/each}
                 </div>
               {/each}
             </div>
           {:else}
-            <div class="svadmin-date-range-panel__weekdays">
+            <div class="svadmin-date-range-panel__weekdays grid grid-cols-7">
               {#each weekdays as weekday, idx (idx)}
-                <span>{weekday}</span>
+                <span class="flex h-7 items-center justify-center text-xs font-medium text-muted-foreground">{weekday}</span>
               {/each}
             </div>
 
-            <div class="svadmin-date-range-panel__days">
+            <div class="svadmin-date-range-panel__days grid grid-cols-7">
               {#each pane.days as day (day.iso)}
                 {@const rangeState = day.outside ? { inRange: false, isStart: false, isEnd: false } : isDateInRange(day.iso, previewStart, previewEnd)}
+                {@const daySelected = rangeState.isStart || rangeState.isEnd}
+                {@const dayToday = day.today && !day.outside}
+                {@const dayHoverRange = isHoverPreviewActive && rangeState.inRange}
                 <button
                   type="button"
                   disabled={disabled || day.disabled}
-                  aria-pressed={rangeState.isStart || rangeState.isEnd}
+                  aria-pressed={daySelected}
                   data-iso={day.iso}
                   data-in-range={rangeState.inRange ? 'true' : undefined}
-                  data-hover-preview={isHoverPreviewActive && rangeState.inRange ? 'true' : undefined}
+                  data-hover-preview={dayHoverRange ? 'true' : undefined}
                   data-preset-preview={isPresetHoverActive && rangeState.inRange ? 'true' : undefined}
                   data-range-edge={rangeState.isStart ? 'start' : rangeState.isEnd ? 'end' : undefined}
-                  class="svadmin-date-range-panel__day"
+                  class="svadmin-date-range-panel__day group/rpday inline-flex h-8 cursor-pointer items-center justify-center border-0 font-[inherit] text-sv-body disabled:cursor-not-allowed disabled:text-[var(--svadmin-text-4,var(--muted-foreground))] {day.outside ? 'is-outside text-[var(--svadmin-text-4,var(--muted-foreground))]' : 'text-foreground'} {dayHoverRange ? 'is-in-hover-range rounded-none bg-primary/14' : rangeState.inRange ? 'is-in-range bg-accent' : 'bg-transparent'}"
                   class:is-outside={day.outside}
-                  class:is-today={day.today && !day.outside}
+                  class:is-today={dayToday}
                   class:is-in-range={rangeState.inRange}
-                  class:is-in-hover-range={isHoverPreviewActive && rangeState.inRange}
-                  class:is-selected={rangeState.isStart || rangeState.isEnd}
+                  class:is-in-hover-range={dayHoverRange}
+                  class:is-selected={daySelected}
                   data-day-iso={day.iso}
                   data-outside={day.outside ? 'true' : undefined}
                   onmouseenter={() => {
@@ -589,7 +606,9 @@
                   {#if cellRender}
                     {@render cellRender({ date: day.iso, day: day.day, outside: day.outside })}
                   {:else}
-                    <span>{day.day}</span>
+                    <span
+                      class="inline-grid size-6 place-items-center rounded-full {daySelected ? 'bg-primary text-primary-foreground' : dayToday ? 'ring-1 ring-inset ring-primary group-hover/rpday:group-enabled/rpday:bg-muted' : 'group-hover/rpday:group-enabled/rpday:bg-muted'}"
+                    >{day.day}</span>
                   {/if}
                 </button>
               {/each}
@@ -653,112 +672,3 @@
     />
   </div>
 </div>
-
-<style>
-  .svadmin-date-range-panel {
-    display: flex;
-    background: var(--popover);
-    color: var(--popover-foreground);
-  }
-  .svadmin-date-range-panel__presets {
-    display: flex;
-    flex-direction: column;
-    gap: var(--svadmin-space-1, 0.25rem);
-    min-width: 7.5rem;
-    padding: var(--svadmin-space-2, 0.5rem);
-    border-inline-end: 1px solid var(--border);
-  }
-  .svadmin-date-range-panel__preset {
-    padding: 0.375rem 0.5rem;
-    border: 0;
-    border-radius: var(--border-radius-small, 2px);
-    background: transparent;
-    color: var(--foreground);
-    font-size: var(--svadmin-text-body);
-    text-align: start;
-    cursor: pointer;
-  }
-  .svadmin-date-range-panel__preset:hover:not(:disabled) {
-    background: var(--muted);
-  }
-  .svadmin-date-range-panel__preset:disabled {
-    color: var(--svadmin-text-4, var(--muted-foreground));
-    cursor: not-allowed;
-  }
-  .svadmin-date-range-panel__main {
-    display: flex;
-    flex-direction: column;
-  }
-  .svadmin-date-range-panel__calendars {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--svadmin-space-3, 0.75rem);
-    padding: var(--svadmin-space-2, 0.5rem);
-  }
-  .svadmin-date-range-panel__pane {
-    width: 15.5rem;
-  }
-  .svadmin-date-range-panel__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: var(--svadmin-space-2, 0.5rem);
-  }
-  .svadmin-date-range-panel__weekdays,
-  .svadmin-date-range-panel__days {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-  }
-  .svadmin-date-range-panel__weekdays span {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 1.75rem;
-    color: var(--muted-foreground);
-    font-size: var(--svadmin-text-caption, 0.75rem);
-    font-weight: 500;
-  }
-  .svadmin-date-range-panel__day {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 2rem;
-    border: 0;
-    background: transparent;
-    color: var(--foreground);
-    font: inherit;
-    font-size: var(--svadmin-text-body);
-    cursor: pointer;
-  }
-  .svadmin-date-range-panel__day > span {
-    display: inline-grid;
-    place-items: center;
-    width: 1.5rem;
-    height: 1.5rem;
-    border-radius: 999px;
-  }
-  .svadmin-date-range-panel__day.is-outside {
-    color: var(--svadmin-text-4, var(--muted-foreground));
-  }
-  .svadmin-date-range-panel__day.is-in-range {
-    background: var(--accent);
-  }
-  .svadmin-date-range-panel__day.is-in-hover-range {
-    background: color-mix(in oklch, var(--primary) 14%, transparent);
-    border-radius: 0;
-  }
-  .svadmin-date-range-panel__day.is-selected > span {
-    background: var(--primary);
-    color: var(--primary-foreground);
-  }
-  .svadmin-date-range-panel__day.is-today:not(.is-selected) > span {
-    box-shadow: inset 0 0 0 1px var(--primary);
-  }
-  .svadmin-date-range-panel__day:hover:not(:disabled):not(.is-selected) > span {
-    background: var(--muted);
-  }
-  .svadmin-date-range-panel__day:disabled {
-    color: var(--svadmin-text-4, var(--muted-foreground));
-    cursor: not-allowed;
-  }
-</style>

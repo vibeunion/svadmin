@@ -19,16 +19,16 @@
   }
 
   function toneBadgeClass(tone: unknown): string {
-    if (tone === 'success') return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
-    if (tone === 'warning') return 'bg-amber-500/15 text-amber-700 dark:text-amber-300';
+    if (tone === 'success') return 'bg-success/15 text-success';
+    if (tone === 'warning') return 'bg-warning/15 text-warning';
     if (tone === 'danger') return 'bg-destructive/15 text-destructive';
     if (tone === 'info') return 'bg-primary/12 text-primary';
     return 'bg-muted text-muted-foreground';
   }
 
   function toneBarClass(tone: unknown): string {
-    if (tone === 'success') return 'bg-emerald-500';
-    if (tone === 'warning') return 'bg-amber-500';
+    if (tone === 'success') return 'bg-success';
+    if (tone === 'warning') return 'bg-warning';
     if (tone === 'danger') return 'bg-destructive';
     if (tone === 'info') return 'bg-primary';
     return 'bg-primary/80';

@@ -552,3 +552,18 @@ export {
   type MemoryLifecycleState,
   type MemoryScopeKind,
 } from './components/MemoryContextCard.svelte';
+
+// Horizon-29 Lane 3: pure-Tailwind PromptVariableFormCard.
+export {
+  default as PromptVariableFormCard,
+  computePromptVariableSummary,
+  extractPromptTemplateVariables,
+  interpolatePromptTemplate,
+  mergePromptVariableSchemas,
+  type PromptVariableFormCardProps,
+  type PromptVariableInputKind,
+  type PromptVariablePreset,
+  type PromptVariableSchemaItem,
+  type PromptVariableSemanticSlot,
+  type PromptVariableSummary,
+} from './components/PromptVariableFormCard.svelte';

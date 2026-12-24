@@ -269,5 +269,8 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('PivotCrossTab').components.some((c) => c.name === 'PivotCheckCascaderSlaWidgets')).toBe(true);
     expect(searchCatalog('@Npv').components.some((c) => c.name === 'OpenUIFinanceFuzzyStdlib')).toBe(true);
     expect(searchCatalog('MemoryContextCard').components.some((c) => c.name === 'MemoryContextCard')).toBe(true);
+    expect(searchCatalog('GanttMilestoneTrack').components.some((c) => c.name === 'GanttTransferDiffPermissionWidgets')).toBe(true);
+    expect(searchCatalog('@SemverCompare').components.some((c) => c.name === 'OpenUISemverSecurityStdlib')).toBe(true);
+    expect(searchCatalog('PromptVariableFormCard').components.some((c) => c.name === 'PromptVariableFormCard')).toBe(true);
   });
 });

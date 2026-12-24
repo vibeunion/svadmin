@@ -40,9 +40,9 @@
     tone === 'info'
       ? 'border-primary/50 bg-primary/10 text-primary'
       : tone === 'warning'
-        ? 'border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+        ? 'border-warning/50 bg-warning/10 text-warning'
         : tone === 'success'
-          ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+          ? 'border-success/50 bg-success/10 text-success'
           : 'border-border bg-muted/70 text-muted-foreground',
   );
 </script>
