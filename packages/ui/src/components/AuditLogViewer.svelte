@@ -218,7 +218,7 @@
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <div class="bg-card shadow-[var(--shadow-overlay)] w-full max-w-2xl h-full flex flex-col animate-in slide-in-from-right duration-300" onclick={(e) => e.stopPropagation()}>
       <!-- Drawer Header -->
-      <div class="p-6 shadow-[0_1px_0_rgba(0,0,0,0.05)] dark:shadow-[0_1px_0_rgba(255,255,255,0.05)] flex items-center justify-between bg-muted/30">
+      <div class="flex items-center justify-between border-b border-border/60 bg-muted/30 p-6">
         <div>
           <h2 class="text-lg font-bold text-foreground flex items-center gap-2">
             <FileSearch class="h-5 w-5 text-primary" />
@@ -232,7 +232,7 @@
       </div>
 
       <!-- Meta Tags -->
-      <div class="px-6 py-3 shadow-[0_1px_0_rgba(0,0,0,0.05)] dark:shadow-[0_1px_0_rgba(255,255,255,0.05)] flex items-center gap-2 flex-wrap">
+      <div class="flex flex-wrap items-center gap-2 border-b border-border/60 px-6 py-3">
         <Badge variant="outline">{drawerLog.action}</Badge>
         {#if drawerLog.resource}
           <Badge variant="secondary">{drawerLog.resource}</Badge>
@@ -248,7 +248,7 @@
       </div>
 
       <!-- Footer -->
-      <div class="p-4 shadow-[0_-1px_0_rgba(0,0,0,0.05)] dark:shadow-[0_-1px_0_rgba(255,255,255,0.05)] bg-muted/20 text-end text-[11px] text-muted-foreground font-medium">
+      <div class="border-t border-border/60 bg-muted/20 p-4 text-end text-[11px] font-medium text-muted-foreground">
         System audit snapshot · Read-only
       </div>
     </div>

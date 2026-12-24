@@ -108,7 +108,7 @@
       : inputState === 'error'
         ? 'border-transparent bg-[var(--danger-light-1,var(--destructive-subtle,var(--muted)))] focus-within:border-destructive focus-within:bg-card'
         : inputState === 'warning'
-          ? 'border-transparent bg-[var(--warning-light-1,rgba(245,158,11,0.1))] focus-within:border-warning focus-within:bg-card'
+          ? 'border-transparent bg-[var(--warning-light-1,color-mix(in_oklch,var(--warning)_12%,transparent))] focus-within:border-warning focus-within:bg-card'
           : 'border-transparent bg-[var(--svadmin-fill-2,var(--muted))] hover:bg-[var(--svadmin-fill-3,var(--muted))] focus-within:border-[var(--ring,var(--primary))] focus-within:bg-card',
   );
 

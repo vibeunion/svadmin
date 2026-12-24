@@ -680,6 +680,21 @@ export const HORIZON_COMPONENT_CATALOG: readonly HorizonDesignSpec[] = [
     ['executionId', 'title', 'command', 'cwd', 'runtime', 'status', 'exitCode', 'durationMs', 'cpuTimeMs', 'memoryPeakMb', 'networkPolicy', 'filesystemPolicy', 'timedOut', 'oomKilled', 'stdout', 'stderr', 'onRerunCommand', 'onKillProcess', 'computeSandboxExecutionSummary'],
     [], [], ['root', 'header', 'policy', 'metrics', 'output', 'actions'], '--svadmin-ai-',
     ['Mount `AgentSandboxExecutionCard` in coding or DevOps agent threads to expose container isolation policies, CPU/memory/exit-code telemetry, stdout/stderr streams, and one-click process kill or command rerun.']),
+  spec('CertCronMigrationRiskWidgets', '@svadmin/surface', '@svadmin/surface/rich', SURFACE_STYLE, 'generative-surface',
+    'Zero-`<style>` pure-Tailwind in-canvas OpenUI TLS/mTLS/SAML certificate expiry table, cron worker schedule & failure-streak card, schema migration ledger, and 5x5 enterprise risk register card (`CertificateExpiryTable` + `computeCertificateExpirySummary`, `CronJobScheduleCard` + `computeCronJobScheduleSummary`, `MigrationHistoryTable` + `computeMigrationHistorySummary`, `RiskMatrixCard` + `computeRiskMatrixSummary`) across Rich/Chat catalogs (99 Rich / 111 total surface widgets), zero-`<style>` Svelte 5 codegen, and 8-channel IM compilers.',
+    ['CertificateExpiryTable', 'CronJobScheduleCard', 'MigrationHistoryTable', 'RiskMatrixCard', 'certificates', 'daysRemaining', 'jobs', 'schedule', 'migrations', 'checksum', 'risks', 'likelihood', 'impact', 'param', 'actionParam'],
+    [], [], ['surface', 'certificate-expiry-table', 'cron-job-schedule-card', 'migration-history-table', 'risk-matrix-card'], '--svadmin-surface-',
+    ['Use `CertificateExpiryTable` to track TLS/mTLS/SAML renewal windows, inspect scheduled worker streaks via `CronJobScheduleCard`, audit DDL drift with `MigrationHistoryTable`, and score 5x5 likelihood×impact posture via `RiskMatrixCard`.']),
+  spec('OpenUICertCronRiskStdlib', '@svadmin/surface', '@svadmin/surface/openui', SURFACE_STYLE, 'generative-surface',
+    'Zero-eval OpenUI 5x5 risk severity classifier, 5-field cron cadence formatter, certificate validity classifier, algorithm-preserving checksum shortener, trailing streak run-length counter, prototype-safe grouped arithmetic mean, normalized Shannon evenness & numeric range clamper stdlib (`@RiskBand`, `@FormatCron`, `@CertStatus`, `@ChecksumShort`, `@StreakCount`, `@GroupAvg`, `@NormalizedEntropy`, `@ClampRange` — reaching 141 built-in extended stdlib functions) in `BUILTIN_CERT_CRON_RISK_STDLIB_FUNCTIONS`.',
+    ['@RiskBand', '@FormatCron', '@CertStatus', '@ChecksumShort', '@StreakCount', '@GroupAvg', '@NormalizedEntropy', '@ClampRange'],
+    [], [], ['surface', 'expression'], '--svadmin-surface-',
+    ['Use `@RiskBand(likelihood, impact)`, `@FormatCron(expr)`, `@CertStatus(days, 14)`, `@ChecksumShort(digest, 8)`, `@StreakCount(runs, "failed", "status")`, `@GroupAvg(rows, "region", "latencyMs")`, `@NormalizedEntropy(shares)`, and `@ClampRange(series, 0, 100)` inside zero-eval OpenUI expressions.']),
+  spec('ContextCacheMetricsCard', '@svadmin/ai-elements', '@svadmin/ai-elements', AI_STYLE, 'ai-workspace',
+    'Zero-`<style>` pure-Tailwind enterprise prompt prefix & KV context cache hit-rate, TTFT acceleration & FinOps savings telemetry card (`ephemeral-5m | ephemeral-1h | explicit-ttl | prefix-auto` modes, `hit | write | expired | bypassed` segment states, `computeContextCacheSummary`, stacked read/write/uncached token meter, `savedUsd` & `ttftSavedMs` pills, `onWarmCache`, `onPurgeCache`, and `AIProvider` telemetry).',
+    ['cacheKey', 'title', 'modelId', 'mode', 'cachedReadTokens', 'cacheWriteTokens', 'uncachedInputTokens', 'savedUsd', 'ttftSavedMs', 'segments', 'onWarmCache', 'onPurgeCache', 'computeContextCacheSummary'],
+    [], [], ['root', 'header', 'meter', 'summary', 'segments', 'actions'], '--svadmin-ai-',
+    ['Mount `ContextCacheMetricsCard` in long-context agent turns or FinOps headers to expose prefix cache read vs write token ratios, TTFT latency savings, TTL breakpoint segments, and one-click cache warm/purge actions.']),
 ];
 
 export const HORIZON_SEMANTIC_GUIDANCE: readonly string[] = [

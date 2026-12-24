@@ -13,6 +13,7 @@ import { renderRolloutSchemaCostBreadcrumbWidgetMarkup } from './codegen-rollout
 import { renderTimelineAuditRateLimitEnvWidgetMarkup } from './codegen-timeline-audit-widgets.js';
 import { renderKanbanPostmortemFlagApiWidgetMarkup } from './codegen-kanban-postmortem-widgets.js';
 import { renderWebhookSecretQueueComplianceWidgetMarkup } from './codegen-webhook-queue-widgets.js';
+import { renderCertCronMigrationRiskWidgetMarkup } from './codegen-cert-cron-widgets.js';
 import { renderOpsCohortTopologyWidgetMarkup } from './codegen-ops-cohort-widgets.js';
 import { renderPivotCheckCascaderSlaWidgetMarkup } from './codegen-pivot-check-widgets.js';
 import type {
@@ -741,7 +742,8 @@ export function renderSurfaceWidgetMarkup(
       renderRolloutSchemaCostBreadcrumbWidgetMarkup(widget, innerIndent, title) ??
       renderTimelineAuditRateLimitEnvWidgetMarkup(widget, innerIndent, title) ??
       renderKanbanPostmortemFlagApiWidgetMarkup(widget, innerIndent, title) ??
-      renderWebhookSecretQueueComplianceWidgetMarkup(widget, innerIndent, title);
+      renderWebhookSecretQueueComplianceWidgetMarkup(widget, innerIndent, title) ??
+      renderCertCronMigrationRiskWidgetMarkup(widget, innerIndent, title);
     if (extraLines) {
       lines.push(...extraLines);
     } else {

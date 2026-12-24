@@ -23,9 +23,9 @@
     { name: 'RPS', data: [120, 165, 148] },
   ];
   const slices = [
-    { label: 'Direct', value: 54, color: '#165DFF' },
-    { label: 'Organic', value: 32, color: '#14C9C9' },
-    { label: 'Partner', value: 14, color: '#FF7D00' },
+    { label: 'Direct', value: 54, color: 'var(--chart-1)' },
+    { label: 'Organic', value: 32, color: 'var(--chart-2)' },
+    { label: 'Partner', value: 14, color: 'var(--chart-3)' },
   ];
   const funnelData = [
     { label: 'Visit', value: 1000 },

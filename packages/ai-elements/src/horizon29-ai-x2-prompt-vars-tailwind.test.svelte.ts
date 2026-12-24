@@ -17,16 +17,12 @@ const RAW_PALETTE_RE =
 
 const ENGINE_STYLE_WHITELIST = new Set([
   'Canvas.svelte',
-  'CodeBlockLine.svelte',
   'Connection.svelte',
   'Controls.svelte',
   'Animated.svelte',
   'Temporary.svelte',
   'Node.svelte',
   'Panel.svelte',
-  'Shimmer.svelte',
-  'TerminalContent.svelte',
-  'TerminalStatus.svelte',
   'Toolbar.svelte',
 ]);
 
@@ -49,7 +45,7 @@ afterEach(() => {
 });
 
 describe('Horizon-29 Lane 3: Full-Package @svadmin/ai-elements Zero-Palette & Internal Zero-<style> Closure + PromptVariableFormCard', () => {
-  it('enforces 100% zero raw Tailwind palettes across ALL src/**/*.svelte files and zero <style> outside the 12 engine bridges (including internal/Tooltip.svelte)', () => {
+  it('enforces 100% zero raw Tailwind palettes across ALL src/**/*.svelte files and zero <style> outside the 8 XYFlow engine bridges (including internal/Tooltip.svelte)', () => {
     const allSvelte = collectSvelteFiles(currentDir);
     expect(allSvelte.length).toBeGreaterThanOrEqual(465);
 
@@ -67,7 +63,7 @@ describe('Horizon-29 Lane 3: Full-Package @svadmin/ai-elements Zero-Palette & In
     for (const bearer of styleBearers) {
       expect(ENGINE_STYLE_WHITELIST.has(bearer), `Unexpected <style> in ${bearer}`).toBe(true);
     }
-    expect(styleBearers.length).toBeLessThanOrEqual(12);
+    expect(styleBearers.length).toBeLessThanOrEqual(8);
     expect(readFileSync(join(currentDir, './internal/Tooltip.svelte'), 'utf8')).not.toContain(
       '<style',
     );

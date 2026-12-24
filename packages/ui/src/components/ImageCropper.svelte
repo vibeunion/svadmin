@@ -249,7 +249,7 @@
     <!-- Aspect Ratio Overlay Grid -->
     <div
       style="aspect-ratio: {aspectRatio};"
-      class="absolute w-48 max-h-56 border-2 border-primary/80 rounded pointer-events-none shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]"
+      class="pointer-events-none absolute max-h-56 w-48 rounded border-2 border-primary/80 shadow-[0_0_0_9999px_var(--svadmin-mask,color-mix(in_oklab,CanvasText_45%,transparent))]"
     ></div>
   </div>
 

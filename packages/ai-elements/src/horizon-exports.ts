@@ -617,3 +617,16 @@ export {
   type SandboxNetworkPolicyKind,
   type SandboxRuntimeIsolationKind,
 } from './components/AgentSandboxExecutionCard.svelte';
+
+// Horizon-34 Lane 3: pure-Tailwind ContextCacheMetricsCard.
+export {
+  default as ContextCacheMetricsCard,
+  computeContextCacheSummary,
+  type ContextCacheMetricsCardProps,
+  type ContextCacheSegmentEntry,
+  type ContextCacheSegmentState,
+  type ContextCacheSemanticSlot,
+  type ContextCacheStrategyMode,
+  type ContextCacheSummary,
+  type ContextCacheSummaryInput,
+} from './components/ContextCacheMetricsCard.svelte';

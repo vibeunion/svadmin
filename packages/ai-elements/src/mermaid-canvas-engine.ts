@@ -198,9 +198,9 @@ export function renderLightweightMermaidSvg(code: string): MermaidDiagramLayoutR
     for (const actor of participants) {
       const cx = actorX.get(actor) ?? 80;
       svgParts.push(
-        `<rect x="${cx - 52}" y="20" width="104" height="34" rx="6" fill="var(--card, #ffffff)" stroke="var(--primary, #2563eb)" stroke-width="1.5"/>`,
-        `<text x="${cx}" y="41" text-anchor="middle" font-size="12" font-family="system-ui, sans-serif" fill="var(--foreground, #0f172a)">${escapeXml(actor)}</text>`,
-        `<line x1="${cx}" y1="54" x2="${cx}" y2="${height - 20}" stroke="var(--border, #cbd5e1)" stroke-dasharray="4 3"/>`,
+        `<rect x="${cx - 52}" y="20" width="104" height="34" rx="6" fill="var(--card, Canvas)" stroke="var(--primary, Highlight)" stroke-width="1.5"/>`,
+        `<text x="${cx}" y="41" text-anchor="middle" font-size="12" font-family="system-ui, sans-serif" fill="var(--foreground, CanvasText)">${escapeXml(actor)}</text>`,
+        `<line x1="${cx}" y1="54" x2="${cx}" y2="${height - 20}" stroke="var(--border, color-mix(in oklab, CanvasText 24%, Canvas))" stroke-dasharray="4 3"/>`,
       );
     }
 
@@ -210,8 +210,8 @@ export function renderLightweightMermaidSvg(code: string): MermaidDiagramLayoutR
       const y = 88 + idx * rowSpacing;
       const midX = (x1 + x2) / 2;
       svgParts.push(
-        `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="var(--foreground, #0f172a)" stroke-width="1.5" marker-end="url(#svadmin-mm-arrow)"/>`,
-        `<text x="${midX}" y="${y - 6}" text-anchor="middle" font-size="11" font-family="system-ui, sans-serif" fill="var(--muted-foreground, #475569)">${escapeXml(msg.text)}</text>`,
+        `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="var(--foreground, CanvasText)" stroke-width="1.5" marker-end="url(#svadmin-mm-arrow)"/>`,
+        `<text x="${midX}" y="${y - 6}" text-anchor="middle" font-size="11" font-family="system-ui, sans-serif" fill="var(--muted-foreground, color-mix(in oklab, CanvasText 68%, Canvas))">${escapeXml(msg.text)}</text>`,
       );
     });
 
@@ -323,7 +323,7 @@ export function renderLightweightMermaidSvg(code: string): MermaidDiagramLayoutR
 
   const svgParts: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${maxX} ${maxY}" width="${maxX}" height="${maxY}" data-mermaid-kind="flowchart" data-mermaid-dir="${direction}">`,
-    '<defs><marker id="svadmin-mm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted-foreground, #64748b)"/></marker></defs>',
+    '<defs><marker id="svadmin-mm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted-foreground, color-mix(in oklab, CanvasText 62%, Canvas))"/></marker></defs>',
   ];
 
   for (const edge of edges) {
@@ -335,11 +335,11 @@ export function renderLightweightMermaidSvg(code: string): MermaidDiagramLayoutR
     const x2 = direction === 'LR' ? dst.x : dst.x + dst.w / 2;
     const y2 = direction === 'LR' ? dst.y + dst.h / 2 : dst.y;
     svgParts.push(
-      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--muted-foreground, #64748b)" stroke-width="1.5" marker-end="url(#svadmin-mm-arrow)"/>`,
+      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--muted-foreground, color-mix(in oklab, CanvasText 62%, Canvas))" stroke-width="1.5" marker-end="url(#svadmin-mm-arrow)"/>`,
     );
     if (edge.label) {
       svgParts.push(
-        `<text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 - 4}" text-anchor="middle" font-size="11" font-family="system-ui, sans-serif" fill="var(--muted-foreground, #475569)">${escapeXml(edge.label)}</text>`,
+        `<text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 - 4}" text-anchor="middle" font-size="11" font-family="system-ui, sans-serif" fill="var(--muted-foreground, color-mix(in oklab, CanvasText 68%, Canvas))">${escapeXml(edge.label)}</text>`,
       );
     }
   }
@@ -347,8 +347,8 @@ export function renderLightweightMermaidSvg(code: string): MermaidDiagramLayoutR
   for (const node of nodes.values()) {
     svgParts.push(
       `<g data-mermaid-node="${escapeXml(node.id)}">`,
-      `<rect x="${node.x}" y="${node.y}" width="${node.w}" height="${node.h}" rx="8" fill="var(--card, #ffffff)" stroke="var(--primary, #2563eb)" stroke-width="1.5"/>`,
-      `<text x="${node.x + node.w / 2}" y="${node.y + 24}" text-anchor="middle" font-size="12" font-weight="500" font-family="system-ui, sans-serif" fill="var(--foreground, #0f172a)">${escapeXml(node.label)}</text>`,
+      `<rect x="${node.x}" y="${node.y}" width="${node.w}" height="${node.h}" rx="8" fill="var(--card, Canvas)" stroke="var(--primary, Highlight)" stroke-width="1.5"/>`,
+      `<text x="${node.x + node.w / 2}" y="${node.y + 24}" text-anchor="middle" font-size="12" font-weight="500" font-family="system-ui, sans-serif" fill="var(--foreground, CanvasText)">${escapeXml(node.label)}</text>`,
       '</g>',
     );
   }
