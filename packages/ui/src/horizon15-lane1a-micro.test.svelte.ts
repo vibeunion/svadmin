@@ -69,25 +69,23 @@ describe('Horizon-15 Lane 1A', () => {
     expect(track?.getAttribute('data-size')).toBe('small');
 
     const source = readSource('./components/RadioGroup.svelte');
+    expect(source).not.toContain('<style');
     expect(source).toContain('data-slot="radio-indicator"');
-    expect(source).toContain('width: 14px;');
-    expect(source).toContain('height: 14px;');
-    expect(source).toContain('border: 2px solid var(--svadmin-border-3, var(--border));');
-    expect(source).toContain('width: 6px;');
-    expect(source).toContain('height: 6px;');
-    expect(source).toContain('var(--svadmin-easing-overshoot, cubic-bezier(0.3, 1.3, 0.3, 1))');
-    expect(source).toContain('background-color: var(--svadmin-fill-2, var(--muted));');
-    expect(source).toContain('padding: 2px;');
-    expect(source).toContain('border: 0;');
-    expect(source).toContain('border-inline-start: 1px solid var(--border);');
-    expect(source).toContain('height: 24px;');
-    expect(source).toContain('height: 20px;');
-    expect(source).toContain('height: 28px;');
-    expect(source).toContain('height: 24px;');
-    expect(source).toContain('height: 32px;');
-    expect(source).toContain('height: 28px;');
-    expect(source).toContain('height: 36px;');
-    expect(source).toContain('height: 32px;');
+    expect(source).toContain('w-[14px]');
+    expect(source).toContain('h-[14px]');
+    expect(source).toContain('border-2 border-[var(--svadmin-border-3,var(--border))]');
+    expect(source).toContain('after:w-[6px]');
+    expect(source).toContain('after:h-[6px]');
+    expect(source).toContain('after:ease-[var(--svadmin-easing-overshoot,cubic-bezier(0.3,1.3,0.3,1))]');
+    expect(source).toContain('bg-[var(--svadmin-fill-2,var(--muted))]');
+    expect(source).toContain('p-[2px]');
+    expect(source).toContain('border-0');
+    expect(source).toContain('border-s border-border');
+    expect(source).toContain('h-[24px]');
+    expect(source).toContain('h-[20px]');
+    expect(source).toContain('h-[28px]');
+    expect(source).toContain('h-[32px]');
+    expect(source).toContain('h-[36px]');
   });
 
   it('counts graphemes with Intl.Segmenter and supports errorOnly and exceedFormatter', async () => {

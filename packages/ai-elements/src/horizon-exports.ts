@@ -567,3 +567,14 @@ export {
   type PromptVariableSemanticSlot,
   type PromptVariableSummary,
 } from './components/PromptVariableFormCard.svelte';
+
+// Horizon-30 Lane 3: pure-Tailwind CitationVerificationCard.
+export {
+  default as CitationVerificationCard,
+  computeCitationVerificationSummary,
+  type CitationClaimEntry,
+  type CitationClaimVerdict,
+  type CitationVerificationCardProps,
+  type CitationVerificationSemanticSlot,
+  type CitationVerificationSummary,
+} from './components/CitationVerificationCard.svelte';

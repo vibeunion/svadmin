@@ -16,7 +16,12 @@
   <SettingsGroup title="界面">
     <SettingsFieldRow label="设计预设">
       {#snippet control()}
-        <select aria-label="设计预设" value={brand.preset} onchange={event => choosePreset(event.currentTarget.value)}>
+        <select
+          aria-label="设计预设"
+          class="min-h-10 max-w-full rounded-md border border-border bg-background p-2 font-sans text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          value={brand.preset}
+          onchange={event => choosePreset(event.currentTarget.value)}
+        >
           {#each Object.entries(designPresets) as [id, preset] (id)}
             <option value={id}>{preset.label}</option>
           {/each}
@@ -25,8 +30,3 @@
     </SettingsFieldRow>
   </SettingsGroup>
 </ContentPageShell>
-
-<style>
-  select { max-width: 100%; min-height: 2.5rem; padding: .5rem; border: 1px solid var(--border); border-radius: .375rem; background: var(--background); color: var(--foreground); font: inherit; }
-  select:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-</style>

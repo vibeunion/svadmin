@@ -261,8 +261,9 @@ describe('Wave R5-2C: ConfigProvider, renderEmpty, A11y & RTL parity', () => {
 
     // Static CSS checks for ImagePreview centered left:50% & Tour/Trigger logical border-inline-start
     const imagePreviewSrc = readSrc('components/ImagePreview.svelte');
-    expect(imagePreviewSrc).toContain('left: 50%;');
-    expect(imagePreviewSrc).not.toMatch(/\.svadmin-image-preview__(?:toolbar|thumbs)[^}]*inset-inline-start:\s*50%/);
+    expect(imagePreviewSrc).not.toContain('<style');
+    expect(imagePreviewSrc).toContain('left-1/2');
+    expect(imagePreviewSrc).not.toContain('start-1/2');
     expect(readSrc('components/Tour.svelte')).toContain('border-inline-start: 1px solid var(--border);');
     expect(readSrc('components/Trigger.svelte')).toContain('border-inline-start: 1px solid var(--border);');
     const testHostSrc = readSrc('components/r5-2c-a11y-rtl.test-host.svelte');

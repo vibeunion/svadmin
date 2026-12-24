@@ -295,6 +295,45 @@
     value = result;
     emitChange(result);
   }
+
+  const isErrorState = $derived(invalid || resolvedStatus === 'error');
+  const dateRangeTriggerClass = $derived(
+    cn(
+      'svadmin-date-range-trigger group/dr-trigger flex w-full cursor-pointer items-center gap-1 rounded-[var(--border-radius-small,2px)] border text-[length:var(--svadmin-text-body)] text-foreground shadow-none transition-colors duration-100 focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-ring',
+      hasClearableRange && 'svadmin-date-range-trigger--with-clear',
+      size === 'mini'
+        ? 'min-h-[24px] px-2 text-xs'
+        : size === 'small'
+          ? 'min-h-[28px] px-2.5 text-[0.8125rem]'
+          : size === 'large'
+            ? 'min-h-[36px] px-3.5 text-[0.9375rem]'
+            : 'min-h-[var(--svadmin-control-h)] px-3',
+      disabled
+        ? 'cursor-not-allowed border-transparent bg-[var(--svadmin-fill-2,var(--muted))] text-[var(--svadmin-text-4)] opacity-100'
+        : variant === 'borderless'
+          ? 'border-transparent bg-transparent'
+          : variant === 'underlined'
+            ? 'rounded-none border-x-0 border-t-0 border-b border-b-border bg-transparent px-0'
+            : isErrorState
+              ? variant === 'outlined'
+                ? 'border-destructive bg-card'
+                : 'border-transparent bg-[var(--danger-light-1)] hover:bg-[var(--danger-light-2)] focus-within:border-destructive focus-within:bg-card data-[state=open]:border-destructive data-[state=open]:bg-card'
+              : resolvedStatus === 'warning'
+                ? 'border-transparent bg-[var(--warning-light-1)] hover:bg-[var(--warning-light-2)] focus-within:border-warning focus-within:bg-card data-[state=open]:border-warning data-[state=open]:bg-card'
+                : variant === 'outlined'
+                  ? 'border-border bg-card focus-within:border-[var(--svadmin-input-focus-border-color,var(--ring))] data-[state=open]:border-[var(--svadmin-input-focus-border-color,var(--ring))]'
+                  : 'border-[var(--svadmin-input-border-color,transparent)] bg-[var(--svadmin-input-bg,var(--svadmin-fill-2,var(--muted)))] hover:bg-[var(--svadmin-input-hover-bg,var(--svadmin-fill-3,var(--border)))] focus-visible:border-[var(--svadmin-input-focus-border-color,var(--ring))] focus-visible:bg-[var(--svadmin-input-focus-bg,var(--card))] focus-within:border-[var(--svadmin-input-focus-border-color,var(--ring))] focus-within:bg-[var(--svadmin-input-focus-bg,var(--card))] data-[state=open]:border-[var(--svadmin-input-focus-border-color,var(--ring))] data-[state=open]:bg-[var(--svadmin-input-focus-bg,var(--card))]',
+      'disabled:cursor-not-allowed disabled:border-transparent disabled:bg-[var(--svadmin-fill-2,var(--muted))] disabled:text-[var(--svadmin-text-4)] disabled:opacity-100 data-[disabled=true]:cursor-not-allowed data-[disabled=true]:border-transparent data-[disabled=true]:bg-[var(--svadmin-fill-2,var(--muted))] data-[disabled=true]:text-[var(--svadmin-text-4)]',
+    ),
+  );
+  const trailingSlotClass = 'svadmin-date-range-trigger__trailing relative ms-auto inline-flex size-[18px] shrink-0 items-center justify-center';
+  const calendarIconClass = $derived(
+    cn(
+      'svadmin-date-range-trigger__calendar h-4 w-4 opacity-50 transition-opacity duration-100',
+      hasClearableRange && 'group-hover/dr-trigger:opacity-0 group-focus-within/dr-trigger:opacity-0',
+    ),
+  );
+  const clearBtnClass = 'svadmin-date-range-clear pointer-events-none absolute inset-0 m-auto inline-grid size-[14px] cursor-pointer place-items-center rounded-full border-0 bg-[var(--svadmin-fill-3,var(--border))] p-0 text-muted-foreground opacity-0 transition-opacity duration-100 group-hover/dr-trigger:pointer-events-auto group-hover/dr-trigger:text-foreground group-hover/dr-trigger:opacity-100 group-focus-within/dr-trigger:pointer-events-auto group-focus-within/dr-trigger:text-foreground group-focus-within/dr-trigger:opacity-100 group-data-[state=open]/dr-trigger:pointer-events-auto group-data-[state=open]/dr-trigger:text-foreground group-data-[state=open]/dr-trigger:opacity-100';
 </script>
 
 {#if panel}
@@ -323,8 +362,7 @@
               aria-label={startAriaLabel ?? componentText(i18n, activeLocale, 'datePicker.selectDateRange')}
               aria-expanded={panelOpen}
               data-invalid={invalid || resolvedStatus === 'error' ? 'true' : undefined}
-              class="svadmin-date-range-trigger"
-              class:svadmin-date-range-trigger--with-clear={hasClearableRange}
+              class={dateRangeTriggerClass}
               data-state={panelOpen ? 'open' : 'closed'}
               data-size={size !== 'default' ? size : undefined}
               data-variant={variant}
@@ -356,12 +394,12 @@
                 onblur={() => commitRangeText('end', endEditText)}
                 onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitRangeText('end', endEditText); panelOpen = false; } }}
               />
-              <span class="svadmin-date-range-trigger__trailing">
-                <CalendarDays class="svadmin-date-range-trigger__calendar h-4 w-4" aria-hidden="true" />
+              <span class={trailingSlotClass}>
+                <CalendarDays class={calendarIconClass} aria-hidden="true" />
                 {#if hasClearableRange}
                   <button
                     type="button"
-                    class="svadmin-date-range-clear"
+                    class={clearBtnClass}
                     data-date-range-clear
                     aria-label={clearRangeLabel}
                     onpointerdown={(e) => e.stopPropagation()}
@@ -382,8 +420,7 @@
               aria-describedby={describedby}
               aria-expanded={panelOpen}
               data-invalid={invalid || resolvedStatus === 'error' ? 'true' : undefined}
-              class="svadmin-date-range-trigger"
-              class:svadmin-date-range-trigger--with-clear={hasClearableRange}
+              class={dateRangeTriggerClass}
               data-state={panelOpen ? 'open' : 'closed'}
               data-size={size !== 'default' ? size : undefined}
               data-variant={variant}
@@ -402,11 +439,11 @@
                   {resolveRangeTimezoneLock({ timezone, timeZone, utcOffset }).badgeLabel}
                 </span>
               {/if}
-              <span class="svadmin-date-range-trigger__trailing">
-                <CalendarDays class="svadmin-date-range-trigger__calendar h-4 w-4" aria-hidden="true" />
+              <span class={trailingSlotClass}>
+                <CalendarDays class={calendarIconClass} aria-hidden="true" />
                 <button
                   type="button"
-                  class="svadmin-date-range-clear"
+                  class={clearBtnClass}
                   data-date-range-clear
                   aria-label={clearRangeLabel}
                   onpointerdown={(e) => e.stopPropagation()}
@@ -426,7 +463,7 @@
               aria-describedby={describedby}
               aria-expanded={panelOpen}
               data-invalid={invalid || resolvedStatus === 'error' ? 'true' : undefined}
-              class="svadmin-date-range-trigger"
+              class={dateRangeTriggerClass}
               data-state={panelOpen ? 'open' : 'closed'}
               data-size={size !== 'default' ? size : undefined}
               data-variant={variant}
@@ -445,8 +482,8 @@
                   {resolveRangeTimezoneLock({ timezone, timeZone, utcOffset }).badgeLabel}
                 </span>
               {/if}
-              <span class="svadmin-date-range-trigger__trailing">
-                <CalendarDays class="svadmin-date-range-trigger__calendar h-4 w-4" aria-hidden="true" />
+              <span class={trailingSlotClass}>
+                <CalendarDays class={calendarIconClass} aria-hidden="true" />
               </span>
             </button>
           {/if}
@@ -567,152 +604,3 @@
   {/if}
 </div>
 {/if}
-
-<style>
-  .svadmin-date-range-trigger {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    width: 100%;
-    min-height: var(--svadmin-control-h);
-    padding: 0 0.75rem;
-    border: 1px solid var(--svadmin-input-border-color, transparent);
-    border-radius: var(--border-radius-small, 2px);
-    background-color: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted)));
-    color: var(--foreground);
-    font-size: var(--svadmin-text-body);
-    cursor: pointer;
-    box-shadow: none;
-    transition:
-      background-color var(--svadmin-duration-1, 0.1s) var(--svadmin-easing-standard, ease),
-      border-color var(--svadmin-duration-1, 0.1s) var(--svadmin-easing-standard, ease);
-  }
-  .svadmin-date-range-trigger[data-size='mini'] {
-    min-height: 24px;
-    padding: 0 0.5rem;
-    font-size: 0.75rem;
-  }
-  .svadmin-date-range-trigger[data-size='small'] {
-    min-height: 28px;
-    padding: 0 0.625rem;
-    font-size: 0.8125rem;
-  }
-  .svadmin-date-range-trigger[data-size='large'] {
-    min-height: 36px;
-    padding: 0 0.875rem;
-    font-size: 0.9375rem;
-  }
-  .svadmin-date-range-trigger:hover:not(:disabled, [data-disabled='true']) {
-    background-color: var(--svadmin-input-hover-bg, var(--svadmin-fill-3, var(--border)));
-  }
-  .svadmin-date-range-trigger:is(:focus-visible, :focus-within, [data-state='open'], [aria-expanded='true']):not([data-variant='borderless'], [data-variant='underlined'], :disabled, [data-disabled='true']) {
-    background-color: var(--svadmin-input-focus-bg, var(--card));
-    border-color: var(--svadmin-input-focus-border-color, var(--ring));
-    box-shadow: none;
-  }
-  .svadmin-date-range-trigger[data-variant='filled'] {
-    background-color: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted)));
-    border-color: transparent;
-  }
-  .svadmin-date-range-trigger[data-variant='outlined']:not(:disabled, [data-disabled='true'], [data-status='error'], [data-status='warning'], [data-invalid='true']) {
-    border-color: var(--border);
-    background-color: var(--card);
-  }
-  .svadmin-date-range-trigger[data-variant='borderless'] {
-    background-color: transparent;
-    border-color: transparent;
-  }
-  .svadmin-date-range-trigger[data-variant='underlined'] {
-    background-color: transparent;
-    border-width: 0 0 1px 0;
-    border-color: transparent;
-    border-block-end-color: var(--border);
-    border-radius: 0;
-    padding-inline: 0;
-  }
-  .svadmin-date-range-trigger:is([data-status='error'], [data-invalid='true']):not(:disabled, [data-disabled='true']) {
-    border-color: transparent;
-    background-color: var(--danger-light-1);
-  }
-  .svadmin-date-range-trigger:is([data-status='error'], [data-invalid='true']):not(:disabled, [data-disabled='true']):hover {
-    border-color: transparent;
-    background-color: var(--danger-light-2);
-  }
-  .svadmin-date-range-trigger:is([data-status='error'], [data-invalid='true']):is(:focus-visible, :focus-within, [data-state='open'], [aria-expanded='true']):not(:disabled, [data-disabled='true']) {
-    background-color: var(--card);
-    border-color: var(--destructive);
-  }
-  .svadmin-date-range-trigger:is([data-status='error'], [data-invalid='true'])[data-variant='outlined'] {
-    border-color: var(--destructive);
-    background-color: var(--card);
-  }
-  .svadmin-date-range-trigger[data-status='warning']:not(:disabled, [data-disabled='true']) {
-    border-color: transparent;
-    background-color: var(--warning-light-1);
-  }
-  .svadmin-date-range-trigger[data-status='warning']:not(:disabled, [data-disabled='true']):hover {
-    border-color: transparent;
-    background-color: var(--warning-light-2);
-  }
-  .svadmin-date-range-trigger[data-status='warning']:is(:focus-visible, :focus-within, [data-state='open'], [aria-expanded='true']):not(:disabled, [data-disabled='true']) {
-    background-color: var(--card);
-    border-color: var(--warning);
-  }
-  .svadmin-date-range-trigger:focus-visible {
-    outline: var(--svadmin-focus-width) solid var(--ring);
-    outline-offset: var(--svadmin-focus-offset);
-  }
-  .svadmin-date-range-trigger__trailing {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    margin-inline-start: auto;
-    flex: 0 0 auto;
-  }
-  .svadmin-date-range-trigger__calendar {
-    opacity: 0.5;
-    transition: opacity var(--svadmin-duration-1, 0.1s) var(--svadmin-easing-standard, ease);
-  }
-  .svadmin-date-range-clear {
-    position: absolute;
-    inset: 0;
-    display: inline-grid;
-    place-items: center;
-    width: 14px;
-    height: 14px;
-    margin: auto;
-    padding: 0;
-    border: 0;
-    border-radius: 999px;
-    background: var(--svadmin-fill-3, var(--border));
-    color: var(--muted-foreground);
-    cursor: pointer;
-    opacity: 0;
-    pointer-events: none;
-    transition:
-      opacity var(--svadmin-duration-1, 0.1s) var(--svadmin-easing-standard, ease),
-      color var(--svadmin-duration-1, 0.1s) var(--svadmin-easing-standard, ease);
-  }
-  .svadmin-date-range-trigger:hover .svadmin-date-range-clear,
-  .svadmin-date-range-trigger:focus-within .svadmin-date-range-clear,
-  .svadmin-date-range-trigger[data-state='open'] .svadmin-date-range-clear {
-    opacity: 1;
-    pointer-events: auto;
-    color: var(--foreground);
-  }
-  .svadmin-date-range-trigger--with-clear:hover .svadmin-date-range-trigger__calendar,
-  .svadmin-date-range-trigger--with-clear:focus-within .svadmin-date-range-trigger__calendar {
-    opacity: 0;
-  }
-  .svadmin-date-range-trigger:disabled,
-  .svadmin-date-range-trigger[data-disabled='true'] {
-    cursor: not-allowed;
-    opacity: 1;
-    border-color: transparent;
-    background-color: var(--svadmin-fill-2, var(--muted));
-    color: var(--svadmin-text-4);
-  }
-</style>

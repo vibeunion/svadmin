@@ -48,9 +48,10 @@ describe('Horizon-16 Lane 1A styles', () => {
     expect(onchange).toHaveBeenCalledWith({ start: null, end: null });
 
     const source = readSource('./DateRangeInput.svelte');
-    expect(source).toContain('var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted)))');
-    expect(source).toContain('var(--svadmin-input-hover-bg, var(--svadmin-fill-3, var(--border)))');
-    expect(source).toContain('var(--svadmin-input-focus-bg, var(--card))');
+    expect(source).not.toContain('<style');
+    expect(source).toContain('var(--svadmin-input-bg,var(--svadmin-fill-2,var(--muted)))');
+    expect(source).toContain('var(--svadmin-input-hover-bg,var(--svadmin-fill-3,var(--border)))');
+    expect(source).toContain('var(--svadmin-input-focus-bg,var(--card))');
     expect(source).toContain('var(--danger-light-1)');
     expect(source).toContain('var(--warning-light-1)');
   });

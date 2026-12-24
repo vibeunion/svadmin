@@ -217,15 +217,27 @@
 <svelte:window onkeydown={handleKeydown} />
 
 {#if !hideTrigger}
-  <button bind:this={triggerEl} type="button" class={cn('svadmin-image-preview__trigger', slotMap.classes.trigger, className)} style={slotMap.styles.trigger} aria-label={previewText('imagePreview.open', `Open ${alt || 'image'} preview`, `预览${alt || '图片'}`)} onclick={() => show()}>
-    <img {src} {alt} loading="lazy" />
-    <span class="svadmin-image-preview__overlay" aria-hidden="true"><ZoomIn size={18} /></span>
+  <button
+    bind:this={triggerEl}
+    type="button"
+    class={cn('svadmin-image-preview__trigger group/preview-btn relative block w-full max-w-full cursor-zoom-in overflow-hidden rounded-md border-0 bg-muted p-0', slotMap.classes.trigger, className)}
+    style={slotMap.styles.trigger}
+    aria-label={previewText('imagePreview.open', `Open ${alt || 'image'} preview`, `预览${alt || '图片'}`)}
+    onclick={() => show()}
+  >
+    <img {src} {alt} loading="lazy" class="block h-auto w-full" />
+    <span class="svadmin-image-preview__overlay absolute inset-0 grid place-items-center bg-[var(--svadmin-mask)] text-primary-foreground opacity-0 transition-opacity duration-150 group-hover/preview-btn:opacity-100 group-focus-visible/preview-btn:opacity-100" aria-hidden="true"><ZoomIn size={18} /></span>
   </button>
 {/if}
 
 <Dialog.Root bind:open>
-  <Dialog.Content class="svadmin-image-preview" showCloseButton={false} mask={false} closeOnOverlayClick={maskClosable}>
-    <Dialog.Title class="svadmin-image-preview__title">{current.alt || alt || previewText('imagePreview.title', 'Image preview', '图片预览')}</Dialog.Title>
+  <Dialog.Content
+    class="svadmin-image-preview !fixed !inset-0 !top-0 !left-0 !h-dvh !max-h-dvh !w-screen !max-w-[100vw] !translate-x-0 !translate-y-0 overflow-hidden !rounded-none !border-0 !bg-[var(--svadmin-mask)] !shadow-none"
+    showCloseButton={false}
+    mask={false}
+    closeOnOverlayClick={maskClosable}
+  >
+    <Dialog.Title class="svadmin-image-preview__title pointer-events-none absolute start-[var(--svadmin-space-5)] end-[var(--svadmin-space-12,3rem)] top-[var(--svadmin-space-4)] z-[2] m-0 truncate p-0 text-[length:var(--svadmin-text-body)] font-medium text-[var(--color-white)]">{current.alt || alt || previewText('imagePreview.title', 'Image preview', '图片预览')}</Dialog.Title>
     {#if watermarkOverlayStyle}
       <div
         data-slot="image-preview-watermark"
@@ -239,7 +251,7 @@
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div
       bind:this={stageEl}
-      class={cn("svadmin-image-preview__stage", slotMap.classes.stage)}
+      class={cn("svadmin-image-preview__stage relative grid h-full w-full flex-1 place-items-center overflow-hidden bg-transparent p-[var(--svadmin-space-6)]", slotMap.classes.stage)}
       style={slotMap.styles.stage}
       onwheel={handleWheel}
       onclick={(event) => {
@@ -252,6 +264,7 @@
         src={current.src}
         alt={current.alt || alt}
         draggable="false"
+        class="max-h-[calc(100dvh-10rem)] max-w-[calc(100vw-6rem)] object-contain transition-transform duration-200 select-none data-[dragging=true]:transition-none"
         data-dragging={dragging ? 'true' : undefined}
         style:transform={imageTransform}
         style:cursor={scale > 1 ? (dragging ? 'grabbing' : 'grab') : undefined}
@@ -260,11 +273,19 @@
         onpointerup={handlePointerUp}
         onpointercancel={handlePointerUp}
       />
-      <div class={cn("svadmin-image-preview__toolbar", slotMap.classes.toolbar)} style={slotMap.styles.toolbar} role="toolbar" aria-label={previewText('imagePreview.toolbar', 'Image controls', '图片控制')}>
+      <div
+        class={cn(
+          "svadmin-image-preview__toolbar fixed bottom-[var(--svadmin-space-5)] left-1/2 z-[3] flex -translate-x-1/2 flex-wrap items-center gap-[var(--svadmin-space-1)] rounded-md border border-border bg-[color-mix(in_srgb,var(--card)_92%,transparent)] p-[var(--svadmin-space-1)] shadow-[var(--svadmin-shadow-overlay)] backdrop-blur-[8px]",
+          slotMap.classes.toolbar,
+        )}
+        style={slotMap.styles.toolbar}
+        role="toolbar"
+        aria-label={previewText('imagePreview.toolbar', 'Image controls', '图片控制')}
+      >
         {#if hasAction('zoomOut')}
           <Button variant="secondary" size="icon-sm" aria-label={previewText('imagePreview.zoomOut', 'Zoom out', '缩小')} disabled={scale <= effectiveMinScale} onclick={() => zoom(-scaleStep)}><ZoomOut size={16} /></Button>
         {/if}
-        <span class="svadmin-image-preview__zoom" aria-live="polite">{Math.round(scale * 100)}%</span>
+        <span class="svadmin-image-preview__zoom min-w-12 text-center text-[length:var(--svadmin-text-caption)] text-muted-foreground tabular-nums" aria-live="polite">{Math.round(scale * 100)}%</span>
         {#if hasAction('zoomIn')}
           <Button variant="secondary" size="icon-sm" aria-label={previewText('imagePreview.zoomIn', 'Zoom in', '放大')} disabled={scale >= effectiveMaxScale} onclick={() => zoom(scaleStep)}><ZoomIn size={16} /></Button>
         {/if}
@@ -287,22 +308,34 @@
           <Button variant="secondary" size="icon-sm" aria-label={componentText(i18n, activeLocale, 'imagePreview.reset', config.localeMessages)} onclick={resetView}><RefreshCw size={16} /></Button>
         {/if}
         {#if hasAction('download')}
-          <a class="svadmin-image-preview__download" href={current.src} download={current.alt || alt || 'image'} aria-label={componentText(i18n, activeLocale, 'common.download', config.localeMessages)}><Download size={16} /></a>
+          <a class="svadmin-image-preview__download inline-flex size-8 items-center justify-center rounded-sm text-foreground hover:bg-accent" href={current.src} download={current.alt || alt || 'image'} aria-label={componentText(i18n, activeLocale, 'common.download', config.localeMessages)}><Download size={16} /></a>
         {/if}
         {#if actions}
           {@render actions()}
         {/if}
       </div>
       {#if gallery.length > 1}
-        <Button variant="secondary" size="icon-sm" class="svadmin-image-preview__prev" aria-label={previewText('imagePreview.previous', 'Previous image', '上一张')} onclick={() => move(-1)}><ChevronLeft size={18} class="rtl:rotate-180" /></Button>
-        <Button variant="secondary" size="icon-sm" class="svadmin-image-preview__next" aria-label={previewText('imagePreview.next', 'Next image', '下一张')} onclick={() => move(1)}><ChevronRight size={18} class="rtl:rotate-180" /></Button>
+        <Button variant="secondary" size="icon-sm" class="svadmin-image-preview__prev !fixed start-[var(--svadmin-space-4)] top-1/2 z-[3] -translate-y-1/2" aria-label={previewText('imagePreview.previous', 'Previous image', '上一张')} onclick={() => move(-1)}><ChevronLeft size={18} class="rtl:rotate-180" /></Button>
+        <Button variant="secondary" size="icon-sm" class="svadmin-image-preview__next !fixed end-[var(--svadmin-space-4)] top-1/2 z-[3] -translate-y-1/2" aria-label={previewText('imagePreview.next', 'Next image', '下一张')} onclick={() => move(1)}><ChevronRight size={18} class="rtl:rotate-180" /></Button>
       {/if}
     </div>
     {#if gallery.length > 1}
-      <div class={cn("svadmin-image-preview__thumbs", slotMap.classes.thumbs)} style={slotMap.styles.thumbs}>
+      <div
+        class={cn(
+          "svadmin-image-preview__thumbs fixed bottom-[calc(var(--svadmin-space-5)+3.25rem)] left-1/2 z-[3] flex max-w-[calc(100vw-4rem)] shrink-0 -translate-x-1/2 gap-[var(--svadmin-space-2)] overflow-x-auto rounded-md bg-[color-mix(in_srgb,var(--card)_85%,transparent)] px-[var(--svadmin-space-2)] py-[var(--svadmin-space-1)]",
+          slotMap.classes.thumbs,
+        )}
+        style={slotMap.styles.thumbs}
+      >
         {#each gallery as image, item (`${item}-${image.src}`)}
-          <button type="button" aria-label={image.alt} aria-pressed={item === index} onclick={() => { index = item; resetView(); }}>
-            <img src={image.src} alt="" />
+          <button
+            type="button"
+            class="size-14 shrink-0 cursor-pointer overflow-hidden rounded-sm border-2 border-transparent bg-muted p-0 aria-pressed:border-primary"
+            aria-label={image.alt}
+            aria-pressed={item === index}
+            onclick={() => { index = item; resetView(); }}
+          >
+            <img src={image.src} alt="" class="h-full w-full object-cover" />
           </button>
         {/each}
       </div>
@@ -310,115 +343,9 @@
     {#if closable}
       <Dialog.Close>
         {#snippet child({ props })}
-          <Button {...props} variant="ghost" size="icon-sm" class={cn("svadmin-image-preview__close", slotMap.classes.close)} style={slotMap.styles.close} aria-label={previewText('imagePreview.close', 'Close preview', '关闭预览')}><X size={18} /></Button>
+          <Button {...props} variant="ghost" size="icon-sm" class={cn("svadmin-image-preview__close !fixed end-[var(--svadmin-space-4)] top-[var(--svadmin-space-4)] z-[3] text-[var(--color-white)]", slotMap.classes.close)} style={slotMap.styles.close} aria-label={previewText('imagePreview.close', 'Close preview', '关闭预览')}><X size={18} /></Button>
         {/snippet}
       </Dialog.Close>
     {/if}
   </Dialog.Content>
 </Dialog.Root>
-
-<style>
-  .svadmin-image-preview__trigger { position: relative; display: block; overflow: hidden; width: 100%; max-width: 100%; padding: 0; border: 0; border-radius: var(--radius-md); background: var(--muted); cursor: zoom-in; }
-  .svadmin-image-preview__trigger img { display: block; width: 100%; height: auto; }
-  .svadmin-image-preview__overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / 0.25); color: var(--primary-foreground); opacity: 0; transition: opacity var(--svadmin-motion-fast) var(--svadmin-motion-easing); }
-  .svadmin-image-preview__trigger:hover .svadmin-image-preview__overlay, .svadmin-image-preview__trigger:focus-visible .svadmin-image-preview__overlay { opacity: 1; }
-  :global(.svadmin-dialog-content.svadmin-image-preview) {
-    position: fixed;
-    inset: 0;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    max-width: 100vw;
-    height: 100vh;
-    height: 100dvh;
-    max-height: 100dvh;
-    transform: none;
-    border: 0;
-    border-radius: 0;
-    background: var(--svadmin-mask);
-    box-shadow: none;
-    overflow: hidden;
-  }
-  :global(.svadmin-dialog-content.svadmin-image-preview > .svadmin-image-preview__title) {
-    position: absolute;
-    inset-block-start: var(--svadmin-space-4);
-    inset-inline-start: var(--svadmin-space-5);
-    inset-inline-end: var(--svadmin-space-12, 3rem);
-    z-index: 2;
-    padding: 0;
-    margin: 0;
-    color: var(--color-white);
-    font-size: var(--svadmin-text-body);
-    font-weight: 500;
-    pointer-events: none;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  :global(.svadmin-dialog-content.svadmin-image-preview > .svadmin-image-preview__stage) {
-    position: relative;
-    flex: 1 1 auto;
-    display: grid;
-    place-items: center;
-    width: 100%;
-    height: 100%;
-    padding: var(--svadmin-space-6);
-    background: transparent;
-    overflow: hidden;
-  }
-  .svadmin-image-preview__stage img {
-    max-width: calc(100vw - 6rem);
-    max-height: calc(100dvh - 10rem);
-    object-fit: contain;
-    user-select: none;
-    transition: transform var(--svadmin-motion-standard) var(--svadmin-motion-easing);
-  }
-  .svadmin-image-preview__stage img[data-dragging='true'] { transition: none; }
-  .svadmin-image-preview__toolbar {
-    position: fixed;
-    inset-block-end: var(--svadmin-space-5);
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 3;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--svadmin-space-1);
-    padding: var(--svadmin-space-1);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: color-mix(in srgb, var(--card) 92%, transparent);
-    box-shadow: var(--svadmin-shadow-overlay);
-    backdrop-filter: blur(8px);
-  }
-  .svadmin-image-preview__zoom { min-width: 3rem; color: var(--muted-foreground); font-size: var(--svadmin-text-caption); text-align: center; font-variant-numeric: tabular-nums; }
-  .svadmin-image-preview__download { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: var(--radius-sm); color: var(--foreground); }
-  .svadmin-image-preview__download:hover { background: var(--accent); }
-  :global(.svadmin-image-preview__prev) { position: fixed; inset-inline-start: var(--svadmin-space-4); inset-block-start: 50%; transform: translateY(-50%); z-index: 3; }
-  :global(.svadmin-image-preview__next) { position: fixed; inset-inline-end: var(--svadmin-space-4); inset-block-start: 50%; transform: translateY(-50%); z-index: 3; }
-  :global(.svadmin-dialog-content.svadmin-image-preview > .svadmin-image-preview__thumbs) {
-    position: fixed;
-    inset-block-end: calc(var(--svadmin-space-5) + 3.25rem);
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 3;
-    display: flex;
-    gap: var(--svadmin-space-2);
-    max-width: calc(100vw - 4rem);
-    padding: var(--svadmin-space-1) var(--svadmin-space-2);
-    border-radius: var(--radius-md);
-    background: color-mix(in srgb, var(--card) 85%, transparent);
-    overflow-x: auto;
-    flex: 0 0 auto;
-  }
-  .svadmin-image-preview__thumbs button { flex: 0 0 auto; width: 3.5rem; height: 3.5rem; padding: 0; border: 2px solid transparent; border-radius: var(--radius-sm); background: var(--muted); overflow: hidden; cursor: pointer; }
-  .svadmin-image-preview__thumbs button[aria-pressed='true'] { border-color: var(--primary); }
-  .svadmin-image-preview__thumbs img { width: 100%; height: 100%; object-fit: cover; }
-  :global(.svadmin-image-preview__close) {
-    position: fixed;
-    inset-block-start: var(--svadmin-space-4);
-    inset-inline-end: var(--svadmin-space-4);
-    z-index: 3;
-    color: var(--color-white);
-  }
-</style>

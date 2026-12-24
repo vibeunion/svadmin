@@ -15,12 +15,9 @@ function block(source: string, selector: string): string {
 describe('Host control metrics for newly landed APIs', () => {
   it('lays horizontal radios out in a row with the official 20px gap', () => {
     const source = read('components/RadioGroup.svelte');
-    const vertical = source.indexOf('.svadmin-radio-group__options {');
-    const horizontal = source.indexOf('.svadmin-radio-group__options--horizontal {');
-    expect(horizontal).toBeGreaterThan(vertical);
-    const rule = block(source, '.svadmin-radio-group__options--horizontal {');
-    expect(rule).toContain('display: flex');
-    expect(rule).toContain('gap: 20px');
+    expect(source).not.toContain('<style');
+    expect(source).toContain('svadmin-radio-group__options--horizontal flex flex-wrap items-center gap-[20px]');
+    expect(source).toContain('grid gap-2');
     expect(source).not.toContain('gap-4');
   });
 

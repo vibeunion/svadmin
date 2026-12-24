@@ -310,7 +310,7 @@
 
   <fieldset
     bind:this={groupRoot}
-    class={cn('svadmin-radio-group', slotMap.classes.root, className)}
+    class={cn('svadmin-radio-group m-0 min-w-0 border-0 p-0', slotMap.classes.root, className)}
     style={slotMap.styles.root}
     data-svadmin-radio-group
     data-type={type}
@@ -320,12 +320,24 @@
     aria-describedby={describedby}
     aria-label={legend ? undefined : ariaLabel}
   >
-  {#if legend}<legend>{legend}</legend>{/if}
+  {#if legend}<legend class="mb-2 p-0 font-semibold text-foreground">{legend}</legend>{/if}
   <div
     class={cn(
       'svadmin-radio-group__options',
-      direction === 'horizontal' && 'svadmin-radio-group__options--horizontal',
-      effectiveType === 'button' && 'svadmin-radio-group__options--button',
+      effectiveType === 'button'
+        ? cn(
+            'svadmin-radio-group__options--button box-border inline-flex flex-wrap items-center gap-0 rounded-sm border-0 bg-[var(--svadmin-fill-2,var(--muted))] p-[2px]',
+            size === 'mini'
+              ? 'h-[24px]'
+              : size === 'small'
+                ? 'h-[28px]'
+                : size === 'large'
+                  ? 'h-[36px]'
+                  : 'h-[32px]',
+          )
+        : direction === 'horizontal'
+          ? 'svadmin-radio-group__options--horizontal flex flex-wrap items-center gap-[20px]'
+          : 'grid gap-2',
     )}
     data-direction={direction}
     data-type={effectiveType}
@@ -338,17 +350,37 @@
       {#each options as option, index (option.value)}
         {@const inputId = `${instanceId}-radio-${index}`}
         {@const isChecked = value === option.value}
+        {@const prevIsChecked = index > 0 && value === options[index - 1]?.value}
+        {@const itemDisabled = Boolean(disabled || option.disabled)}
         <label
           class={cn(
-            'svadmin-radio-group__option',
-            effectiveType === 'button' && 'svadmin-radio-group__button-option',
+            'svadmin-radio-group__option group/radio-opt flex cursor-pointer items-start gap-2',
+            effectiveType !== 'button' && 'min-h-[32px]',
+            effectiveType === 'button' &&
+              cn(
+                'svadmin-radio-group__button-option box-border inline-flex min-h-0 items-center justify-center rounded-[calc(var(--radius-sm)-2px)] font-medium text-muted-foreground transition-colors duration-150',
+                !itemDisabled && !isChecked && 'hover:text-foreground',
+                size === 'mini'
+                  ? 'h-[20px] px-2 text-xs'
+                  : size === 'small'
+                    ? 'h-[24px] px-2.5 text-xs'
+                    : size === 'large'
+                      ? 'h-[32px] px-4 text-sm'
+                      : 'h-[28px] px-3 text-sm',
+                index > 0 && !isChecked && !prevIsChecked && 'border-s border-border',
+              ),
             effectiveType === 'card' && 'rounded-md border border-border px-3 py-2.5 transition-colors hover:border-primary/60',
-            isChecked && effectiveType === 'button' && 'svadmin-radio-group__button-option--checked',
+            isChecked &&
+              effectiveType === 'button' &&
+              cn(
+                'svadmin-radio-group__button-option--checked shadow-2xs',
+                buttonStyle === 'solid' ? 'bg-primary text-primary-foreground' : 'bg-card text-primary',
+              ),
             isChecked && effectiveType === 'card' && 'border-primary bg-primary/5',
+            itemDisabled && 'svadmin-radio-group__option--disabled cursor-not-allowed text-[var(--svadmin-text-4)]',
             slotMap.classes.item,
           )}
           style={slotMap.styles.item}
-          class:svadmin-radio-group__option--disabled={disabled || option.disabled}
           data-checked={isChecked ? 'true' : undefined}
           for={inputId}
         >
@@ -358,210 +390,32 @@
             {name}
             value={option.value}
             checked={isChecked}
-            disabled={disabled || option.disabled}
+            disabled={itemDisabled}
             required={required && Boolean(name)}
             aria-describedby={describedby}
             tabindex={name ? undefined : !disabled && !option.disabled && option.value === tabValue ? 0 : -1}
             onkeydown={handleKeydown}
             onchange={() => select(option)}
-            class={effectiveType === 'button' ? 'sr-only' : 'svadmin-sr-only'}
+            class={effectiveType === 'button' ? 'peer sr-only' : 'peer svadmin-sr-only'}
           />
           {#if effectiveType === 'radio'}
             <span
-              class={cn('svadmin-radio-indicator', slotMap.classes.indicator)}
+              class={cn(
+                'svadmin-radio-indicator relative mt-[2px] inline-block h-[14px] w-[14px] shrink-0 box-border rounded-full border-2 border-[var(--svadmin-border-3,var(--border))] bg-card transition-colors duration-150 after:absolute after:inset-0 after:m-auto after:h-[6px] after:w-[6px] after:scale-0 after:rounded-full after:bg-primary-foreground after:transition-transform after:duration-200 after:ease-[var(--svadmin-easing-overshoot,cubic-bezier(0.3,1.3,0.3,1))] after:content-[""] peer-focus-visible:outline-[length:var(--svadmin-focus-width,2px)] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-checked:border-primary peer-checked:bg-primary peer-checked:after:scale-100 peer-disabled:border-border peer-disabled:bg-[var(--svadmin-fill-2,var(--muted))] peer-disabled:after:bg-muted-foreground',
+                !itemDisabled && 'group-hover/radio-opt:border-primary',
+                slotMap.classes.indicator,
+              )}
               style={slotMap.styles.indicator}
               data-slot="radio-indicator"
               aria-hidden="true"
             ></span>
           {/if}
-          <span class={cn("svadmin-radio-group__copy", slotMap.classes.label)} style={slotMap.styles.label}>
+          <span class={cn("svadmin-radio-group__copy grid gap-0.5", slotMap.classes.label)} style={slotMap.styles.label}>
             <span>{option.label}</span>
-            {#if option.description && effectiveType !== 'button'}<small>{option.description}</small>{/if}
+            {#if option.description && effectiveType !== 'button'}<small class="text-muted-foreground">{option.description}</small>{/if}
           </span>
         </label>
       {/each}
     {/if}
   </div>
 </fieldset>
-
-<style>
-  .svadmin-radio-group {
-    min-inline-size: 0;
-    border: 0;
-    padding: 0;
-    margin: 0;
-  }
-
-  .svadmin-radio-group legend {
-    padding: 0;
-    margin-block-end: 8px;
-    color: var(--foreground);
-    font-weight: 600;
-  }
-
-  .svadmin-radio-group__options {
-    display: grid;
-    gap: 8px;
-  }
-
-  /* 官方横向单选的相邻间距是 20px。组件样式必须盖过纵向 grid，否则 flex 类不会生效。 */
-  .svadmin-radio-group__options--horizontal {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 20px;
-  }
-
-  .svadmin-radio-group__options--button {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0;
-    padding: 2px;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background-color: var(--svadmin-fill-2, var(--muted));
-    box-sizing: border-box;
-    height: 32px;
-  }
-
-  .svadmin-radio-group__button-option {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-block-size: auto;
-    box-sizing: border-box;
-    height: 28px;
-    padding: 0 12px;
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: var(--muted-foreground);
-    border-radius: calc(var(--radius-sm) - 2px);
-    transition: background-color var(--svadmin-motion-fast) var(--svadmin-motion-easing), color var(--svadmin-motion-fast) var(--svadmin-motion-easing);
-  }
-
-  .svadmin-radio-group__button-option:hover:not(.svadmin-radio-group__option--disabled) {
-    color: var(--foreground);
-  }
-
-  .svadmin-radio-group__button-option:not(.svadmin-radio-group__button-option--checked) + .svadmin-radio-group__button-option:not(.svadmin-radio-group__button-option--checked) {
-    border-inline-start: 1px solid var(--border);
-  }
-
-  .svadmin-radio-group__button-option--checked {
-    background-color: var(--card);
-    color: var(--primary);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
-  }
-
-  .svadmin-radio-group__options--button[data-size='mini'] {
-    height: 24px;
-  }
-
-  .svadmin-radio-group__options--button[data-size='mini'] .svadmin-radio-group__button-option {
-    height: 20px;
-    padding: 0 8px;
-    font-size: 0.75rem;
-  }
-
-  .svadmin-radio-group__options--button[data-size='small'] {
-    height: 28px;
-  }
-
-  .svadmin-radio-group__options--button[data-size='small'] .svadmin-radio-group__button-option {
-    height: 24px;
-    padding: 0 10px;
-    font-size: 0.75rem;
-  }
-
-  .svadmin-radio-group__options--button[data-button-style='solid'] .svadmin-radio-group__button-option--checked {
-    background-color: var(--primary);
-    color: var(--primary-foreground);
-  }
-
-  .svadmin-radio-group__options--button[data-size='large'] {
-    height: 36px;
-  }
-
-  .svadmin-radio-group__options--button[data-size='large'] .svadmin-radio-group__button-option {
-    height: 32px;
-    padding: 0 16px;
-    font-size: 0.875rem;
-  }
-
-  .svadmin-radio-group__option {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    min-block-size: 32px;
-    cursor: pointer;
-  }
-
-  .svadmin-radio-indicator {
-    position: relative;
-    display: inline-block;
-    flex: 0 0 auto;
-    width: 14px;
-    height: 14px;
-    margin: 2px 0 0;
-    box-sizing: border-box;
-    border: 2px solid var(--svadmin-border-3, var(--border));
-    border-radius: 9999px;
-    background: var(--card);
-    transition: border-color var(--svadmin-motion-fast) var(--svadmin-motion-easing), background-color var(--svadmin-motion-fast) var(--svadmin-motion-easing);
-  }
-
-  .svadmin-radio-indicator::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    margin: auto;
-    width: 6px;
-    height: 6px;
-    border-radius: 9999px;
-    background: var(--primary-foreground);
-    transform: scale(0);
-    transition: transform var(--svadmin-motion-fast, 0.2s) var(--svadmin-easing-overshoot, cubic-bezier(0.3, 1.3, 0.3, 1));
-  }
-
-  .svadmin-radio-group__option:not(.svadmin-radio-group__option--disabled):hover .svadmin-radio-indicator {
-    border-color: var(--primary);
-  }
-
-  .svadmin-radio-group__option input:focus-visible + .svadmin-radio-indicator {
-    outline: var(--svadmin-focus-width, 2px) solid var(--ring, var(--primary));
-    outline-offset: 2px;
-  }
-
-  .svadmin-radio-group__option input:checked + .svadmin-radio-indicator {
-    border-color: var(--primary);
-    background: var(--primary);
-  }
-
-  .svadmin-radio-group__option input:checked + .svadmin-radio-indicator::after {
-    transform: scale(1);
-  }
-
-  .svadmin-radio-group__option input:disabled + .svadmin-radio-indicator {
-    background: var(--svadmin-fill-2, var(--muted));
-    border-color: var(--border);
-  }
-
-  .svadmin-radio-group__option input:disabled + .svadmin-radio-indicator::after {
-    background: var(--muted-foreground);
-  }
-
-  .svadmin-radio-group__option--disabled {
-    cursor: not-allowed;
-    color: var(--svadmin-text-4);
-  }
-
-  .svadmin-radio-group__copy {
-    display: grid;
-    gap: 2px;
-  }
-
-  .svadmin-radio-group__copy small {
-    color: var(--muted-foreground);
-  }
-</style>

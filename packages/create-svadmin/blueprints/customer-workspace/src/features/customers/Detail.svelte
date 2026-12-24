@@ -29,9 +29,12 @@
         {:else if !records.data?.data.length}
           <DataState state="empty" title="暂无跟进记录" />
         {:else}
-          <ol class="followups">
+          <ol class="m-0 list-none p-0">
             {#each records.data.data as record (record.id)}
-              <li><p>{record.summary}</p><span>{record.owner} · {record.date}</span></li>
+              <li class="border-b border-border py-4 wrap-anywhere">
+                <p class="m-0 mb-1.5">{record.summary}</p>
+                <span class="text-[0.8125rem] text-muted-foreground">{record.owner} · {record.date}</span>
+              </li>
             {/each}
           </ol>
         {/if}
@@ -41,10 +44,3 @@
     <DataState state="error" title="缺少客户编号" />
   {/if}
 </ContentPageShell>
-
-<style>
-  .followups { list-style: none; padding: 0; margin: 0; }
-  li { padding: 1rem 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
-  p { margin: 0 0 .375rem; }
-  span { color: var(--muted-foreground); font-size: .8125rem; }
-</style>

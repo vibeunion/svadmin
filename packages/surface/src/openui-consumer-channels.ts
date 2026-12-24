@@ -438,6 +438,40 @@ function summarizeWidgetLines(widgets: readonly SurfaceWidget[]): {
         .map((it) => String(it['roleLabel'] ?? it['roleId'] ?? ''));
       markdownLines.push(`**${title}** — Roles: ${roles.join(', ')}`);
       htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — Roles: ${escapeNotificationHtml(roles.join(', '))}`);
+    } else if (w.type === 'breadcrumb-bar') {
+      const items = Array.isArray(p['items']) ? p['items'] : [];
+      const crumbs = items
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => String(it['label'] ?? it['key'] ?? ''))
+        .join(' / ');
+      markdownLines.push(`**${title || 'Path'}**: ${crumbs}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title || 'Path')}</b>: ${escapeNotificationHtml(crumbs)}`);
+    } else if (w.type === 'schema-field-table') {
+      const fields = Array.isArray(p['fields']) ? p['fields'] : [];
+      const cols = fields
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .slice(0, 6)
+        .map((it) => `${String(it['name'] ?? '')}:${String(it['type'] ?? '')}`);
+      markdownLines.push(`**${title}** — ${cols.join(', ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(cols.join(', '))}`);
+    } else if (w.type === 'release-rollout-card') {
+      const ver = typeof p['version'] === 'string' ? p['version'] : '';
+      const waves = Array.isArray(p['waves']) ? p['waves'] : [];
+      const waveText = waves
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => `${String(it['label'] ?? '')} ${String(it['weightPercent'] ?? 0)}% (${String(it['status'] ?? 'pending')})`)
+        .join(' -> ');
+      markdownLines.push(`**${title}** (${ver}) — ${waveText}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> (${escapeNotificationHtml(ver)}) — ${escapeNotificationHtml(waveText)}`);
+    } else if (w.type === 'cost-breakdown-card') {
+      const cur = typeof p['currency'] === 'string' ? p['currency'] : '$';
+      const items = Array.isArray(p['items']) ? p['items'] : [];
+      const parts = items
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => `${String(it['label'] ?? '')}: ${cur}${String(it['amount'] ?? 0)}`)
+        .join(' | ');
+      markdownLines.push(`**${title}** — ${parts}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`);
     } else if (w.type === 'segmented-filter' || w.type === 'filter-pills') {
       const opts = Array.isArray(p['options']) ? p['options'] : [];
       const labels = opts
