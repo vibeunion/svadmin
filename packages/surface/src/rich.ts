@@ -24,6 +24,7 @@ import FinOpsTraceSurfaceWidget from './components/FinOpsTraceSurfaceWidget.svel
 import OpsCohortTopologySurfaceWidget from './components/OpsCohortTopologySurfaceWidget.svelte';
 import PivotCheckCascaderSlaSurfaceWidget from './components/PivotCheckCascaderSlaSurfaceWidget.svelte';
 import GanttTransferDiffPermissionSurfaceWidget from './components/GanttTransferDiffPermissionSurfaceWidget.svelte';
+import RolloutSchemaCostBreadcrumbSurfaceWidget from './components/RolloutSchemaCostBreadcrumbSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -38,6 +39,7 @@ import { finopsTraceWidgetDefinitions } from './finops-trace-definitions.js';
 import { opsCohortTopologyWidgetDefinitions } from './ops-cohort-topology-definitions.js';
 import { pivotCheckCascaderSlaWidgetDefinitions } from './pivot-check-cascader-sla-definitions.js';
 import { ganttTransferDiffPermissionWidgetDefinitions } from './gantt-transfer-diff-permission-definitions.js';
+import { rolloutSchemaCostBreadcrumbWidgetDefinitions } from './rollout-schema-cost-breadcrumb-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -192,6 +194,9 @@ export function createRichSurfaceCatalog(
   }
   for (const gt of ganttTransferDiffPermissionWidgetDefinitions) {
     components.set(gt.type, GanttTransferDiffPermissionSurfaceWidget);
+  }
+  for (const rsc of rolloutSchemaCostBreadcrumbWidgetDefinitions) {
+    components.set(rsc.type, RolloutSchemaCostBreadcrumbSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

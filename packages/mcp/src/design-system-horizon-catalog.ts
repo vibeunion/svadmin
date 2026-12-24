@@ -620,6 +620,21 @@ export const HORIZON_COMPONENT_CATALOG: readonly HorizonDesignSpec[] = [
     ['templateId', 'title', 'subtitle', 'template', 'variables', 'initialValues', 'presets', 'showPreview', 'onApplyPrompt', 'onValuesChange', 'extractPromptTemplateVariables', 'computePromptVariableSummary', 'interpolatePromptTemplate'],
     [], [], ['root', 'header', 'presets', 'variables', 'preview', 'actions'], '--svadmin-ai-',
     ['Pair `PromptVariableFormCard` with `Prompts` or `Sender` so parameterized `{{variable}}` playbooks validate required inputs and preview the interpolated prompt before sending.']),
+  spec('RolloutSchemaCostBreadcrumbWidgets', '@svadmin/surface', '@svadmin/surface/rich', SURFACE_STYLE, 'generative-surface',
+    'Zero-`<style>` pure-Tailwind in-canvas OpenUI hierarchical breadcrumb bar, schema/DDL contract table, progressive canary/ring release rollout card & FinOps stacked cost attribution card (`BreadcrumbBar`, `SchemaFieldTable` + `computeSchemaFieldSummary`, `ReleaseRolloutCard` + `computeReleaseRolloutSummary`, `CostBreakdownCard` + `computeCostBreakdownSummary`) across Rich/Chat catalogs (83 Rich / 95 total surface widgets), Svelte 5 codegen, and 8-channel IM compilers.',
+    ['BreadcrumbBar', 'SchemaFieldTable', 'ReleaseRolloutCard', 'CostBreakdownCard', 'items', 'fields', 'waves', 'version', 'budgetCap', 'param', 'actionParam'],
+    [], [], ['surface', 'breadcrumb-bar', 'schema-field-table', 'release-rollout-card', 'cost-breakdown-card'], '--svadmin-surface-',
+    ['Use `BreadcrumbBar` for ancestor scope jumps, inspect API/MCP/SQL contracts with `SchemaFieldTable`, monitor canary/ring error gates via `ReleaseRolloutCard`, and break down cloud/inference spend with `CostBreakdownCard`.']),
+  spec('OpenUINetworkSchemaStdlib', '@svadmin/surface', '@svadmin/surface/openui', SURFACE_STYLE, 'generative-surface',
+    'Zero-eval OpenUI IPv4 CIDR membership, zero-backtracking email/UUID validation, Shannon entropy, UTF-8 byte budget, Base64URL encoding, prototype-safe key diff & human latency formatter stdlib (`@CidrContains`, `@IsValidEmail`, `@IsValidUuid`, `@ShannonEntropy`, `@ByteLength`, `@Base64UrlEncode`, `@DiffKeys`, `@FormatLatency` — reaching 109 built-in extended stdlib functions) in `BUILTIN_NETWORK_SCHEMA_STDLIB_FUNCTIONS`.',
+    ['@CidrContains', '@IsValidEmail', '@IsValidUuid', '@ShannonEntropy', '@ByteLength', '@Base64UrlEncode', '@DiffKeys', '@FormatLatency'],
+    [], [], ['surface', 'expression'], '--svadmin-surface-',
+    ['Use `@CidrContains("10.24.0.0/16", ip)`, `@IsValidEmail(email)`, `@IsValidUuid(id)`, `@ShannonEntropy(token)`, `@ByteLength(payload)`, `@DiffKeys(before, after)`, and `@FormatLatency(ms)` inside zero-eval OpenUI expressions.']),
+  spec('CitationVerificationCard', '@svadmin/ai-elements', '@svadmin/ai-elements', AI_STYLE, 'ai-workspace',
+    'Zero-`<style>` pure-Tailwind enterprise claim-by-claim citation verification & hallucination-risk audit card (`supported | partial | contradicted | unverified`, `computeCitationVerificationSummary`, grounding score %, verdict filter tabs, expandable source quote comparison drawer, `onInspectSource`, `onFlagClaim`, `onReverify`, and `AIProvider` telemetry).',
+    ['verificationId', 'title', 'subtitle', 'claims', 'defaultFilter', 'collapsible', 'defaultExpanded', 'onInspectSource', 'onFlagClaim', 'onReverify', 'computeCitationVerificationSummary'],
+    [], [], ['root', 'header', 'summary', 'filters', 'claims', 'actions'], '--svadmin-ai-',
+    ['Pair `CitationVerificationCard` with `RetrievalProvenanceCard` and `Sources` to audit claim-level grounding fidelity, inspect verbatim source quotes, and flag contradicted statements.']),
 ];
 
 export const HORIZON_SEMANTIC_GUIDANCE: readonly string[] = [

@@ -425,7 +425,7 @@
     <div
       bind:this={surfaceEl}
       class={cn(
-        'svadmin-data-table__surface overflow-x-auto overflow-y-hidden rounded-md bg-card',
+        'svadmin-data-table__surface overflow-x-auto overflow-y-hidden rounded-md bg-card data-[scroll-start=true]:[&_[data-sticky-edge=left]]:shadow-[6px_0_8px_-4px_color-mix(in_srgb,var(--foreground)_12%,transparent)] data-[scroll-end=true]:[&_[data-sticky-edge=right]]:shadow-[-6px_0_8px_-4px_color-mix(in_srgb,var(--foreground)_12%,transparent)] rtl:data-[scroll-start=true]:[&_[data-sticky-edge=left]]:shadow-[-6px_0_8px_-4px_color-mix(in_srgb,var(--foreground)_12%,transparent)] rtl:data-[scroll-end=true]:[&_[data-sticky-edge=right]]:shadow-[6px_0_8px_-4px_color-mix(in_srgb,var(--foreground)_12%,transparent)]',
         hasWrapperBorder && 'border border-border',
       )}
       data-scroll-start={scrollStart ? 'true' : undefined}
@@ -692,32 +692,3 @@
     </div>
   {/if}
 </div>
-
-<style>
-  .svadmin-data-table__resize-handle {
-    position: absolute;
-    inset-block: 0.25rem;
-    inset-inline-end: 0;
-    width: 6px;
-    cursor: col-resize;
-    user-select: none;
-  }
-  .svadmin-data-table__resize-handle:hover,
-  .svadmin-data-table__resize-handle:focus-visible {
-    background: color-mix(in srgb, var(--primary) 35%, transparent);
-    outline: var(--svadmin-focus-width, 2px) solid var(--ring);
-    outline-offset: -1px;
-  }
-  .svadmin-data-table__surface[data-scroll-start='true'] :global([data-sticky-edge='left']) {
-    box-shadow: 6px 0 8px -4px color-mix(in srgb, var(--foreground) 12%, transparent);
-  }
-  .svadmin-data-table__surface[data-scroll-end='true'] :global([data-sticky-edge='right']) {
-    box-shadow: -6px 0 8px -4px color-mix(in srgb, var(--foreground) 12%, transparent);
-  }
-  :global([dir='rtl']) .svadmin-data-table__surface[data-scroll-start='true'] :global([data-sticky-edge='left']) {
-    box-shadow: -6px 0 8px -4px color-mix(in srgb, var(--foreground) 12%, transparent);
-  }
-  :global([dir='rtl']) .svadmin-data-table__surface[data-scroll-end='true'] :global([data-sticky-edge='right']) {
-    box-shadow: 6px 0 8px -4px color-mix(in srgb, var(--foreground) 12%, transparent);
-  }
-</style>

@@ -267,12 +267,23 @@
 </script>
 
 <section
-  class={cn('svadmin-calendar', isCard && 'svadmin-calendar--card', slotMap.classes.root, className)}
+  class={cn(
+    'svadmin-calendar grid min-w-0 rounded-[var(--border-radius-small,2px)] border border-border bg-card text-foreground',
+    isCard ? 'svadmin-calendar--card w-[min(100%,16.5625rem)]' : 'w-full',
+    slotMap.classes.root,
+    className,
+  )}
   style={slotMap.styles.root}
   data-card={isCard}
   aria-label={title}
 >
-  <header class={cn("svadmin-calendar__header", slotMap.classes.header)} style={slotMap.styles.header}>
+  <header
+    class={cn(
+      'svadmin-calendar__header flex items-center gap-[var(--svadmin-space-1)] border-b border-border px-4 py-2',
+      slotMap.classes.header,
+    )}
+    style={slotMap.styles.header}
+  >
     {#if headerRender}
       {@render headerRender({
         value: `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-01`,
@@ -283,9 +294,21 @@
         onTypeChange: setMode,
       })}
     {:else}
-      <div class="svadmin-calendar__nav">
-        <button type="button" {disabled} aria-label={copy.previousYear} onclick={() => moveYear(-1)}><ChevronsLeft size={12} class="rtl:rotate-180" /></button>
-        <button type="button" {disabled} aria-label={copy.previousMonth} onclick={() => move(-1)}><ChevronLeft size={12} class="rtl:rotate-180" /></button>
+      <div class="svadmin-calendar__nav flex gap-0.5">
+        <button
+          type="button"
+          class="inline-flex size-6 cursor-pointer items-center justify-center rounded-full border-0 bg-card text-muted-foreground focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-ring enabled:hover:bg-[var(--svadmin-fill-3,var(--border))] disabled:cursor-not-allowed disabled:text-[var(--svadmin-text-4)] disabled:opacity-100"
+          {disabled}
+          aria-label={copy.previousYear}
+          onclick={() => moveYear(-1)}
+        ><ChevronsLeft size={12} class="rtl:rotate-180" /></button>
+        <button
+          type="button"
+          class="inline-flex size-6 cursor-pointer items-center justify-center rounded-full border-0 bg-card text-muted-foreground focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-ring enabled:hover:bg-[var(--svadmin-fill-3,var(--border))] disabled:cursor-not-allowed disabled:text-[var(--svadmin-text-4)] disabled:opacity-100"
+          {disabled}
+          aria-label={copy.previousMonth}
+          onclick={() => move(-1)}
+        ><ChevronLeft size={12} class="rtl:rotate-180" /></button>
       </div>
       {#if headerType === 'select'}
         <div class="flex flex-1 items-center justify-center gap-1" data-calendar-header-select>
@@ -319,12 +342,12 @@
           </select>
         </div>
       {:else}
-        <strong>{mode === 'year' ? String(viewYear) : title}</strong>
+        <strong class="min-w-0 flex-1 text-center text-[length:var(--svadmin-text-body)] leading-none font-medium text-foreground">{mode === 'year' ? String(viewYear) : title}</strong>
       {/if}
       {#if showTodayButton}
         <button
           type="button"
-          class="svadmin-calendar__mode rounded border border-border px-1.5 py-0.5 text-xs hover:bg-muted"
+          class="svadmin-calendar__mode cursor-pointer rounded border border-border bg-transparent px-1.5 py-0.5 text-[length:var(--svadmin-text-caption)] text-muted-foreground hover:bg-muted focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-ring"
           data-calendar-today
           onclick={jumpToToday}
         >
@@ -332,24 +355,58 @@
         </button>
       {/if}
       {#if showModeSwitch}
-        <div class="svadmin-calendar__modes" role="group" aria-label={title}>
-          <button type="button" class="svadmin-calendar__mode" data-calendar-mode="month" data-active={mode === 'month'} aria-pressed={mode === 'month'} onclick={() => setMode('month')}>{copy.monthModeLabel}</button>
-          <button type="button" class="svadmin-calendar__mode" data-calendar-mode="year" data-active={mode === 'year'} aria-pressed={mode === 'year'} onclick={() => setMode('year')}>{copy.yearModeLabel}</button>
+        <div class="svadmin-calendar__modes inline-flex overflow-hidden rounded-[var(--border-radius-small,2px)] border border-border" role="group" aria-label={title}>
+          <button
+            type="button"
+            class="svadmin-calendar__mode cursor-pointer border-0 bg-transparent px-1.5 py-0.5 text-[length:var(--svadmin-text-caption)] text-muted-foreground focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-ring data-[active=true]:bg-[var(--primary-light-1,var(--accent))] data-[active=true]:font-semibold data-[active=true]:text-primary"
+            data-calendar-mode="month"
+            data-active={mode === 'month'}
+            aria-pressed={mode === 'month'}
+            onclick={() => setMode('month')}
+          >{copy.monthModeLabel}</button>
+          <button
+            type="button"
+            class="svadmin-calendar__mode cursor-pointer border-0 bg-transparent px-1.5 py-0.5 text-[length:var(--svadmin-text-caption)] text-muted-foreground focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-ring data-[active=true]:bg-[var(--primary-light-1,var(--accent))] data-[active=true]:font-semibold data-[active=true]:text-primary"
+            data-calendar-mode="year"
+            data-active={mode === 'year'}
+            aria-pressed={mode === 'year'}
+            onclick={() => setMode('year')}
+          >{copy.yearModeLabel}</button>
         </div>
       {/if}
-      <div class="svadmin-calendar__nav">
-        <button type="button" {disabled} aria-label={copy.nextMonth} onclick={() => move(1)}><ChevronRight size={12} class="rtl:rotate-180" /></button>
-        <button type="button" {disabled} aria-label={copy.nextYear} onclick={() => moveYear(1)}><ChevronsRight size={12} class="rtl:rotate-180" /></button>
+      <div class="svadmin-calendar__nav flex gap-0.5">
+        <button
+          type="button"
+          class="inline-flex size-6 cursor-pointer items-center justify-center rounded-full border-0 bg-card text-muted-foreground focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-ring enabled:hover:bg-[var(--svadmin-fill-3,var(--border))] disabled:cursor-not-allowed disabled:text-[var(--svadmin-text-4)] disabled:opacity-100"
+          {disabled}
+          aria-label={copy.nextMonth}
+          onclick={() => move(1)}
+        ><ChevronRight size={12} class="rtl:rotate-180" /></button>
+        <button
+          type="button"
+          class="inline-flex size-6 cursor-pointer items-center justify-center rounded-full border-0 bg-card text-muted-foreground focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-ring enabled:hover:bg-[var(--svadmin-fill-3,var(--border))] disabled:cursor-not-allowed disabled:text-[var(--svadmin-text-4)] disabled:opacity-100"
+          {disabled}
+          aria-label={copy.nextYear}
+          onclick={() => moveYear(1)}
+        ><ChevronsRight size={12} class="rtl:rotate-180" /></button>
       </div>
     {/if}
   </header>
-  <div class="svadmin-calendar__body">
+  <div class="svadmin-calendar__body grid px-4 py-3.5">
   {#if mode === 'year'}
-    <div class="svadmin-calendar__months" role="group" aria-label={String(viewYear)}>
+    <div class="svadmin-calendar__months grid grid-cols-3 gap-2" role="group" aria-label={String(viewYear)}>
       {#each months as item (item.index)}
         <button
           type="button"
-          class="svadmin-calendar__month"
+          class={cn(
+            'svadmin-calendar__month grid cursor-pointer gap-1 rounded-[var(--border-radius-small,2px)] border text-[length:var(--svadmin-text-body)] focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-ring',
+            isCard
+              ? 'min-h-[44px] content-center justify-items-center border-transparent'
+              : 'min-h-24 content-start justify-items-stretch border-border p-[var(--svadmin-space-2)] text-start',
+            item.active
+              ? 'is-selected bg-primary text-primary-foreground'
+              : 'bg-transparent text-foreground enabled:hover:bg-[var(--primary-light-1,var(--accent))] enabled:hover:text-primary',
+          )}
           class:is-selected={item.active}
           {disabled}
           aria-pressed={item.active}
@@ -361,20 +418,48 @@
             <span>{item.label}</span>
             {#if item.events.length > 0}
               {#if !isCard}
-                <div class="svadmin-calendar__event-list">
+                <div class="svadmin-calendar__event-list flex w-full min-w-0 flex-col gap-0.5">
                   {#each item.events.slice(0, 3) as event (event.id)}
-                    <span class="svadmin-calendar__event-label" data-tone={event.tone ?? 'neutral'}>
-                      <i aria-hidden="true"></i>
-                      <span>{event.label}</span>
+                    <span class="svadmin-calendar__event-label inline-flex items-center gap-[var(--svadmin-space-1)] overflow-hidden rounded-[var(--border-radius-small,2px)] bg-[var(--svadmin-fill-2,var(--muted))] px-1 py-px text-[length:var(--svadmin-text-caption)] leading-[1.4] font-normal text-foreground" data-tone={event.tone ?? 'neutral'}>
+                      <i
+                        aria-hidden="true"
+                        class={cn(
+                          'size-1.5 shrink-0 rounded-full',
+                          event.tone === 'info'
+                            ? 'bg-info'
+                            : event.tone === 'success'
+                              ? 'bg-success'
+                              : event.tone === 'warning'
+                                ? 'bg-warning'
+                                : event.tone === 'danger'
+                                  ? 'bg-destructive'
+                                  : 'bg-muted-foreground',
+                        )}
+                      ></i>
+                      <span class="truncate">{event.label}</span>
                     </span>
                   {/each}
                   {#if item.events.length > 3}
-                    <span class="svadmin-calendar__event-more">+{item.events.length - 3}</span>
+                    <span class="svadmin-calendar__event-more px-1 text-[length:var(--svadmin-text-caption)] text-muted-foreground">+{item.events.length - 3}</span>
                   {/if}
                 </div>
               {:else}
-                <span class="svadmin-calendar__events" aria-hidden="true">
-                  {#each item.events.slice(0, 3) as event (event.id)}<i data-tone={event.tone ?? 'neutral'}></i>{/each}
+                <span class="svadmin-calendar__events flex gap-0.5" aria-hidden="true">
+                  {#each item.events.slice(0, 3) as event (event.id)}<i
+                    data-tone={event.tone ?? 'neutral'}
+                    class={cn(
+                      'size-1 rounded-full',
+                      event.tone === 'info'
+                        ? 'bg-info'
+                        : event.tone === 'success'
+                          ? 'bg-success'
+                          : event.tone === 'warning'
+                            ? 'bg-warning'
+                            : event.tone === 'danger'
+                              ? 'bg-destructive'
+                              : 'bg-muted-foreground',
+                    )}
+                  ></i>{/each}
                 </span>
               {/if}
             {/if}
@@ -383,43 +468,103 @@
       {/each}
     </div>
   {:else}
-  <div class="svadmin-calendar__weekdays" aria-hidden="true">
-    {#each weekdays as weekday (weekday)}<span>{weekday}</span>{/each}
+  <div class="svadmin-calendar__weekdays grid grid-cols-7" aria-hidden="true">
+    {#each weekdays as weekday (weekday)}<span class="flex h-8 items-center justify-center text-center text-[length:var(--svadmin-text-body)] leading-none font-normal text-muted-foreground">{weekday}</span>{/each}
   </div>
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-  <div class={cn("svadmin-calendar__grid", slotMap.classes.grid)} style={slotMap.styles.grid} role="group" aria-label={copy.calendarDates} onkeydown={onGridKeydown}>
+  <div
+    class={cn(
+      'svadmin-calendar__grid grid grid-cols-7',
+      !isCard && 'border-t border-s border-border',
+      slotMap.classes.grid,
+    )}
+    style={slotMap.styles.grid}
+    role="group"
+    aria-label={copy.calendarDates}
+    onkeydown={onGridKeydown}
+  >
     {#each days as day (day.iso)}
       <button
         type="button"
-        class={cn("svadmin-calendar__day", slotMap.classes.cell, slotMap.classes.day)}
+        class={cn(
+          'svadmin-calendar__day group/cal-day relative cursor-pointer bg-transparent text-[length:var(--svadmin-text-body)] font-medium text-foreground focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-1,var(--background))] disabled:opacity-100',
+          isCard
+            ? 'grid min-h-8 content-center justify-items-center gap-0.5 border-0 pt-0.5 pb-1.5'
+            : 'flex min-h-24 flex-col items-stretch justify-start gap-[var(--svadmin-space-1)] border-e border-b border-border p-[var(--svadmin-space-2)] text-start enabled:hover:bg-[var(--svadmin-fill-1,var(--muted))]',
+          day.outside && 'is-outside text-[var(--svadmin-text-4)]',
+          day.today && 'is-today',
+          day.today && isCard && 'after:absolute after:start-1/2 after:bottom-0 after:-ms-[2px] after:h-[4px] after:w-[4px] after:rounded-full after:bg-primary after:content-[""]',
+          day.selected && 'is-selected',
+          slotMap.classes.cell,
+          slotMap.classes.day,
+        )}
         style={slotMap.styles.day ?? slotMap.styles.cell}
-        class:is-outside={day.outside}
-        class:is-today={day.today}
-        class:is-selected={day.selected}
         disabled={day.disabled}
         aria-label={day.iso}
         aria-pressed={day.selected}
         onclick={() => select(day.iso, day.disabled)}
       >
-        <span class="svadmin-calendar__date">{day.day}</span>
+        <span
+          class={cn(
+            'svadmin-calendar__date inline-grid h-[24px] min-w-[24px] place-items-center rounded-full leading-none',
+            !isCard && 'self-end',
+            day.disabled
+              ? 'bg-transparent text-[var(--svadmin-text-4)]'
+              : day.selected
+                ? 'bg-primary text-primary-foreground'
+                : cn(
+                    day.outside && 'text-[var(--svadmin-text-4)]',
+                    day.today && !isCard && 'border border-primary text-primary',
+                    isCard && 'group-hover/cal-day:bg-[var(--primary-light-1,var(--accent))] group-hover/cal-day:text-primary',
+                  ),
+          )}
+        >{day.day}</span>
         {#if dateCellRender}
           {@render dateCellRender({ date: day.date, iso: day.iso, events: day.events, selected: day.selected, today: day.today, outside: day.outside })}
         {:else if day.events.length > 0}
           {#if !isCard}
-            <div class="svadmin-calendar__event-list">
+            <div class="svadmin-calendar__event-list flex w-full min-w-0 flex-col gap-0.5">
               {#each day.events.slice(0, 3) as event (event.id)}
-                <span class="svadmin-calendar__event-label" data-tone={event.tone ?? 'neutral'}>
-                  <i aria-hidden="true"></i>
-                  <span>{event.label}</span>
+                <span class="svadmin-calendar__event-label inline-flex items-center gap-[var(--svadmin-space-1)] overflow-hidden rounded-[var(--border-radius-small,2px)] bg-[var(--svadmin-fill-2,var(--muted))] px-1 py-px text-[length:var(--svadmin-text-caption)] leading-[1.4] font-normal text-foreground" data-tone={event.tone ?? 'neutral'}>
+                  <i
+                    aria-hidden="true"
+                    class={cn(
+                      'size-1.5 shrink-0 rounded-full',
+                      event.tone === 'info'
+                        ? 'bg-info'
+                        : event.tone === 'success'
+                          ? 'bg-success'
+                          : event.tone === 'warning'
+                            ? 'bg-warning'
+                            : event.tone === 'danger'
+                              ? 'bg-destructive'
+                              : 'bg-muted-foreground',
+                    )}
+                  ></i>
+                  <span class="truncate">{event.label}</span>
                 </span>
               {/each}
               {#if day.events.length > 3}
-                <span class="svadmin-calendar__event-more">+{day.events.length - 3}</span>
+                <span class="svadmin-calendar__event-more px-1 text-[length:var(--svadmin-text-caption)] text-muted-foreground">+{day.events.length - 3}</span>
               {/if}
             </div>
           {:else}
-            <span class="svadmin-calendar__events" aria-hidden="true">
-              {#each day.events.slice(0, 3) as event (event.id)}<i data-tone={event.tone ?? 'neutral'}></i>{/each}
+            <span class="svadmin-calendar__events flex gap-0.5" aria-hidden="true">
+              {#each day.events.slice(0, 3) as event (event.id)}<i
+                data-tone={event.tone ?? 'neutral'}
+                class={cn(
+                  'size-1 rounded-full',
+                  event.tone === 'info'
+                    ? 'bg-info'
+                    : event.tone === 'success'
+                      ? 'bg-success'
+                      : event.tone === 'warning'
+                        ? 'bg-warning'
+                        : event.tone === 'danger'
+                          ? 'bg-destructive'
+                          : 'bg-muted-foreground',
+                )}
+              ></i>{/each}
             </span>
           {/if}
         {/if}
@@ -429,241 +574,3 @@
   {/if}
   </div>
 </section>
-
-<style>
-  /* Card mode follows the official panel: 265px, 8/16 header, 14/16 body, 24px circles. */
-  .svadmin-calendar { display: grid; min-width: 0; color: var(--foreground); }
-  .svadmin-calendar:not(.svadmin-calendar--card) {
-    width: 100%;
-    border: 1px solid var(--border);
-    border-radius: var(--border-radius-small, 2px);
-    background: var(--card);
-  }
-  .svadmin-calendar--card {
-    width: min(100%, 16.5625rem);
-    border: 1px solid var(--border);
-    border-radius: var(--border-radius-small, 2px);
-    background: var(--card);
-  }
-  .svadmin-calendar__header {
-    display: flex;
-    align-items: center;
-    gap: var(--svadmin-space-1);
-    padding: 8px 16px;
-  }
-  .svadmin-calendar--card .svadmin-calendar__header { border-bottom: 1px solid var(--border); }
-  .svadmin-calendar__header strong {
-    flex: 1;
-    min-width: 0;
-    color: var(--foreground);
-    font-size: var(--svadmin-text-body);
-    font-weight: 500;
-    line-height: 1;
-    text-align: center;
-  }
-  .svadmin-calendar__nav { display: flex; gap: 2px; }
-  .svadmin-calendar__nav button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--card);
-    color: var(--muted-foreground);
-    cursor: pointer;
-  }
-  .svadmin-calendar__nav button:hover:not(:disabled) { background: var(--svadmin-fill-3, var(--border)); }
-  .svadmin-calendar__nav button:disabled { cursor: not-allowed; color: var(--svadmin-text-4); opacity: 1; }
-  .svadmin-calendar__modes { display: inline-flex; border: 1px solid var(--border); border-radius: var(--border-radius-small, 2px); overflow: hidden; }
-  .svadmin-calendar__mode {
-    border: 0;
-    background: transparent;
-    color: var(--muted-foreground);
-    padding: 2px 6px;
-    font-size: var(--svadmin-text-caption);
-    cursor: pointer;
-  }
-  .svadmin-calendar__mode[data-active='true'] {
-    background: var(--primary-light-1, var(--accent));
-    color: var(--primary);
-    font-weight: 600;
-  }
-  .svadmin-calendar__months { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .svadmin-calendar__month {
-    display: grid;
-    justify-items: center;
-    align-content: center;
-    gap: 4px;
-    min-height: 44px;
-    border: 1px solid transparent;
-    border-radius: var(--border-radius-small, 2px);
-    background: transparent;
-    color: var(--foreground);
-    font-size: var(--svadmin-text-body);
-    cursor: pointer;
-  }
-  .svadmin-calendar__month:hover:not(:disabled) { background: var(--primary-light-1, var(--accent)); color: var(--primary); }
-  .svadmin-calendar__month.is-selected { background: var(--primary); color: var(--primary-foreground); }
-  .svadmin-calendar__nav button:focus-visible,
-  .svadmin-calendar__mode:focus-visible,
-  .svadmin-calendar__month:focus-visible,
-  .svadmin-calendar__day:focus-visible {
-    outline: var(--svadmin-focus-width) solid var(--ring);
-    outline-offset: var(--svadmin-focus-offset);
-  }
-  .svadmin-calendar__body { display: grid; padding: 14px 16px; }
-  .svadmin-calendar__weekdays, .svadmin-calendar__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  .svadmin-calendar__weekdays span {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 32px;
-    color: var(--muted-foreground);
-    font-size: var(--svadmin-text-body);
-    font-weight: 400;
-    line-height: 1;
-    text-align: center;
-  }
-  .svadmin-calendar__day {
-    position: relative;
-    display: grid;
-    justify-items: center;
-    align-content: center;
-    gap: 2px;
-    min-height: 32px;
-    padding: 2px 0 6px;
-    border: 0;
-    background: transparent;
-    color: var(--foreground);
-    font-size: var(--svadmin-text-body);
-    font-weight: 500;
-    cursor: pointer;
-  }
-  .svadmin-calendar__date {
-    display: inline-grid;
-    place-items: center;
-    min-width: 24px;
-    height: 24px;
-    border-radius: 999px;
-    line-height: 1;
-  }
-  .svadmin-calendar__day:hover:not(:disabled):not(.is-selected) .svadmin-calendar__date {
-    background: var(--primary-light-1, var(--accent));
-    color: var(--primary);
-  }
-  .svadmin-calendar__day.is-outside { color: var(--svadmin-text-4); }
-  .svadmin-calendar__day.is-outside .svadmin-calendar__date { color: var(--svadmin-text-4); }
-  .svadmin-calendar__day.is-today::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    inset-inline-start: 50%;
-    width: 4px;
-    height: 4px;
-    margin-inline-start: -2px;
-    border-radius: 999px;
-    background: var(--primary);
-  }
-  .svadmin-calendar__day.is-selected .svadmin-calendar__date {
-    background: var(--primary);
-    color: var(--primary-foreground);
-  }
-  .svadmin-calendar__day:disabled {
-    cursor: not-allowed;
-    background: var(--svadmin-fill-1, var(--background));
-    opacity: 1;
-  }
-  .svadmin-calendar__day:disabled .svadmin-calendar__date {
-    background: transparent;
-    color: var(--svadmin-text-4);
-  }
-  .svadmin-calendar__events { display: flex; gap: 2px; }
-  .svadmin-calendar__events i { width: 4px; height: 4px; border-radius: 999px; background: var(--muted-foreground); }
-  .svadmin-calendar__events i[data-tone='info'],
-  .svadmin-calendar__event-label[data-tone='info'] i { background: var(--info); }
-  .svadmin-calendar__events i[data-tone='success'],
-  .svadmin-calendar__event-label[data-tone='success'] i { background: var(--success); }
-  .svadmin-calendar__events i[data-tone='warning'],
-  .svadmin-calendar__event-label[data-tone='warning'] i { background: var(--warning); }
-  .svadmin-calendar__events i[data-tone='danger'],
-  .svadmin-calendar__event-label[data-tone='danger'] i { background: var(--destructive); }
-
-  /* Full-page calendar mode (card=false): tall bordered month/day cells with event labels */
-  .svadmin-calendar:not(.svadmin-calendar--card) .svadmin-calendar__header { border-bottom: 1px solid var(--border); }
-  .svadmin-calendar:not(.svadmin-calendar--card) .svadmin-calendar__grid {
-    border-top: 1px solid var(--border);
-    border-inline-start: 1px solid var(--border);
-  }
-  .svadmin-calendar:not(.svadmin-calendar--card) .svadmin-calendar__day {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
-    gap: var(--svadmin-space-1);
-    min-height: 6rem;
-    padding: var(--svadmin-space-2);
-    border-inline-end: 1px solid var(--border);
-    border-block-end: 1px solid var(--border);
-    text-align: start;
-  }
-  .svadmin-calendar:not(.svadmin-calendar--card) .svadmin-calendar__day:hover:not(:disabled) {
-    background: var(--svadmin-fill-1, var(--muted));
-  }
-  .svadmin-calendar:not(.svadmin-calendar--card) .svadmin-calendar__day.is-today::after {
-    display: none;
-  }
-  .svadmin-calendar:not(.svadmin-calendar--card) .svadmin-calendar__day.is-today .svadmin-calendar__date {
-    border: 1px solid var(--primary);
-    color: var(--primary);
-  }
-  .svadmin-calendar:not(.svadmin-calendar--card) .svadmin-calendar__date {
-    align-self: flex-end;
-  }
-  .svadmin-calendar:not(.svadmin-calendar--card) .svadmin-calendar__month {
-    align-content: start;
-    justify-items: stretch;
-    min-height: 6rem;
-    padding: var(--svadmin-space-2);
-    border-color: var(--border);
-    text-align: start;
-  }
-  .svadmin-calendar__event-list {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    width: 100%;
-    min-width: 0;
-  }
-  .svadmin-calendar__event-label {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--svadmin-space-1);
-    padding: 1px 4px;
-    border-radius: var(--border-radius-small, 2px);
-    background: var(--svadmin-fill-2, var(--muted));
-    color: var(--foreground);
-    font-size: var(--svadmin-text-caption);
-    font-weight: 400;
-    line-height: 1.4;
-    overflow: hidden;
-  }
-  .svadmin-calendar__event-label i {
-    flex: 0 0 auto;
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: var(--muted-foreground);
-  }
-  .svadmin-calendar__event-label span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .svadmin-calendar__event-more {
-    color: var(--muted-foreground);
-    font-size: var(--svadmin-text-caption);
-    padding-inline: 4px;
-  }
-</style>

@@ -15,16 +15,17 @@ function block(source: string, selector: string): string {
 describe('Official panel metrics for calendar, date, image, and QR status', () => {
   it('uses the calendar panel circle, today dot, and text-4 disabled day', () => {
     const source = read('components/Calendar.svelte');
-    expect(block(source, '.svadmin-calendar--card {')).toContain('16.5625rem');
-    expect(block(source, '.svadmin-calendar__date {')).toContain('min-width: 24px');
-    expect(block(source, '.svadmin-calendar__date {')).toContain('height: 24px');
-    expect(block(source, '.svadmin-calendar__day.is-today::after {')).toContain('width: 4px');
-    expect(block(source, '.svadmin-calendar__day:disabled {')).toContain('opacity: 1');
-    expect(block(source, '.svadmin-calendar__day:disabled .svadmin-calendar__date {')).toContain('--svadmin-text-4');
+    expect(source).not.toContain('<style');
+    expect(source).toContain('w-[min(100%,16.5625rem)]');
+    expect(source).toContain('min-w-[24px]');
+    expect(source).toContain('h-[24px]');
+    expect(source).toContain('after:w-[4px]');
+    expect(source).toContain('disabled:opacity-100');
+    expect(source).toContain('text-[var(--svadmin-text-4)]');
     expect(source).not.toContain('opacity: 0.4');
     expect(source).not.toContain('opacity: 0.65');
-    expect(block(source, '.svadmin-calendar__header strong {')).toContain('font-weight: 500');
-    expect(block(source, '.svadmin-calendar__header strong {')).toContain('--svadmin-text-body');
+    expect(source).toContain('font-medium');
+    expect(source).toContain('text-[length:var(--svadmin-text-body)]');
   });
 
   it('uses the date panel day circle and a 32px trigger', () => {
@@ -42,21 +43,23 @@ describe('Official panel metrics for calendar, date, image, and QR status', () =
 
   it('uses the outer image caption sizes and the shared mask', () => {
     const source = read('components/Image.svelte');
-    expect(block(source, '.svadmin-image__title {')).toContain('--svadmin-text-section');
-    expect(block(source, '.svadmin-image__title {')).toContain('font-weight: 500');
-    expect(block(source, '.svadmin-image__description {')).toContain('--svadmin-text-body');
-    expect(block(source, '.svadmin-image__caption {')).toContain('margin-top: 4px');
-    expect(block(source, '.svadmin-image__overlay {')).toContain('--svadmin-mask');
+    expect(source).not.toContain('<style');
+    expect(source).toContain('text-[length:var(--svadmin-text-section)]');
+    expect(source).toContain('font-medium');
+    expect(source).toContain('text-[length:var(--svadmin-text-body)]');
+    expect(source).toContain('mt-[4px]');
+    expect(source).toContain('bg-[var(--svadmin-mask,var(--color-mask-bg))]');
     expect(source).not.toContain('0.75rem');
   });
 
   it('keeps QR status copy on tokens and the locale catalog', () => {
     const source = read('components/QRCode.svelte');
+    expect(source).not.toContain('<style');
     expect(source).not.toContain('0.8125rem');
     expect(source).not.toContain('二维码已失效');
     expect(source).toContain('qrCode.expired');
-    expect(block(source, '.svadmin-qr-code__empty {')).toContain('--svadmin-text-body');
-    expect(block(source, '.svadmin-qr-code__status-text {')).toContain('--svadmin-text-caption');
+    expect(source).toContain('text-[length:var(--svadmin-text-body)]');
+    expect(source).toContain('text-[length:var(--svadmin-text-caption)]');
     expect(source).not.toContain('backdrop-filter');
   });
 });

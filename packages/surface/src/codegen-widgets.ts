@@ -9,6 +9,7 @@ import type { SurfaceParamBindingsSpec } from './reactive-params.js';
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
 import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
 import { renderIncidentGovernanceWidgetMarkup } from './codegen-incident-widgets.js';
+import { renderRolloutSchemaCostBreadcrumbWidgetMarkup } from './codegen-rollout-schema-widgets.js';
 import { renderOpsCohortTopologyWidgetMarkup } from './codegen-ops-cohort-widgets.js';
 import { renderPivotCheckCascaderSlaWidgetMarkup } from './codegen-pivot-check-widgets.js';
 import type {
@@ -717,7 +718,8 @@ export function renderSurfaceWidgetMarkup(
       renderFinOpsTraceWidgetMarkup(widget, innerIndent, title) ??
       renderOpsCohortTopologyWidgetMarkup(widget, innerIndent, title) ??
       renderPivotCheckCascaderSlaWidgetMarkup(widget, innerIndent, title) ??
-      renderGanttTransferDiffPermissionWidgetMarkup(widget, innerIndent, title);
+      renderGanttTransferDiffPermissionWidgetMarkup(widget, innerIndent, title) ??
+      renderRolloutSchemaCostBreadcrumbWidgetMarkup(widget, innerIndent, title);
     if (extraLines) {
       lines.push(...extraLines);
     } else {

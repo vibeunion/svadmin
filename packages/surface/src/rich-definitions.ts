@@ -17,6 +17,7 @@ import { finopsTraceWidgetDefinitions } from './finops-trace-definitions.js';
 import { opsCohortTopologyWidgetDefinitions } from './ops-cohort-topology-definitions.js';
 import { pivotCheckCascaderSlaWidgetDefinitions } from './pivot-check-cascader-sla-definitions.js';
 import { ganttTransferDiffPermissionWidgetDefinitions } from './gantt-transfer-diff-permission-definitions.js';
+import { rolloutSchemaCostBreadcrumbWidgetDefinitions } from './rollout-schema-cost-breadcrumb-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -327,6 +328,7 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...opsCohortTopologyWidgetDefinitions,
     ...pivotCheckCascaderSlaWidgetDefinitions,
     ...ganttTransferDiffPermissionWidgetDefinitions,
+    ...rolloutSchemaCostBreadcrumbWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {

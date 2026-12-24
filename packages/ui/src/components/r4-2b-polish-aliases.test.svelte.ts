@@ -102,7 +102,8 @@ describe('R4-2B Typography, Watermark, ImagePreview & Calendar', () => {
 
   it('ImagePreview uses full-viewport dark lightbox and keys duplicate thumbnail URLs without crashing', async () => {
     const src = readComp('ImagePreview.svelte');
-    expect(src).toContain('background: var(--svadmin-mask);');
+    expect(src).not.toContain('<style');
+    expect(src).toContain('!bg-[var(--svadmin-mask)]');
 
     const view = render(ImagePreview, {
       open: true,

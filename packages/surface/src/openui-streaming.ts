@@ -411,7 +411,7 @@ function evaluateOpenUILexerSnapshot(
               createdNode.type === 'log-stream' ||
               createdNode.type === 'multi-select-filter' ||
               createdNode.type === 'approval-gate' ||
-              createdNode.type === 'runbook-step-list' || createdNode.type === 'trace-span-waterfall' || createdNode.type === 'decision-matrix-card' || createdNode.type === 'date-preset-bar' || createdNode.type === 'filter-chip-bar' || createdNode.type === 'cohort-heatmap-card' || createdNode.type === 'dependency-graph-card' || createdNode.type === 'check-card-group' || createdNode.type === 'pivot-cross-tab' || createdNode.type === 'cascader-path-bar' || createdNode.type === 'gantt-milestone-track' || createdNode.type === 'transfer-bucket-card' || createdNode.type === 'diff-stat-summary' || createdNode.type === 'permission-matrix-card'
+              createdNode.type === 'runbook-step-list' || createdNode.type === 'trace-span-waterfall' || createdNode.type === 'decision-matrix-card' || createdNode.type === 'date-preset-bar' || createdNode.type === 'filter-chip-bar' || createdNode.type === 'cohort-heatmap-card' || createdNode.type === 'dependency-graph-card' || createdNode.type === 'check-card-group' || createdNode.type === 'pivot-cross-tab' || createdNode.type === 'cascader-path-bar' || createdNode.type === 'gantt-milestone-track' || createdNode.type === 'transfer-bucket-card' || createdNode.type === 'diff-stat-summary' || createdNode.type === 'permission-matrix-card' || createdNode.type === 'breadcrumb-bar' || createdNode.type === 'schema-field-table' || createdNode.type === 'release-rollout-card' || createdNode.type === 'cost-breakdown-card'
             ? createdNode.props['param']
             : undefined;
     if (typeof boundParamRaw === 'string') {
@@ -422,6 +422,12 @@ function evaluateOpenUILexerSnapshot(
           event: 'submit-values',
           paramMap: { [cleanParam]: cleanParam },
         });
+      }
+    }
+    if (createdNode.type === 'release-rollout-card' && typeof createdNode.props['actionParam'] === 'string') {
+      const cleanAct = createdNode.props['actionParam'].trim().replace(/^\$/u, '');
+      if (cleanAct) {
+        actionBindings.push({ widgetId: createdNode.id, event: 'submit-values', paramMap: { [cleanAct]: cleanAct } });
       }
     } else if (createdNode.type === 'action-bar' && Array.isArray(createdNode.props['actions'])) {
       const paramMap: Record<string, string> = {};

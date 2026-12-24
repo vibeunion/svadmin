@@ -272,5 +272,8 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('GanttMilestoneTrack').components.some((c) => c.name === 'GanttTransferDiffPermissionWidgets')).toBe(true);
     expect(searchCatalog('@SemverCompare').components.some((c) => c.name === 'OpenUISemverSecurityStdlib')).toBe(true);
     expect(searchCatalog('PromptVariableFormCard').components.some((c) => c.name === 'PromptVariableFormCard')).toBe(true);
+    expect(searchCatalog('ReleaseRolloutCard').components.some((c) => c.name === 'RolloutSchemaCostBreadcrumbWidgets')).toBe(true);
+    expect(searchCatalog('@CidrContains').components.some((c) => c.name === 'OpenUINetworkSchemaStdlib')).toBe(true);
+    expect(searchCatalog('CitationVerificationCard').components.some((c) => c.name === 'CitationVerificationCard')).toBe(true);
   });
 });

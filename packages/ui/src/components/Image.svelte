@@ -182,7 +182,7 @@
       </span>
     {/if}
     <img
-      class={cn("svadmin-image__img", slotMap.classes.img)}
+      class={cn("svadmin-image__img block h-full w-full max-w-full", slotMap.classes.img)}
       {src}
       {alt}
       loading="lazy"
@@ -192,7 +192,15 @@
       onerror={() => { failed = true; }}
     />
     {#if previewEnabled}
-      <span class={cn("svadmin-image__overlay", slotMap.classes.overlay)} style={slotMap.styles.overlay} aria-hidden="true" data-slot="image-overlay">
+      <span
+        class={cn(
+          "svadmin-image__overlay pointer-events-none absolute inset-0 flex items-center justify-center bg-[var(--svadmin-mask,var(--color-mask-bg))] text-[var(--color-white)] opacity-0 transition-opacity duration-100 ease-linear group-hover/img-btn:opacity-100 group-focus-visible/img-btn:opacity-100",
+          slotMap.classes.overlay,
+        )}
+        style={slotMap.styles.overlay}
+        aria-hidden="true"
+        data-slot="image-overlay"
+      >
         {#if typeof previewConfig?.mask === 'string'}
           <span class="text-xs font-medium">{previewConfig.mask}</span>
         {:else if previewConfig?.mask}
@@ -206,7 +214,11 @@
     {#if error}
       {@render error()}
     {:else}
-      <span class="svadmin-image__fallback" role="img" aria-label={resolvedFallback || alt || previewButtonLabel}>
+      <span
+        class="svadmin-image__fallback inline-flex flex-col items-center gap-[var(--svadmin-space-1)] px-4 py-2 text-center text-[length:var(--svadmin-text-caption)] leading-[1.6667] text-[var(--svadmin-text-4,var(--muted-foreground))]"
+        role="img"
+        aria-label={resolvedFallback || alt || previewButtonLabel}
+      >
         <ImageOff size={20} aria-hidden="true" />
         {#if resolvedFallback}<span>{resolvedFallback}</span>{/if}
       </span>
@@ -215,11 +227,16 @@
 {/snippet}
 
 {#snippet content()}
-  <span class="svadmin-image__frame">
+  <span
+    class={cn(
+      "svadmin-image__frame relative grid min-w-0 place-items-center overflow-hidden bg-[var(--svadmin-fill-1,var(--muted))] text-[var(--svadmin-text-4,var(--muted-foreground))]",
+      rounded && "rounded-[var(--radius)]",
+    )}
+  >
     {#if previewEnabled || onclick}
       <button
         type="button"
-        class="svadmin-image__button"
+        class="svadmin-image__button group/img-btn relative m-0 block w-full cursor-pointer border-0 bg-transparent p-0 text-inherit focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-ring"
         aria-label={previewButtonLabel}
         onclick={handleTriggerClick}
       >
@@ -234,23 +251,28 @@
       </div>
     {/if}
     {#if src && !failed && footerPosition === 'inner' && (title || description || children)}
-      <div class="svadmin-image__caption svadmin-image__caption--inner absolute inset-x-0 bottom-0 bg-background/80 px-2.5 py-1.5 backdrop-blur-xs">
-        {#if title}<strong class="svadmin-image__title">{title}</strong>{/if}
-        {#if description}<p class="svadmin-image__description">{description}</p>{/if}
+      <div class="svadmin-image__caption svadmin-image__caption--inner absolute inset-x-0 bottom-0 mt-[4px] w-full bg-background/80 px-2.5 py-1.5 backdrop-blur-xs">
+        {#if title}<strong class="svadmin-image__title block text-[length:var(--svadmin-text-section)] leading-[1.5715] font-medium text-foreground">{title}</strong>{/if}
+        {#if description}<p class="svadmin-image__description m-0 text-[length:var(--svadmin-text-body)] leading-[1.5715] text-[var(--svadmin-text-3,var(--muted-foreground))]">{description}</p>{/if}
         {#if children}{@render children()}{/if}
       </div>
     {/if}
   </span>
   {#if footerPosition !== 'inner' && (title || description || children)}
-    <div class="svadmin-image__caption">
-      {#if title}<strong class="svadmin-image__title">{title}</strong>{/if}
-      {#if description}<p class="svadmin-image__description">{description}</p>{/if}
+    <div class="svadmin-image__caption mt-[4px] w-full">
+      {#if title}<strong class="svadmin-image__title block text-[length:var(--svadmin-text-section)] leading-[1.5715] font-medium text-foreground">{title}</strong>{/if}
+      {#if description}<p class="svadmin-image__description m-0 text-[length:var(--svadmin-text-body)] leading-[1.5715] text-[var(--svadmin-text-3,var(--muted-foreground))]">{description}</p>{/if}
       {#if children}{@render children()}{/if}
     </div>
   {/if}
 {/snippet}
 
-<figure class={cn('svadmin-image', slotMap.classes.root, className)} class:is-rounded={rounded} class:is-preview={previewEnabled} style={slotMap.styles.root}>
+<figure
+  class={cn('svadmin-image m-0 grid min-w-0 max-w-full text-foreground', previewEnabled && 'cursor-zoom-in', slotMap.classes.root, className)}
+  class:is-rounded={rounded}
+  class:is-preview={previewEnabled}
+  style={slotMap.styles.root}
+>
   {@render content()}
 </figure>
 {#if (previewEnabled || onclick) && previewEnabled && previewOpen && !groupCtx && resolvedPreviewSrc && !failed}
@@ -262,71 +284,3 @@
     scales={previewConfig?.scaleStep ? [0.5, 1, 1 + previewConfig.scaleStep, 2, 3] : undefined}
   />
 {/if}
-
-<style>
-  .svadmin-image {
-    display: grid;
-    min-width: 0;
-    max-width: 100%;
-    margin: 0;
-    color: var(--foreground);
-  }
-  .svadmin-image__button { position: relative; display: block; width: 100%; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; text-align: inherit; }
-  .svadmin-image__button:focus-visible {
-    outline: var(--svadmin-focus-width) solid var(--ring);
-    outline-offset: var(--svadmin-focus-offset);
-  }
-  .svadmin-image.is-rounded .svadmin-image__frame { border-radius: var(--radius); }
-  .svadmin-image.is-preview { cursor: zoom-in; }
-  .svadmin-image__frame {
-    position: relative;
-    display: grid;
-    place-items: center;
-    min-width: 0;
-    overflow: hidden;
-    background: var(--svadmin-fill-1, var(--muted));
-    color: var(--svadmin-text-4, var(--muted-foreground));
-  }
-  .svadmin-image__img { display: block; width: 100%; height: 100%; max-width: 100%; }
-  .svadmin-image__overlay {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--svadmin-mask, var(--color-mask-bg));
-    color: var(--color-white);
-    opacity: 0;
-    transition: opacity var(--svadmin-duration-1, 0.1s) var(--svadmin-easing-linear, linear);
-    pointer-events: none;
-  }
-  .svadmin-image__button:hover .svadmin-image__overlay,
-  .svadmin-image__button:focus-visible .svadmin-image__overlay {
-    opacity: 1;
-  }
-  .svadmin-image__fallback {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--svadmin-space-1);
-    padding: 8px 16px;
-    color: var(--svadmin-text-4, var(--muted-foreground));
-    font-size: var(--svadmin-text-caption);
-    line-height: 1.6667;
-    text-align: center;
-  }
-  .svadmin-image__caption { width: 100%; margin-top: 4px; }
-  .svadmin-image__title {
-    display: block;
-    color: var(--foreground);
-    font-size: var(--svadmin-text-section);
-    font-weight: 500;
-    line-height: 1.5715;
-  }
-  .svadmin-image__description {
-    margin: 0;
-    color: var(--svadmin-text-3, var(--muted-foreground));
-    font-size: var(--svadmin-text-body);
-    line-height: 1.5715;
-  }
-</style>

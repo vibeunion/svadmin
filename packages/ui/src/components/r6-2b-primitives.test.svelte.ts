@@ -171,7 +171,7 @@ describe('R6-2B: Complex Primitives, ChartContainer & DevTools Panel', () => {
     expect(readSrc('TreeSelect.svelte')).not.toContain('.tree-select-control[data-disabled] { opacity: 0.5; }');
     expect(readSrc('RichSelect.svelte')).toContain('bg-[var(--svadmin-fill-2)]');
     expect(readSrc('Cascader.svelte')).toContain('bg-[var(--svadmin-fill-2)]');
-    expect(readSrc('DateRangeInput.svelte')).toContain(".svadmin-date-range-trigger[data-disabled='true']");
+    expect(readSrc('DateRangeInput.svelte')).toContain('data-[disabled=true]:bg-[var(--svadmin-fill-2,var(--muted))]');
   });
 
   it('propagates config.componentDisabled cleanly across DatePicker, DateTimePicker, TimePicker, TimeRangePicker, DateRangeInput, NumericInput, ListPagination, TreeTransfer, and TableTransfer', () => {
@@ -230,7 +230,7 @@ describe('R6-2B: Complex Primitives, ChartContainer & DevTools Panel', () => {
     expect(th?.className).toContain('text-end');
     expect(td?.className).toContain('text-end');
     expect(th?.className).not.toContain('text-right');
-    expect(readSrc('DataTable.svelte')).toContain(":global([dir='rtl']) .svadmin-data-table__surface[data-scroll-start='true']");
+    expect(readSrc('DataTable.svelte')).toContain('rtl:data-[scroll-start=true]:[&_[data-sticky-edge=left]]');
 
     cleanup();
     const pag = render(ListPagination, { props: { total: 100, pageSize: 10, current: 5 } });

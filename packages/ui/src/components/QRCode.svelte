@@ -245,8 +245,8 @@
     };
 
     const cell = size / matrix.total;
-    const resolvedBg = resolveCanvasColor(canvas, effectiveBackground, 'rgb(255, 255, 255)');
-    const resolvedFg = resolveCanvasColor(canvas, color, 'rgb(0, 0, 0)');
+    const resolvedBg = resolveCanvasColor(canvas, effectiveBackground, 'white');
+    const resolvedFg = resolveCanvasColor(canvas, color, 'black');
     ctx.fillStyle = resolvedBg;
     ctx.fillRect(0, 0, size, size);
     ctx.fillStyle = resolvedFg;
@@ -282,7 +282,7 @@
 
 <figure
   class={cn(
-    'svadmin-qr-code relative flex-col items-center gap-1.5',
+    'svadmin-qr-code relative m-0 inline-flex flex-col items-center gap-1.5 rounded-[var(--radius)] border border-border bg-card p-[var(--svadmin-space-2)] text-card-foreground',
     !bordered && 'border-0 p-0 bg-transparent',
     anatomy.classes.root,
     className,
@@ -299,7 +299,7 @@
       {#if type === 'canvas'}
         <canvas
           bind:this={canvasEl}
-          class={cn('svadmin-qr-code__canvas svadmin-qr-code__svg', anatomy.classes.canvas)}
+          class={cn('svadmin-qr-code__canvas svadmin-qr-code__svg block rounded-[var(--border-radius-small,2px)]', anatomy.classes.canvas)}
           width={size}
           height={size}
           style={joinInlineStyles(`width: ${size}px; height: ${size}px`, anatomy.styles.canvas)}
@@ -307,7 +307,7 @@
         ></canvas>
       {:else}
         <svg
-          class={cn('svadmin-qr-code__svg', anatomy.classes.canvas)}
+          class={cn('svadmin-qr-code__svg block rounded-[var(--border-radius-small,2px)]', anatomy.classes.canvas)}
           style={anatomy.styles.canvas}
           width={size}
           height={size}
@@ -332,7 +332,7 @@
     {#if downloadable && effectiveStatus === 'normal'}
       <button
         type="button"
-        class="svadmin-qr-code__refresh-btn"
+        class="svadmin-qr-code__refresh-btn inline-flex cursor-pointer items-center gap-[var(--svadmin-space-1)] rounded-[var(--border-radius-small,2px)] border-0 bg-transparent px-1.5 py-px text-[length:var(--svadmin-text-caption)] leading-[1.6667] text-primary hover:bg-[var(--svadmin-fill-2,var(--muted))] focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-ring"
         data-slot="qr-code-download"
         data-testid="qrcode-download-btn"
         aria-label={downloadLabel ?? `${ariaLabel} download`}
@@ -344,7 +344,10 @@
     {/if}
     {#if effectiveStatus !== 'normal'}
       <div
-        class={cn('svadmin-qr-code__mask', anatomy.classes.overlay)}
+        class={cn(
+          'svadmin-qr-code__mask absolute inset-2 flex flex-col items-center justify-center gap-2 rounded-[var(--border-radius-small,2px)] bg-[color-mix(in_srgb,var(--card,white)_92%,transparent)] p-[var(--svadmin-space-2)] text-center',
+          anatomy.classes.overlay,
+        )}
         style={anatomy.styles.overlay}
         data-slot="qr-code-mask"
         data-status={effectiveStatus}
@@ -354,17 +357,17 @@
         {:else if effectiveStatus === 'loading'}
           <Loader2 class="animate-spin text-primary size-7" />
           {#if statusText}
-            <span class={cn('svadmin-qr-code__status-text', anatomy.classes.status)} style={anatomy.styles.status}>
+            <span class={cn('svadmin-qr-code__status-text m-0 text-[length:var(--svadmin-text-caption)] leading-[1.6667] text-foreground', anatomy.classes.status)} style={anatomy.styles.status}>
               {statusText}
             </span>
           {/if}
         {:else if effectiveStatus === 'expired'}
-          <p class={cn('svadmin-qr-code__status-text', anatomy.classes.status)} style={anatomy.styles.status}>
+          <p class={cn('svadmin-qr-code__status-text m-0 text-[length:var(--svadmin-text-caption)] leading-[1.6667] text-foreground', anatomy.classes.status)} style={anatomy.styles.status}>
             {statusText ?? copy.expired}
           </p>
           <button
             type="button"
-            class="svadmin-qr-code__refresh-btn"
+            class="svadmin-qr-code__refresh-btn inline-flex cursor-pointer items-center gap-[var(--svadmin-space-1)] rounded-[var(--border-radius-small,2px)] border-0 bg-transparent px-1.5 py-px text-[length:var(--svadmin-text-caption)] leading-[1.6667] text-primary hover:bg-[var(--svadmin-fill-2,var(--muted))] focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-ring"
             onclick={emitRefresh}
             aria-label={copy.refreshLabel}
           >
@@ -373,73 +376,13 @@
           </button>
         {:else if effectiveStatus === 'scanned'}
           <CheckCircle2 class="text-success size-7" />
-          <p class={cn('svadmin-qr-code__status-text', anatomy.classes.status)} style={anatomy.styles.status}>
+          <p class={cn('svadmin-qr-code__status-text m-0 text-[length:var(--svadmin-text-caption)] leading-[1.6667] text-foreground', anatomy.classes.status)} style={anatomy.styles.status}>
             {statusText ?? copy.scanned}
           </p>
         {/if}
       </div>
     {/if}
   {:else}
-    <p class="svadmin-qr-code__empty" role="status">{copy.empty}</p>
+    <p class="svadmin-qr-code__empty m-0 p-[var(--svadmin-space-4)] text-[length:var(--svadmin-text-body)] leading-[1.5715] text-muted-foreground" role="status">{copy.empty}</p>
   {/if}
 </figure>
-
-<style>
-  .svadmin-qr-code {
-    position: relative;
-    display: inline-flex;
-    margin: 0;
-    border: 1px solid var(--border, currentColor);
-    border-radius: var(--radius);
-    padding: var(--svadmin-space-2);
-    background: var(--card, var(--background, transparent));
-    color: var(--card-foreground, var(--foreground, currentColor));
-  }
-
-  .svadmin-qr-code__svg { display: block; border-radius: var(--border-radius-small, 2px); }
-  .svadmin-qr-code__empty {
-    margin: 0;
-    padding: var(--svadmin-space-4);
-    color: var(--muted-foreground, currentColor);
-    font-size: var(--svadmin-text-body);
-    line-height: 1.5715;
-  }
-
-  .svadmin-qr-code__mask {
-    position: absolute;
-    inset: 0.5rem;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    background: color-mix(in srgb, var(--card, white) 92%, transparent);
-    border-radius: var(--border-radius-small, 2px);
-    text-align: center;
-    padding: var(--svadmin-space-2);
-  }
-  .svadmin-qr-code__status-text {
-    margin: 0;
-    color: var(--foreground);
-    font-size: var(--svadmin-text-caption);
-    line-height: 1.6667;
-  }
-  .svadmin-qr-code__refresh-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--svadmin-space-1);
-    padding: 1px 6px;
-    border: 0;
-    border-radius: var(--border-radius-small, 2px);
-    background: transparent;
-    color: var(--primary);
-    font-size: var(--svadmin-text-caption);
-    line-height: 1.6667;
-    cursor: pointer;
-  }
-  .svadmin-qr-code__refresh-btn:hover { background: var(--svadmin-fill-2, var(--muted)); }
-  .svadmin-qr-code__refresh-btn:focus-visible {
-    outline: var(--svadmin-focus-width) solid var(--ring);
-    outline-offset: var(--svadmin-focus-offset);
-  }
-</style>

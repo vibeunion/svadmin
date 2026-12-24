@@ -110,7 +110,7 @@
     {#if sidebar}
       <button
         type="button"
-        class="svadmin-app-shell__mobile-toggle"
+        class="svadmin-app-shell__mobile-toggle h-[var(--svadmin-control-h)] w-[var(--svadmin-control-h)] shrink-0 cursor-pointer items-center justify-center rounded-md border border-border bg-background text-foreground hover:bg-muted focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-ring"
         data-slot="app-shell-mobile-toggle"
         aria-controls={sidebarId}
         aria-expanded={mobileOpen ? 'true' : 'false'}
@@ -159,7 +159,7 @@
     ></button>
   {/if}
 
-  <main id={mainId} class={cn("svadmin-app-shell__main", slotMap.classes.main)} style={slotMap.styles.main} tabindex="-1">
+  <main id={mainId} class={cn("svadmin-app-shell__main focus-visible:outline-none", slotMap.classes.main)} style={slotMap.styles.main} tabindex="-1">
     <div class="svadmin-app-shell__body" data-slot="app-shell-body">
       <div class="svadmin-app-shell__content" data-slot="app-shell-content">
         {@render children()}
@@ -174,30 +174,3 @@
     <footer class={cn("svadmin-app-shell__footer", slotMap.classes.footer)} style={slotMap.styles.footer} data-slot="app-shell-footer">{@render footer()}</footer>
   {/if}
 </div>
-
-<style>
-  /* Layout-only overrides. Sizes, colors and radii stay in app-shell.css so a
-   * host override of the token layer reaches this component too. */
-  .svadmin-app-shell__mobile-toggle {
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-    height: var(--svadmin-control-h);
-    width: var(--svadmin-control-h);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--background);
-    color: var(--foreground);
-    cursor: pointer;
-  }
-  .svadmin-app-shell__mobile-toggle:hover {
-    background: var(--muted);
-  }
-  .svadmin-app-shell__mobile-toggle:focus-visible {
-    outline: var(--svadmin-focus-width) solid var(--ring);
-    outline-offset: var(--svadmin-focus-offset);
-  }
-  .svadmin-app-shell__main:focus-visible {
-    outline: none;
-  }
-</style>
