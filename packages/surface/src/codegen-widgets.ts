@@ -6,7 +6,9 @@
  */
 import type { SurfaceMutationBinding } from './mutations.js';
 import type { SurfaceParamBindingsSpec } from './reactive-params.js';
+import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
 import { renderIncidentGovernanceWidgetMarkup } from './codegen-incident-widgets.js';
+import { renderOpsCohortTopologyWidgetMarkup } from './codegen-ops-cohort-widgets.js';
 import type {
   JsonObject,
   SurfaceDataSource,
@@ -708,9 +710,12 @@ export function renderSurfaceWidgetMarkup(
     }
     lines.push(`${innerIndent}  </dl></Card.Content></Card.Root>`);
   } else {
-    const incidentLines = renderIncidentGovernanceWidgetMarkup(widget, innerIndent, title);
-    if (incidentLines) {
-      lines.push(...incidentLines);
+    const extraLines =
+      renderIncidentGovernanceWidgetMarkup(widget, innerIndent, title) ??
+      renderFinOpsTraceWidgetMarkup(widget, innerIndent, title) ??
+      renderOpsCohortTopologyWidgetMarkup(widget, innerIndent, title);
+    if (extraLines) {
+      lines.push(...extraLines);
     } else {
       lines.push(
         `${innerIndent}  <Card.Root><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header></Card.Root>`,

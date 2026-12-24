@@ -12,5 +12,4 @@
     if (!event.defaultPrevented) plan.setOpen(!plan.open);
   }
 </script>
-<button {...rest} {type} class={cn('svadmin-ai-plan-part__trigger', className)} data-slot="plan-trigger" aria-expanded={plan.open} onclick={toggle}>{#if children}{@render children()}{:else}<ChevronsUpDown size={16} aria-hidden="true" /><span class="svadmin-ai__sr-only">Toggle plan</span>{/if}</button>
-<style>.svadmin-ai-plan-part__trigger { display: inline-flex; width: 2rem; height: 2rem; align-items: center; justify-content: center; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .5rem); background: transparent; color: var(--muted-foreground, currentColor); cursor: pointer; }.svadmin-ai-plan-part__trigger:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }</style>
+<button {...rest} {type} class={cn('svadmin-ai-plan-part__trigger inline-flex w-8 h-8 items-center justify-center border border-border rounded-lg bg-transparent text-muted-foreground cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2', className)} data-slot="plan-trigger" aria-expanded={plan.open} onclick={toggle}>{#if children}{@render children()}{:else}<ChevronsUpDown size={16} aria-hidden="true" /><span class="svadmin-ai__sr-only">Toggle plan</span>{/if}</button>

@@ -15,11 +15,7 @@
 </script>
 
 {#if children}
-  <div {...rest} class={cn('svadmin-ai-message-attachments', className)} data-slot="message-attachments">
+  <div {...rest} class={cn('svadmin-ai-message-attachments flex w-fit max-w-full flex-wrap items-start justify-end gap-2 ms-auto', className)} data-slot="message-attachments">
     {@render children()}
   </div>
 {/if}
-
-<style>
-  .svadmin-ai-message-attachments { display: flex; width: fit-content; max-width: 100%; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; gap: .5rem; margin-inline-start: auto; }
-</style>

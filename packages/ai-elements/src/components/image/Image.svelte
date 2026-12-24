@@ -52,16 +52,6 @@
   {...rest}
   src={resolvedSrc}
   {alt}
-  class={cn('svadmin-ai svadmin-ai-image', className)}
+  class={cn('svadmin-ai svadmin-ai-image block max-w-full h-auto overflow-hidden rounded-lg', className)}
   data-slot="image"
 />
-
-<style>
-  .svadmin-ai-image {
-    display: block;
-    max-width: 100%;
-    height: auto;
-    overflow: hidden;
-    border-radius: min(var(--radius, 0.5rem), 0.5rem);
-  }
-</style>

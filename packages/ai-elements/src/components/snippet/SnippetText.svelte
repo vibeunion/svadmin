@@ -7,10 +7,6 @@
   let { class: className = '', children, ...rest }: Props = $props();
 </script>
 
-<span {...rest} class={cn('svadmin-ai-snippet-text', className)} data-slot="snippet-text">
+<span {...rest} class={cn('svadmin-ai-snippet-text ps-2 text-muted-foreground [font-family:inherit] text-sm font-normal', className)} data-slot="snippet-text">
   {@render children?.()}
 </span>
-
-<style>
-  .svadmin-ai-snippet-text { padding-inline-start: 0.5rem; color: var(--muted-foreground, currentColor); font-family: inherit; font-size: 0.875rem; font-weight: 400; }
-</style>

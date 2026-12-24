@@ -7,5 +7,4 @@
   let { open = $bindable(true), class: className = '', children, ...rest }: Props = $props();
   provideQueueSectionContext({ get open() { return open; }, setOpen(nextOpen) { open = nextOpen; } });
 </script>
-<section {...rest} class={cn('svadmin-ai-queue-part__section', className)} data-slot="queue-section">{@render children?.()}</section>
-<style>.svadmin-ai-queue-part__section { display: grid; gap: .25rem; }</style>
+<section {...rest} class={cn('svadmin-ai-queue-part__section grid gap-1', className)} data-slot="queue-section">{@render children?.()}</section>

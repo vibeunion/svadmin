@@ -9,8 +9,4 @@
   const selector = useMicSelectorContext();
 </script>
 
-<button type="button" class={cn('svadmin-ai__button svadmin-ai__button--ghost svadmin-ai-mic-selector__trigger', className)} {disabled} aria-label={ariaLabel} aria-expanded={selector.open} onclick={() => selector.setOpen(!selector.open)}><Mic size={15} aria-hidden="true" />{#if children}{@render children()}{:else}<span>{selector.value ? selector.devices.find((device) => device.deviceId === selector.value)?.label || 'Selected microphone' : 'Select microphone'}</span>{/if}<ChevronDown size={14} aria-hidden="true" /></button>
-
-<style>
-  .svadmin-ai-mic-selector__trigger { justify-content: space-between; min-width: 12rem; }
-</style>
+<button type="button" class={cn('svadmin-ai__button svadmin-ai__button--ghost svadmin-ai-mic-selector__trigger justify-between min-w-[12rem]', className)} {disabled} aria-label={ariaLabel} aria-expanded={selector.open} onclick={() => selector.setOpen(!selector.open)}><Mic size={15} aria-hidden="true" />{#if children}{@render children()}{:else}<span>{selector.value ? selector.devices.find((device) => device.deviceId === selector.value)?.label || 'Selected microphone' : 'Select microphone'}</span>{/if}<ChevronDown size={14} aria-hidden="true" /></button>

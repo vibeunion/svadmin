@@ -328,7 +328,7 @@
 	data-type={type}
 	data-dir={isRtl ? "rtl" : "ltr"}
 	dir={dir}
-	class={cn("svadmin-scroll-area", slotMap.classes.root, className)}
+	class={cn("svadmin-scroll-area relative overflow-hidden", slotMap.classes.root, className)}
 	style={slotMap.styles.root}
 	onpointerenter={() => { isHovered = true; updateMetrics(); }}
 	onpointerleave={() => { isHovered = false; }}
@@ -339,12 +339,12 @@
 		bind:this={viewportRef}
 		data-slot="scroll-area-viewport"
 		class={cn(
-			"svadmin-scroll-area-viewport svadmin-scroll-area-custom-viewport",
+			"svadmin-scroll-area-viewport svadmin-scroll-area-custom-viewport h-full w-full max-h-[inherit] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
 			orientation === "horizontal"
-				? "svadmin-scroll-area-horizontal"
+				? "svadmin-scroll-area-horizontal overflow-x-auto overflow-y-hidden"
 				: orientation === "both"
-					? "svadmin-scroll-area-both"
-					: "svadmin-scroll-area-vertical",
+					? "svadmin-scroll-area-both overflow-auto"
+					: "svadmin-scroll-area-vertical overflow-y-auto overflow-x-hidden",
 			slotMap.classes.viewport,
 			viewportClass,
 		)}
@@ -367,7 +367,7 @@
 			aria-valuemin={0}
 			aria-valuemax={maxScrollTop}
 			aria-valuenow={Math.round(scrollTop)}
-			class={cn("svadmin-scroll-area-bar svadmin-scroll-area-bar--vertical", slotMap.classes.scrollbar)}
+			class={cn("svadmin-scroll-area-bar svadmin-scroll-area-bar--vertical absolute inset-y-0.5 end-0.5 z-10 w-2 touch-none select-none opacity-0 transition-opacity duration-150 data-[visible=true]:opacity-100", slotMap.classes.scrollbar)}
 			style={slotMap.styles.scrollbar}
 			onpointerdown={(e) => handleTrackPointerDown("y", e)}
 			onkeydown={(e) => handleScrollbarKeydown("y", e)}
@@ -376,7 +376,7 @@
 				data-slot="scroll-area-thumb"
 				data-scrollbar-thumb="vertical"
 				data-dragging={draggingAxis === "y" ? "true" : undefined}
-				class={cn("svadmin-scroll-area-thumb", slotMap.classes.thumb)}
+				class={cn("svadmin-scroll-area-thumb absolute inset-x-px top-0 cursor-pointer rounded-full bg-[color-mix(in_srgb,var(--muted-foreground)_40%,transparent)] transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--muted-foreground)_65%,transparent)] data-[dragging=true]:bg-[color-mix(in_srgb,var(--muted-foreground)_65%,transparent)]", slotMap.classes.thumb)}
 				style={slotMap.styles.thumb}
 				style:height={`${vThumbSize}px`}
 				style:transform={`translateY(${vThumbOffset}px)`}
@@ -397,7 +397,7 @@
 			aria-valuemin={0}
 			aria-valuemax={maxScrollLeft}
 			aria-valuenow={Math.round(Math.abs(scrollLeft))}
-			class={cn("svadmin-scroll-area-bar svadmin-scroll-area-bar--horizontal", slotMap.classes.scrollbar)}
+			class={cn("svadmin-scroll-area-bar svadmin-scroll-area-bar--horizontal absolute inset-x-0.5 bottom-0.5 z-10 h-2 touch-none select-none opacity-0 transition-opacity duration-150 data-[visible=true]:opacity-100", slotMap.classes.scrollbar)}
 			style={slotMap.styles.scrollbar}
 			onpointerdown={(e) => handleTrackPointerDown("x", e)}
 			onkeydown={(e) => handleScrollbarKeydown("x", e)}
@@ -406,7 +406,7 @@
 				data-slot="scroll-area-thumb"
 				data-scrollbar-thumb="horizontal"
 				data-dragging={draggingAxis === "x" ? "true" : undefined}
-				class={cn("svadmin-scroll-area-thumb", slotMap.classes.thumb)}
+				class={cn("svadmin-scroll-area-thumb absolute inset-y-px cursor-pointer rounded-full bg-[color-mix(in_srgb,var(--muted-foreground)_40%,transparent)] transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--muted-foreground)_65%,transparent)] data-[dragging=true]:bg-[color-mix(in_srgb,var(--muted-foreground)_65%,transparent)]", slotMap.classes.thumb)}
 				style={slotMap.styles.thumb}
 				style:width={`${hThumbSize}px`}
 				style:inset-inline-start={`${hThumbOffset}px`}
@@ -414,72 +414,3 @@
 		</div>
 	{/if}
 </div>
-
-<style>
-	.svadmin-scroll-area {
-		position: relative;
-		overflow: hidden;
-	}
-
-	.svadmin-scroll-area-custom-viewport {
-		width: 100%;
-		height: 100%;
-		max-height: inherit;
-		scrollbar-width: none;
-	}
-
-	.svadmin-scroll-area-custom-viewport::-webkit-scrollbar {
-		display: none;
-	}
-
-	.svadmin-scroll-area-both {
-		overflow: auto;
-	}
-
-	.svadmin-scroll-area-bar {
-		position: absolute;
-		z-index: 10;
-		user-select: none;
-		touch-action: none;
-		opacity: 0;
-		transition: opacity var(--svadmin-motion-fast, 120ms) var(--svadmin-motion-easing, ease);
-	}
-
-	.svadmin-scroll-area-bar[data-visible="true"] {
-		opacity: 1;
-	}
-
-	.svadmin-scroll-area-bar--vertical {
-		inset-block: 2px;
-		inset-inline-end: 2px;
-		width: 0.5rem;
-	}
-
-	.svadmin-scroll-area-bar--horizontal {
-		inset-inline: 2px;
-		inset-block-end: 2px;
-		height: 0.5rem;
-	}
-
-	.svadmin-scroll-area-thumb {
-		position: absolute;
-		border-radius: 999px;
-		background: color-mix(in srgb, var(--muted-foreground) 40%, transparent);
-		cursor: pointer;
-		transition: background-color var(--svadmin-motion-fast, 120ms) var(--svadmin-motion-easing, ease);
-	}
-
-	.svadmin-scroll-area-bar--vertical .svadmin-scroll-area-thumb {
-		inset-inline: 1px;
-		top: 0;
-	}
-
-	.svadmin-scroll-area-bar--horizontal .svadmin-scroll-area-thumb {
-		inset-block: 1px;
-	}
-
-	.svadmin-scroll-area-thumb:hover,
-	.svadmin-scroll-area-thumb[data-dragging="true"] {
-		background: color-mix(in srgb, var(--muted-foreground) 65%, transparent);
-	}
-</style>

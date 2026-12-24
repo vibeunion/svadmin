@@ -408,7 +408,7 @@
             data-variant={variant}
             bind:this={triggerElement}
             {disabled}
-            class="cascader-trigger-btn"
+            class="cascader-trigger-btn absolute inset-0 z-0 h-full w-full cursor-pointer rounded-[inherit] border-0 bg-transparent focus-visible:outline-none disabled:cursor-not-allowed"
           >
             <span class="sr-only">
               {displayLabel || selectPlaceholderText}
@@ -419,7 +419,7 @@
       <div
         use:observeContainerInlineWidth={(w) => { cascaderDisplayWidthPx = w; }}
         data-responsive-tags={maxTagCount === 'responsive' ? 'true' : undefined}
-        class={cn(slots.display, disabled ? 'text-[var(--svadmin-text-4)]' : (displayLabel ? 'text-foreground' : 'text-muted-foreground'))}
+        class={cn('pointer-events-none relative z-1 min-w-0', slots.display, disabled ? 'text-[var(--svadmin-text-4)]' : (displayLabel ? 'text-foreground' : 'text-muted-foreground'))}
         style={anatomy.styles.display}
       >
         {#if multi && selectedMultiOptions.length > 0}
@@ -443,7 +443,7 @@
                   type="button"
                   aria-label={`${componentText(i18n, activeLocale, 'common.delete', config.localeMessages)} ${tagLabel}`.trim()}
                   data-cascader-tag-remove
-                  class="cascader-action inline-flex size-3.5 items-center justify-center rounded-full text-muted-foreground hover:text-foreground cursor-pointer"
+                  class="cascader-action pointer-events-auto relative z-2 inline-flex size-3.5 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
                   onclick={(e) => { e.stopPropagation(); removeMultiPath(tagPath); }}
                 >
                   <X class="size-2.5" />
@@ -473,13 +473,13 @@
       </div>
 
       <div class="relative flex size-4 shrink-0 items-center justify-center ms-1 text-muted-foreground">
-        <span class={cn('cascader-display inline-flex items-center justify-center', canClearCascader && 'transition-opacity group-hover/trigger:opacity-0 group-focus-within/trigger:opacity-0')}>
+        <span class={cn('cascader-display pointer-events-none relative z-1 inline-flex min-w-0 items-center justify-center', canClearCascader && 'transition-opacity group-hover/trigger:opacity-0 group-focus-within/trigger:opacity-0')}>
           <ChevronsUpDown class="h-3.5 w-3.5 opacity-50" />
         </span>
         {#if canClearCascader}
           <button
             type="button"
-            class="cascader-action absolute inset-0 inline-flex size-4 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover/trigger:opacity-100 group-focus-within/trigger:opacity-100 focus-visible:opacity-100 cursor-pointer"
+            class="cascader-action pointer-events-auto absolute inset-0 z-2 inline-flex size-4 cursor-pointer items-center justify-center rounded-full text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover/trigger:opacity-100 group-focus-within/trigger:opacity-100 focus-visible:opacity-100"
             aria-label={i18n.t('common.clearSelection')}
             title={i18n.t('common.clearSelection')}
             onclick={clearAll}
@@ -496,7 +496,7 @@
       aria-labelledby={triggerId}
       onOpenAutoFocus={handleOpenAutoFocus}
       onCloseAutoFocus={handleCloseAutoFocus}
-      class={cn(slots.panel, popupClassName)}
+      class={cn('max-w-[calc(100vw-32px)]', slots.panel, popupClassName)}
       style={anatomy.styles.panel}
       side={resolvedSide}
       align={resolvedAlign}
@@ -546,33 +546,3 @@
   </Popover.Root>
 </div>
 {/if}
-
-<style>
-  .cascader-trigger-btn {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    width: 100%;
-    height: 100%;
-    border: 0;
-    border-radius: inherit;
-    background: transparent;
-    cursor: pointer;
-  }
-  .cascader-trigger-btn:disabled { cursor: not-allowed; }
-  .cascader-trigger-btn:focus-visible { outline: none; }
-  .cascader-display {
-    position: relative;
-    z-index: 1;
-    pointer-events: none;
-    min-inline-size: 0;
-  }
-  :global(.cascader-action) {
-    position: relative;
-    z-index: 2;
-    pointer-events: auto;
-  }
-  :global(.svadmin-cascader-panel) {
-    max-inline-size: calc(100vw - 32px);
-  }
-</style>

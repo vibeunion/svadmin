@@ -10,14 +10,9 @@
 
 <input
   {...rest}
-  class={cn('svadmin-ai-snippet-input', className)}
+  class={cn('svadmin-ai-snippet-input min-w-0 flex-1 self-stretch border-0 outline-none bg-transparent text-foreground [font:inherit] text-[length:0.8125rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]', className)}
   data-slot="snippet-input"
   aria-label={ariaLabel}
   readonly
   value={context.code}
 />
-
-<style>
-  .svadmin-ai-snippet-input { min-width: 0; flex: 1; align-self: stretch; border: 0; outline: 0; background: transparent; color: var(--foreground, currentColor); font: inherit; font-size: 0.8125rem; }
-  .svadmin-ai-snippet-input:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: -2px; }
-</style>

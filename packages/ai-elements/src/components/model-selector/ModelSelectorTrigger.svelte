@@ -42,7 +42,7 @@
   bind:this={element}
   {...rest}
   {type}
-  class={cn('svadmin-ai-model-selector-trigger', className)}
+  class={cn('svadmin-ai-model-selector-trigger inline-flex min-h-9 items-center justify-center gap-2 py-2 px-3 border border-border rounded-md bg-[var(--background,_transparent)] text-foreground [font:inherit] cursor-pointer enabled:hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2', className)}
   data-slot="model-selector-trigger"
   aria-haspopup="dialog"
   aria-expanded={context.open}
@@ -52,10 +52,3 @@
 >
   {@render children?.()}
 </button>
-
-<style>
-  .svadmin-ai-model-selector-trigger { display: inline-flex; min-height: 2.25rem; align-items: center; justify-content: center; gap: .5rem; padding: .5rem .75rem; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .375rem); background: var(--background, transparent); color: var(--foreground, currentColor); font: inherit; cursor: pointer; }
-  .svadmin-ai-model-selector-trigger:hover:not(:disabled) { background: var(--muted, transparent); }
-  .svadmin-ai-model-selector-trigger:disabled { cursor: not-allowed; opacity: .5; }
-  .svadmin-ai-model-selector-trigger:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-</style>

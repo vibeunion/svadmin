@@ -61,10 +61,6 @@
   });
 </script>
 
-<div class={cn('svadmin-ai svadmin-ai-mic-selector', className)} data-open={open} {...rest}>
+<div class={cn('svadmin-ai svadmin-ai-mic-selector relative', className)} data-open={open} {...rest}>
   {@render children?.()}
 </div>
-
-<style>
-  .svadmin-ai-mic-selector { position: relative; }
-</style>

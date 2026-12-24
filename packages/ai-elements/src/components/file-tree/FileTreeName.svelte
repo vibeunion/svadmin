@@ -5,5 +5,4 @@
   interface Props extends Omit<HTMLAttributes<HTMLSpanElement>, 'children' | 'class'> { class?: string; children?: Snippet; }
   let { class: className = '', children, ...rest }: Props = $props();
 </script>
-<span {...rest} class={cn('svadmin-ai-file-tree-part__name', className)} data-slot="file-tree-name">{@render children?.()}</span>
-<style>.svadmin-ai-file-tree-part__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }</style>
+<span {...rest} class={cn('svadmin-ai-file-tree-part__name min-w-0 overflow-hidden text-ellipsis whitespace-nowrap', className)} data-slot="file-tree-name">{@render children?.()}</span>

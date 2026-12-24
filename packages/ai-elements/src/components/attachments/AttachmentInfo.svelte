@@ -20,7 +20,7 @@
 </script>
 
 {#if context.variant !== 'grid'}
-  <div {...rest} class={cn('svadmin-ai-attachment-info', className)} data-slot="attachment-info">
+  <div {...rest} class={cn('svadmin-ai-attachment-info grid min-w-0 flex-1 gap-0.5 [&_span]:overflow-hidden [&_span]:text-ellipsis [&_span]:whitespace-nowrap [&_small]:overflow-hidden [&_small]:text-ellipsis [&_small]:whitespace-nowrap [&_small]:text-muted-foreground [&_small]:text-xs', className)} data-slot="attachment-info">
     {#if children}
       {@render children()}
     {:else}
@@ -29,9 +29,3 @@
     {/if}
   </div>
 {/if}
-
-<style>
-  .svadmin-ai-attachment-info { display: grid; min-width: 0; flex: 1; gap: .125rem; }
-  .svadmin-ai-attachment-info span, .svadmin-ai-attachment-info small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .svadmin-ai-attachment-info small { color: var(--muted-foreground, currentColor); font-size: .75rem; }
-</style>

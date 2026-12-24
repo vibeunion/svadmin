@@ -10,11 +10,7 @@
 </script>
 
 {#if branch.totalBranches > 1}
-  <div {...rest} class={cn('svadmin-ai-message-branch-selector', className)} data-slot="message-branch-selector">
+  <div {...rest} class={cn('svadmin-ai-message-branch-selector inline-flex w-fit items-center gap-0.5', className)} data-slot="message-branch-selector">
     {@render children?.()}
   </div>
 {/if}
-
-<style>
-  .svadmin-ai-message-branch-selector { display: inline-flex; width: fit-content; align-items: center; gap: 0.125rem; }
-</style>

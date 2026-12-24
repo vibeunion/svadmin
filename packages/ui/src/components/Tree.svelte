@@ -568,7 +568,36 @@
   }
 
   const toggleable = (node: NormalizedTreeNode): boolean => Boolean(childrenOf(node)?.length) || needsLoad(node);
-  const baseSlots = $derived(treeRecipe({ showLine }));
+  const baseSlots = $derived.by(() => {
+    const raw = treeRecipe({ showLine });
+    return {
+      ...raw,
+      root: cn(
+        raw.root,
+        'grid gap-px text-foreground text-[length:var(--svadmin-text-body)] leading-[1.5715] data-[size=small]:text-[length:var(--svadmin-text-caption,0.75rem)] data-[size=mini]:text-[length:var(--svadmin-text-caption,0.75rem)]',
+      ),
+      row: cn(
+        raw.row,
+        'relative rounded-[2px] cursor-pointer outline-none hover:bg-[var(--svadmin-tree-node-hover-bg,var(--svadmin-fill-2,var(--muted)))] [&.is-selected]:bg-[var(--svadmin-tree-node-selected-bg,var(--svadmin-fill-2,var(--muted)))] [&.is-selected]:text-[var(--svadmin-tree-node-selected-color,var(--primary))] [&.is-disabled]:cursor-not-allowed [&.is-disabled]:opacity-100 [&.is-disabled]:text-[var(--svadmin-text-4)] [&.is-dragging]:opacity-45 data-[drop-position=inside]:bg-[color-mix(in_srgb,var(--primary)_14%,transparent)] data-[drop-position=inside]:shadow-[inset_0_0_0_1px_var(--primary)]',
+        blockNode && 'w-full',
+      ),
+      indent: cn(
+        raw.indent,
+        'flex items-center gap-[var(--svadmin-space-1)] min-h-[var(--svadmin-tree-node-height,2rem)] py-[0.2rem] pe-[var(--svadmin-space-2)]',
+        (size === 'small' || size === 'mini') && 'min-h-6',
+      ),
+      switcher: cn(
+        raw.switcher,
+        'inline-flex shrink-0 items-center justify-center size-5 p-0 border-0 rounded-[var(--radius-sm)] bg-transparent text-muted-foreground cursor-pointer hover:bg-muted hover:text-foreground disabled:cursor-not-allowed',
+      ),
+      item: cn(
+        raw.item,
+        'flex flex-1 min-w-0 items-center gap-[var(--svadmin-space-1)] rounded-[2px] outline-none focus-visible:shadow-[inset_0_0_0_var(--svadmin-focus-width)_var(--ring)]',
+      ),
+      label: cn(raw.label, 'min-w-0 truncate'),
+      empty: cn(raw.empty, 'm-0 p-[var(--svadmin-space-4)] text-muted-foreground text-center'),
+    };
+  });
   const anatomy = $derived(
     resolveSemanticAnatomy({
       component: 'Tree',
@@ -605,16 +634,20 @@
     ondragend={handleDragEnd}
   >
     {#if dropTarget?.id === node.id && dropTarget.position !== 'inside'}
-      <span class="svadmin-tree__drop-indicator" data-position={dropTarget.position} aria-hidden="true"></span>
+      <span
+        class="svadmin-tree__drop-indicator pointer-events-none absolute start-[calc(var(--svadmin-tree-line-offset,0px)+6px)] end-0 z-1 h-0.5 rounded-full bg-primary data-[position=before]:top-0 data-[position=after]:bottom-0 before:absolute before:-start-1.5 before:top-1/2 before:-mt-[3px] before:box-border before:size-1.5 before:rounded-full before:border-2 before:border-primary before:bg-card before:content-['']"
+        data-position={dropTarget.position}
+        aria-hidden="true"
+      ></span>
     {/if}
     {#if showLine && item.depth > 0}
       {#each item.ancestorLines.slice(0, item.depth - 1) as hasContinuation, lvl (lvl)}
         {#if hasContinuation}
-          <span class="svadmin-tree__line-v" aria-hidden="true" style:inset-inline-start={`${lvl * 1.25 + 0.625}rem`}></span>
+          <span class="svadmin-tree__line-v pointer-events-none absolute inset-y-0 w-px bg-border" aria-hidden="true" style:inset-inline-start={`${lvl * 1.25 + 0.625}rem`}></span>
         {/if}
       {/each}
       <span
-        class="svadmin-tree__line-connector"
+        class="svadmin-tree__line-connector pointer-events-none absolute top-0 h-1/2 w-2.5 border-s border-b border-border data-[last=false]:after:absolute data-[last=false]:after:-start-px data-[last=false]:after:top-full data-[last=false]:after:h-full data-[last=false]:after:w-px data-[last=false]:after:bg-border data-[last=false]:after:content-['']"
         data-last={item.isLast ? 'true' : 'false'}
         aria-hidden="true"
         style:inset-inline-start={`${(item.depth - 1) * 1.25 + 0.625}rem`}
@@ -622,7 +655,7 @@
     {/if}
     <span class={slots.indent} style={joinInlineStyles(`padding-inline-start:${item.depth * 1.25}rem`, anatomy.styles.indent)}>
       {#if isTreeDragHandleVisible(draggable, node, disabled)}
-        <span class="svadmin-tree__drag-handle" aria-hidden="true"><GripVertical size={12} /></span>
+        <span class="svadmin-tree__drag-handle inline-flex cursor-grab items-center text-muted-foreground" aria-hidden="true"><GripVertical size={12} /></span>
       {/if}
       {#if toggleable(node)}
         <button
@@ -635,13 +668,13 @@
           onclick={(event) => { event.stopPropagation(); void toggleExpand(node); }}
         >
           {#if loading[node.id]}
-            <Loader2 class="svadmin-tree__spinner" size={14} />
+            <Loader2 class="svadmin-tree__spinner animate-spin" size={14} />
           {:else}
-            <span class="svadmin-tree__chevron-wrap" class:is-open={expanded.has(node.id)}><ChevronRight class="svadmin-tree__chevron" size={14} /></span>
+            <span class={cn('svadmin-tree__chevron-wrap inline-flex transition-transform duration-150 motion-reduce:transition-none', expanded.has(node.id) ? 'is-open rotate-90' : 'rtl:rotate-180')}><ChevronRight class="svadmin-tree__chevron" size={14} /></span>
           {/if}
         </button>
       {:else}
-        <span class={cn(slots.switcher, 'svadmin-tree__switcher--leaf')} style={anatomy.styles.switcher} aria-hidden="true"></span>
+        <span class={cn(slots.switcher, 'svadmin-tree__switcher--leaf pointer-events-none')} style={anatomy.styles.switcher} aria-hidden="true"></span>
       {/if}
       {#if checkable}
         <Checkbox
@@ -685,7 +718,7 @@
         </span>
       </div>
       {#if extraRender}<span class="svadmin-tree__extra ms-auto inline-flex items-center">{@render extraRender(node)}</span>{/if}
-      {#if loadErrors[node.id]}<span class="svadmin-tree__error" role="alert">{loadErrors[node.id]}</span>{/if}
+      {#if loadErrors[node.id]}<span class="svadmin-tree__error text-[length:var(--svadmin-text-caption)] text-destructive" role="alert">{loadErrors[node.id]}</span>{/if}
     </span>
   </div>
 {/snippet}
@@ -722,40 +755,3 @@
     {/each}
   {/if}
 </div>
-
-<style>
-  .svadmin-tree { display: grid; gap: 1px; color: var(--foreground); font-size: var(--svadmin-text-body); line-height: 1.5715; }
-  .svadmin-tree:is([data-size='small'], [data-size='mini']) { font-size: var(--svadmin-text-caption, 0.75rem); }
-  .svadmin-tree:is([data-size='small'], [data-size='mini']) .svadmin-tree__indent { min-height: 1.5rem; }
-  .svadmin-tree[data-block-node='true'] .svadmin-tree__row { width: 100%; }
-  .svadmin-tree__row { position: relative; border-radius: 2px; cursor: pointer; outline: none; }
-  .svadmin-tree__row:hover { background: var(--svadmin-tree-node-hover-bg, var(--svadmin-fill-2, var(--muted))); }
-  .svadmin-tree__row.is-selected { background: var(--svadmin-tree-node-selected-bg, var(--svadmin-fill-2, var(--muted))); color: var(--svadmin-tree-node-selected-color, var(--primary)); }
-  .svadmin-tree__item { display: flex; flex: 1; min-width: 0; align-items: center; gap: var(--svadmin-space-1); border-radius: 2px; outline: none; }
-  .svadmin-tree__item:focus-visible { box-shadow: inset 0 0 0 var(--svadmin-focus-width) var(--ring); }
-  .svadmin-tree__row.is-disabled { cursor: not-allowed; opacity: 1; color: var(--svadmin-text-4); }
-  .svadmin-tree__row.is-dragging { opacity: 0.45; }
-  .svadmin-tree__row[data-drop-position='inside'] { background: color-mix(in srgb, var(--primary) 14%, transparent); box-shadow: inset 0 0 0 1px var(--primary); }
-  .svadmin-tree__drop-indicator { position: absolute; inset-inline-start: calc(var(--svadmin-tree-line-offset, 0px) + 6px); inset-inline-end: 0; height: 2px; background: var(--primary); border-radius: 999px; pointer-events: none; z-index: 1; }
-  .svadmin-tree__drop-indicator[data-position='before'] { inset-block-start: 0; }
-  .svadmin-tree__drop-indicator[data-position='after'] { inset-block-end: 0; }
-  .svadmin-tree__drop-indicator::before { position: absolute; inset-inline-start: -6px; inset-block-start: 50%; width: 6px; height: 6px; margin-block-start: -3px; border: 2px solid var(--primary); border-radius: 999px; background: var(--card); box-sizing: border-box; content: ''; }
-  .svadmin-tree__drag-handle { display: inline-flex; align-items: center; color: var(--muted-foreground); cursor: grab; }
-  .svadmin-tree__indent { display: flex; align-items: center; gap: var(--svadmin-space-1); min-height: var(--svadmin-tree-node-height, 2rem); padding-block: 0.2rem; padding-inline-end: var(--svadmin-space-2); }
-  .svadmin-tree__switcher { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 1.25rem; height: 1.25rem; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted-foreground); cursor: pointer; }
-  .svadmin-tree__switcher:hover { background: var(--muted); color: var(--foreground); }
-  .svadmin-tree__switcher:disabled { cursor: not-allowed; }
-  .svadmin-tree__switcher--leaf { pointer-events: none; }
-  .svadmin-tree__chevron-wrap { display: inline-flex; transition: transform var(--svadmin-motion-fast) var(--svadmin-motion-easing); }
-  .svadmin-tree__chevron-wrap.is-open { transform: rotate(90deg); }
-  :global([dir='rtl']) .svadmin-tree__chevron-wrap:not(.is-open) { transform: rotate(180deg); }
-  .svadmin-tree__spinner { animation: svadmin-tree-spin 0.8s linear infinite; }
-  .svadmin-tree__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .svadmin-tree__error { color: var(--destructive); font-size: var(--svadmin-text-caption); }
-  .svadmin-tree__empty { margin: 0; padding: var(--svadmin-space-4); color: var(--muted-foreground); text-align: center; }
-  .svadmin-tree__line-v { position: absolute; inset-block: 0; width: 1px; background: var(--border); pointer-events: none; }
-  .svadmin-tree__line-connector { position: absolute; inset-block-start: 0; height: 50%; width: 0.625rem; border-inline-start: 1px solid var(--border); border-bottom: 1px solid var(--border); pointer-events: none; }
-  .svadmin-tree__line-connector[data-last='false']::after { position: absolute; inset-block-start: 100%; inset-inline-start: -1px; height: 100%; width: 1px; background: var(--border); content: ''; }
-  @keyframes svadmin-tree-spin { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .svadmin-tree__chevron-wrap { transition: none; } }
-</style>

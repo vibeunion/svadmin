@@ -10,11 +10,7 @@
 </script>
 
 {#if sources.open}
-  <div {...rest} class={cn('svadmin-ai-sources-content', className)} data-slot="sources-content">
+  <div {...rest} class={cn('svadmin-ai-sources-content flex w-fit flex-col gap-2 border-t border-border p-3', className)} data-slot="sources-content">
     {@render children?.()}
   </div>
 {/if}
-
-<style>
-  .svadmin-ai-sources-content { display: flex; width: fit-content; flex-direction: column; gap: 0.5rem; border-top: 1px solid var(--border, currentColor); padding: 0.75rem; }
-</style>

@@ -24,6 +24,8 @@ export type AIComponentName =
   | 'SubagentTaskCard'
   | 'McpServerStatusCard'
   | 'GuardrailPolicyCard'
+  | 'RetrievalProvenanceCard'
+  | 'EvalScorecard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

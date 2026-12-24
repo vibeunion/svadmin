@@ -16,11 +16,6 @@
   }
 </script>
 
-<div {...rest} id={context.listId} class={cn('svadmin-ai-model-selector-list', className)} data-slot="model-selector-list" role="listbox" tabindex="-1" onkeydown={handleKeydown}>
+<div {...rest} id={context.listId} class={cn('svadmin-ai-model-selector-list grid max-h-[min(24rem,_60vh)] overflow-auto p-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2', className)} data-slot="model-selector-list" role="listbox" tabindex="-1" onkeydown={handleKeydown}>
   {@render children?.()}
 </div>
-
-<style>
-  .svadmin-ai-model-selector-list { display: grid; max-height: min(24rem, 60vh); overflow: auto; padding: .125rem; }
-  .svadmin-ai-model-selector-list:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-</style>

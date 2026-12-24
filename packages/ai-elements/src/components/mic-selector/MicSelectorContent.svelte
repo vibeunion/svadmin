@@ -8,11 +8,7 @@
 </script>
 
 {#if selector.open}
-  <div class={cn('svadmin-ai-mic-selector__content', className)} role="dialog" aria-label="Microphone selector">
+  <div class={cn('svadmin-ai-mic-selector__content absolute z-20 top-[calc(100%_+_.35rem)] left-0 grid w-[min(22rem,_calc(100vw_-_2rem))] gap-2 p-[.6rem] border border-border rounded-lg bg-popover text-popover-foreground shadow-[0_.5rem_1.5rem_color-mix(in_oklch,_var(--foreground,_currentColor)_15%,_transparent)]', className)} role="dialog" aria-label="Microphone selector">
     {@render children?.()}
   </div>
 {/if}
-
-<style>
-  .svadmin-ai-mic-selector__content { position: absolute; z-index: 20; top: calc(100% + .35rem); left: 0; display: grid; width: min(22rem, calc(100vw - 2rem)); gap: .5rem; padding: .6rem; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .5rem); background: var(--popover, var(--card, transparent)); color: var(--popover-foreground, var(--foreground, currentColor)); box-shadow: 0 .5rem 1.5rem color-mix(in oklch, var(--foreground, currentColor) 15%, transparent); }
-</style>

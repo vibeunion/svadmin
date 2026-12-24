@@ -9,10 +9,6 @@
   let { class: className = '', children, ...rest }: ModelSelectorNameProps = $props();
 </script>
 
-<span {...rest} class={cn('svadmin-ai-model-selector-name', className)} data-slot="model-selector-name">
+<span {...rest} class={cn('svadmin-ai-model-selector-name min-w-0 flex-1 overflow-hidden text-left text-ellipsis whitespace-nowrap', className)} data-slot="model-selector-name">
   {@render children?.()}
 </span>
-
-<style>
-  .svadmin-ai-model-selector-name { min-width: 0; flex: 1; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
-</style>

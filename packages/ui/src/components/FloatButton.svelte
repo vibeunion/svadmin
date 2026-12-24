@@ -157,7 +157,7 @@
     {#if badge !== undefined}
       <span
         class={cn(
-          'svadmin-float-button__badge absolute -top-1.5 -end-1 min-w-[18px] rounded-full bg-destructive px-1 text-center text-[10px] leading-[18px] font-medium text-white',
+          'svadmin-float-button__badge absolute -top-1.5 -end-1 min-w-[18px] rounded-full bg-destructive px-1 text-center text-[10px] leading-[18px] font-medium text-destructive-foreground',
           slotMap.classes.badge,
         )}
         style={slotMap.styles.badge}

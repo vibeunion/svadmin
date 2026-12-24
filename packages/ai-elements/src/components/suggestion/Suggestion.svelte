@@ -32,7 +32,7 @@
 <button
   {...rest}
   {type}
-  class={cn('svadmin-ai svadmin-ai-suggestion', className)}
+  class={cn('svadmin-ai svadmin-ai-suggestion inline-flex min-h-8 items-center justify-center border border-border rounded-full py-1.5 px-4 bg-transparent text-foreground [font:inherit] text-[length:0.8125rem] leading-[1.25] whitespace-nowrap cursor-pointer data-[size=default]:min-h-9 data-[size=lg]:min-h-10 data-[size=lg]:px-5 data-[size=icon]:w-9 data-[size=icon]:p-0 data-[variant=default]:border-transparent data-[variant=default]:bg-primary data-[variant=default]:text-[var(--primary-foreground,_Canvas)] data-[variant=secondary]:border-transparent data-[variant=secondary]:bg-secondary data-[variant=secondary]:text-secondary-foreground data-[variant=destructive]:border-transparent data-[variant=destructive]:bg-destructive data-[variant=destructive]:text-[var(--destructive-foreground,_Canvas)] data-[variant=ghost]:border-transparent data-[variant=link]:border-transparent data-[variant=link]:text-primary data-[variant=link]:underline data-[variant=link]:underline-offset-[0.2em] enabled:hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2', className)}
   data-slot="suggestion"
   data-variant={variant}
   data-size={size}
@@ -40,34 +40,3 @@
 >
   {#if children}{@render children()}{:else}{suggestion}{/if}
 </button>
-
-<style>
-  .svadmin-ai-suggestion {
-    display: inline-flex;
-    min-height: 2rem;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--border, currentColor);
-    border-radius: 999px;
-    padding: 0.375rem 1rem;
-    background: transparent;
-    color: var(--foreground, currentColor);
-    font: inherit;
-    font-size: 0.8125rem;
-    line-height: 1.25;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-
-  .svadmin-ai-suggestion[data-size='default'] { min-height: 2.25rem; }
-  .svadmin-ai-suggestion[data-size='lg'] { min-height: 2.5rem; padding-inline: 1.25rem; }
-  .svadmin-ai-suggestion[data-size='icon'] { width: 2.25rem; padding: 0; }
-  .svadmin-ai-suggestion[data-variant='default'] { border-color: transparent; background: var(--primary, currentColor); color: var(--primary-foreground, Canvas); }
-  .svadmin-ai-suggestion[data-variant='secondary'] { border-color: transparent; background: var(--secondary, var(--muted, transparent)); color: var(--secondary-foreground, var(--foreground, currentColor)); }
-  .svadmin-ai-suggestion[data-variant='destructive'] { border-color: transparent; background: var(--destructive, currentColor); color: var(--destructive-foreground, Canvas); }
-  .svadmin-ai-suggestion[data-variant='ghost'], .svadmin-ai-suggestion[data-variant='link'] { border-color: transparent; }
-  .svadmin-ai-suggestion[data-variant='link'] { color: var(--primary, currentColor); text-decoration: underline; text-underline-offset: 0.2em; }
-  .svadmin-ai-suggestion:hover:not(:disabled) { background: var(--secondary, var(--muted, transparent)); }
-  .svadmin-ai-suggestion:disabled { cursor: not-allowed; opacity: 0.5; }
-  .svadmin-ai-suggestion:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-</style>

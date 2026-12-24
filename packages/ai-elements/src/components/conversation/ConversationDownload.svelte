@@ -47,13 +47,6 @@
   }
 </script>
 
-<button {...rest} {type} {disabled} class={cn('svadmin-ai-conversation-download', className)} data-slot="conversation-download" aria-label="Download conversation" onclick={download}>
+<button {...rest} {type} {disabled} class={cn('svadmin-ai-conversation-download inline-flex w-9 h-9 items-center justify-center border border-border rounded-full bg-[var(--background,_transparent)] text-foreground cursor-pointer enabled:hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2', className)} data-slot="conversation-download" aria-label="Download conversation" onclick={download}>
   {#if children}{@render children()}{:else}<Download size={16} aria-hidden="true" />{/if}
 </button>
-
-<style>
-  .svadmin-ai-conversation-download { display: inline-flex; width: 2.25rem; height: 2.25rem; align-items: center; justify-content: center; border: 1px solid var(--border, currentColor); border-radius: 50%; background: var(--background, transparent); color: var(--foreground, currentColor); cursor: pointer; }
-  .svadmin-ai-conversation-download:hover:not(:disabled) { background: var(--muted, transparent); }
-  .svadmin-ai-conversation-download:disabled { cursor: not-allowed; opacity: 0.5; }
-  .svadmin-ai-conversation-download:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-</style>

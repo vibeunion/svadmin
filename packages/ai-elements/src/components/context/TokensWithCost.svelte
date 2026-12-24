@@ -18,16 +18,11 @@
   const formattedTokens = $derived(formatCompactNumber(tokens));
 </script>
 
-<span {...rest} class={cn('svadmin-ai-tokens-with-cost', className)} data-slot="tokens-with-cost">
+<span {...rest} class={cn('svadmin-ai-tokens-with-cost tabular-nums', className)} data-slot="tokens-with-cost">
   {#if children}
     {@render children(definedOptions({ tokens: formattedTokens, costText }))}
   {:else}
     {formattedTokens}
-    {#if costText}<span class="svadmin-ai-tokens-with-cost__cost">&bull; {costText}</span>{/if}
+    {#if costText}<span class="svadmin-ai-tokens-with-cost__cost ml-2 text-muted-foreground">&bull; {costText}</span>{/if}
   {/if}
 </span>
-
-<style>
-  .svadmin-ai-tokens-with-cost { font-variant-numeric: tabular-nums; }
-  .svadmin-ai-tokens-with-cost__cost { margin-left: .5rem; color: var(--muted-foreground, currentColor); }
-</style>

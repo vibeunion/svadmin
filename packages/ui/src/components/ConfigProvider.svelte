@@ -395,7 +395,7 @@
 
 <div
   class={cn(
-    'svadmin-config-provider svadmin-theme',
+    'svadmin-config-provider svadmin-theme contents data-[scoped-container=true]:block data-[scoped-container=true]:bg-background data-[scoped-container=true]:text-foreground data-[scoped-container=true]:[color-scheme:light_dark]',
     hasExplicitSchemeOverride && resolvedScheme === 'dark' && 'dark',
     className,
   )}
@@ -417,13 +417,3 @@
 >
   {@render children?.()}
 </div>
-
-<style>
-  .svadmin-config-provider { display: contents; }
-  .svadmin-config-provider[data-scoped-container='true'] {
-    display: block;
-    background-color: var(--background);
-    color: var(--foreground);
-    color-scheme: light dark;
-  }
-</style>

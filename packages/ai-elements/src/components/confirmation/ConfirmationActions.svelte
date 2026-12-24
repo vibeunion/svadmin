@@ -10,11 +10,7 @@
 </script>
 
 {#if isConfirmationRequestState(confirmation.state)}
-  <div {...rest} class={cn('svadmin-ai-confirmation-actions', className)} data-slot="confirmation-actions">
+  <div {...rest} class={cn('svadmin-ai-confirmation-actions flex items-center justify-end gap-2 self-end', className)} data-slot="confirmation-actions">
     {@render children?.()}
   </div>
 {/if}
-
-<style>
-  .svadmin-ai-confirmation-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; align-self: flex-end; }
-</style>

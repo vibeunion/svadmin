@@ -7,10 +7,6 @@
   let { class: className = '', children, ...rest }: Props = $props();
 </script>
 
-<header {...rest} class={cn('svadmin-ai-node__header', className)} data-slot="node-header">
+<header {...rest} class={cn('svadmin-ai-node__header grid gap-0.5 min-w-0 p-3 border-b border-border rounded-[min(var(--radius,_0.5rem),_0.5rem)_min(var(--radius,_0.5rem),_0.5rem)_0_0] bg-secondary', className)} data-slot="node-header">
   {@render children?.()}
 </header>
-
-<style>
-  .svadmin-ai-node__header { display: grid; gap: 0.125rem; min-width: 0; padding: 0.75rem; border-bottom: 1px solid var(--border, currentColor); border-radius: min(var(--radius, 0.5rem), 0.5rem) min(var(--radius, 0.5rem), 0.5rem) 0 0; background: var(--secondary, var(--muted, transparent)); }
-</style>

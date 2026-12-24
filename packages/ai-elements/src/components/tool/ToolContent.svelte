@@ -10,11 +10,7 @@
 </script>
 
 {#if tool.open}
-  <div {...rest} class={cn('svadmin-ai-tool-content', className)} data-slot="tool-content">
+  <div {...rest} class={cn('svadmin-ai-tool-content grid gap-4 border-t border-border p-4 text-foreground', className)} data-slot="tool-content">
     {@render children?.()}
   </div>
 {/if}
-
-<style>
-  .svadmin-ai-tool-content { display: grid; gap: 1rem; border-top: 1px solid var(--border, currentColor); padding: 1rem; color: var(--foreground, currentColor); }
-</style>

@@ -7,5 +7,4 @@
   let { class: className = '', children, ...rest }: Props = $props();
   const section = useQueueSectionContext('QueueSectionContent');
 </script>
-{#if section.open}<div {...rest} class={cn('svadmin-ai-queue-part__section-content', className)} data-slot="queue-section-content">{@render children?.()}</div>{/if}
-<style>.svadmin-ai-queue-part__section-content { min-width: 0; }</style>
+{#if section.open}<div {...rest} class={cn('svadmin-ai-queue-part__section-content min-w-0', className)} data-slot="queue-section-content">{@render children?.()}</div>{/if}

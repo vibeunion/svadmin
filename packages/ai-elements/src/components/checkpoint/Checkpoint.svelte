@@ -13,27 +13,9 @@
 
 <div
   {...rest}
-  class={cn('svadmin-ai svadmin-ai-checkpoint', className)}
+  class={cn('svadmin-ai svadmin-ai-checkpoint flex min-w-0 items-center gap-0.5 overflow-hidden text-muted-foreground', className)}
   data-slot="checkpoint"
 >
   {@render children?.()}
-  <span class="svadmin-ai-checkpoint__separator" aria-hidden="true"></span>
+  <span class="svadmin-ai-checkpoint__separator min-w-4 h-px flex-1 bg-border" aria-hidden="true"></span>
 </div>
-
-<style>
-  .svadmin-ai-checkpoint {
-    display: flex;
-    min-width: 0;
-    align-items: center;
-    gap: 0.125rem;
-    overflow: hidden;
-    color: var(--muted-foreground, currentColor);
-  }
-
-  .svadmin-ai-checkpoint__separator {
-    min-width: 1rem;
-    height: 1px;
-    flex: 1;
-    background: var(--border, currentColor);
-  }
-</style>

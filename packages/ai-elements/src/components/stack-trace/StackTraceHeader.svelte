@@ -29,10 +29,9 @@
   {...rest}
   role="button"
   {tabindex}
-  class={cn('svadmin-ai-stack-part__header', className)}
+  class={cn('svadmin-ai-stack-part__header flex w-full items-center gap-3 py-[.7rem] px-[.8rem] border-0 bg-transparent text-inherit text-left [font:inherit] cursor-pointer hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]', className)}
   aria-expanded={stack.open}
   data-slot="stack-trace-header"
   onclick={toggleFromClick}
   onkeydown={toggleFromKeyboard}
 >{@render children?.()}</div>
-<style>.svadmin-ai-stack-part__header { display: flex; width: 100%; align-items: center; gap: .75rem; padding: .7rem .8rem; border: 0; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }.svadmin-ai-stack-part__header:hover { background: var(--muted, transparent); }.svadmin-ai-stack-part__header:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: -2px; }</style>

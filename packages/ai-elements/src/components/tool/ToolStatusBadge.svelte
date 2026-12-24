@@ -19,7 +19,7 @@
   const badge = $derived(getStatusBadge(state));
 </script>
 
-<span {...rest} class={cn('svadmin-ai-tool-status', className)} data-tone={badge.tone} data-slot="tool-status-badge">
+<span {...rest} class={cn('svadmin-ai-tool-status inline-flex items-center gap-1.5 rounded-full py-[.2rem] px-2 bg-muted text-muted-foreground text-[length:.6875rem] data-[tone=success]:text-[var(--success,_currentColor)] data-[tone=info]:text-[var(--info,_currentColor)] data-[tone=warning]:text-[var(--warning,_currentColor)] data-[tone=danger]:text-destructive data-[tone=pending]:text-primary', className)} data-tone={badge.tone} data-slot="tool-status-badge">
   {#if children}
     {@render children({ label: badge.label })}
   {:else}
@@ -30,12 +30,3 @@
     <span>{badge.label}</span>
   {/if}
 </span>
-
-<style>
-  .svadmin-ai-tool-status { display: inline-flex; align-items: center; gap: .375rem; border-radius: 999px; padding: .2rem .5rem; background: var(--muted, transparent); color: var(--muted-foreground, currentColor); font-size: .6875rem; }
-  .svadmin-ai-tool-status[data-tone='success'] { color: var(--success, currentColor); }
-  .svadmin-ai-tool-status[data-tone='info'] { color: var(--info, currentColor); }
-  .svadmin-ai-tool-status[data-tone='warning'] { color: var(--warning, currentColor); }
-  .svadmin-ai-tool-status[data-tone='danger'] { color: var(--destructive, currentColor); }
-  .svadmin-ai-tool-status[data-tone='pending'] { color: var(--primary, currentColor); }
-</style>

@@ -50,12 +50,12 @@
 </script>
 
 {#if context.open}
-  <div class="svadmin-ai-model-selector-backdrop" data-slot="model-selector-backdrop" role="presentation" onpointerdown={(event) => { if (event.target === event.currentTarget) context.setOpen(false); }}>
+  <div class="svadmin-ai-model-selector-backdrop fixed z-[70] inset-0 grid place-items-center p-4 bg-[color-mix(in_oklch,_var(--background,_transparent)_62%,_transparent)]" data-slot="model-selector-backdrop" role="presentation" onpointerdown={(event) => { if (event.target === event.currentTarget) context.setOpen(false); }}>
     <div
       bind:this={element}
       {...rest}
       id={context.contentId}
-      class={cn('svadmin-ai-model-selector-content', className)}
+      class={cn('svadmin-ai-model-selector-content relative grid w-[min(32rem,_100%)] max-h-[min(34rem,_calc(100vh_-_2rem))] gap-2 p-3 border border-border rounded-lg bg-[var(--popover,_var(--card,_var(--background,_transparent)))] text-popover-foreground shadow-[0_1rem_3rem_color-mix(in_oklch,_var(--foreground,_currentColor)_18%,_transparent)]', className)}
       data-slot="model-selector-content"
       role="dialog"
       aria-modal="true"
@@ -64,17 +64,8 @@
       onkeydown={handleKeydown}
     >
       <h2 id={context.titleId} class="svadmin-ai__sr-only">{title}</h2>
-      <button class="svadmin-ai-model-selector-content__close" type="button" aria-label="Close model selector" onclick={() => context.setOpen(false)}><X aria-hidden="true" /></button>
+      <button class="svadmin-ai-model-selector-content__close absolute z-[1] top-2 right-2 inline-flex w-8 h-8 items-center justify-center border-0 rounded-md bg-transparent text-muted-foreground cursor-pointer hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 [&_svg]:w-4 [&_svg]:h-4" type="button" aria-label="Close model selector" onclick={() => context.setOpen(false)}><X aria-hidden="true" /></button>
       {@render children?.()}
     </div>
   </div>
 {/if}
-
-<style>
-  .svadmin-ai-model-selector-backdrop { position: fixed; z-index: 70; inset: 0; display: grid; place-items: center; padding: 1rem; background: color-mix(in oklch, var(--background, transparent) 62%, transparent); }
-  .svadmin-ai-model-selector-content { position: relative; display: grid; width: min(32rem, 100%); max-height: min(34rem, calc(100vh - 2rem)); gap: .5rem; padding: .75rem; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .5rem); background: var(--popover, var(--card, var(--background, transparent))); color: var(--popover-foreground, var(--foreground, currentColor)); box-shadow: 0 1rem 3rem color-mix(in oklch, var(--foreground, currentColor) 18%, transparent); }
-  .svadmin-ai-model-selector-content__close { position: absolute; z-index: 1; top: .5rem; right: .5rem; display: inline-flex; width: 2rem; height: 2rem; align-items: center; justify-content: center; border: 0; border-radius: min(var(--radius, .5rem), .375rem); background: transparent; color: var(--muted-foreground, currentColor); cursor: pointer; }
-  .svadmin-ai-model-selector-content__close:hover { background: var(--muted, transparent); color: var(--foreground, currentColor); }
-  .svadmin-ai-model-selector-content__close:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-  .svadmin-ai-model-selector-content__close :global(svg) { width: 1rem; height: 1rem; }
-</style>

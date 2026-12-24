@@ -158,7 +158,7 @@
 {#if open}
   <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
   <div
-    class="svadmin-image-crop-modal fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    class="svadmin-image-crop-modal fixed inset-0 z-50 flex items-center justify-center bg-[var(--svadmin-mask,color-mix(in_oklab,var(--foreground)_45%,transparent))] p-4"
     data-svadmin-component="ImageCropModal"
     data-circular={circularCrop ? 'true' : undefined}
     onclick={(event) => { if (event.target === event.currentTarget) handleCancel(); }}

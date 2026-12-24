@@ -767,7 +767,7 @@
   data-auto-label-width={autoLabelWidth ? 'true' : undefined}
   style={joinInlineStyles(autoLabelWidth && measuredLabelWidthPx > 0 ? `--svadmin-form-auto-label-width:${measuredLabelWidthPx}px` : undefined, styleProp, anatomy.styles.root)}
   class={cn(
-    'svadmin-declarative-form w-full',
+    'svadmin-declarative-form w-full data-[auto-label-width=true]:[&_.svadmin-form-item__label]:w-[var(--svadmin-form-auto-label-width,auto)] data-[auto-label-width=true]:[&_.svadmin-form-item__label]:min-w-[var(--svadmin-form-auto-label-width,auto)] data-[auto-label-width=true]:[&_.svadmin-form-item__label]:flex-none',
     layout === 'inline' ? 'flex flex-wrap items-start gap-x-4 gap-y-3' : 'space-y-4',
     anatomy.classes.root,
     className,
@@ -784,11 +784,3 @@
     </div>
   {/if}
 </form>
-
-<style>
-  .svadmin-declarative-form[data-auto-label-width="true"] :global(.svadmin-form-item__label) {
-    width: var(--svadmin-form-auto-label-width, auto);
-    min-width: var(--svadmin-form-auto-label-width, auto);
-    flex: 0 0 auto;
-  }
-</style>

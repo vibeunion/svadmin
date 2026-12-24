@@ -15,16 +15,6 @@
   let { class: className = '', variant = 'default', type = 'button', children, ...rest }: ConfirmationActionProps = $props();
 </script>
 
-<button {...rest} {type} class={cn('svadmin-ai-confirmation-action', className)} data-slot="confirmation-action" data-variant={variant}>
+<button {...rest} {type} class={cn('svadmin-ai-confirmation-action inline-flex min-h-8 items-center justify-center gap-1.5 border border-transparent rounded-md py-1.5 px-3 bg-primary text-[var(--primary-foreground,_Canvas)] [font:inherit] text-[length:0.8125rem] cursor-pointer data-[variant=outline]:border-border data-[variant=outline]:bg-transparent data-[variant=outline]:text-foreground data-[variant=ghost]:bg-transparent data-[variant=ghost]:text-foreground data-[variant=destructive]:bg-destructive data-[variant=destructive]:text-[var(--destructive-foreground,_Canvas)] enabled:hover:opacity-88 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2', className)} data-slot="confirmation-action" data-variant={variant}>
   {@render children?.()}
 </button>
-
-<style>
-  .svadmin-ai-confirmation-action { display: inline-flex; min-height: 2rem; align-items: center; justify-content: center; gap: 0.375rem; border: 1px solid transparent; border-radius: min(var(--radius, 0.5rem), 0.375rem); padding: 0.375rem 0.75rem; background: var(--primary, currentColor); color: var(--primary-foreground, Canvas); font: inherit; font-size: 0.8125rem; cursor: pointer; }
-  .svadmin-ai-confirmation-action[data-variant='outline'] { border-color: var(--border, currentColor); background: transparent; color: var(--foreground, currentColor); }
-  .svadmin-ai-confirmation-action[data-variant='ghost'] { background: transparent; color: var(--foreground, currentColor); }
-  .svadmin-ai-confirmation-action[data-variant='destructive'] { background: var(--destructive, currentColor); color: var(--destructive-foreground, Canvas); }
-  .svadmin-ai-confirmation-action:hover:not(:disabled) { opacity: 0.88; }
-  .svadmin-ai-confirmation-action:disabled { cursor: not-allowed; opacity: 0.5; }
-  .svadmin-ai-confirmation-action:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-</style>

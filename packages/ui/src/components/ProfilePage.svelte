@@ -207,16 +207,16 @@
             {/if}
             {#if canUpdateProfile}
               <button
-                class="absolute inset-0 rounded-lg bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                class="absolute inset-0 rounded-lg bg-[var(--svadmin-mask,color-mix(in_oklab,var(--foreground)_45%,transparent))] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                 onclick={() => fileInput?.click()}
                 disabled={avatarUploading}
                 aria-label={i18n.t('account.uploadAvatar')}
                 title={i18n.t('account.uploadAvatar')}
               >
                 {#if avatarUploading}
-                  <Loader2 class="h-5 w-5 text-white animate-spin" />
+                  <Loader2 class="h-5 w-5 text-primary-foreground animate-spin" />
                 {:else}
-                  <Camera class="h-5 w-5 text-white" />
+                  <Camera class="h-5 w-5 text-primary-foreground" />
                 {/if}
               </button>
               <input

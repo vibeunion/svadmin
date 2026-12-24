@@ -13,7 +13,7 @@
 
 <span
   {...rest}
-  class={cn('svadmin-ai-attachment-hover-card-trigger', className)}
+  class={cn('svadmin-ai-attachment-hover-card-trigger inline-flex focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2', className)}
   data-slot="attachment-hover-card-trigger"
   role="button"
   tabindex="0"
@@ -31,8 +31,3 @@
 >
   {@render children?.()}
 </span>
-
-<style>
-  .svadmin-ai-attachment-hover-card-trigger { display: inline-flex; }
-  .svadmin-ai-attachment-hover-card-trigger:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-</style>

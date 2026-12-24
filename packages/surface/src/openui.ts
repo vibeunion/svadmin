@@ -746,3 +746,7 @@ export * from './telemetry-control-definitions.js';
 export * from './openui-group-date-stdlib.js';
 export * from './incident-governance-definitions.js';
 export * from './openui-set-window-stdlib.js';
+export * from './finops-trace-definitions.js';
+export * from './openui-math-text-stdlib.js';
+export * from './ops-cohort-topology-definitions.js';
+export * from './openui-timeseries-url-stdlib.js';

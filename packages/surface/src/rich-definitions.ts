@@ -13,6 +13,8 @@ import { controlInspectionWidgetDefinitions } from './control-inspection-definit
 import { operationalMatrixWidgetDefinitions } from './operational-matrix-definitions.js';
 import { telemetryControlWidgetDefinitions } from './telemetry-control-definitions.js';
 import { incidentGovernanceWidgetDefinitions } from './incident-governance-definitions.js';
+import { finopsTraceWidgetDefinitions } from './finops-trace-definitions.js';
+import { opsCohortTopologyWidgetDefinitions } from './ops-cohort-topology-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -319,6 +321,8 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...operationalMatrixWidgetDefinitions,
     ...telemetryControlWidgetDefinitions,
     ...incidentGovernanceWidgetDefinitions,
+    ...finopsTraceWidgetDefinitions,
+    ...opsCohortTopologyWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {

@@ -262,7 +262,7 @@
       class="gap-1.5 min-w-32 bg-destructive text-destructive-foreground hover:bg-destructive/90"
     >
       {#if isSaved}
-        <Check class="h-3.5 w-3.5 text-white" />
+        <Check class="h-3.5 w-3.5 text-primary-foreground" />
         <span>{chinese ? '已确认并签署' : 'Confirmed'}</span>
       {:else}
         <Save class="h-3.5 w-3.5" />

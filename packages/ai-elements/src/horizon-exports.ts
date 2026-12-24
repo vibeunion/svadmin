@@ -514,3 +514,28 @@ export {
   type GuardrailSemanticSlot,
   type GuardrailVerdictSummary,
 } from './components/GuardrailPolicyCard.svelte';
+
+// Horizon-26 Lane 3: pure-Tailwind RetrievalProvenanceCard.
+export {
+  default as RetrievalProvenanceCard,
+  computeRetrievalProvenanceSummary,
+  type RetrievalChunkEntry,
+  type RetrievalGroundingStatus,
+  type RetrievalProvenanceCardProps,
+  type RetrievalProvenanceSemanticSlot,
+  type RetrievalProvenanceSummary,
+  type RetrievalStrategyKind,
+} from './components/RetrievalProvenanceCard.svelte';
+
+// Horizon-27 Lane 3: pure-Tailwind EvalScorecard.
+export {
+  default as EvalScorecard,
+  computeEvalScorecardSummary,
+  type EvalDimensionEntry,
+  type EvalFailureCaseEntry,
+  type EvalRubricCategory,
+  type EvalScorecardProps,
+  type EvalScorecardSemanticSlot,
+  type EvalScorecardSummary,
+  type EvalVerdictStatus,
+} from './components/EvalScorecard.svelte';

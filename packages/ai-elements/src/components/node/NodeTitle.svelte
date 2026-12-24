@@ -7,10 +7,6 @@
   let { class: className = '', children, ...rest }: Props = $props();
 </script>
 
-<h3 {...rest} class={cn('svadmin-ai-node__title', className)} data-slot="node-title">
+<h3 {...rest} class={cn('svadmin-ai-node__title min-w-0 m-0 overflow-hidden text-foreground text-sm font-semibold leading-[1.3] text-ellipsis whitespace-nowrap', className)} data-slot="node-title">
   {@render children?.()}
 </h3>
-
-<style>
-  .svadmin-ai-node__title { min-width: 0; margin: 0; overflow: hidden; color: var(--foreground, currentColor); font-size: 0.875rem; font-weight: 650; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
-</style>

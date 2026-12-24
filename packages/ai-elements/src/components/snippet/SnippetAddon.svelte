@@ -14,14 +14,9 @@
 
 <div
   {...rest}
-  class={cn('svadmin-ai-snippet-addon', className)}
+  class={cn('svadmin-ai-snippet-addon inline-flex flex-none items-center justify-center px-1 text-muted-foreground data-[align=inline-end]:ms-auto', className)}
   data-slot="snippet-addon"
   data-align={align}
 >
   {@render children?.()}
 </div>
-
-<style>
-  .svadmin-ai-snippet-addon { display: inline-flex; flex: none; align-items: center; justify-content: center; padding-inline: 0.25rem; color: var(--muted-foreground, currentColor); }
-  .svadmin-ai-snippet-addon[data-align='inline-end'] { margin-inline-start: auto; }
-</style>

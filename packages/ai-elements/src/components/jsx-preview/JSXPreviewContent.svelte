@@ -149,13 +149,9 @@
   {/if}
 {/snippet}
 
-<div bind:this={contentElement} {...rest} class={cn('svadmin-ai-jsx-preview__content', className)} aria-label="Generated JSX preview">
+<div bind:this={contentElement} {...rest} class={cn('svadmin-ai-jsx-preview__content min-w-0 wrap-anywhere', className)} aria-label="Generated JSX preview">
   <svelte:boundary onerror={handleRenderError}>
     {@render renderNodes(renderedResult.nodes)}
     {#snippet failed()}{/snippet}
   </svelte:boundary>
 </div>
-
-<style>
-  .svadmin-ai-jsx-preview__content { min-width: 0; overflow-wrap: anywhere; }
-</style>

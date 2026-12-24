@@ -128,7 +128,7 @@
 
 {#if open}
   <div
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm transition-opacity"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--svadmin-mask,color-mix(in_oklab,var(--foreground)_55%,transparent))] backdrop-blur-sm transition-opacity"
     data-svadmin-component="ConcurrentConflictModal"
     role="alertdialog"
     tabindex="-1"

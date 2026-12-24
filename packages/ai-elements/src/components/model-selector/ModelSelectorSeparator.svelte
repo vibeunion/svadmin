@@ -8,8 +8,4 @@
   let { class: className = '', ...rest }: ModelSelectorSeparatorProps = $props();
 </script>
 
-<div {...rest} class={cn('svadmin-ai-model-selector-separator', className)} data-slot="model-selector-separator" role="separator"></div>
-
-<style>
-  .svadmin-ai-model-selector-separator { height: 1px; margin: .25rem -.125rem; background: var(--border, currentColor); }
-</style>
+<div {...rest} class={cn('svadmin-ai-model-selector-separator h-px [margin:.25rem_-.125rem] bg-border', className)} data-slot="model-selector-separator" role="separator"></div>

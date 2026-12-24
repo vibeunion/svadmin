@@ -322,6 +322,62 @@ function summarizeWidgetLines(widgets: readonly SurfaceWidget[]): {
         .map((it, idx) => `${idx + 1}. [${String(it['status'] ?? 'pending')}] ${String(it['title'] ?? '')}`);
       markdownLines.push(`**${title}** — ${items.join(' · ')}`);
       htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(items.join(' · '))}`);
+    } else if (w.type === 'quota-usage-card') {
+      const items = Array.isArray(p['items']) ? p['items'] : [];
+      const meters = items
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => `${String(it['label'] ?? '')}: ${String(it['used'] ?? 0)}/${String(it['limit'] ?? 0)}${typeof it['unit'] === 'string' && it['unit'] ? ` ${it['unit']}` : ''}`);
+      markdownLines.push(`**${title}** — ${meters.join(' | ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(meters.join(' | '))}`);
+    } else if (w.type === 'trace-span-waterfall') {
+      const spans = Array.isArray(p['spans']) ? p['spans'] : [];
+      const summarySpans = spans
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .slice(0, 4)
+        .map((it) => `${String(it['name'] ?? '')} (${String(it['durationMs'] ?? 0)}ms)`);
+      markdownLines.push(`**${title}** — ${summarySpans.join(' -> ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(summarySpans.join(' -> '))}`);
+    } else if (w.type === 'decision-matrix-card') {
+      const opts = Array.isArray(p['options']) ? p['options'] : [];
+      const names = opts
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => String(it['label'] ?? ''));
+      markdownLines.push(`**${title}** — Options: ${names.join(' vs ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — Options: ${escapeNotificationHtml(names.join(' vs '))}`);
+    } else if (w.type === 'date-preset-bar') {
+      const presets = Array.isArray(p['presets']) ? p['presets'] : [];
+      const labels = presets
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => String(it['label'] ?? it['value'] ?? ''));
+      markdownLines.push(`**${title}**: [${labels.join(' | ')}]`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: [${escapeNotificationHtml(labels.join(' | '))}]`);
+    } else if (w.type === 'filter-chip-bar') {
+      const chips = Array.isArray(p['chips']) ? p['chips'] : [];
+      const labels = chips
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => String(it['label'] ?? ''));
+      markdownLines.push(`**${title}**: ${labels.join(' · ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: ${escapeNotificationHtml(labels.join(' · '))}`);
+    } else if (w.type === 'cohort-heatmap-card') {
+      const rows = Array.isArray(p['rows']) ? p['rows'] : [];
+      const unit = typeof p['unit'] === 'string' ? p['unit'] : '';
+      const rowSummaries = rows
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => `${String(it['label'] ?? '')} [${(Array.isArray(it['values']) ? it['values'] : []).map((v) => `${String(v)}${unit}`).join('/')}]`);
+      markdownLines.push(`**${title}** — ${rowSummaries.join(' · ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(rowSummaries.join(' · '))}`);
+    } else if (w.type === 'dependency-graph-card') {
+      const nodes = Array.isArray(p['nodes']) ? p['nodes'] : [];
+      const nodeSummaries = nodes
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => `${String(it['label'] ?? '')} (${String(it['status'] ?? 'healthy')})`);
+      markdownLines.push(`**${title}** — ${nodeSummaries.join(' -> ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(nodeSummaries.join(' -> '))}`);
+    } else if (w.type === 'anomaly-alert-card') {
+      const metric = typeof p['metric'] === 'string' ? p['metric'] : '';
+      const unit = typeof p['unit'] === 'string' ? p['unit'] : '';
+      markdownLines.push(`**${title}** (${metric}): ${String(p['observed'] ?? 0)}${unit} vs expected ${String(p['expected'] ?? 0)}${unit}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> (${escapeNotificationHtml(metric)}): ${escapeNotificationHtml(`${p['observed'] ?? 0}${unit} vs expected ${p['expected'] ?? 0}${unit}`)}`);
     } else if (w.type === 'segmented-filter' || w.type === 'filter-pills') {
       const opts = Array.isArray(p['options']) ? p['options'] : [];
       const labels = opts
