@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.8.0](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.7.1...ui-enterprise-v0.8.0) (2026-12-24)
+
+
+### 🚀 Features
+
+* **horizon24-27:** pure-Tailwind CSS v4 closure (293 components), OpenUI ops/timeseries stdlib & AI governance/eval cards ([#1051](https://github.com/vibeunion/svadmin/issues/1051)) ([5614b95](https://github.com/vibeunion/svadmin/commit/5614b95797f91cb833f9e3298183f7cbde047970))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/ui bumped to 0.158.0
+  * peerDependencies
+    * @svadmin/ui remains compatible with >=0.140.0 <0.160.0
+
 ## [0.7.1](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.7.0...ui-enterprise-v0.7.1) (2026-12-23)
 
 
