@@ -369,20 +369,20 @@ export function compileSurfaceToSvelte(
   const templateLines: string[] = [`<PageContainer title=${JSON.stringify(spec.title)}>`];
 
   if (options.paramBindings && options.paramBindings.params.length > 0) {
-    templateLines.push('  <div class="surface-params-bar" role="toolbar">');
+    templateLines.push('  <div class="surface-params-bar mb-4 flex flex-wrap gap-3" role="toolbar">');
     for (const param of options.paramBindings.params) {
       const label = param.label ?? param.name;
       if (param.kind === 'boolean') {
         templateLines.push(
-          `    <label><span>${escapeSvelteText(label)}</span><input type="checkbox" checked={Boolean(params[${JSON.stringify(param.name)}])} onchange={(e) => { params[${JSON.stringify(param.name)}] = (e.currentTarget as HTMLInputElement).checked; }} /></label>`,
+          `    <label class="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><span>${escapeSvelteText(label)}</span><input type="checkbox" checked={Boolean(params[${JSON.stringify(param.name)}])} onchange={(e) => { params[${JSON.stringify(param.name)}] = (e.currentTarget as HTMLInputElement).checked; }} /></label>`,
         );
       } else if (param.kind === 'enum' && Array.isArray(param.options) && param.options.length > 0) {
         templateLines.push(
-          `    <label><span>${escapeSvelteText(label)}</span><select value={String(params[${JSON.stringify(param.name)}] ?? '')} onchange={(e) => { params[${JSON.stringify(param.name)}] = (e.currentTarget as HTMLSelectElement).value; }}>${param.options.map((o) => `<option value=${JSON.stringify(String(o ?? ''))}>${escapeSvelteText(String(o ?? ''))}</option>`).join('')}</select></label>`,
+          `    <label class="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><span>${escapeSvelteText(label)}</span><select class="h-8 rounded-[2px] border border-border bg-card px-2 text-xs text-foreground" value={String(params[${JSON.stringify(param.name)}] ?? '')} onchange={(e) => { params[${JSON.stringify(param.name)}] = (e.currentTarget as HTMLSelectElement).value; }}>${param.options.map((o) => `<option value=${JSON.stringify(String(o ?? ''))}>${escapeSvelteText(String(o ?? ''))}</option>`).join('')}</select></label>`,
         );
       } else {
         templateLines.push(
-          `    <label><span>${escapeSvelteText(label)}</span><input value={String(params[${JSON.stringify(param.name)}] ?? '')} oninput={(e) => { params[${JSON.stringify(param.name)}] = (e.currentTarget as HTMLInputElement).value; }} /></label>`,
+          `    <label class="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><span>${escapeSvelteText(label)}</span><input class="h-8 rounded-[2px] border border-border bg-card px-2 text-xs text-foreground" value={String(params[${JSON.stringify(param.name)}] ?? '')} oninput={(e) => { params[${JSON.stringify(param.name)}] = (e.currentTarget as HTMLInputElement).value; }} /></label>`,
         );
       }
     }
@@ -397,7 +397,7 @@ export function compileSurfaceToSvelte(
     buildSourceBindingAccess: (w: SurfaceWidget) => buildSourceBindingAccess(w, sourceVars),
   };
 
-  templateLines.push('  <div class="surface-grid">');
+  templateLines.push('  <div class="surface-grid grid grid-cols-12 gap-4">');
   for (const widget of spec.widgets) {
     if (claimedIds.has(widget.id)) continue;
     templateLines.push(renderSurfaceWidgetMarkup(widget, '    ', 1, renderCtx));
@@ -405,26 +405,7 @@ export function compileSurfaceToSvelte(
   templateLines.push('  </div>');
   templateLines.push('</PageContainer>');
 
-  const styleBlock = `<style>
-  .surface-params-bar { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
-  .surface-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1rem; }
-  .surface-cell { grid-column: span 12; min-width: 0; }
-  .surface-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-  .surface-tabs-bar { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; }
-  .surface-form-row { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.75rem; }
-  .surface-form-row--inline { flex-direction: row; align-items: center; gap: 0.5rem; }
-  .surface-collapse-details { interpolate-size: allow-keywords; }
-  .surface-collapse-details::details-content { transition: block-size 180ms ease, content-visibility 180ms allow-discrete; overflow: clip; }
-  @media (min-width: 48rem) {
-    .surface-span-3 { grid-column: span 3; }
-    .surface-span-4 { grid-column: span 4; }
-    .surface-span-6 { grid-column: span 6; }
-    .surface-span-8 { grid-column: span 8; }
-    .surface-span-12 { grid-column: span 12; }
-  }
-</style>`;
-
-  const svelteCode = `${scriptLines.join('\n')}\n\n${templateLines.join('\n')}\n\n${styleBlock}\n`;
+  const svelteCode = `${scriptLines.join('\n')}\n\n${templateLines.join('\n')}\n`;
 
   return {
     componentName,

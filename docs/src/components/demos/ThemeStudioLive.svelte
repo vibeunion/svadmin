@@ -294,7 +294,7 @@
 
   <div class="mb-4 flex flex-wrap gap-2 text-[0.78rem]">
     <span class="rounded-md border border-[var(--sl-color-hairline)] px-2 py-1">{isZh ? '主色 Hex' : 'Primary'}: <code>{brandHex}</code></span>
-    <span class="rounded-md border border-[var(--sl-color-hairline)] px-2 py-1">#FFF / Primary: <strong>{whiteContrast}:1</strong> ({whiteContrast >= 4.5 ? 'AA' : whiteContrast >= 3 ? 'AA18' : 'Low'})</span>
+    <span class="rounded-md border border-[var(--sl-color-hairline)] px-2 py-1">White / Primary: <strong>{whiteContrast}:1</strong> ({whiteContrast >= 4.5 ? 'AA' : whiteContrast >= 3 ? 'AA18' : 'Low'})</span>
     <span class="rounded-md border border-[var(--sl-color-hairline)] px-2 py-1">Light Surface: <strong>{surfaceContrastLight}:1</strong></span>
     <span class="rounded-md border border-[var(--sl-color-hairline)] px-2 py-1">Dark Surface: <strong>{surfaceContrastDark}:1</strong></span>
   </div>

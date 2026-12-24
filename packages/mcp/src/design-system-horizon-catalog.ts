@@ -665,6 +665,21 @@ export const HORIZON_COMPONENT_CATALOG: readonly HorizonDesignSpec[] = [
     ['requestId', 'title', 'subtitle', 'strategy', 'intentLabel', 'candidates', 'allowManualPin', 'collapsible', 'defaultExpanded', 'onPinModel', 'onRetryFallback', 'computeModelRoutingSummary'],
     [], [], ['root', 'header', 'summary', 'routes', 'candidate', 'actions'], '--svadmin-ai-',
     ['Mount `ModelRoutingCard` in multi-gateway AI workbenches so operators can inspect TTFT/cost trade-offs, see why 429 or circuit-breaker fallback engaged, and pin an alternate model inline.']),
+  spec('WebhookSecretQueueComplianceWidgets', '@svadmin/surface', '@svadmin/surface/rich', SURFACE_STYLE, 'generative-surface',
+    'Zero-`<style>` pure-Tailwind in-canvas OpenUI webhook delivery telemetry table, KMS/API/TLS secret rotation governance card, streaming queue backlog & drain ETA card, and continuous SOC2/ISO27001 compliance control matrix (`WebhookDeliveryTable` + `computeWebhookDeliverySummary`, `SecretRotationCard` + `computeSecretRotationSummary`, `QueueBacklogCard` + `computeQueueBacklogSummary`, `ComplianceControlTable` + `computeComplianceControlSummary`) across Rich/Chat catalogs (95 Rich / 107 total surface widgets), zero-`<style>` Svelte 5 codegen, and 8-channel IM compilers.',
+    ['WebhookDeliveryTable', 'SecretRotationCard', 'QueueBacklogCard', 'ComplianceControlTable', 'deliveries', 'statusCode', 'signatureState', 'secrets', 'ageDays', 'maxAgeDays', 'queues', 'lagCount', 'controls', 'framework', 'param', 'actionParam'],
+    [], [], ['surface', 'webhook-delivery-table', 'secret-rotation-card', 'queue-backlog-card', 'compliance-control-table'], '--svadmin-surface-',
+    ['Use `WebhookDeliveryTable` to inspect HTTP status/retry/HMAC delivery health, govern credential lifetimes with `SecretRotationCard`, monitor broker lag and drain ETAs via `QueueBacklogCard`, and audit continuous compliance controls with `ComplianceControlTable`.']),
+  spec('OpenUIWebhookQueueComplianceStdlib', '@svadmin/surface', '@svadmin/surface/openui', SURFACE_STYLE, 'generative-surface',
+    'Zero-eval OpenUI net queue drain ETA, signed expiry day countdown, timestamp expiry predicate, HTTP status class normalizer, secret prefix masker, prototype-safe grouped min/max & running cumulative sum stdlib (`@DrainEtaMinutes`, `@DaysUntil`, `@IsExpired`, `@HttpStatusClass`, `@MaskSecret`, `@GroupMax`, `@GroupMin`, `@CumSum` — reaching 133 built-in extended stdlib functions) in `BUILTIN_WEBHOOK_QUEUE_COMPLIANCE_STDLIB_FUNCTIONS`.',
+    ['@DrainEtaMinutes', '@DaysUntil', '@IsExpired', '@HttpStatusClass', '@MaskSecret', '@GroupMax', '@GroupMin', '@CumSum'],
+    [], [], ['surface', 'expression'], '--svadmin-surface-',
+    ['Use `@DrainEtaMinutes(lag, outRate, inRate)`, `@DaysUntil(expiresAt, now)`, `@IsExpired(expiresAt, now)`, `@HttpStatusClass(code)`, `@MaskSecret(apiKey, 4)`, `@GroupMax(rows, "region", "latencyMs")`, `@GroupMin(rows, "region", "latencyMs")`, and `@CumSum(series)` inside zero-eval OpenUI expressions.']),
+  spec('AgentSandboxExecutionCard', '@svadmin/ai-elements', '@svadmin/ai-elements', AI_STYLE, 'ai-workspace',
+    'Zero-`<style>` pure-Tailwind enterprise isolated sandbox command execution & container telemetry card (`docker-microvm | wasm-wasi | firecracker | local-seatbelt` runtimes, `queued | running | completed | failed | killed` statuses, `computeSandboxExecutionSummary`, exit code, wall/CPU/peak-memory telemetry, network & filesystem isolation policy pills, `stdout`/`stderr` tabs with copy, `onKillProcess`, `onRerunCommand`, and `AIProvider` telemetry).',
+    ['executionId', 'title', 'command', 'cwd', 'runtime', 'status', 'exitCode', 'durationMs', 'cpuTimeMs', 'memoryPeakMb', 'networkPolicy', 'filesystemPolicy', 'timedOut', 'oomKilled', 'stdout', 'stderr', 'onRerunCommand', 'onKillProcess', 'computeSandboxExecutionSummary'],
+    [], [], ['root', 'header', 'policy', 'metrics', 'output', 'actions'], '--svadmin-ai-',
+    ['Mount `AgentSandboxExecutionCard` in coding or DevOps agent threads to expose container isolation policies, CPU/memory/exit-code telemetry, stdout/stderr streams, and one-click process kill or command rerun.']),
 ];
 
 export const HORIZON_SEMANTIC_GUIDANCE: readonly string[] = [

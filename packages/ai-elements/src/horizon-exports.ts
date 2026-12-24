@@ -602,3 +602,18 @@ export {
   type ModelRoutingStrategy,
   type ModelRoutingSummary,
 } from './components/ModelRoutingCard.svelte';
+
+// Horizon-33 Lane 3: pure-Tailwind AgentSandboxExecutionCard.
+export {
+  default as AgentSandboxExecutionCard,
+  computeSandboxExecutionSummary,
+  type AgentSandboxExecutionCardProps,
+  type SandboxExecutionSemanticSlot,
+  type SandboxExecutionStatus,
+  type SandboxExecutionSummary,
+  type SandboxExecutionSummaryInput,
+  type SandboxFailureReason,
+  type SandboxFilesystemPolicyKind,
+  type SandboxNetworkPolicyKind,
+  type SandboxRuntimeIsolationKind,
+} from './components/AgentSandboxExecutionCard.svelte';

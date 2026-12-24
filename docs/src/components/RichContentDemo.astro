@@ -19,71 +19,26 @@ import '../../../packages/lite/src/lite-code-theme.css';
 const options = { ...richContentOptions, highlight: highlightCode, externalLinks: true };
 const notes = renderRichContent(richContentSample.notes, options);
 const insight = renderRichContent(richContentSample.insight, options);
+
+const PANE_CLS =
+  'rich-demo__pane min-w-0 flex-[1_1_280px] rounded-lg border border-[var(--sl-color-hairline)] bg-[var(--sl-color-bg-inline-code,transparent)] p-4';
+const LABEL_CLS =
+  'rich-demo__label m-0 mb-3 text-[length:var(--sl-text-xs)] tracking-[0.04em] uppercase text-[var(--sl-color-gray-3)]';
 ---
 
-<div class="rich-demo">
-  <div class="rich-demo__pane">
-    <p class="rich-demo__label">notes · Markdown</p>
+<div class="rich-demo my-6 flex flex-wrap gap-4 [&_.lite-insight-content]:text-[length:var(--sl-text-sm)] [&_.lite-insight-content]:leading-[1.65] [&_.lite-markdown-preview]:text-[length:var(--sl-text-sm)] [&_.lite-markdown-preview]:leading-[1.65] [&_.lite-toc]:mb-3 [&_table]:w-full [&_table]:text-[length:var(--sl-text-xs)]">
+  <div class={PANE_CLS}>
+    <p class={LABEL_CLS}>notes · Markdown</p>
     <div class="lite-markdown-preview" set:html={notes} />
   </div>
 
-  <div class="rich-demo__pane">
-    <p class="rich-demo__label">insight · Markdown</p>
+  <div class={PANE_CLS}>
+    <p class={LABEL_CLS}>insight · Markdown</p>
     <div class="lite-insight-content" set:html={insight} />
   </div>
 
-  <div class="rich-demo__pane lite-dark">
-    <p class="rich-demo__label">notes · dark preset</p>
+  <div class="rich-demo__pane lite-dark min-w-0 flex-[1_1_280px] rounded-lg border border-[color-mix(in_oklab,CanvasText_22%,Canvas)] bg-[color-mix(in_oklab,CanvasText_92%,Canvas)] p-4">
+    <p class="rich-demo__label m-0 mb-3 text-[length:var(--sl-text-xs)] tracking-[0.04em] uppercase text-[color-mix(in_oklab,Canvas_64%,CanvasText)]">notes · dark preset</p>
     <div class="lite-markdown-preview" set:html={notes} />
   </div>
 </div>
-
-<style>
-  .rich-demo {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-    margin: 24px 0;
-  }
-
-  .rich-demo__pane {
-    flex: 1 1 280px;
-    min-width: 0;
-    padding: 16px;
-    border: 1px solid var(--sl-color-hairline);
-    border-radius: 8px;
-    background: var(--sl-color-bg-inline-code, transparent);
-  }
-
-  .rich-demo__pane.lite-dark {
-    background: #0d1117;
-    border-color: #30363d;
-  }
-
-  .rich-demo__label {
-    margin: 0 0 12px;
-    font-size: var(--sl-text-xs);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--sl-color-gray-3);
-  }
-
-  .lite-dark .rich-demo__label {
-    color: #8b949e;
-  }
-
-  .rich-demo :global(.lite-toc) {
-    margin-bottom: 12px;
-  }
-
-  .rich-demo :global(.lite-markdown-preview),
-  .rich-demo :global(.lite-insight-content) {
-    font-size: var(--sl-text-sm);
-    line-height: 1.65;
-  }
-
-  .rich-demo :global(table) {
-    width: 100%;
-    font-size: var(--sl-text-xs);
-  }
-</style>

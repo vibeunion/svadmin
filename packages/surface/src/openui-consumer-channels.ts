@@ -5,6 +5,7 @@
 
 import type { EnterpriseChannelCompileOptions } from './openui-enterprise-channels.js';
 import { escapeNotificationHtml } from './openui-enterprise-channels.js';
+import { summarizeExtendedEnterpriseWidget } from './openui-consumer-extra-lines.js';
 import { createRichSurfaceDefinitions } from './rich-definitions.js';
 import { parseOpenUIArbitraryProgram } from './openui-arbitrary-root.js';
 import type { JsonObject, SurfaceCatalog, SurfacePolicy, SurfaceSpec, SurfaceWidget } from './types.js';
@@ -438,112 +439,6 @@ function summarizeWidgetLines(widgets: readonly SurfaceWidget[]): {
         .map((it) => String(it['roleLabel'] ?? it['roleId'] ?? ''));
       markdownLines.push(`**${title}** — Roles: ${roles.join(', ')}`);
       htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — Roles: ${escapeNotificationHtml(roles.join(', '))}`);
-    } else if (w.type === 'breadcrumb-bar') {
-      const items = Array.isArray(p['items']) ? p['items'] : [];
-      const crumbs = items
-        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
-        .map((it) => String(it['label'] ?? it['key'] ?? ''))
-        .join(' / ');
-      markdownLines.push(`**${title || 'Path'}**: ${crumbs}`);
-      htmlLines.push(`<b>${escapeNotificationHtml(title || 'Path')}</b>: ${escapeNotificationHtml(crumbs)}`);
-    } else if (w.type === 'schema-field-table') {
-      const fields = Array.isArray(p['fields']) ? p['fields'] : [];
-      const cols = fields
-        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
-        .slice(0, 6)
-        .map((it) => `${String(it['name'] ?? '')}:${String(it['type'] ?? '')}`);
-      markdownLines.push(`**${title}** — ${cols.join(', ')}`);
-      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(cols.join(', '))}`);
-    } else if (w.type === 'release-rollout-card') {
-      const ver = typeof p['version'] === 'string' ? p['version'] : '';
-      const waves = Array.isArray(p['waves']) ? p['waves'] : [];
-      const waveText = waves
-        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
-        .map((it) => `${String(it['label'] ?? '')} ${String(it['weightPercent'] ?? 0)}% (${String(it['status'] ?? 'pending')})`)
-        .join(' -> ');
-      markdownLines.push(`**${title}** (${ver}) — ${waveText}`);
-      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> (${escapeNotificationHtml(ver)}) — ${escapeNotificationHtml(waveText)}`);
-    } else if (w.type === 'cost-breakdown-card') {
-      const cur = typeof p['currency'] === 'string' ? p['currency'] : '$';
-      const items = Array.isArray(p['items']) ? p['items'] : [];
-      const parts = items
-        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
-        .map((it) => `${String(it['label'] ?? '')}: ${cur}${String(it['amount'] ?? 0)}`)
-        .join(' | ');
-      markdownLines.push(`**${title}** — ${parts}`);
-      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`);
-    } else if (w.type === 'timeline-feed') {
-      const events = Array.isArray(p['events']) ? p['events'] : [];
-      const parts = events
-        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
-        .slice(0, 4)
-        .map((it) => `[${String(it['timestamp'] ?? '')}] ${String(it['actor'] ?? 'system')}: ${String(it['title'] ?? it['action'] ?? '')}`)
-        .join(' · ');
-      markdownLines.push(`**${title}** — ${parts}`);
-      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`);
-    } else if (w.type === 'audit-diff-card') {
-      const changes = Array.isArray(p['changes']) ? p['changes'] : [];
-      const parts = changes
-        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
-        .slice(0, 5)
-        .map((it) => `${String(it['field'] ?? '')}: ${String(it['before'] ?? '—')} -> ${String(it['after'] ?? '—')}`)
-        .join(' | ');
-      markdownLines.push(`**${title}** — ${parts}`);
-      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`);
-    } else if (w.type === 'rate-limit-gauge') {
-      const used = typeof p['used'] === 'number' ? p['used'] : 0;
-      const limit = typeof p['limit'] === 'number' ? p['limit'] : 100;
-      const unit = typeof p['unit'] === 'string' && p['unit'] ? ` ${p['unit']}` : '';
-      const reset = typeof p['resetSeconds'] === 'number' ? ` (reset ${p['resetSeconds']}s)` : '';
-      markdownLines.push(`**${title}**: ${used}/${limit}${unit}${reset}`);
-      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: ${escapeNotificationHtml(`${used}/${limit}${unit}${reset}`)}`);
-    } else if (w.type === 'environment-matrix') {
-      const rows = Array.isArray(p['rows']) ? p['rows'] : Array.isArray(p['services']) ? p['services'] : [];
-      const parts = rows
-        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
-        .map((it) => {
-          const cells = Array.isArray(it['cells']) ? it['cells'] : [];
-          const vers = cells
-            .filter((c): c is Record<string, unknown> => Boolean(c && typeof c === 'object'))
-            .map((c) => String(c['version'] ?? ''))
-            .join('/');
-          return `${String(it['serviceLabel'] ?? it['service'] ?? it['serviceId'] ?? '')} [${vers}]`;
-        })
-        .join(' · ');
-      markdownLines.push(`**${title}** — ${parts}`);
-      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`);
-    } else if (w.type === 'kanban-swimlane') {
-      const lanes = Array.isArray(p['lanes']) ? p['lanes'] : [];
-      const parts = lanes
-        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
-        .map((it) => `${String(it['label'] ?? it['id'] ?? '')} (${Array.isArray(it['cards']) ? it['cards'].length : 0})`)
-        .join(' · ');
-      markdownLines.push(`**${title}** — ${parts}`);
-      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`);
-    } else if (w.type === 'incident-postmortem-card') {
-      const inc = typeof p['incidentId'] === 'string' ? p['incidentId'] : 'INC';
-      const sev = typeof p['severity'] === 'string' ? p['severity'].toUpperCase() : 'SEV';
-      const rc = typeof p['rootCause'] === 'string' ? p['rootCause'] : '';
-      markdownLines.push(`**[${sev}] ${inc} ${title}** — ${rc}`);
-      htmlLines.push(`<b>[${escapeNotificationHtml(sev)}] ${escapeNotificationHtml(inc)} ${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(rc)}`);
-    } else if (w.type === 'feature-flag-table') {
-      const flags = Array.isArray(p['flags']) ? p['flags'] : [];
-      const parts = flags
-        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
-        .slice(0, 5)
-        .map((it) => `${String(it['key'] ?? '')}=${it['enabled'] === true ? `${String(it['rolloutPercent'] ?? 100)}%` : 'OFF'}`)
-        .join(' | ');
-      markdownLines.push(`**${title}** — ${parts}`);
-      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`);
-    } else if (w.type === 'api-endpoint-catalog') {
-      const endpoints = Array.isArray(p['endpoints']) ? p['endpoints'] : [];
-      const parts = endpoints
-        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
-        .slice(0, 5)
-        .map((it) => `${String(it['method'] ?? 'GET')} ${String(it['path'] ?? '/')}`)
-        .join(' · ');
-      markdownLines.push(`**${title}** — ${parts}`);
-      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`);
     } else if (w.type === 'segmented-filter' || w.type === 'filter-pills') {
       const opts = Array.isArray(p['options']) ? p['options'] : [];
       const labels = opts
@@ -552,8 +447,14 @@ function summarizeWidgetLines(widgets: readonly SurfaceWidget[]): {
       markdownLines.push(`**${title}**: [${labels.join(' | ')}]`);
       htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: [${escapeNotificationHtml(labels.join(' | '))}]`);
     } else {
-      markdownLines.push(`• **${title}** (${w.type})`);
-      htmlLines.push(`• <b>${escapeNotificationHtml(title)}</b> (${escapeNotificationHtml(w.type)})`);
+      const extLine = summarizeExtendedEnterpriseWidget(w, title);
+      if (extLine) {
+        markdownLines.push(extLine.markdown);
+        htmlLines.push(extLine.html);
+      } else {
+        markdownLines.push(`• **${title}** (${w.type})`);
+        htmlLines.push(`• <b>${escapeNotificationHtml(title)}</b> (${escapeNotificationHtml(w.type)})`);
+      }
     }
   }
 

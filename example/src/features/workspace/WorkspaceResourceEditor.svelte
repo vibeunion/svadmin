@@ -164,25 +164,25 @@
 </script>
 
 <div
-  class="workspace-tabs__editor"
+  class="workspace-tabs__editor grid min-w-0 gap-3"
   data-workspace-editor={resourceName}
   data-workspace-editor-record={recordId}
   data-workspace-editor-dirty={dirty ? 'true' : 'false'}
 >
   {#if dirty}
-    <p class="workspace-tabs__editor-status" role="status" data-workspace-editor-dirty-status>
+    <p class="workspace-tabs__editor-status m-0 justify-self-start rounded-full border border-border px-2 py-1 text-xs leading-none text-muted-foreground" role="status" data-workspace-editor-dirty-status>
       {i18n.t('common.unsaved')}
     </p>
   {/if}
   {#if conflict}
-    <p class="workspace-tabs__editor-status" role="alert" data-workspace-draft-conflict>
+    <p class="workspace-tabs__editor-status m-0 justify-self-start rounded-full border border-border px-2 py-1 text-xs leading-none text-muted-foreground" role="alert" data-workspace-draft-conflict>
       {isZh
         ? '保存的字段草稿与最新记录在声明字段上不一致，未恢复。请丢弃草稿或重新编辑后保存。'
         : 'The saved field draft no longer matches the latest record on the declared fields, so it was not restored. Discard it or edit and save again.'}
     </p>
   {/if}
   {#if restoreError}
-    <p class="workspace-tabs__editor-status" role="alert" data-workspace-draft-restore-error>
+    <p class="workspace-tabs__editor-status m-0 justify-self-start rounded-full border border-border px-2 py-1 text-xs leading-none text-muted-foreground" role="alert" data-workspace-draft-restore-error>
       {isZh
         ? '草稿无法恢复，当前表单保持不变。请重试或丢弃草稿。'
         : 'The draft could not be restored and the form was left unchanged. Retry or discard the draft.'}

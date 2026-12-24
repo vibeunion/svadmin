@@ -31,6 +31,7 @@ export type AIComponentName =
   | 'CitationVerificationCard'
   | 'ToolApprovalBatchCard'
   | 'ModelRoutingCard'
+  | 'AgentSandboxExecutionCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'
