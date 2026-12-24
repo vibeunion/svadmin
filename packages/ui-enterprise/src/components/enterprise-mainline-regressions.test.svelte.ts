@@ -159,21 +159,21 @@ describe('media callback contracts', () => {
   it('does not invent missing metadata or forensic findings', () => {
     const view = render(MediaAuthenticityAuditCard, { data: media });
     expect(view.container.textContent).not.toMatch(/24mm|f\/1.8|1\/60s|ISO 100|EXIF 链路完整|证实伪造/);
-    expect(view.container.textContent).toContain('未提供');
-    expect((view.getByRole('button', { name: /重新核验/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect(view.container.textContent).toContain('N/A');
+    expect((view.getByRole('button', { name: /Recheck/ }) as HTMLButtonElement).disabled).toBe(true);
   });
   it('awaits recheck, blocks repeat clicks, and shows rejection', async () => {
     const task = deferred();
     const onRecheck = vi.fn(() => task.promise);
     const view = render(MediaAuthenticityAuditCard, { data: media, onRecheck });
-    const button = view.getByRole('button', { name: /重新核验/ }) as HTMLButtonElement;
+    const button = view.getByRole('button', { name: /Recheck/ }) as HTMLButtonElement;
     await fireEvent.click(button);
     await new Promise(resolve => setTimeout(resolve, 550));
     expect(button.disabled).toBe(true);
     await fireEvent.click(button);
     expect(onRecheck).toHaveBeenCalledTimes(1);
     task.reject(new Error('private backend error'));
-    await waitFor(() => expect(view.getByRole('alert').textContent).toContain('核验失败'));
+    await waitFor(() => expect(view.getByRole('alert').textContent).toContain('Verification recheck failed'));
     expect(view.container.textContent).not.toContain('private backend error');
     expect(button.disabled).toBe(false);
   });
@@ -182,16 +182,16 @@ describe('media callback contracts', () => {
     const fresh = deferred();
     const onRecheck = vi.fn().mockReturnValueOnce(old.promise).mockReturnValueOnce(fresh.promise);
     const view = render(MediaAuthenticityAuditCard, { data: media, onRecheck });
-    await fireEvent.click(view.getByRole('button', { name: /重新核验/ }));
+    await fireEvent.click(view.getByRole('button', { name: /Recheck/ }));
     await view.rerender({ data: { ...media, id: 'b' }, onRecheck });
     await view.rerender({ data: media, onRecheck });
-    await fireEvent.click(view.getByRole('button', { name: /重新核验/ }));
+    await fireEvent.click(view.getByRole('button', { name: /Recheck/ }));
     old.reject(new Error('stale'));
     await Promise.resolve();
     expect(view.queryByRole('alert')).toBeNull();
-    expect((view.getByRole('button', { name: /重新核验/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((view.getByRole('button', { name: /Recheck/ }) as HTMLButtonElement).disabled).toBe(true);
     fresh.resolve();
-    await waitFor(() => expect((view.getByRole('button', { name: /重新核验/ }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect((view.getByRole('button', { name: /Recheck/ }) as HTMLButtonElement).disabled).toBe(false));
   });
   it('requests media changes and waits for controlled state updates', async () => {
     const onPlayChange = vi.fn(), onMuteChange = vi.fn(), onPlaybackRateChange = vi.fn();
@@ -199,15 +199,15 @@ describe('media callback contracts', () => {
     const props = { media: { title: 'caller', mediaType: 'audio' as const, durationSeconds: 60 },
       onPlayChange, onMuteChange, onPlaybackRateChange, onResultChange };
     const view = render(AudioVisualInspector, props);
-    await fireEvent.click(view.getByRole('button', { name: '播放' }));
-    await fireEvent.click(view.getByRole('button', { name: '静音' }));
+    await fireEvent.click(view.getByRole('button', { name: 'Play' }));
+    await fireEvent.click(view.getByRole('button', { name: 'Mute' }));
     await fireEvent.click(view.getByRole('button', { name: '1.5x' }));
     expect(onPlayChange).toHaveBeenCalledWith(true);
     expect(onMuteChange).toHaveBeenCalledWith(true);
     expect(onPlaybackRateChange).toHaveBeenCalledWith(1.5);
-    expect(view.queryByRole('button', { name: '暂停' })).toBeNull();
+    expect(view.queryByRole('button', { name: 'Pause' })).toBeNull();
     await view.rerender({ ...props, isPlaying: true, isMuted: true, playbackRate: 1.5 });
-    expect(view.getByRole('button', { name: '暂停' })).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Pause' })).toBeTruthy();
     expect(onResultChange).toHaveBeenCalledWith('passed', 100);
   });
 });

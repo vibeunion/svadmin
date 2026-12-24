@@ -51,8 +51,8 @@ describe('AudioVisualInspector Component', () => {
     expect(container.textContent).toContain('李客服 (工号: 9527)');
     // 100 - (5 + 30) = 65 -> rework (待复核整改)
     expect(container.textContent).toContain('65');
-    expect(container.textContent).toContain('待复核整改');
-    expect(container.textContent).toContain('累计扣分：-35 分');
+    expect(container.textContent).toContain('Needs Review');
+    expect(container.textContent).toContain('Total Deduction: -35 pts');
   });
 
   it('triggers seek callback when clicking violation marker or time bar', async () => {
@@ -89,7 +89,7 @@ describe('AudioVisualInspector Component', () => {
     if (input) {
       await fireEvent.input(input, { target: { value: '语速过快' } });
       const addBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-        b.textContent?.includes('打标')
+        b.textContent?.includes('Add Marker')
       );
       expect(addBtn).toBeTruthy();
       if (addBtn) {

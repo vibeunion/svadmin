@@ -23,7 +23,7 @@ describe('moderation regressions', () => {
   it('keeps explicit empty caller datasets empty', () => {
     const words = render(SensitiveWordAuditor, { words: [] });
     expect(words.container.querySelectorAll('tbody tr')).toHaveLength(1);
-    expect(words.container.textContent).toContain('没有找到匹配的敏感词');
+    expect(words.container.textContent).toContain('No matching sensitive keywords found');
     const tickets = render(ContentModerationCenter, { tickets: [] });
     expect(tickets.container.textContent).toContain('当前无待处理');
     expect(tickets.queryByRole('button', { name: '脱敏后发布' })).toBeNull();
