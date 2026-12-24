@@ -336,6 +336,20 @@
     window.addEventListener('pointercancel', cleanup);
   }
 
+  const thumbClass = $derived(
+    cn(
+      'svadmin-range-slider__thumb absolute z-[2] h-[var(--svadmin-slider-thumb-size,14px)] w-[var(--svadmin-slider-thumb-size,14px)] rounded-full border-2 shadow-control transition-transform duration-100 ease-out focus-visible:z-[3] focus-visible:outline-[length:var(--svadmin-focus-width,2px)] focus-visible:outline-offset-[var(--svadmin-focus-offset,2px)] focus-visible:outline-ring',
+      vertical
+        ? 'left-1/2 -translate-x-1/2 translate-y-1/2'
+        : 'top-1/2 -translate-x-1/2 -translate-y-1/2 rtl:translate-x-1/2',
+      disabled
+        ? 'cursor-not-allowed border-[var(--svadmin-text-4,var(--muted-foreground))] bg-[var(--svadmin-fill-2,var(--muted))]'
+        : invalid
+          ? 'cursor-grab border-destructive bg-[var(--color-bg-2,var(--background))] hover:scale-[1.15] hover:shadow-[var(--svadmin-shadow-control),0_0_0_4px_var(--danger-light-2,color-mix(in_srgb,var(--destructive)_20%,transparent))] focus-visible:shadow-[var(--svadmin-shadow-control),0_0_0_4px_var(--danger-light-2,color-mix(in_srgb,var(--destructive)_20%,transparent))] data-[dragging=true]:shadow-[var(--svadmin-shadow-control),0_0_0_4px_var(--danger-light-2,color-mix(in_srgb,var(--destructive)_20%,transparent))]'
+          : 'cursor-grab border-[var(--svadmin-slider-thumb-border-color,var(--primary))] bg-[var(--color-bg-2,var(--background))] hover:scale-[1.15] hover:shadow-[var(--svadmin-shadow-control),0_0_0_4px_var(--primary-light-2,color-mix(in_srgb,var(--primary)_20%,transparent))] focus-visible:shadow-[var(--svadmin-shadow-control),0_0_0_4px_var(--primary-light-2,color-mix(in_srgb,var(--primary)_20%,transparent))] data-[dragging=true]:shadow-[var(--svadmin-shadow-control),0_0_0_4px_var(--primary-light-2,color-mix(in_srgb,var(--primary)_20%,transparent))]',
+    ),
+  );
+
   onDestroy(() => {
     stopThumbDrag();
     activeSegmentCleanup?.();
@@ -343,7 +357,11 @@
 </script>
 
 <div
-  class={cn('svadmin-range-slider', vertical && 'svadmin-range-slider--vertical', className)}
+  class={cn(
+    'svadmin-range-slider flex w-full flex-col items-stretch gap-1',
+    vertical && 'svadmin-range-slider--vertical h-[200px] w-auto flex-row items-center',
+    className,
+  )}
   data-invalid={invalid ? 'true' : undefined}
   data-disabled={disabled ? 'true' : undefined}
   data-size={resolvedSize}
@@ -352,22 +370,42 @@
   data-draggable-track={draggableTrack ? 'true' : undefined}
   data-dragging={draggingThumb !== null || draggingSegment ? 'true' : undefined}
 >
-  <div class="svadmin-range-slider__control">
+  <div
+    class={cn(
+      'svadmin-range-slider__control flex w-full items-center gap-2',
+      vertical && 'h-full w-auto flex-col',
+    )}
+  >
     {#if minName}<input type="hidden" name={minName} value={lower} {disabled} />{/if}
     {#if maxName}<input type="hidden" name={maxName} value={upper} {disabled} />{/if}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       bind:this={tracksEl}
-      class={cn('svadmin-range-slider__tracks', vertical && 'svadmin-range-slider__tracks--vertical')}
+      class={cn(
+        'svadmin-range-slider__tracks relative flex h-5 min-w-0 flex-auto touch-none items-center select-none',
+        disabled ? 'cursor-not-allowed' : 'cursor-pointer',
+        vertical && 'svadmin-range-slider__tracks--vertical h-full w-5 justify-center',
+      )}
       data-slot="slider-track"
       onpointerdown={handleTrackPointerDown}
     >
-      <div class="svadmin-range-slider__rail">
+      <div
+        class={cn(
+          'svadmin-range-slider__rail relative h-1 w-full rounded-full bg-[var(--svadmin-slider-rail-bg,var(--svadmin-fill-3,var(--muted)))]',
+          vertical && 'h-full w-1',
+        )}
+      >
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
           class={cn(
-            'svadmin-range-slider__active-bar',
-            draggableTrack && 'is-draggable',
+            'svadmin-range-slider__active-bar absolute rounded-full',
+            vertical ? 'inset-x-0' : 'inset-y-0',
+            draggableTrack && !disabled && 'is-draggable cursor-grab',
+            disabled
+              ? 'bg-[var(--svadmin-text-4,var(--muted-foreground))]'
+              : invalid
+                ? 'bg-destructive'
+                : 'bg-[var(--svadmin-slider-track-bg,var(--primary))]',
           )}
           data-slot="slider-range"
           data-range-draggable-segment={draggableTrack ? 'true' : undefined}
@@ -381,7 +419,7 @@
       {#if showMinTooltip}
         <span
           class={cn(
-            'svadmin-range-slider__tooltip pointer-events-none absolute z-10 rounded px-2 py-0.5 text-xs shadow-md',
+            'svadmin-range-slider__tooltip pointer-events-none absolute z-10 rounded bg-[var(--color-tooltip-bg,var(--popover))] px-2 py-0.5 text-xs whitespace-nowrap text-[var(--color-white,var(--popover-foreground))] shadow-md',
             vertical ? 'start-full ms-2 translate-y-1/2' : '-top-8 -translate-x-1/2 rtl:translate-x-1/2',
           )}
           data-slot="slider-tooltip"
@@ -391,7 +429,7 @@
       {#if showMaxTooltip}
         <span
           class={cn(
-            'svadmin-range-slider__tooltip pointer-events-none absolute z-10 rounded px-2 py-0.5 text-xs shadow-md',
+            'svadmin-range-slider__tooltip pointer-events-none absolute z-10 rounded bg-[var(--color-tooltip-bg,var(--popover))] px-2 py-0.5 text-xs whitespace-nowrap text-[var(--color-white,var(--popover-foreground))] shadow-md',
             vertical ? 'start-full ms-2 translate-y-1/2' : '-top-8 -translate-x-1/2 rtl:translate-x-1/2',
           )}
           data-slot="slider-tooltip"
@@ -402,7 +440,7 @@
       <div
         role="slider"
         tabindex={disabled ? -1 : 0}
-        class="svadmin-range-slider__thumb"
+        class={thumbClass}
         data-thumb="min"
         data-dragging={draggingThumb === 'min' ? 'true' : undefined}
         data-value={lower}
@@ -428,7 +466,7 @@
       <div
         role="slider"
         tabindex={disabled ? -1 : 0}
-        class="svadmin-range-slider__thumb"
+        class={thumbClass}
         data-thumb="max"
         data-dragging={draggingThumb === 'max' ? 'true' : undefined}
         data-value={upper}
@@ -454,12 +492,12 @@
     </div>
     {#if showInput}
       <div class="flex items-center gap-1">
-        <input type="number" {min} max={upper} step={isMarksOnly ? 'any' : step} {disabled} value={lower} aria-label={minInputText} class="svadmin-input h-7 w-14 text-xs rounded-[2px] border-transparent bg-[var(--svadmin-fill-2)] hover:bg-[var(--svadmin-fill-3)] focus:bg-[var(--card)] focus:border-[var(--ring)]" onchange={(e) => update('min', (e.currentTarget as HTMLInputElement).value)} />
+        <input type="number" {min} max={upper} step={isMarksOnly ? 'any' : step} {disabled} value={lower} aria-label={minInputText} class="svadmin-input h-7 w-14 rounded-[2px] border-transparent bg-[var(--svadmin-fill-2)] text-xs hover:bg-[var(--svadmin-fill-3)] focus:border-[var(--ring)] focus:bg-[var(--card)]" onchange={(e) => update('min', (e.currentTarget as HTMLInputElement).value)} />
         <span class="text-xs text-muted-foreground">-</span>
-        <input type="number" min={lower} {max} step={isMarksOnly ? 'any' : step} {disabled} value={upper} aria-label={maxInputText} class="svadmin-input h-7 w-14 text-xs rounded-[2px] border-transparent bg-[var(--svadmin-fill-2)] hover:bg-[var(--svadmin-fill-3)] focus:bg-[var(--card)] focus:border-[var(--ring)]" onchange={(e) => update('max', (e.currentTarget as HTMLInputElement).value)} />
+        <input type="number" min={lower} {max} step={isMarksOnly ? 'any' : step} {disabled} value={upper} aria-label={maxInputText} class="svadmin-input h-7 w-14 rounded-[2px] border-transparent bg-[var(--svadmin-fill-2)] text-xs hover:bg-[var(--svadmin-fill-3)] focus:border-[var(--ring)] focus:bg-[var(--card)]" onchange={(e) => update('max', (e.currentTarget as HTMLInputElement).value)} />
       </div>
     {/if}
-    {#if showValue}<output>{lower} - {upper}</output>{/if}
+    {#if showValue}<output class="min-w-[7ch] text-end text-muted-foreground tabular-nums">{lower} - {upper}</output>{/if}
   </div>
   {#if tickValues.length > 0}
     <div class={cn('relative', vertical ? 'h-full w-2' : 'h-2')} data-slot="slider-ticks">
@@ -483,7 +521,7 @@
           type="button"
           class="svadmin-slider__mark"
           style={vertical ? `bottom: ${posPct}%;` : `${startProp}: ${posPct}%;`}
-          disabled={disabled}
+          {disabled}
           onclick={() => handleMarkClick(valNum)}
         >
           {label}
@@ -492,178 +530,3 @@
     </div>
   {/if}
 </div>
-
-<style>
-  .svadmin-range-slider {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
-    inline-size: 100%;
-  }
-
-  .svadmin-range-slider__control {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    inline-size: 100%;
-  }
-
-  .svadmin-range-slider__tracks {
-    position: relative;
-    display: flex;
-    align-items: center;
-    flex: 1 1 auto;
-    min-inline-size: 0;
-    block-size: 20px;
-    cursor: pointer;
-    touch-action: none;
-    user-select: none;
-  }
-
-  .svadmin-range-slider__rail {
-    position: relative;
-    inline-size: 100%;
-    block-size: 4px;
-    border-radius: 9999px;
-    background: var(--svadmin-slider-rail-bg, var(--svadmin-fill-3, var(--muted)));
-  }
-
-  .svadmin-range-slider__active-bar {
-    position: absolute;
-    inset-block: 0;
-    border-radius: 9999px;
-    background: var(--svadmin-slider-track-bg, var(--primary));
-  }
-
-  .svadmin-range-slider__active-bar.is-draggable {
-    cursor: grab;
-  }
-
-  .svadmin-range-slider__thumb {
-    position: absolute;
-    top: 50%;
-    z-index: 2;
-    inline-size: var(--svadmin-slider-thumb-size, 14px);
-    block-size: var(--svadmin-slider-thumb-size, 14px);
-    border: 2px solid var(--svadmin-slider-thumb-border-color, var(--primary));
-    border-radius: 9999px;
-    background: var(--color-bg-2, var(--background));
-    box-shadow: var(--svadmin-shadow-control, 0 1px 2px rgb(0 0 0 / 0.1));
-    transform: translate(-50%, -50%);
-    transition: transform var(--svadmin-duration-1, 0.1s) ease-out;
-    cursor: grab;
-  }
-
-  .svadmin-range-slider__tooltip {
-    background: var(--color-tooltip-bg, var(--popover));
-    color: var(--color-white, var(--popover-foreground));
-    white-space: nowrap;
-  }
-
-  .svadmin-range-slider__thumb:hover:not([aria-disabled='true']) {
-    transform: translate(-50%, -50%) scale(1.15);
-  }
-
-  .svadmin-range-slider__thumb:hover:not([aria-disabled='true']),
-  .svadmin-range-slider__thumb:focus-visible,
-  .svadmin-range-slider__thumb[data-dragging='true'] {
-    box-shadow: var(--svadmin-shadow-control, 0 1px 2px rgb(0 0 0 / 0.1)), 0 0 0 4px var(--primary-light-2, color-mix(in srgb, var(--primary) 20%, transparent));
-  }
-
-  .svadmin-range-slider[data-invalid='true'] .svadmin-range-slider__thumb:hover:not([aria-disabled='true']),
-  .svadmin-range-slider[data-invalid='true'] .svadmin-range-slider__thumb:focus-visible,
-  .svadmin-range-slider[data-invalid='true'] .svadmin-range-slider__thumb[data-dragging='true'] {
-    box-shadow: var(--svadmin-shadow-control, 0 1px 2px rgb(0 0 0 / 0.1)), 0 0 0 4px var(--danger-light-2, color-mix(in srgb, var(--destructive) 20%, transparent));
-  }
-
-  .svadmin-range-slider__thumb:focus-visible {
-    z-index: 3;
-    outline: var(--svadmin-focus-width, 2px) solid var(--ring);
-    outline-offset: var(--svadmin-focus-offset, 2px);
-  }
-
-  .svadmin-range-slider[data-invalid='true'] .svadmin-range-slider__active-bar {
-    background: var(--destructive);
-  }
-
-  .svadmin-range-slider[data-invalid='true'] .svadmin-range-slider__thumb {
-    border-color: var(--destructive);
-  }
-
-  .svadmin-range-slider[data-disabled='true'] .svadmin-range-slider__tracks,
-  .svadmin-range-slider[data-disabled='true'] .svadmin-range-slider__thumb {
-    cursor: not-allowed;
-  }
-
-  .svadmin-range-slider[data-disabled='true'] .svadmin-range-slider__active-bar {
-    background: var(--svadmin-text-4, var(--muted-foreground));
-  }
-
-  .svadmin-range-slider[data-disabled='true'] .svadmin-range-slider__thumb {
-    border-color: var(--svadmin-text-4, var(--muted-foreground));
-    background: var(--svadmin-fill-2, var(--muted));
-  }
-
-  .svadmin-range-slider output {
-    min-inline-size: 7ch;
-    color: var(--muted-foreground);
-    text-align: end;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .svadmin-range-slider--vertical {
-    inline-size: auto;
-    block-size: 200px;
-    flex-direction: row;
-    align-items: center;
-  }
-
-  .svadmin-range-slider--vertical .svadmin-range-slider__control {
-    flex-direction: column;
-    block-size: 100%;
-    inline-size: auto;
-  }
-
-  .svadmin-range-slider__tracks--vertical {
-    justify-content: center;
-    block-size: 100%;
-    inline-size: 20px;
-  }
-
-  .svadmin-range-slider__tracks--vertical .svadmin-range-slider__rail {
-    inline-size: 4px;
-    block-size: 100%;
-  }
-
-  .svadmin-range-slider__tracks--vertical .svadmin-range-slider__active-bar {
-    inset-block: auto;
-    inset-inline: 0;
-  }
-
-  .svadmin-range-slider__tracks--vertical .svadmin-range-slider__thumb {
-    top: auto;
-    left: 50%;
-    transform: translate(-50%, 50%);
-  }
-
-  .svadmin-range-slider__tracks--vertical .svadmin-range-slider__thumb:hover:not([aria-disabled='true']) {
-    transform: translate(-50%, 50%) scale(1.15);
-  }
-
-  :global([dir='rtl']) .svadmin-range-slider__thumb {
-    transform: translate(50%, -50%);
-  }
-
-  :global([dir='rtl']) .svadmin-range-slider__thumb:hover:not([aria-disabled='true']) {
-    transform: translate(50%, -50%) scale(1.15);
-  }
-
-  :global([dir='rtl']) .svadmin-range-slider__tracks--vertical .svadmin-range-slider__thumb {
-    transform: translate(-50%, 50%);
-  }
-
-  :global([dir='rtl']) .svadmin-range-slider__tracks--vertical .svadmin-range-slider__thumb:hover:not([aria-disabled='true']) {
-    transform: translate(-50%, 50%) scale(1.15);
-  }
-</style>

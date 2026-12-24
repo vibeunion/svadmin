@@ -275,5 +275,8 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('ReleaseRolloutCard').components.some((c) => c.name === 'RolloutSchemaCostBreadcrumbWidgets')).toBe(true);
     expect(searchCatalog('@CidrContains').components.some((c) => c.name === 'OpenUINetworkSchemaStdlib')).toBe(true);
     expect(searchCatalog('CitationVerificationCard').components.some((c) => c.name === 'CitationVerificationCard')).toBe(true);
+    expect(searchCatalog('EnvironmentMatrix').components.some((c) => c.name === 'TimelineAuditRateLimitEnvWidgets')).toBe(true);
+    expect(searchCatalog('@JsonPointer').components.some((c) => c.name === 'OpenUIHashPointerStdlib')).toBe(true);
+    expect(searchCatalog('ToolApprovalBatchCard').components.some((c) => c.name === 'ToolApprovalBatchCard')).toBe(true);
   });
 });

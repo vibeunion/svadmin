@@ -29,6 +29,7 @@ export type AIComponentName =
   | 'MemoryContextCard'
   | 'PromptVariableFormCard'
   | 'CitationVerificationCard'
+  | 'ToolApprovalBatchCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

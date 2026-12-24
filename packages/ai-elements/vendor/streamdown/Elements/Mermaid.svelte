@@ -317,7 +317,7 @@
 <div bind:this={container} data-streamdown-mermaid={id}>
 	<div
 		style={streamdown.isMounted ? streamdown.animationBlockStyle : ''}
-		class={streamdown.theme.code.base}
+		class={cn(streamdown.theme.code.base, 'data-[expanded=true]:fixed data-[expanded=true]:top-4 data-[expanded=true]:left-4 data-[expanded=true]:z-[2147483647] data-[expanded=true]:m-0 data-[expanded=true]:h-[calc(100vh-32px)] data-[expanded=true]:w-[calc(100vw-32px)]')}
 		data-expanded={panzoom.expanded ? 'true' : 'false'}
 	>
 		<div data-streamdown="code-block-header" class={streamdown.theme.code.header}>
@@ -417,11 +417,11 @@
 					{#if MermaidErrorComponent}
 						<MermaidErrorComponent chart={chartSource} {error} {id} retry={retryRender} />
 					{:else}
-						<div class="rounded-md bg-red-50 p-4" data-streamdown-mermaid-error>
-							<p class="font-mono text-sm text-red-700">Mermaid Error: {error}</p>
+						<div class="rounded-md bg-destructive/12 p-4" data-streamdown-mermaid-error>
+							<p class="font-mono text-sm text-destructive">Mermaid Error: {error}</p>
 							<details class="mt-2">
-								<summary class="cursor-pointer text-xs text-red-600">Show Code</summary>
-								<pre class="mt-2 overflow-x-auto rounded bg-red-100 p-2 text-xs text-red-800">
+								<summary class="cursor-pointer text-xs text-destructive/85">Show Code</summary>
+								<pre class="mt-2 overflow-x-auto rounded bg-destructive/15 p-2 text-xs text-destructive">
 {chartSource}</pre>
 							</details>
 						</div>
@@ -433,23 +433,3 @@
 		</div>
 	</div>
 </div>
-
-<style>
-	:global([data-expanded='true']) {
-		position: fixed;
-		top: 16px;
-		left: 16px;
-		width: calc(100vw - 32px);
-		height: calc(100vh - 32px);
-		z-index: 2147483647;
-		margin: 0px;
-	}
-
-	:global(div[id^='dmermaid-']) {
-		position: absolute !important;
-		left: -9999px !important;
-		top: -9999px !important;
-		visibility: hidden !important;
-		pointer-events: none !important;
-	}
-</style>

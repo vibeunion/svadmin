@@ -77,15 +77,12 @@
     return { top: restored?.scrollTop ?? 0, left: restored?.scrollLeft ?? 0 };
   }
 
-  // 同步当前活跃标签集合：保留仍打开的路由实例并按 LRU 上限淘汰最久未访问实例（同步清理 scrollCache）。
   $effect(() => {
     const current = normalizedActive;
     const openSet = activePaths ? new Set(activePaths) : null;
     const limit = maxScrollEntries;
     untrack(() => {
       let next = openSet ? cachedPaths.filter((p) => openSet.has(p) || p === current) : [...cachedPaths];
-      // 声明 data-svadmin-keep-alive="release" 的页面在失活时卸载，避免观察者和
-      // window 监听在隐藏实例里继续活着；其余路由仍按标签缓存。
       const host = mainEl;
       if (host) {
         next = next.filter((path) => {
@@ -97,7 +94,6 @@
       if (!next.includes(current)) {
         next = [...next, current];
       } else {
-        // 移至末尾代表最近访问
         next = [...next.filter((p) => p !== current), current];
       }
       if (next.length > limit) {
@@ -143,7 +139,6 @@
     writeScrollCache(normalizedActive, pos.top, pos.left);
   }
 
-  // 在 DOM 变更（hidden 折叠高度）之前捕获即将切出页签的滚动位置、草稿与生命周期。
   $effect.pre(() => {
     const next = normalizedActive;
     const nextUnfixed = unfixedLayout;
@@ -169,7 +164,6 @@
 
   let hasHandledInitialScroll = false;
 
-  // 滚动位置随路径切换恢复，同时支持内部 <main> 滚动与 unfixed 整页 window 滚动。
   $effect(() => {
     const current = normalizedActive;
     const useWindow = unfixedLayout;
@@ -202,6 +196,15 @@
   });
 
   const activeKey = $derived(`${normalizedActive}:${refreshEpochs[normalizedActive] ?? 0}`);
+  const activeTransitionClass = $derived(
+    !pageTransition || pageTransitionPreset === 'none'
+      ? ''
+      : pageTransitionPreset === 'fade'
+        ? 'animate-sv-pane-fade motion-reduce:animate-none'
+        : pageTransitionPreset === 'scale'
+          ? 'animate-sv-pane-scale motion-reduce:animate-none'
+          : 'animate-sv-pane-slide motion-reduce:animate-none',
+  );
   setContext('svadmin-viewport-flush', () => flushHeader);
 
   function markRenderingPane(panePath: string): true {
@@ -227,12 +230,14 @@
     {#if keepAlive && renderRoute}
       {#each cachedPaths as cachedPath (cachedPath)}
         {@const epoch = refreshEpochs[cachedPath] ?? 0}
+        {@const isActivePane = cachedPath === normalizedActive}
         {#if markRenderingPane(cachedPath)}
           <div
+            class={isActivePane ? activeTransitionClass : undefined}
             data-svadmin-keep-alive-pane={cachedPath}
-            data-active={cachedPath === normalizedActive ? 'true' : undefined}
+            data-active={isActivePane ? 'true' : undefined}
             data-transition-preset={pageTransition ? pageTransitionPreset : 'none'}
-            hidden={cachedPath !== normalizedActive}
+            hidden={!isActivePane}
           >
             {#key `${cachedPath}:${epoch}`}
               {@render renderRoute(cachedPath)}
@@ -244,6 +249,7 @@
       {@const epoch = refreshEpochs[normalizedActive] ?? 0}
       {#if markRenderingPane(normalizedActive)}
         <div
+          class={activeTransitionClass || undefined}
           data-svadmin-keep-alive-pane={normalizedActive}
           data-active="true"
           data-transition-preset={pageTransition ? pageTransitionPreset : 'none'}
@@ -272,27 +278,3 @@
     {/if}
   </div>
 </main>
-
-<style>
-  @keyframes svadmin-pane-fade {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-  @keyframes svadmin-pane-slide {
-    from { opacity: 0; transform: translateX(12px); }
-    to { opacity: 1; transform: translateX(0); }
-  }
-  @keyframes svadmin-pane-scale {
-    from { opacity: 0; transform: scale(0.985); }
-    to { opacity: 1; transform: scale(1); }
-  }
-  [data-svadmin-keep-alive-pane][data-active='true'][data-transition-preset='fade'] {
-    animation: svadmin-pane-fade var(--svadmin-motion-fast, 150ms) var(--svadmin-motion-easing, ease-out);
-  }
-  [data-svadmin-keep-alive-pane][data-active='true'][data-transition-preset='slide'] {
-    animation: svadmin-pane-slide var(--svadmin-motion-fast, 150ms) var(--svadmin-motion-easing, ease-out);
-  }
-  [data-svadmin-keep-alive-pane][data-active='true'][data-transition-preset='scale'] {
-    animation: svadmin-pane-scale var(--svadmin-motion-fast, 150ms) var(--svadmin-motion-easing, ease-out);
-  }
-</style>

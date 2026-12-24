@@ -37,7 +37,10 @@
 </script>
 
 <div
-  class={cn('svadmin-marquee', className)}
+  class={cn(
+    'svadmin-marquee group/marquee relative overflow-hidden text-inherit data-[fade=true]:[mask-image:linear-gradient(to_right,transparent,currentColor_8%,currentColor_92%,transparent)]',
+    className,
+  )}
   data-slot="marquee"
   data-direction={direction}
   data-vertical={vertical ? 'true' : 'false'}
@@ -47,58 +50,25 @@
   aria-label={ariaLabel}
 >
   <div
-    class="svadmin-marquee__track"
+    class={cn(
+      'svadmin-marquee__track flex w-max animate-sv-marquee will-change-transform motion-reduce:animate-none',
+      direction === 'right' && '[animation-direction:reverse]',
+      vertical && 'flex-col',
+      pauseOnHover &&
+        'group-hover/marquee:[animation-play-state:paused] group-focus-within/marquee:[animation-play-state:paused]',
+    )}
     style={`--svadmin-marquee-duration: ${safeDuration}s; --svadmin-marquee-repeat: ${copies};`}
   >
     {#each Array.from({ length: copies }) as _, index (index)}
-      <div class="svadmin-marquee__item" aria-hidden={index > 0 ? 'true' : undefined}>
+      <div
+        class={cn(
+          'svadmin-marquee__item flex flex-none items-center',
+          vertical ? 'pe-0 pb-4' : 'pe-8',
+        )}
+        aria-hidden={index > 0 ? 'true' : undefined}
+      >
         {#if children}{@render children()}{:else}{text}{/if}
       </div>
     {/each}
   </div>
 </div>
-
-<style>
-  .svadmin-marquee {
-    position: relative;
-    overflow: hidden;
-    color: inherit;
-  }
-
-  .svadmin-marquee[data-fade='true'] {
-    mask-image: linear-gradient(to right, transparent, currentColor 8%, currentColor 92%, transparent);
-  }
-
-  .svadmin-marquee__track {
-    display: flex;
-    width: max-content;
-    animation: svadmin-marquee-scroll var(--svadmin-marquee-duration, 14s) linear infinite;
-    will-change: transform;
-  }
-
-  .svadmin-marquee[data-direction='right'] .svadmin-marquee__track { animation-direction: reverse; }
-  .svadmin-marquee[data-vertical='true'] .svadmin-marquee__track { flex-direction: column; }
-  .svadmin-marquee[data-pause='true']:hover .svadmin-marquee__track,
-  .svadmin-marquee[data-pause='true']:focus-within .svadmin-marquee__track { animation-play-state: paused; }
-
-  .svadmin-marquee__item {
-    display: flex;
-    flex: none;
-    align-items: center;
-    padding-inline-end: 2rem;
-  }
-
-  .svadmin-marquee[data-vertical='true'] .svadmin-marquee__item {
-    padding-inline-end: 0;
-    padding-block-end: 1rem;
-  }
-
-  @keyframes svadmin-marquee-scroll {
-    from { transform: translate(0, 0); }
-    to { transform: translate(calc(-100% / var(--svadmin-marquee-repeat, 2)), 0); }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .svadmin-marquee__track { animation: none; }
-  }
-</style>

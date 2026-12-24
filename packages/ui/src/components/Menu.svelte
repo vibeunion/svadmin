@@ -14,6 +14,7 @@
     readonly openKeys: string[];
     readonly collapsed: boolean;
     readonly mode: 'vertical' | 'horizontal' | 'pop' | 'popButton';
+    readonly theme: 'light' | 'dark';
     readonly isPopupMode: boolean;
     readonly levelIndent: number;
     isOpen: (id: string) => boolean;
@@ -22,6 +23,14 @@
     select: (id: string, entry?: MenuEntry, hasChildren?: boolean) => void;
     handleKeydown: (event: KeyboardEvent, id: string, hasChildren?: boolean, disabled?: boolean) => void;
     registerSubMenu?: (id: string, parentId?: string) => () => void;
+    getListClass: (depth: number, parentOpen?: boolean) => string;
+    getItemClass: () => string;
+    getLinkClass: (isSelected: boolean, isDisabled: boolean, depth?: number) => string;
+    getLabelClass: (depth?: number) => string;
+    getBadgeClass: (depth?: number) => string;
+    getChevronClass: (isOpen: boolean, depth?: number) => string;
+    readonly iconBaseClass: string;
+    readonly tooltipBaseClass: string;
     readonly hoverOpenDelay?: number;
     readonly hoverCloseDelay?: number;
     readonly anatomy?: import('../semantic-anatomy.js').ResolvedSemanticAnatomy<import('../semantic-anatomy.js').SemanticSlotsFor<'Menu'>> | undefined;
@@ -173,6 +182,7 @@
   });
 
   const isPopupMode = $derived(collapsed || mode === 'pop' || mode === 'popButton');
+  const isDarkTheme = $derived(theme === 'dark');
   const resolvedVisibleLimit = $derived(maxVisibleItems ?? (ellipsis ? measuredVisibleCount : undefined));
   const effectiveItems = $derived.by((): MenuEntry[] => {
     if (mode !== 'horizontal' || resolvedVisibleLimit === undefined || items.length <= resolvedVisibleLimit) return items;
@@ -180,6 +190,81 @@
     const tail = items.slice(Math.max(1, resolvedVisibleLimit));
     return [...head, { id: '__svadmin_menu_overflow__', label: '···', children: tail }];
   });
+
+  const iconBaseClass = 'inline-flex flex-none';
+  const tooltipBaseClass =
+    'svadmin-menu__tooltip pointer-events-none absolute start-[calc(100%+var(--svadmin-space-2))] top-1/2 z-40 hidden -translate-y-1/2 rounded-sm border border-border bg-popover px-2 py-1 text-sv-caption whitespace-nowrap text-popover-foreground shadow-overlay group-hover/menuitem:block group-focus-within/menuitem:block';
+
+  function getListClass(depth: number, parentOpen = true): string {
+    if (depth === 0) {
+      return cn(
+        'm-0 grid list-none gap-sv-1 p-0',
+        mode === 'horizontal' && 'grid-flow-col auto-cols-max',
+      );
+    }
+    if (isPopupMode) {
+      return cn(
+        'fixed z-[var(--svadmin-z-index-popup,1050)] m-0 min-w-48 list-none gap-sv-1 rounded-md border p-sv-1 shadow-overlay',
+        isDarkTheme
+          ? 'border-[color-mix(in_srgb,white_12%,transparent)] bg-[var(--svadmin-menu-dark-bg,var(--color-menu-dark-bg))]'
+          : 'border-border bg-card',
+        parentOpen ? 'grid' : 'hidden group-focus-within/menuitem:grid',
+      );
+    }
+    if (mode === 'horizontal') {
+      return cn(
+        'fixed z-[var(--svadmin-z-index-popup,1050)] m-0 grid min-w-48 list-none gap-sv-1 rounded-md border p-sv-1 shadow-[var(--shadow-lg,0_12px_30px_color-mix(in_srgb,var(--foreground)_16%,transparent))]',
+        isDarkTheme
+          ? 'border-[color-mix(in_srgb,white_12%,transparent)] bg-[var(--svadmin-menu-dark-bg,var(--color-menu-dark-bg))]'
+          : 'border-border bg-card',
+      );
+    }
+    return 'm-0 mt-sv-1 grid list-none gap-sv-1 p-0';
+  }
+
+  function getItemClass(): string {
+    return cn(
+      'group/menuitem min-w-0',
+      (isPopupMode || mode === 'horizontal') && 'relative',
+    );
+  }
+
+  function getLinkClass(isSelected: boolean, isDisabled: boolean, depth = 0): string {
+    const isCollapsedRoot = collapsed && depth === 0;
+    const isPopButtonRoot = mode === 'popButton' && depth === 0;
+    return cn(
+      'svadmin-menu__link flex min-h-10 w-full items-center gap-sv-2 rounded-sm border-0 bg-transparent text-start text-sv-body no-underline focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-[color-mix(in_oklch,var(--ring)_48%,transparent)]',
+      isCollapsedRoot ? 'justify-center px-0' : 'justify-start px-sv-3',
+      isPopButtonRoot && 'min-w-10 rounded-full border border-border bg-card px-sv-3 shadow-overlay',
+      isDisabled
+        ? 'cursor-not-allowed opacity-100 text-[var(--svadmin-text-4)]'
+        : isDarkTheme
+          ? isSelected
+            ? 'cursor-pointer bg-primary font-medium text-primary-foreground'
+            : 'cursor-pointer text-[var(--svadmin-menu-dark-fg,var(--color-menu-dark-fg,oklch(0.78_0.008_265)))] hover:bg-[var(--svadmin-menu-dark-hover-bg,color-mix(in_srgb,white_8%,transparent))] hover:text-[var(--svadmin-menu-dark-active-fg,oklch(0.98_0_0))]'
+          : isSelected
+            ? 'cursor-pointer bg-[var(--svadmin-fill-2,var(--muted))] font-medium text-primary'
+            : 'cursor-pointer text-muted-foreground hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-foreground',
+    );
+  }
+
+  function getLabelClass(depth = 0): string {
+    if (collapsed && depth === 0) return 'hidden';
+    return 'min-w-0 truncate';
+  }
+
+  function getBadgeClass(depth = 0): string {
+    if (collapsed && depth === 0) return 'svadmin-menu__badge hidden';
+    return 'svadmin-menu__badge ms-auto rounded-full bg-muted px-sv-2 text-sv-caption text-muted-foreground';
+  }
+
+  function getChevronClass(openState: boolean, depth = 0): string {
+    if (collapsed && depth === 0) return 'svadmin-menu__chevron hidden';
+    return cn(
+      'svadmin-menu__chevron ms-auto inline-flex transition-transform duration-150 motion-reduce:transition-none',
+      openState && 'rotate-180',
+    );
+  }
 
   function measureOverflow(): void {
     if (!nav || mode !== 'horizontal' || !ellipsis || maxVisibleItems !== undefined) {
@@ -371,7 +456,7 @@
     return [...nav.querySelectorAll<HTMLElement>('.svadmin-menu__link:not([disabled]):not([data-disabled="true"]):not([aria-disabled="true"])')]
       .filter((link) => {
         for (let node: HTMLElement | null = link; node && node !== nav; node = node.parentElement) {
-          if (getComputedStyle(node).display === 'none') return false;
+          if (node.classList.contains('hidden') || getComputedStyle(node).display === 'none') return false;
         }
         return true;
       });
@@ -501,6 +586,7 @@
     get openKeys() { return openKeys; },
     get collapsed() { return collapsed; },
     get mode() { return mode; },
+    get theme() { return theme; },
     get isPopupMode() { return isPopupMode; },
     get levelIndent() { return levelIndent; },
     get hoverOpenDelay() { return hoverOpenDelay; },
@@ -511,6 +597,14 @@
     toggle: toggleById,
     select: selectById,
     handleKeydown: handleKeydownById,
+    getListClass,
+    getItemClass,
+    getLinkClass,
+    getLabelClass,
+    getBadgeClass,
+    getChevronClass,
+    iconBaseClass,
+    tooltipBaseClass,
     registerSubMenu: (id: string, parentId?: string) => {
       subMenuParentMap.set(id, parentId);
       return () => {
@@ -523,7 +617,10 @@
 
 {#snippet renderItems(nodes: MenuEntry[], depth: number)}
   <ul
-    class={depth > 0 ? cn('svadmin-menu__list', anatomy.classes.submenu) : anatomy.classes.list}
+    class={cn(
+      depth > 0 ? cn('svadmin-menu__list', anatomy.classes.submenu) : anatomy.classes.list,
+      getListClass(depth, true),
+    )}
     data-depth={depth}
     style={joinInlineStyles(depth > 0 && mode === 'vertical' && !isPopupMode ? `padding-inline-start:${levelIndent}px;` : undefined, depth > 0 ? anatomy.styles.submenu : anatomy.styles.list)}
   >
@@ -540,11 +637,12 @@
           {/if}
         </li>
       {:else}
+        {@const itemOpen = isOpen(item)}
         <li
-          class={anatomy.classes.item}
+          class={cn(anatomy.classes.item, getItemClass())}
           style={anatomy.styles.item}
           data-menu-entry-id={item.id}
-          data-open={isOpen(item) ? 'true' : undefined}
+          data-open={itemOpen ? 'true' : undefined}
           onpointerenter={() => scheduleFlyoutOpen(item)}
           onpointerleave={(event) => closeFlyout(event, item)}
           onfocusin={() => { if (isPopupMode) setOpen(item, true); }}
@@ -552,7 +650,7 @@
         >
           {#if item.href && !item.children?.length}
             <a
-              class="svadmin-menu__link"
+              class={getLinkClass(selected === item.id, Boolean(item.disabled), depth)}
               data-selected={selected === item.id ? 'true' : undefined}
               data-disabled={item.disabled ? 'true' : undefined}
               aria-current={selected === item.id ? 'page' : undefined}
@@ -562,33 +660,33 @@
               onclick={() => select(item)}
               onkeydown={(event) => onkeydown(event, item)}
             >
-              {#if icon}<span class={anatomy.classes.icon} style={anatomy.styles.icon}>{@render icon(item)}</span>{/if}
-              <span class={anatomy.classes.label} style={anatomy.styles.label}>{item.label}</span>
-              {#if item.badge !== undefined}<span class="svadmin-menu__badge">{item.badge}</span>{/if}
+              {#if icon}<span class={cn(anatomy.classes.icon, iconBaseClass)} style={anatomy.styles.icon}>{@render icon(item)}</span>{/if}
+              <span class={cn(anatomy.classes.label, getLabelClass(depth))} style={anatomy.styles.label}>{item.label}</span>
+              {#if item.badge !== undefined}<span class={getBadgeClass(depth)}>{item.badge}</span>{/if}
             </a>
           {:else}
             <button
               type="button"
-              class="svadmin-menu__link"
+              class={getLinkClass(selected === item.id, Boolean(item.disabled), depth)}
               data-selected={selected === item.id ? 'true' : undefined}
               data-disabled={item.disabled ? 'true' : undefined}
-              aria-expanded={item.children?.length ? isOpen(item) : undefined}
+              aria-expanded={item.children?.length ? itemOpen : undefined}
               aria-label={isPopupMode ? item.label : undefined}
               title={isPopupMode ? item.label : undefined}
               disabled={item.disabled}
               onclick={() => select(item)}
               onkeydown={(event) => onkeydown(event, item)}
             >
-              {#if icon}<span class={anatomy.classes.icon} style={anatomy.styles.icon}>{@render icon(item)}</span>{/if}
-              <span class={anatomy.classes.label} style={anatomy.styles.label}>{item.label}</span>
-              {#if item.badge !== undefined}<span class="svadmin-menu__badge">{item.badge}</span>{/if}
-              {#if item.children?.length}<span class="svadmin-menu__chevron"><ChevronDown size={14} aria-hidden="true" /></span>{/if}
+              {#if icon}<span class={cn(anatomy.classes.icon, iconBaseClass)} style={anatomy.styles.icon}>{@render icon(item)}</span>{/if}
+              <span class={cn(anatomy.classes.label, getLabelClass(depth))} style={anatomy.styles.label}>{item.label}</span>
+              {#if item.badge !== undefined}<span class={getBadgeClass(depth)}>{item.badge}</span>{/if}
+              {#if item.children?.length}<span class={getChevronClass(itemOpen, depth)}><ChevronDown size={14} aria-hidden="true" /></span>{/if}
             </button>
           {/if}
           {#if collapsed && depth === 0 && !item.children?.length}
-            <span class="svadmin-menu__tooltip" role="tooltip">{item.label}</span>
+            <span class={tooltipBaseClass} role="tooltip">{item.label}</span>
           {/if}
-          {#if item.children?.length && isOpen(item)}
+          {#if item.children?.length && itemOpen}
             {@render renderItems(item.children, depth + 1)}
           {/if}
         </li>
@@ -599,7 +697,14 @@
 
 <nav
   bind:this={nav}
-  class={cn(anatomy.classes.root, theme === 'dark' && 'svadmin-menu--dark', className)}
+  class={cn(
+    anatomy.classes.root,
+    'min-w-0',
+    isDarkTheme
+      ? 'svadmin-menu--dark bg-[var(--svadmin-menu-dark-bg,var(--color-menu-dark-bg))] text-[var(--svadmin-menu-dark-fg,var(--color-menu-dark-fg,oklch(0.92_0.004_265)))]'
+      : 'text-foreground',
+    className,
+  )}
   style={joinInlineStyles(styleProp, anatomy.styles.root)}
   data-svadmin-component="Menu"
   data-mode={mode}
@@ -614,133 +719,8 @@
     {@render renderItems(effectiveItems, 0)}
   {/if}
   {#if children}
-    <ul class={anatomy.classes.list} style={anatomy.styles.list} data-depth="0">
+    <ul class={cn(anatomy.classes.list, getListClass(0, true))} style={anatomy.styles.list} data-depth="0">
       {@render children()}
     </ul>
   {/if}
 </nav>
-
-<style>
-  .svadmin-menu { min-width: 0; color: var(--foreground); }
-  .svadmin-menu :global(.svadmin-menu__list) { display: grid; gap: var(--svadmin-space-1); margin: 0; padding: 0; list-style: none; }
-  .svadmin-menu :global(.svadmin-menu__item) { min-width: 0; }
-  .svadmin-menu :global(.svadmin-menu__link) {
-    display: flex;
-    align-items: center;
-    gap: var(--svadmin-space-2);
-    width: 100%;
-    min-height: 2.5rem;
-    padding-inline: var(--svadmin-space-3);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--muted-foreground);
-    font-size: var(--svadmin-text-body);
-    text-align: start;
-    text-decoration: none;
-    cursor: pointer;
-  }
-  .svadmin-menu :global(.svadmin-menu__link:hover) { background: var(--svadmin-fill-2, var(--muted)); color: var(--foreground); }
-  .svadmin-menu :global(.svadmin-menu__link[data-selected='true']) { background: var(--svadmin-fill-2, var(--muted)); color: var(--primary); font-weight: 500; }
-  .svadmin-menu :global(.svadmin-menu__link[data-disabled='true']) { opacity: 1; color: var(--svadmin-text-4); cursor: not-allowed; }
-  .svadmin-menu :global(.svadmin-menu__link:focus-visible) { outline: var(--svadmin-focus-width) solid color-mix(in oklch, var(--ring) 48%, transparent); outline-offset: var(--svadmin-focus-offset); }
-  .svadmin-menu :global(.svadmin-menu__icon) { display: inline-flex; flex: 0 0 auto; }
-  .svadmin-menu :global(.svadmin-menu__label) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .svadmin-menu :global(.svadmin-menu__badge) { margin-inline-start: auto; padding-inline: var(--svadmin-space-2); border-radius: 999px; background: var(--muted); color: var(--muted-foreground); font-size: var(--svadmin-text-caption); }
-  .svadmin-menu :global(.svadmin-menu__chevron) { margin-inline-start: auto; transition: transform var(--svadmin-motion-fast) var(--svadmin-motion-easing); }
-  .svadmin-menu :global(.svadmin-menu__item[data-open='true'] > .svadmin-menu__link .svadmin-menu__chevron) { transform: rotate(180deg); }
-  .svadmin-menu :global(.svadmin-menu__list[data-depth]:not([data-depth='0'])) { margin-block-start: var(--svadmin-space-1); }
-  .svadmin-menu[data-collapsed='true'] :global(.svadmin-menu__label),
-  .svadmin-menu[data-collapsed='true'] :global(.svadmin-menu__badge),
-  .svadmin-menu[data-collapsed='true'] :global(.svadmin-menu__chevron) { display: none; }
-  .svadmin-menu[data-collapsed='true'] :global(.svadmin-menu__link) { justify-content: center; padding-inline: 0; }
-  .svadmin-menu[data-collapsed='true'] :global(.svadmin-menu__item),
-  .svadmin-menu[data-mode='pop'] :global(.svadmin-menu__item),
-  .svadmin-menu[data-mode='popButton'] :global(.svadmin-menu__item) { position: relative; }
-  .svadmin-menu[data-mode='popButton'] > :global(.svadmin-menu__list) > :global(.svadmin-menu__item) > :global(.svadmin-menu__link) {
-    border-radius: 9999px;
-    border: 1px solid var(--border);
-    background: var(--card);
-    min-width: 2.5rem;
-    padding-inline: var(--svadmin-space-3);
-    box-shadow: var(--svadmin-shadow-overlay);
-  }
-  .svadmin-menu[data-collapsed='true'] :global(.svadmin-menu__list[data-depth]:not([data-depth='0'])),
-  .svadmin-menu[data-mode='pop'] :global(.svadmin-menu__list[data-depth]:not([data-depth='0'])),
-  .svadmin-menu[data-mode='popButton'] :global(.svadmin-menu__list[data-depth]:not([data-depth='0'])) {
-    display: none;
-    position: fixed;
-    z-index: var(--svadmin-z-index-popup, 1050);
-    min-width: 12rem;
-    margin: 0;
-    padding: var(--svadmin-space-1);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--card);
-    box-shadow: var(--svadmin-shadow-overlay);
-  }
-  .svadmin-menu[data-collapsed='true'] :global(.svadmin-menu__item[data-open='true'] > .svadmin-menu__list),
-  .svadmin-menu[data-collapsed='true'] :global(.svadmin-menu__item:focus-within > .svadmin-menu__list),
-  .svadmin-menu[data-mode='pop'] :global(.svadmin-menu__item[data-open='true'] > .svadmin-menu__list),
-  .svadmin-menu[data-mode='pop'] :global(.svadmin-menu__item:focus-within > .svadmin-menu__list),
-  .svadmin-menu[data-mode='popButton'] :global(.svadmin-menu__item[data-open='true'] > .svadmin-menu__list),
-  .svadmin-menu[data-mode='popButton'] :global(.svadmin-menu__item:focus-within > .svadmin-menu__list) { display: grid; }
-  .svadmin-menu :global(.svadmin-menu__tooltip) {
-    display: none;
-    position: absolute;
-    z-index: 40;
-    inset-block-start: 50%;
-    inset-inline-start: calc(100% + var(--svadmin-space-2));
-    transform: translateY(-50%);
-    padding: 0.25rem 0.5rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--popover);
-    color: var(--popover-foreground);
-    font-size: var(--svadmin-text-caption);
-    white-space: nowrap;
-    pointer-events: none;
-    box-shadow: var(--svadmin-shadow-overlay);
-  }
-  .svadmin-menu[data-collapsed='true'] :global(.svadmin-menu__item:hover > .svadmin-menu__tooltip),
-  .svadmin-menu[data-collapsed='true'] :global(.svadmin-menu__item:focus-within > .svadmin-menu__tooltip) { display: block; }
-  .svadmin-menu[data-collapsed='true'] :global(.svadmin-menu__list[data-depth]:not([data-depth='0']) .svadmin-menu__label),
-  .svadmin-menu[data-collapsed='true'] :global(.svadmin-menu__list[data-depth]:not([data-depth='0']) .svadmin-menu__badge) { display: inline; }
-  .svadmin-menu[data-collapsed='true'] :global(.svadmin-menu__list[data-depth]:not([data-depth='0']) .svadmin-menu__link) { justify-content: flex-start; padding-inline: var(--svadmin-space-3); }
-  .svadmin-menu[data-mode='horizontal'] > :global(.svadmin-menu__list) { grid-auto-flow: column; grid-auto-columns: max-content; }
-  .svadmin-menu[data-mode='horizontal'] :global(.svadmin-menu__item) { position: relative; }
-  .svadmin-menu[data-mode='horizontal'] :global(.svadmin-menu__list[data-depth]:not([data-depth='0'])) {
-    position: fixed;
-    z-index: var(--svadmin-z-index-popup, 1050);
-    min-width: 12rem;
-    margin: 0;
-    padding: var(--svadmin-space-1);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--card);
-    box-shadow: var(--shadow-lg, 0 12px 30px color-mix(in srgb, var(--foreground) 16%, transparent));
-  }
-
-  /* Dark theme */
-  .svadmin-menu[data-menu-theme='dark'] {
-    background: var(--svadmin-menu-dark-bg, var(--color-menu-dark-bg));
-    color: var(--svadmin-menu-dark-fg, var(--color-menu-dark-fg, oklch(0.92 0.004 265)));
-  }
-  .svadmin-menu[data-menu-theme='dark'] :global(.svadmin-menu__link) {
-    color: var(--svadmin-menu-dark-fg, var(--color-menu-dark-fg, oklch(0.78 0.008 265)));
-  }
-  .svadmin-menu[data-menu-theme='dark'] :global(.svadmin-menu__link:hover) {
-    background: var(--svadmin-menu-dark-hover-bg, rgb(255 255 255 / 8%));
-    color: var(--svadmin-menu-dark-active-fg, oklch(0.98 0 0));
-  }
-  .svadmin-menu[data-menu-theme='dark'] :global(.svadmin-menu__link[data-selected='true']) {
-    background: var(--primary);
-    color: var(--primary-foreground);
-  }
-  .svadmin-menu[data-menu-theme='dark'] :global(.svadmin-menu__list[data-depth]:not([data-depth='0'])) {
-    background: var(--svadmin-menu-dark-bg, var(--color-menu-dark-bg));
-    border-color: rgb(255 255 255 / 12%);
-  }
-
-  @media (prefers-reduced-motion: reduce) { .svadmin-menu :global(.svadmin-menu__chevron) { transition: none; } }
-</style>

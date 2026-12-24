@@ -47,7 +47,7 @@
 {#if isOpen}
 	<div
 		data-streamdown="link-safety-modal"
-		class="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-4 backdrop-blur-sm"
+		class="fixed inset-0 z-50 flex items-center justify-center bg-foreground/45 px-4 backdrop-blur-sm"
 		role="button"
 		tabindex="0"
 		aria-label={streamdown.translations.close}
@@ -60,13 +60,13 @@
 	>
 		<div
 			role="presentation"
-			class="relative flex w-full max-w-md flex-col gap-4 rounded-xl border border-gray-200 bg-white p-6 shadow-xl"
+			class="relative flex w-full max-w-md flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground shadow-xl"
 			onclick={(event) => event.stopPropagation()}
 			onkeydown={(event) => event.stopPropagation()}
 		>
 			<button
 				type="button"
-				class="absolute top-4 right-4 rounded-md px-2 py-1 text-sm text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900"
+				class="absolute top-4 right-4 rounded-md px-2 py-1 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
 				title={streamdown.translations.close}
 				aria-label={streamdown.translations.close}
 				onclick={onClose}
@@ -75,14 +75,14 @@
 			</button>
 
 			<div class="flex flex-col gap-2 pr-12">
-				<h2 class="text-lg font-semibold text-gray-900">
+				<h2 class="text-lg font-semibold text-foreground">
 					{streamdown.translations.openExternalLink}
 				</h2>
-				<p class="text-sm text-gray-600">{streamdown.translations.externalLinkWarning}</p>
+				<p class="text-sm text-muted-foreground">{streamdown.translations.externalLinkWarning}</p>
 			</div>
 
 			<div
-				class={`rounded-md border border-gray-200 bg-gray-50 p-3 font-mono text-sm break-all text-gray-700 ${
+				class={`rounded-md border border-border bg-muted/60 p-3 font-mono text-sm break-all text-foreground ${
 					url.length > 100 ? 'max-h-32 overflow-y-auto' : ''
 				}`}
 			>
@@ -92,7 +92,7 @@
 			<div class="flex gap-2">
 				<button
 					type="button"
-					class="flex flex-1 items-center justify-center gap-2 rounded-md border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+					class="flex flex-1 items-center justify-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
 					onclick={() => void handleCopy()}
 				>
 					<span class="h-4 w-4">
@@ -110,7 +110,7 @@
 				</button>
 				<button
 					type="button"
-					class="flex flex-1 items-center justify-center rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-black"
+					class="flex flex-1 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
 					onclick={handleConfirm}
 				>
 					{streamdown.translations.openLink}

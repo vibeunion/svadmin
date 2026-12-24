@@ -57,6 +57,19 @@ const FILTER_OPERATORS = new Set<SurfaceParamFilterOperator>([
 const VISIBILITY_OPERATORS = new Set<SurfaceVisibilityOperator>([
   'eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'truthy', 'falsy', 'in', 'notIn',
 ]);
+const ACTION_PARAM_WIDGET_TYPES = new Set<string>([
+  'alert-banner', 'command-snippet', 'property-card', 'slo-burn-card',
+  'quota-usage-card', 'anomaly-alert-card', 'sla-countdown-card', 'rate-limit-gauge',
+]);
+const PARAM_BOUND_WIDGET_TYPES = new Set<string>([
+  'segmented-filter', 'filter-pills', 'ranked-list', 'tag-group', 'checklist-card', 'step-tracker',
+  'search-box', 'toggle-card', 'tree-outline', 'range-filter', 'select-filter', 'log-stream',
+  'multi-select-filter', 'approval-gate', 'runbook-step-list', 'trace-span-waterfall', 'decision-matrix-card',
+  'date-preset-bar', 'filter-chip-bar', 'cohort-heatmap-card', 'dependency-graph-card', 'check-card-group',
+  'pivot-cross-tab', 'cascader-path-bar', 'gantt-milestone-track', 'transfer-bucket-card', 'diff-stat-summary',
+  'permission-matrix-card', 'breadcrumb-bar', 'schema-field-table', 'release-rollout-card', 'cost-breakdown-card',
+  'timeline-feed', 'audit-diff-card', 'environment-matrix',
+]);
 export interface StreamingOpenUIOptions {
   readonly catalog: SurfaceCatalog;
   readonly policy: SurfacePolicy;
@@ -392,28 +405,13 @@ function evaluateOpenUILexerSnapshot(
     const createdNode = instantiateCompactWidgetNode(sig, def, stmt.args, knownIds);
     widgetsByVar.set(stmt.lhs, createdNode);
     orderedWidgetVars.push(stmt.lhs);
-    const boundParamRaw =
-      createdNode.type === 'alert-banner' || createdNode.type === 'command-snippet' || createdNode.type === 'property-card' || createdNode.type === 'slo-burn-card' || createdNode.type === 'quota-usage-card' || createdNode.type === 'anomaly-alert-card' || createdNode.type === 'sla-countdown-card'
-        ? createdNode.props['actionParam']
-        : createdNode.type === 'empty-placeholder'
-          ? createdNode.props['resetParam']
-          : createdNode.type === 'segmented-filter' ||
-              createdNode.type === 'filter-pills' ||
-              createdNode.type === 'ranked-list' ||
-              createdNode.type === 'tag-group' ||
-              createdNode.type === 'checklist-card' ||
-              createdNode.type === 'step-tracker' ||
-              createdNode.type === 'search-box' ||
-              createdNode.type === 'toggle-card' ||
-              createdNode.type === 'tree-outline' ||
-              createdNode.type === 'range-filter' ||
-              createdNode.type === 'select-filter' ||
-              createdNode.type === 'log-stream' ||
-              createdNode.type === 'multi-select-filter' ||
-              createdNode.type === 'approval-gate' ||
-              createdNode.type === 'runbook-step-list' || createdNode.type === 'trace-span-waterfall' || createdNode.type === 'decision-matrix-card' || createdNode.type === 'date-preset-bar' || createdNode.type === 'filter-chip-bar' || createdNode.type === 'cohort-heatmap-card' || createdNode.type === 'dependency-graph-card' || createdNode.type === 'check-card-group' || createdNode.type === 'pivot-cross-tab' || createdNode.type === 'cascader-path-bar' || createdNode.type === 'gantt-milestone-track' || createdNode.type === 'transfer-bucket-card' || createdNode.type === 'diff-stat-summary' || createdNode.type === 'permission-matrix-card' || createdNode.type === 'breadcrumb-bar' || createdNode.type === 'schema-field-table' || createdNode.type === 'release-rollout-card' || createdNode.type === 'cost-breakdown-card'
-            ? createdNode.props['param']
-            : undefined;
+    const boundParamRaw = ACTION_PARAM_WIDGET_TYPES.has(createdNode.type)
+      ? createdNode.props['actionParam']
+      : createdNode.type === 'empty-placeholder'
+        ? createdNode.props['resetParam']
+        : PARAM_BOUND_WIDGET_TYPES.has(createdNode.type)
+          ? createdNode.props['param']
+          : undefined;
     if (typeof boundParamRaw === 'string') {
       const cleanParam = boundParamRaw.trim().replace(/^\$/u, '');
       if (cleanParam) {

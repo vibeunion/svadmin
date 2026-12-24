@@ -171,7 +171,7 @@
 {#if buttonModes.length > 0}
 	<div
 		data-streamdown-table-download
-		class=" right-0 ml-auto flex items-center justify-end gap-2 p-1"
+		class="right-0 ml-auto flex items-center justify-end gap-2 p-1 [&+div]:mt-0"
 	>
 		{#each buttonModes as mode (mode)}
 			<button
@@ -213,9 +213,3 @@
 		{/each}
 	</div>
 {/if}
-
-<style>
-	:global([data-streamdown-table-download] + div) {
-		margin-top: 0px;
-	}
-</style>

@@ -93,7 +93,16 @@
     return target.startsWith('zh') ? '步骤条' : 'Steps';
   });
   const size = $derived(resolveSizeToken(sizeProp, config));
+  const isCompactSize = $derived(size === 'small' || size === 'mini');
   const effectiveType = $derived(type === 'line' ? 'default' : type);
+  const isDotType = $derived(effectiveType === 'dot');
+  const isInlineType = $derived(effectiveType === 'inline');
+  const isArrowType = $derived(effectiveType === 'arrow');
+  const isNavType = $derived(effectiveType === 'navigation');
+  const isVertical = $derived(direction === 'vertical');
+  const isLabelVertical = $derived(labelPlacement === 'vertical');
+  const isHorizontalLabelVertical = $derived(!isVertical && isLabelVertical);
+  const isResponsiveHorizontal = $derived(!isVertical && responsive);
   const isClickable = $derived(clickable || changeable);
 
   function state(index: number): 'finish' | 'process' | 'wait' | 'error' {
@@ -110,6 +119,7 @@
     onchange?.(index);
     onChange?.(index);
   }
+
   const normalizedPercent = $derived(
     percent === undefined ? undefined : Math.max(0, Math.min(100, percent)),
   );
@@ -126,10 +136,166 @@
     }),
   );
   const slots = $derived(anatomy.classes);
+
+  function getItemClass(stateValue: 'finish' | 'process' | 'wait' | 'error', index: number, disabled?: boolean): string {
+    const isLast = index === items.length - 1;
+    const isFirst = index === 0;
+    return cn(
+      slots.item,
+      'relative flex min-w-0 items-start',
+      isVertical
+        ? 'flex-none flex-col gap-sv-1'
+        : isHorizontalLabelVertical
+          ? 'flex-1 flex-col items-center text-center'
+          : cn('flex-1 gap-sv-2', isLast && 'flex-[0_1_auto]'),
+      isInlineType && 'gap-1.5',
+      isArrowType &&
+        cn(
+          'px-sv-4 py-sv-2',
+          isFirst
+            ? '[clip-path:polygon(0_0,calc(100%-10px)_0,100%_50%,calc(100%-10px)_100%,0_100%)] rtl:[clip-path:polygon(10px_0,100%_0,100%_100%,10px_100%,0_50%)]'
+            : '[clip-path:polygon(0_0,calc(100%-10px)_0,100%_50%,calc(100%-10px)_100%,0_100%,10px_50%)] rtl:[clip-path:polygon(10px_0,100%_0,calc(100%-10px)_50%,100%_100%,10px_100%,0_50%)]',
+          stateValue === 'process'
+            ? 'bg-primary text-primary-foreground'
+            : stateValue === 'finish'
+              ? 'bg-[var(--primary-light-1,var(--accent))] text-primary'
+              : stateValue === 'error'
+                ? 'bg-[var(--danger-light-1)] text-destructive'
+                : 'bg-[var(--svadmin-fill-2,var(--muted))]',
+        ),
+      isNavType &&
+        cn(
+          'justify-center py-sv-2',
+          stateValue === 'process' &&
+            "after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-primary after:content-['']",
+        ),
+      disabled && 'opacity-100 text-[var(--svadmin-text-4)]',
+    );
+  }
+
+  function getIndicatorClass(stateValue: 'finish' | 'process' | 'wait' | 'error'): string {
+    if (isDotType) {
+      return cn(
+        slots.indicator,
+        'relative mt-1.5 inline-flex size-3 flex-none items-center justify-center rounded-full border-0 bg-transparent',
+      );
+    }
+    return cn(
+      slots.indicator,
+      'relative inline-flex flex-none items-center justify-center rounded-full border-0 font-medium',
+      isInlineType
+        ? 'size-5 text-[0.6875rem]'
+        : isCompactSize
+          ? 'size-6 text-xs'
+          : 'h-[var(--svadmin-steps-icon-size,1.75rem)] w-[var(--svadmin-steps-icon-size,1.75rem)] text-sv-caption',
+      isArrowType && stateValue === 'process'
+        ? 'bg-[color-mix(in_srgb,var(--primary-foreground)_20%,transparent)] text-primary-foreground'
+        : stateValue === 'finish'
+          ? 'bg-[var(--svadmin-steps-finish-bg,var(--primary-light-1,var(--accent)))] text-primary'
+          : stateValue === 'process'
+            ? 'bg-[var(--svadmin-steps-process-bg,var(--primary))] text-primary-foreground'
+            : stateValue === 'error'
+              ? 'bg-[var(--svadmin-steps-error-bg,var(--danger-light-1,color-mix(in_srgb,var(--destructive)_14%,transparent)))] text-destructive'
+              : 'bg-[var(--svadmin-fill-2,var(--muted))] text-muted-foreground',
+    );
+  }
+
+  function getDotClass(stateValue: 'finish' | 'process' | 'wait' | 'error'): string {
+    return cn(
+      'svadmin-steps__dot rounded-full transition-all duration-200',
+      stateValue === 'process'
+        ? 'size-2.5 bg-primary shadow-[0_0_0_3px_color-mix(in_srgb,var(--primary)_20%,transparent)]'
+        : stateValue === 'finish'
+          ? 'size-2 bg-primary'
+          : stateValue === 'error'
+            ? 'size-2 bg-destructive'
+            : 'size-2 bg-[var(--svadmin-fill-3,var(--muted))]',
+    );
+  }
+
+  function getTitleClass(stateValue: 'finish' | 'process' | 'wait' | 'error'): string {
+    return cn(
+      slots.title,
+      !isVertical && 'whitespace-nowrap',
+      isInlineType
+        ? 'text-sv-caption leading-5'
+        : isCompactSize
+          ? 'text-sv-body leading-6'
+          : 'text-sv-section leading-7',
+      stateValue === 'process' ? 'font-medium' : 'font-normal',
+      isArrowType && stateValue === 'process'
+        ? 'text-primary-foreground'
+        : isArrowType && stateValue === 'finish'
+          ? 'text-primary'
+          : stateValue === 'error'
+            ? 'text-destructive'
+            : stateValue === 'wait'
+              ? 'text-muted-foreground'
+              : 'text-foreground',
+    );
+  }
+
+  function getConnectorClass(): string {
+    if (lineless || isArrowType) {
+      return cn(slots.connector, 'hidden');
+    }
+    if (isNavType) {
+      return cn(
+        slots.connector,
+        "relative m-0 h-auto min-w-0 flex-none w-auto bg-transparent before:text-base before:leading-7 before:text-muted-foreground before:content-['›'] rtl:before:content-['‹']",
+      );
+    }
+    return cn(
+      slots.connector,
+      'relative overflow-hidden bg-[var(--svadmin-steps-connector-color,var(--border))]',
+      isVertical
+        ? cn(
+            'my-0 me-0 h-6 w-px min-w-0 flex-none',
+            isDotType ? 'ms-1.5' : isCompactSize ? 'ms-3' : 'ms-3.5',
+          )
+        : isHorizontalLabelVertical
+          ? cn(
+              'absolute start-[calc(50%+1.25rem)] end-[calc(-50%+1.25rem)] mt-0 h-px',
+              isCompactSize || isDotType ? 'top-3' : 'top-3.5',
+            )
+          : cn(
+              'h-px flex-1',
+              isInlineType ? 'mt-2.5 min-w-3' : isCompactSize || isDotType ? 'mt-3 min-w-4' : 'mt-3.5 min-w-4',
+              isResponsiveHorizontal && 'max-sm:my-0 max-sm:ms-3.5 max-sm:h-4 max-sm:w-px max-sm:min-w-0 max-sm:flex-none',
+            ),
+    );
+  }
+
+  function getConnectorFillClass(filled: boolean): string {
+    if (isNavType) return 'svadmin-steps__connector-fill hidden';
+    return cn(
+      'svadmin-steps__connector-fill absolute bg-primary motion-reduce:transition-none',
+      isVertical
+        ? cn('inset-x-0 top-0 w-full transition-[height] duration-[240ms]', filled ? 'h-full' : 'h-0')
+        : cn(
+            'inset-y-0 start-0 transition-[width] duration-[240ms]',
+            filled ? 'w-full' : 'w-0',
+            isResponsiveHorizontal &&
+              cn(
+                'max-sm:inset-x-0 max-sm:top-0 max-sm:w-full max-sm:transition-[height]',
+                filled ? 'max-sm:h-full' : 'max-sm:h-0',
+              ),
+          ),
+    );
+  }
 </script>
 
 <ol
-  class={cn(slots.root, className)}
+  class={cn(
+    slots.root,
+    'm-0 flex list-none gap-sv-3 p-0',
+    isVertical && 'flex-col',
+    isResponsiveHorizontal && 'max-sm:flex-col',
+    isInlineType && 'items-center gap-1.5',
+    isArrowType && 'items-stretch gap-[2px]',
+    isNavType && 'border-b border-border',
+    className,
+  )}
   style={joinInlineStyles(styleProp, anatomy.styles.root)}
   data-direction={direction}
   data-label-placement={labelPlacement}
@@ -141,19 +307,28 @@
 >
   {#each items as item, index (item.id ?? `${item.title}-${index}`)}
     {@const stateValue = state(index)}
-    <li class={slots.item} style={anatomy.styles.item} data-status={stateValue} data-disabled={item.disabled || undefined}>
+    <li
+      class={getItemClass(stateValue, index, item.disabled)}
+      style={anatomy.styles.item}
+      data-status={stateValue}
+      data-disabled={item.disabled || undefined}
+    >
       {#snippet stepContent()}
         <span
-          class={slots.indicator}
+          class={getIndicatorClass(stateValue)}
           style={anatomy.styles.indicator}
           aria-hidden="true"
-          data-step-percent={type !== 'dot' && type !== 'inline' && stateValue === 'process' && normalizedPercent !== undefined ? normalizedPercent : undefined}
+          data-step-percent={!isDotType && !isInlineType && stateValue === 'process' && normalizedPercent !== undefined ? normalizedPercent : undefined}
         >
-          {#if type !== 'dot' && type !== 'inline' && stateValue === 'process' && normalizedPercent !== undefined}
-            <svg class="svadmin-steps__ring" viewBox="0 0 32 32" aria-hidden="true">
-              <circle class="svadmin-steps__ring-track" cx="16" cy="16" r="14" />
+          {#if !isDotType && !isInlineType && stateValue === 'process' && normalizedPercent !== undefined}
+            <svg
+              class="svadmin-steps__ring pointer-events-none absolute -inset-[3px] h-[calc(100%+6px)] w-[calc(100%+6px)] -rotate-90"
+              viewBox="0 0 32 32"
+              aria-hidden="true"
+            >
+              <circle class="svadmin-steps__ring-track fill-none stroke-border stroke-2" cx="16" cy="16" r="14" />
               <circle
-                class="svadmin-steps__ring-fill"
+                class="svadmin-steps__ring-fill fill-none stroke-primary stroke-2 [stroke-linecap:round] transition-[stroke-dashoffset] duration-200 motion-reduce:transition-none"
                 cx="16"
                 cy="16"
                 r="14"
@@ -164,32 +339,57 @@
           {/if}
           {#if typeof progressDot === 'function'}
             {@render progressDot({ index: index + initial, status: stateValue, title: item.title })}
-          {:else if type === 'dot' || progressDot === true}
-            <span class="svadmin-steps__dot"></span>
+          {:else if isDotType || progressDot === true}
+            <span class={getDotClass(stateValue)}></span>
           {:else if stateValue === 'finish'}
-            <Check size={size === 'small' ? 12 : 14} />
+            <Check size={isCompactSize ? 12 : 14} />
           {:else if stateValue === 'error'}
-            <X size={size === 'small' ? 12 : 14} />
+            <X size={isCompactSize ? 12 : 14} />
           {:else if item.icon}
             {@render item.icon()}
           {:else}
             {index + 1 + initial}
           {/if}
         </span>
-        <span class="svadmin-steps__text">
-          <span class={slots.title} style={anatomy.styles.title}>
+        <span class={cn('svadmin-steps__text grid min-w-0 gap-[0.15rem]', isHorizontalLabelVertical && 'justify-items-center')}>
+          <span class={getTitleClass(stateValue)} style={anatomy.styles.title}>
             {item.title}
             {#if item.subTitle || item.subtitle}
-              <span class="svadmin-steps__subtitle">{item.subTitle ?? item.subtitle}</span>
+              <span
+                class={cn(
+                  'svadmin-steps__subtitle ms-2 text-sv-caption font-normal',
+                  isArrowType && stateValue === 'process'
+                    ? 'text-primary-foreground'
+                    : 'text-[var(--svadmin-text-3,var(--muted-foreground))]',
+                )}
+              >
+                {item.subTitle ?? item.subtitle}
+              </span>
             {/if}
           </span>
-          {#if item.description}<span class={slots.description} style={anatomy.styles.description}>{item.description}</span>{/if}
+          {#if item.description}
+            <span
+              class={cn(
+                slots.description,
+                'mt-0.5 text-sv-caption',
+                isInlineType && 'hidden',
+                isArrowType && stateValue === 'process' ? 'text-primary-foreground' : 'text-muted-foreground',
+              )}
+              style={anatomy.styles.description}
+            >
+              {item.description}
+            </span>
+          {/if}
         </span>
       {/snippet}
       {#if isClickable}
         <button
           type="button"
-          class={slots.action}
+          class={cn(
+            slots.action,
+            'flex min-w-0 items-start gap-sv-2 border-0 bg-transparent p-0 text-start font-[inherit] text-inherit enabled:cursor-pointer disabled:cursor-default focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-[color-mix(in_oklch,var(--ring)_48%,transparent)]',
+            isLabelVertical && 'flex-col items-center text-center',
+          )}
           style={anatomy.styles.action}
           disabled={Boolean(item.disabled)}
           onclick={() => choose(index)}
@@ -199,7 +399,11 @@
         </button>
       {:else}
         <div
-          class={slots.action}
+          class={cn(
+            slots.action,
+            'flex min-w-0 cursor-default items-start gap-sv-2 border-0 bg-transparent p-0 text-start font-[inherit] text-inherit focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-[color-mix(in_oklch,var(--ring)_48%,transparent)]',
+            isLabelVertical && 'flex-col items-center text-center',
+          )}
           style={anatomy.styles.action}
           aria-current={index === current ? 'step' : undefined}
           aria-disabled={item.disabled ? 'true' : undefined}
@@ -208,335 +412,15 @@
         </div>
       {/if}
       {#if index < items.length - 1}
-        <span class={slots.connector} style={anatomy.styles.connector} aria-hidden="true" data-filled={stateValue === 'finish' ? 'true' : 'false'}>
-          <span class="svadmin-steps__connector-fill"></span>
+        <span
+          class={getConnectorClass()}
+          style={anatomy.styles.connector}
+          aria-hidden="true"
+          data-filled={stateValue === 'finish' ? 'true' : 'false'}
+        >
+          <span class={getConnectorFillClass(stateValue === 'finish')}></span>
         </span>
       {/if}
     </li>
   {/each}
 </ol>
-
-<style>
-  .svadmin-steps { display: flex; gap: var(--svadmin-space-3); margin: 0; padding: 0; list-style: none; }
-  .svadmin-steps[data-direction='vertical'] { flex-direction: column; }
-  .svadmin-steps__item { position: relative; display: flex; flex: 1; min-width: 0; align-items: flex-start; gap: var(--svadmin-space-2); }
-  .svadmin-steps[data-direction='horizontal'] .svadmin-steps__item:last-child { flex: 0 1 auto; }
-  .svadmin-steps[data-direction='vertical'] .svadmin-steps__item { flex: none; flex-direction: column; gap: var(--svadmin-space-1); }
-  .svadmin-steps__action {
-    display: flex;
-    min-width: 0;
-    align-items: flex-start;
-    gap: var(--svadmin-space-2);
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    text-align: start;
-    cursor: default;
-  }
-  button.svadmin-steps__action:not(:disabled) { cursor: pointer; }
-  .svadmin-steps__action:focus-visible {
-    outline: var(--svadmin-focus-width) solid color-mix(in oklch, var(--ring) 48%, transparent);
-    outline-offset: var(--svadmin-focus-offset);
-  }
-  .svadmin-steps__indicator {
-    position: relative;
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    width: var(--svadmin-steps-icon-size, 1.75rem);
-    height: var(--svadmin-steps-icon-size, 1.75rem);
-    border: 0;
-    border-radius: 999px;
-    background: var(--svadmin-fill-2, var(--muted));
-    color: var(--muted-foreground);
-    font-size: var(--svadmin-text-caption);
-    font-weight: 500;
-  }
-  .svadmin-steps__item[data-status='finish'] .svadmin-steps__indicator { background: var(--svadmin-steps-finish-bg, var(--primary-light-1, var(--accent))); color: var(--primary); }
-  .svadmin-steps__item[data-status='process'] .svadmin-steps__indicator { background: var(--svadmin-steps-process-bg, var(--primary)); color: var(--primary-foreground); }
-  .svadmin-steps__item[data-status='error'] .svadmin-steps__indicator {
-    background: var(--svadmin-steps-error-bg, var(--danger-light-1, color-mix(in srgb, var(--destructive) 14%, transparent)));
-    color: var(--destructive);
-  }
-  .svadmin-steps__item[data-status='error'] .svadmin-steps__title { color: var(--destructive); }
-  .svadmin-steps__text { display: grid; min-width: 0; gap: 0.15rem; }
-  /* Official step title is 16px. Only the active step is weight 500. */
-  .svadmin-steps__title { color: var(--foreground); font-size: var(--svadmin-text-section); font-weight: 400; line-height: 1.75; }
-  .svadmin-steps[data-direction='horizontal'] .svadmin-steps__title { white-space: nowrap; }
-  .svadmin-steps__item[data-status='process'] .svadmin-steps__title { font-weight: 500; }
-  .svadmin-steps__item[data-status='wait'] .svadmin-steps__title { color: var(--muted-foreground); font-weight: 400; }
-  .svadmin-steps__subtitle {
-    margin-inline-start: 0.5rem;
-    font-size: var(--svadmin-text-caption, 0.75rem);
-    font-weight: 400;
-    color: var(--svadmin-text-3, var(--muted-foreground));
-  }
-  .svadmin-steps__description { margin-top: 2px; color: var(--muted-foreground); font-size: var(--svadmin-text-caption); }
-  .svadmin-steps__connector {
-    position: relative;
-    flex: 1;
-    min-width: 1rem;
-    height: 1px;
-    margin-block-start: 0.875rem;
-    background: var(--svadmin-steps-connector-color, var(--border));
-    overflow: hidden;
-  }
-  .svadmin-steps[data-direction='vertical'] .svadmin-steps__connector { min-width: 0; }
-  .svadmin-steps__connector-fill {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: 0;
-    width: 0;
-    background: var(--primary);
-    transition: width 240ms var(--svadmin-motion-easing, cubic-bezier(0.4, 0, 0.2, 1));
-  }
-  .svadmin-steps__connector[data-filled='true'] .svadmin-steps__connector-fill { width: 100%; }
-  .svadmin-steps[data-direction='vertical'] .svadmin-steps__connector { width: 1px; height: 1.5rem; margin-block: 0; margin-inline-start: 0.875rem; margin-inline-end: 0; }
-  .svadmin-steps--lineless .svadmin-steps__connector,
-  .svadmin-steps[data-lineless='true'] .svadmin-steps__connector { display: none; }
-  .svadmin-steps[data-direction='vertical'] .svadmin-steps__connector-fill {
-    inset-inline: 0;
-    inset-block-start: 0;
-    width: 100%;
-    height: 0;
-    transition: height 240ms var(--svadmin-motion-easing, cubic-bezier(0.4, 0, 0.2, 1));
-  }
-  .svadmin-steps[data-direction='vertical'] .svadmin-steps__connector[data-filled='true'] .svadmin-steps__connector-fill { height: 100%; }
-  @media (prefers-reduced-motion: reduce) {
-    .svadmin-steps__connector-fill { transition: none; }
-  }
-  .svadmin-steps[data-label-placement='vertical'] .svadmin-steps__action { flex-direction: column; align-items: center; text-align: center; }
-  .svadmin-steps[data-direction='horizontal'][data-label-placement='vertical'] .svadmin-steps__item {
-    flex: 1 1 0;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-  }
-  .svadmin-steps[data-direction='horizontal'][data-label-placement='vertical'] .svadmin-steps__item:last-child {
-    flex: 1 1 0;
-  }
-  .svadmin-steps[data-direction='horizontal'][data-label-placement='vertical'] .svadmin-steps__text {
-    justify-items: center;
-  }
-  .svadmin-steps[data-direction='horizontal'][data-label-placement='vertical'] .svadmin-steps__connector {
-    position: absolute;
-    inset-block-start: 0.875rem;
-    inset-inline-start: calc(50% + 1.25rem);
-    inset-inline-end: calc(-50% + 1.25rem);
-    margin-block-start: 0;
-  }
-  .svadmin-steps:is([data-size='small'], [data-size='mini'])[data-direction='horizontal'][data-label-placement='vertical'] .svadmin-steps__connector {
-    inset-block-start: 0.75rem;
-  }
-  .svadmin-steps[data-type='dot'][data-direction='horizontal'][data-label-placement='vertical'] .svadmin-steps__connector {
-    inset-block-start: 0.75rem;
-  }
-  .svadmin-steps__item[data-disabled='true'] { opacity: 1; color: var(--svadmin-text-4); }
-
-  /* Small size adjustments */
-  .svadmin-steps:is([data-size='small'], [data-size='mini']) .svadmin-steps__indicator {
-    width: 1.5rem;
-    height: 1.5rem;
-    font-size: 0.75rem;
-  }
-  .svadmin-steps:is([data-size='small'], [data-size='mini']) .svadmin-steps__title {
-    font-size: var(--svadmin-text-body);
-    line-height: 1.5rem;
-  }
-  .svadmin-steps:is([data-size='small'], [data-size='mini']) .svadmin-steps__connector {
-    margin-block-start: 0.75rem;
-  }
-  .svadmin-steps:is([data-size='small'], [data-size='mini'])[data-direction='vertical'] .svadmin-steps__connector {
-    margin-block: 0;
-    margin-inline-start: 0.75rem;
-    margin-inline-end: 0;
-  }
-
-  /* Dot type adjustments */
-  .svadmin-steps[data-type='dot'] .svadmin-steps__indicator {
-    width: 0.75rem;
-    height: 0.75rem;
-    margin-block-start: 0.375rem;
-    background: transparent;
-    border: 0;
-  }
-  .svadmin-steps[data-type='dot'] .svadmin-steps__dot {
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 999px;
-    background: var(--svadmin-fill-3, var(--muted));
-    transition: all 200ms cubic-bezier(0, 0, 0.2, 1);
-  }
-  .svadmin-steps[data-type='dot'] .svadmin-steps__item[data-status='process'] .svadmin-steps__dot {
-    width: 0.625rem;
-    height: 0.625rem;
-    background: var(--primary);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
-  }
-  .svadmin-steps[data-type='dot'] .svadmin-steps__item[data-status='finish'] .svadmin-steps__dot {
-    background: var(--primary);
-  }
-  .svadmin-steps[data-type='dot'] .svadmin-steps__item[data-status='error'] .svadmin-steps__dot {
-    background: var(--destructive);
-  }
-  .svadmin-steps[data-type='dot'] .svadmin-steps__connector {
-    margin-block-start: 0.75rem;
-  }
-  .svadmin-steps[data-type='dot'][data-direction='vertical'] .svadmin-steps__connector {
-    margin-block: 0;
-    margin-inline-start: 0.375rem;
-    margin-inline-end: 0;
-  }
-
-  .svadmin-steps__ring {
-    position: absolute;
-    inset: -3px;
-    width: calc(100% + 6px);
-    height: calc(100% + 6px);
-    transform: rotate(-90deg);
-    pointer-events: none;
-  }
-  .svadmin-steps__ring-track,
-  .svadmin-steps__ring-fill {
-    fill: none;
-    stroke-width: 2;
-  }
-  .svadmin-steps__ring-track {
-    stroke: var(--border);
-  }
-  .svadmin-steps__ring-fill {
-    stroke: var(--primary);
-    stroke-linecap: round;
-    transition: stroke-dashoffset 200ms var(--svadmin-motion-easing, cubic-bezier(0.4, 0, 0.2, 1));
-  }
-
-  .svadmin-steps[data-type='inline'] {
-    gap: 0.375rem;
-    align-items: center;
-  }
-  .svadmin-steps[data-type='inline'] .svadmin-steps__item {
-    gap: 0.375rem;
-  }
-  .svadmin-steps[data-type='inline'] .svadmin-steps__indicator {
-    width: 1.25rem;
-    height: 1.25rem;
-    font-size: 0.6875rem;
-  }
-  .svadmin-steps[data-type='inline'] .svadmin-steps__title {
-    font-size: var(--svadmin-text-caption);
-    line-height: 1.25rem;
-  }
-  .svadmin-steps[data-type='inline'] .svadmin-steps__description {
-    display: none;
-  }
-  .svadmin-steps[data-type='inline'] .svadmin-steps__connector {
-    min-width: 0.75rem;
-    margin-block-start: 0.625rem;
-  }
-
-  .svadmin-steps[data-type='arrow'] {
-    gap: 2px;
-    align-items: stretch;
-  }
-  .svadmin-steps[data-type='arrow'] .svadmin-steps__item {
-    position: relative;
-    padding: var(--svadmin-space-2) var(--svadmin-space-4);
-    background: var(--svadmin-fill-2, var(--muted));
-    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 10px 50%);
-  }
-  .svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='wait'] {
-    background: var(--svadmin-fill-2, var(--muted));
-  }
-  .svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='finish'] {
-    background: var(--primary-light-1, var(--accent));
-    color: var(--primary);
-  }
-  .svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='finish'] .svadmin-steps__title {
-    color: var(--primary);
-  }
-  .svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='error'] {
-    background: var(--danger-light-1);
-    color: var(--destructive);
-  }
-  .svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='error'] .svadmin-steps__title {
-    color: var(--destructive);
-  }
-  .svadmin-steps[data-type='arrow'] .svadmin-steps__item:first-child {
-    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
-  }
-  :global([dir='rtl']) .svadmin-steps[data-type='arrow'] .svadmin-steps__item {
-    clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 10px 100%, 0 50%);
-  }
-  :global([dir='rtl']) .svadmin-steps[data-type='arrow'] .svadmin-steps__item:first-child {
-    clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
-  }
-  .svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='process'] {
-    background: var(--primary);
-    color: var(--primary-foreground);
-  }
-  .svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='process'] .svadmin-steps__title,
-  .svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='process'] .svadmin-steps__subtitle,
-  .svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='process'] .svadmin-steps__description {
-    color: var(--primary-foreground);
-  }
-  .svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='process'] .svadmin-steps__indicator {
-    background: color-mix(in srgb, var(--primary-foreground) 20%, transparent);
-    color: var(--primary-foreground);
-  }
-  .svadmin-steps[data-type='arrow'] .svadmin-steps__connector {
-    display: none;
-  }
-
-  .svadmin-steps[data-type='navigation'] {
-    border-bottom: 1px solid var(--border);
-  }
-  .svadmin-steps[data-type='navigation'] .svadmin-steps__item {
-    position: relative;
-    padding-block: var(--svadmin-space-2);
-    justify-content: center;
-  }
-  .svadmin-steps[data-type='navigation'] .svadmin-steps__item[data-status='process']::after {
-    position: absolute;
-    inset-inline: 0;
-    inset-block-end: -1px;
-    height: 2px;
-    background: var(--primary);
-    content: '';
-  }
-  .svadmin-steps[data-type='navigation'] .svadmin-steps__connector {
-    flex: 0 0 auto;
-    width: auto;
-    height: auto;
-    min-width: 0;
-    margin: 0;
-    background: transparent;
-  }
-  .svadmin-steps[data-type='navigation'] .svadmin-steps__connector::before {
-    content: '›';
-    color: var(--muted-foreground);
-    font-size: 1rem;
-    line-height: 1.75rem;
-  }
-  :global([dir='rtl']) .svadmin-steps[data-type='navigation'] .svadmin-steps__connector::before {
-    content: '‹';
-  }
-  .svadmin-steps[data-type='navigation'] .svadmin-steps__connector-fill {
-    display: none;
-  }
-
-  @media (max-width: 40rem) {
-    .svadmin-steps[data-direction='horizontal']:not([data-responsive='false']) { flex-direction: column; }
-    .svadmin-steps[data-direction='horizontal']:not([data-responsive='false']) .svadmin-steps__connector { width: 1px; height: 1rem; margin-inline-start: 0.875rem; }
-    .svadmin-steps[data-direction='horizontal']:not([data-responsive='false']) .svadmin-steps__connector-fill {
-      inset-inline: 0;
-      inset-block-start: 0;
-      width: 100%;
-      height: 0;
-      transition: height 240ms var(--svadmin-motion-easing, cubic-bezier(0.4, 0, 0.2, 1));
-    }
-    .svadmin-steps[data-direction='horizontal']:not([data-responsive='false']) .svadmin-steps__connector[data-filled='true'] .svadmin-steps__connector-fill { height: 100%; }
-  }
-</style>

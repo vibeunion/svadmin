@@ -578,3 +578,15 @@ export {
   type CitationVerificationSemanticSlot,
   type CitationVerificationSummary,
 } from './components/CitationVerificationCard.svelte';
+
+// Horizon-31 Lane 3: pure-Tailwind ToolApprovalBatchCard.
+export {
+  default as ToolApprovalBatchCard,
+  computeToolApprovalBatchSummary,
+  type ToolApprovalBatchCardProps,
+  type ToolApprovalBatchDecision,
+  type ToolApprovalBatchItem,
+  type ToolApprovalBatchSemanticSlot,
+  type ToolApprovalBatchSummary,
+  type ToolApprovalRiskLevel,
+} from './components/ToolApprovalBatchCard.svelte';

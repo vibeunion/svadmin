@@ -25,6 +25,7 @@ import OpsCohortTopologySurfaceWidget from './components/OpsCohortTopologySurfac
 import PivotCheckCascaderSlaSurfaceWidget from './components/PivotCheckCascaderSlaSurfaceWidget.svelte';
 import GanttTransferDiffPermissionSurfaceWidget from './components/GanttTransferDiffPermissionSurfaceWidget.svelte';
 import RolloutSchemaCostBreadcrumbSurfaceWidget from './components/RolloutSchemaCostBreadcrumbSurfaceWidget.svelte';
+import TimelineAuditRateLimitEnvSurfaceWidget from './components/TimelineAuditRateLimitEnvSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -40,6 +41,7 @@ import { opsCohortTopologyWidgetDefinitions } from './ops-cohort-topology-defini
 import { pivotCheckCascaderSlaWidgetDefinitions } from './pivot-check-cascader-sla-definitions.js';
 import { ganttTransferDiffPermissionWidgetDefinitions } from './gantt-transfer-diff-permission-definitions.js';
 import { rolloutSchemaCostBreadcrumbWidgetDefinitions } from './rollout-schema-cost-breadcrumb-definitions.js';
+import { timelineAuditRateLimitEnvWidgetDefinitions } from './timeline-audit-ratelimit-env-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -197,6 +199,9 @@ export function createRichSurfaceCatalog(
   }
   for (const rsc of rolloutSchemaCostBreadcrumbWidgetDefinitions) {
     components.set(rsc.type, RolloutSchemaCostBreadcrumbSurfaceWidget);
+  }
+  for (const tare of timelineAuditRateLimitEnvWidgetDefinitions) {
+    components.set(tare.type, TimelineAuditRateLimitEnvSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

@@ -299,13 +299,13 @@
           widget.type === 'log-stream' ||
           widget.type === 'multi-select-filter' ||
           widget.type === 'approval-gate' ||
-          widget.type === 'runbook-step-list' || widget.type === 'trace-span-waterfall' || widget.type === 'decision-matrix-card' || widget.type === 'date-preset-bar' || widget.type === 'filter-chip-bar' || widget.type === 'cohort-heatmap-card' || widget.type === 'dependency-graph-card' || widget.type === 'check-card-group' || widget.type === 'pivot-cross-tab' || widget.type === 'cascader-path-bar' || widget.type === 'gantt-milestone-track' || widget.type === 'transfer-bucket-card' || widget.type === 'diff-stat-summary' || widget.type === 'permission-matrix-card' || widget.type === 'breadcrumb-bar' || widget.type === 'schema-field-table' || widget.type === 'release-rollout-card' || widget.type === 'cost-breakdown-card') &&
+          widget.type === 'runbook-step-list' || widget.type === 'trace-span-waterfall' || widget.type === 'decision-matrix-card' || widget.type === 'date-preset-bar' || widget.type === 'filter-chip-bar' || widget.type === 'cohort-heatmap-card' || widget.type === 'dependency-graph-card' || widget.type === 'check-card-group' || widget.type === 'pivot-cross-tab' || widget.type === 'cascader-path-bar' || widget.type === 'gantt-milestone-track' || widget.type === 'transfer-bucket-card' || widget.type === 'diff-stat-summary' || widget.type === 'permission-matrix-card' || widget.type === 'breadcrumb-bar' || widget.type === 'schema-field-table' || widget.type === 'release-rollout-card' || widget.type === 'cost-breakdown-card' || widget.type === 'timeline-feed' || widget.type === 'audit-diff-card' || widget.type === 'environment-matrix') &&
         typeof p['param'] === 'string' &&
         p['param'].length > 0
       ) {
         return true;
       }
-      if ((widget.type === 'alert-banner' || widget.type === 'command-snippet' || widget.type === 'property-card' || widget.type === 'slo-burn-card' || widget.type === 'quota-usage-card' || widget.type === 'anomaly-alert-card' || widget.type === 'sla-countdown-card' || widget.type === 'release-rollout-card') && typeof p['actionParam'] === 'string' && p['actionParam'].length > 0) {
+      if ((widget.type === 'alert-banner' || widget.type === 'command-snippet' || widget.type === 'property-card' || widget.type === 'slo-burn-card' || widget.type === 'quota-usage-card' || widget.type === 'anomaly-alert-card' || widget.type === 'sla-countdown-card' || widget.type === 'release-rollout-card' || widget.type === 'rate-limit-gauge') && typeof p['actionParam'] === 'string' && p['actionParam'].length > 0) {
         return true;
       }
       if (widget.type === 'empty-placeholder' && typeof p['resetParam'] === 'string' && p['resetParam'].length > 0) {

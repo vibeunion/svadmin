@@ -341,285 +341,155 @@
     }}
   />
 {:else}
-<div
-  class={cn('svadmin-slider', vertical && 'svadmin-slider--vertical', slotMap.classes.root, className)}
-  style={slotMap.styles.root}
-  data-invalid={invalid ? 'true' : undefined}
-  data-disabled={disabled ? 'true' : undefined}
-  data-required={required ? 'true' : undefined}
-  data-size={resolvedSize}
-  data-reverse={reverse ? 'true' : undefined}
-  data-vertical={vertical ? 'true' : undefined}
-  data-dragging={dragging ? 'true' : undefined}
->
-  <div class="svadmin-slider__control">
-    {#if name}
-      <input type="hidden" {name} value={normalizedValue} {disabled} {required} />
-    {/if}
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div
+    class={cn(
+      'svadmin-slider flex w-full flex-col items-stretch gap-1',
+      vertical && 'svadmin-slider--vertical h-[200px] w-auto flex-row items-center',
+      slotMap.classes.root,
+      className,
+    )}
+    style={slotMap.styles.root}
+    data-invalid={invalid ? 'true' : undefined}
+    data-disabled={disabled ? 'true' : undefined}
+    data-required={required ? 'true' : undefined}
+    data-size={resolvedSize}
+    data-reverse={reverse ? 'true' : undefined}
+    data-vertical={vertical ? 'true' : undefined}
+    data-dragging={dragging ? 'true' : undefined}
+  >
     <div
-      bind:this={trackEl}
-      class={cn('svadmin-slider__track', vertical && 'svadmin-slider__track--vertical', slotMap.classes.track)}
-      style={slotMap.styles.track}
-      data-slot="slider-track"
-      onpointerdown={handleTrackPointerDown}
-      onpointerenter={() => { hovered = true; }}
-      onpointerleave={() => { hovered = false; }}
+      class={cn(
+        'svadmin-slider__control flex w-full items-center gap-2',
+        vertical && 'h-full w-auto flex-col',
+      )}
     >
-      <div class="svadmin-slider__rail">
+      {#if name}
+        <input type="hidden" {name} value={normalizedValue} {disabled} {required} />
+      {/if}
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div
+        bind:this={trackEl}
+        class={cn(
+          'svadmin-slider__track relative flex h-5 min-w-0 flex-auto touch-none items-center select-none',
+          disabled ? 'cursor-not-allowed' : 'cursor-pointer',
+          vertical && 'svadmin-slider__track--vertical h-full w-5 justify-center',
+          slotMap.classes.track,
+        )}
+        style={slotMap.styles.track}
+        data-slot="slider-track"
+        onpointerdown={handleTrackPointerDown}
+        onpointerenter={() => { hovered = true; }}
+        onpointerleave={() => { hovered = false; }}
+      >
         <div
-          class={cn("svadmin-slider__range", slotMap.classes.range)}
-          data-slot="slider-range"
-          style={[vertical ? `bottom:${reverse ? 100 - pct : 0}%;height:${pct}%;` : `${startProp}:${reverse ? 100 - pct : 0}%;width:${pct}%;`, slotMap.styles.range].filter(Boolean).join(";")}
+          class={cn(
+            'svadmin-slider__rail relative h-1 w-full overflow-hidden rounded-full bg-[var(--svadmin-slider-rail-bg,var(--svadmin-fill-3,var(--muted)))]',
+            vertical && 'h-full w-1',
+          )}
+        >
+          <div
+            class={cn(
+              'svadmin-slider__range absolute rounded-full',
+              vertical ? 'inset-x-0' : 'inset-y-0',
+              disabled
+                ? 'bg-[var(--svadmin-text-4,var(--muted-foreground))]'
+                : invalid
+                  ? 'bg-destructive'
+                  : 'bg-[var(--svadmin-slider-track-bg,var(--primary))]',
+              slotMap.classes.range,
+            )}
+            data-slot="slider-range"
+            style={[vertical ? `bottom:${reverse ? 100 - pct : 0}%;height:${pct}%;` : `${startProp}:${reverse ? 100 - pct : 0}%;width:${pct}%;`, slotMap.styles.range].filter(Boolean).join(';')}
+          ></div>
+        </div>
+        {#if showTooltip}
+          <span
+            class={cn(
+              'svadmin-slider__tooltip pointer-events-none absolute z-10 rounded bg-[var(--color-tooltip-bg,var(--popover))] px-2 py-0.5 text-xs whitespace-nowrap text-[var(--color-white,var(--popover-foreground))] shadow-md',
+              vertical ? 'start-full ms-2 translate-y-1/2' : '-top-8 -translate-x-1/2 rtl:translate-x-1/2',
+            )}
+            data-slot="slider-tooltip"
+            style={vertical ? `bottom:${displayPct}%;` : `${startProp}:${displayPct}%;`}
+          >
+            {formatTooltip ? formatTooltip(normalizedValue) : normalizedValue}
+          </span>
+        {/if}
+        <div
+          {id}
+          role="slider"
+          tabindex={disabled ? -1 : 0}
+          class={cn(
+            'svadmin-slider__thumb absolute h-[var(--svadmin-slider-thumb-size,14px)] w-[var(--svadmin-slider-thumb-size,14px)] rounded-full border-2 shadow-control transition-transform duration-100 ease-out focus-visible:outline-[length:var(--svadmin-focus-width,2px)] focus-visible:outline-offset-[var(--svadmin-focus-offset,2px)] focus-visible:outline-ring',
+            vertical
+              ? 'left-1/2 -translate-x-1/2 translate-y-1/2'
+              : 'top-1/2 -translate-x-1/2 -translate-y-1/2 rtl:translate-x-1/2',
+            disabled
+              ? 'cursor-not-allowed border-[var(--svadmin-text-4,var(--muted-foreground))] bg-[var(--svadmin-fill-2,var(--muted))]'
+              : invalid
+                ? 'cursor-grab border-destructive bg-[var(--color-bg-2,var(--background))] hover:scale-[1.15] hover:shadow-[var(--svadmin-shadow-control),0_0_0_4px_var(--danger-light-2,color-mix(in_srgb,var(--destructive)_20%,transparent))] focus-visible:shadow-[var(--svadmin-shadow-control),0_0_0_4px_var(--danger-light-2,color-mix(in_srgb,var(--destructive)_20%,transparent))] data-[dragging=true]:shadow-[var(--svadmin-shadow-control),0_0_0_4px_var(--danger-light-2,color-mix(in_srgb,var(--destructive)_20%,transparent))]'
+                : 'cursor-grab border-[var(--svadmin-slider-thumb-border-color,var(--primary))] bg-[var(--color-bg-2,var(--background))] hover:scale-[1.15] hover:shadow-[var(--svadmin-shadow-control),0_0_0_4px_var(--primary-light-2,color-mix(in_srgb,var(--primary)_20%,transparent))] focus-visible:shadow-[var(--svadmin-shadow-control),0_0_0_4px_var(--primary-light-2,color-mix(in_srgb,var(--primary)_20%,transparent))] data-[dragging=true]:shadow-[var(--svadmin-shadow-control),0_0_0_4px_var(--primary-light-2,color-mix(in_srgb,var(--primary)_20%,transparent))]',
+            slotMap.classes.thumb,
+          )}
+          aria-label={ariaLabel}
+          aria-valuemin={min}
+          aria-valuemax={max}
+          aria-valuenow={normalizedValue}
+          aria-valuetext={formatTooltip ? formatTooltip(normalizedValue) : String(normalizedValue)}
+          aria-orientation={vertical ? 'vertical' : 'horizontal'}
+          aria-disabled={disabled ? 'true' : undefined}
+          aria-invalid={invalid ? 'true' : undefined}
+          aria-describedby={describedby}
+          data-dragging={dragging ? 'true' : undefined}
+          data-value={normalizedValue}
+          style={vertical ? `bottom:${displayPct}%;` : `${startProp}:${displayPct}%;`}
+          onpointerdown={handleThumbPointerDown}
+          onkeydown={handleThumbKeyDown}
         ></div>
       </div>
-      {#if showTooltip}
-        <span
-          class={cn(
-            'svadmin-slider__tooltip pointer-events-none absolute z-10 rounded px-2 py-0.5 text-xs shadow-md',
-            vertical ? 'start-full ms-2 translate-y-1/2' : '-top-8 -translate-x-1/2 rtl:translate-x-1/2',
-          )}
-          data-slot="slider-tooltip"
-          style={vertical ? `bottom:${displayPct}%;` : `${startProp}:${displayPct}%;`}
-        >
-          {formatTooltip ? formatTooltip(normalizedValue) : normalizedValue}
-        </span>
+      {#if showInput}
+        <input
+          type="number"
+          {min}
+          {max}
+          step={isMarksOnly ? 'any' : step}
+          {disabled}
+          value={normalizedValue}
+          aria-label={ariaLabel ? `${ariaLabel} ${sliderInputLabel}` : sliderInputLabel}
+          class="svadmin-input h-7 w-16 rounded-[2px] border-transparent bg-[var(--svadmin-fill-2)] text-xs hover:bg-[var(--svadmin-fill-3)] focus:border-[var(--ring)] focus:bg-[var(--card)]"
+          onchange={(e) => commitNumber(Number((e.currentTarget as HTMLInputElement).value))}
+        />
       {/if}
-      <div
-        {id}
-        role="slider"
-        tabindex={disabled ? -1 : 0}
-        class={cn("svadmin-slider__thumb", slotMap.classes.thumb)}
-        aria-label={ariaLabel}
-        aria-valuemin={min}
-        aria-valuemax={max}
-        aria-valuenow={normalizedValue}
-        aria-valuetext={formatTooltip ? formatTooltip(normalizedValue) : String(normalizedValue)}
-        aria-orientation={vertical ? 'vertical' : 'horizontal'}
-        aria-disabled={disabled ? 'true' : undefined}
-        aria-invalid={invalid ? 'true' : undefined}
-        aria-describedby={describedby}
-        data-dragging={dragging ? 'true' : undefined}
-        data-value={normalizedValue}
-        style={vertical ? `bottom:${displayPct}%;` : `${startProp}:${displayPct}%;`}
-        onpointerdown={handleThumbPointerDown}
-        onkeydown={handleThumbKeyDown}
-      ></div>
+      {#if showValue}<output for={id} class="min-w-[3ch] text-end text-muted-foreground tabular-nums">{normalizedValue}</output>{/if}
     </div>
-    {#if showInput}
-      <input
-        type="number"
-        {min}
-        {max}
-        step={isMarksOnly ? 'any' : step}
-        {disabled}
-        value={normalizedValue}
-        aria-label={ariaLabel ? `${ariaLabel} ${sliderInputLabel}` : sliderInputLabel}
-        class="svadmin-input h-7 w-16 text-xs rounded-[2px] border-transparent bg-[var(--svadmin-fill-2)] hover:bg-[var(--svadmin-fill-3)] focus:bg-[var(--card)] focus:border-[var(--ring)]"
-        onchange={(e) => commitNumber(Number((e.currentTarget as HTMLInputElement).value))}
-      />
+    {#if tickValues.length > 0}
+      <div class={cn('relative', vertical ? 'h-full w-2' : 'h-2')} data-slot="slider-ticks">
+        {#each tickValues as t (t)}
+          {@const tPct = ((t - min) / (max - min)) * 100}
+          {@const posPct = reverse ? 100 - tPct : tPct}
+          <span
+            class={cn('absolute bg-border', vertical ? 'start-0 h-px w-1.5' : 'top-0 h-1.5 w-px')}
+            style={vertical ? `bottom:${posPct}%;` : `${startProp}:${posPct}%;`}
+          ></span>
+        {/each}
+      </div>
     {/if}
-    {#if showValue}<output for={id}>{normalizedValue}</output>{/if}
+    {#if marks && Object.keys(marks).length > 0}
+      <div class={cn('relative', vertical ? 'h-full min-w-8' : 'h-5')} data-slot="slider-marks">
+        {#each Object.entries(marks) as [markVal, label] (markVal)}
+          {@const valNum = Number(markVal)}
+          {@const rawPctMark = boundsValid ? Math.min(100, Math.max(0, ((valNum - min) / (max - min)) * 100)) : 0}
+          {@const pctMark = reverse ? 100 - rawPctMark : rawPctMark}
+          <button
+            type="button"
+            class={cn('svadmin-slider__mark', slotMap.classes.mark)}
+            style={[vertical ? `bottom: ${pctMark}%;` : `${startProp}: ${pctMark}%;`, slotMap.styles.mark].filter(Boolean).join(';')}
+            {disabled}
+            onclick={() => commitNumber(valNum)}
+          >
+            {label}
+          </button>
+        {/each}
+      </div>
+    {/if}
   </div>
-  {#if tickValues.length > 0}
-    <div class={cn('relative', vertical ? 'h-full w-2' : 'h-2')} data-slot="slider-ticks">
-      {#each tickValues as t (t)}
-        {@const tPct = ((t - min) / (max - min)) * 100}
-        {@const posPct = reverse ? 100 - tPct : tPct}
-        <span
-          class={cn('absolute bg-border', vertical ? 'start-0 h-px w-1.5' : 'top-0 h-1.5 w-px')}
-          style={vertical ? `bottom:${posPct}%;` : `${startProp}:${posPct}%;`}
-        ></span>
-      {/each}
-    </div>
-  {/if}
-  {#if marks && Object.keys(marks).length > 0}
-    <div class={cn('relative', vertical ? 'h-full min-w-8' : 'h-5')} data-slot="slider-marks">
-      {#each Object.entries(marks) as [markVal, label] (markVal)}
-        {@const valNum = Number(markVal)}
-        {@const rawPctMark = boundsValid ? Math.min(100, Math.max(0, ((valNum - min) / (max - min)) * 100)) : 0}
-        {@const pctMark = reverse ? 100 - rawPctMark : rawPctMark}
-        <button
-          type="button"
-          class={cn("svadmin-slider__mark", slotMap.classes.mark)}
-          style={[vertical ? `bottom: ${pctMark}%;` : `${startProp}: ${pctMark}%;`, slotMap.styles.mark].filter(Boolean).join(";")}
-          disabled={disabled}
-          onclick={() => commitNumber(valNum)}
-        >
-          {label}
-        </button>
-      {/each}
-    </div>
-  {/if}
-</div>
 {/if}
-
-<style>
-  .svadmin-slider {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
-    inline-size: 100%;
-  }
-
-  .svadmin-slider__control {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    inline-size: 100%;
-  }
-
-  .svadmin-slider__track {
-    position: relative;
-    display: flex;
-    align-items: center;
-    flex: 1 1 auto;
-    min-inline-size: 0;
-    block-size: 20px;
-    cursor: pointer;
-    touch-action: none;
-    user-select: none;
-  }
-
-  .svadmin-slider__rail {
-    position: relative;
-    inline-size: 100%;
-    block-size: 4px;
-    border-radius: 9999px;
-    background: var(--svadmin-slider-rail-bg, var(--svadmin-fill-3, var(--muted)));
-    overflow: hidden;
-  }
-
-  .svadmin-slider__range {
-    position: absolute;
-    inset-block: 0;
-    border-radius: 9999px;
-    background: var(--svadmin-slider-track-bg, var(--primary));
-  }
-
-  .svadmin-slider__thumb {
-    position: absolute;
-    top: 50%;
-    inline-size: var(--svadmin-slider-thumb-size, 14px);
-    block-size: var(--svadmin-slider-thumb-size, 14px);
-    border: 2px solid var(--svadmin-slider-thumb-border-color, var(--primary));
-    border-radius: 9999px;
-    background: var(--color-bg-2, var(--background));
-    box-shadow: var(--svadmin-shadow-control, 0 1px 2px rgb(0 0 0 / 0.1));
-    transform: translate(-50%, -50%);
-    transition: transform var(--svadmin-duration-1, 0.1s) ease-out;
-    cursor: grab;
-  }
-
-  .svadmin-slider__tooltip {
-    background: var(--color-tooltip-bg, var(--popover));
-    color: var(--color-white, var(--popover-foreground));
-    white-space: nowrap;
-  }
-
-  .svadmin-slider__thumb:hover:not([aria-disabled='true']) {
-    transform: translate(-50%, -50%) scale(1.15);
-  }
-
-  .svadmin-slider__thumb:hover:not([aria-disabled='true']),
-  .svadmin-slider__thumb:focus-visible,
-  .svadmin-slider__thumb[data-dragging='true'] {
-    box-shadow: var(--svadmin-shadow-control, 0 1px 2px rgb(0 0 0 / 0.1)), 0 0 0 4px var(--primary-light-2, color-mix(in srgb, var(--primary) 20%, transparent));
-  }
-
-  .svadmin-slider[data-invalid='true'] .svadmin-slider__thumb:hover:not([aria-disabled='true']),
-  .svadmin-slider[data-invalid='true'] .svadmin-slider__thumb:focus-visible,
-  .svadmin-slider[data-invalid='true'] .svadmin-slider__thumb[data-dragging='true'] {
-    box-shadow: var(--svadmin-shadow-control, 0 1px 2px rgb(0 0 0 / 0.1)), 0 0 0 4px var(--danger-light-2, color-mix(in srgb, var(--destructive) 20%, transparent));
-  }
-
-  .svadmin-slider__thumb:focus-visible {
-    outline: var(--svadmin-focus-width, 2px) solid var(--ring);
-    outline-offset: var(--svadmin-focus-offset, 2px);
-  }
-
-  .svadmin-slider[data-invalid='true'] .svadmin-slider__range {
-    background: var(--destructive);
-  }
-
-  .svadmin-slider[data-invalid='true'] .svadmin-slider__thumb {
-    border-color: var(--destructive);
-  }
-
-  .svadmin-slider[data-disabled='true'] .svadmin-slider__track,
-  .svadmin-slider[data-disabled='true'] .svadmin-slider__thumb {
-    cursor: not-allowed;
-  }
-
-  .svadmin-slider[data-disabled='true'] .svadmin-slider__range {
-    background: var(--svadmin-text-4, var(--muted-foreground));
-  }
-
-  .svadmin-slider[data-disabled='true'] .svadmin-slider__thumb {
-    border-color: var(--svadmin-text-4, var(--muted-foreground));
-    background: var(--svadmin-fill-2, var(--muted));
-  }
-
-  .svadmin-slider output {
-    min-inline-size: 3ch;
-    color: var(--muted-foreground);
-    text-align: end;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .svadmin-slider--vertical {
-    inline-size: auto;
-    block-size: 200px;
-    flex-direction: row;
-    align-items: center;
-  }
-
-  .svadmin-slider--vertical .svadmin-slider__control {
-    flex-direction: column;
-    block-size: 100%;
-    inline-size: auto;
-  }
-
-  .svadmin-slider__track--vertical {
-    justify-content: center;
-    inline-size: 20px;
-    block-size: 100%;
-  }
-
-  .svadmin-slider__track--vertical .svadmin-slider__rail {
-    inline-size: 4px;
-    block-size: 100%;
-  }
-
-  .svadmin-slider__track--vertical .svadmin-slider__range {
-    inset-block: auto;
-    inset-inline: 0;
-  }
-
-  .svadmin-slider__track--vertical .svadmin-slider__thumb {
-    top: auto;
-    left: 50%;
-    transform: translate(-50%, 50%);
-  }
-
-  .svadmin-slider__track--vertical .svadmin-slider__thumb:hover:not([aria-disabled='true']) {
-    transform: translate(-50%, 50%) scale(1.15);
-  }
-
-  :global([dir='rtl']) .svadmin-slider__thumb {
-    transform: translate(50%, -50%);
-  }
-
-  :global([dir='rtl']) .svadmin-slider__thumb:hover:not([aria-disabled='true']) {
-    transform: translate(50%, -50%) scale(1.15);
-  }
-
-  :global([dir='rtl']) .svadmin-slider__track--vertical .svadmin-slider__thumb {
-    transform: translate(-50%, 50%);
-  }
-
-  :global([dir='rtl']) .svadmin-slider__track--vertical .svadmin-slider__thumb:hover:not([aria-disabled='true']) {
-    transform: translate(-50%, 50%) scale(1.15);
-  }
-</style>
