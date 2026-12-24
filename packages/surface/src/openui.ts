@@ -752,3 +752,5 @@ export * from './ops-cohort-topology-definitions.js';
 export * from './openui-timeseries-url-stdlib.js';
 export * from './pivot-check-cascader-sla-definitions.js';
 export * from './openui-finance-fuzzy-stdlib.js';
+export * from './gantt-transfer-diff-permission-definitions.js';
+export * from './openui-semver-security-stdlib.js';

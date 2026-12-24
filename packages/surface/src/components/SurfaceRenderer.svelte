@@ -299,7 +299,7 @@
           widget.type === 'log-stream' ||
           widget.type === 'multi-select-filter' ||
           widget.type === 'approval-gate' ||
-          widget.type === 'runbook-step-list' || widget.type === 'trace-span-waterfall' || widget.type === 'decision-matrix-card' || widget.type === 'date-preset-bar' || widget.type === 'filter-chip-bar' || widget.type === 'cohort-heatmap-card' || widget.type === 'dependency-graph-card' || widget.type === 'check-card-group' || widget.type === 'pivot-cross-tab' || widget.type === 'cascader-path-bar') &&
+          widget.type === 'runbook-step-list' || widget.type === 'trace-span-waterfall' || widget.type === 'decision-matrix-card' || widget.type === 'date-preset-bar' || widget.type === 'filter-chip-bar' || widget.type === 'cohort-heatmap-card' || widget.type === 'dependency-graph-card' || widget.type === 'check-card-group' || widget.type === 'pivot-cross-tab' || widget.type === 'cascader-path-bar' || widget.type === 'gantt-milestone-track' || widget.type === 'transfer-bucket-card' || widget.type === 'diff-stat-summary' || widget.type === 'permission-matrix-card') &&
         typeof p['param'] === 'string' &&
         p['param'].length > 0
       ) {

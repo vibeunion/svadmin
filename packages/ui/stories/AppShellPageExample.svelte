@@ -34,10 +34,10 @@
 </script>
 
 {#snippet account()}
-  <div class="demo-account" aria-label="李明，审核员" title="李明，审核员">
+  <div class="demo-account flex items-center gap-2 px-2 text-xs" aria-label="李明，审核员" title="李明，审核员">
     <UserRound size={16} aria-hidden="true" />
     {#if !collapsed}
-      <div><strong>李明</strong><span>审核员</span></div>
+      <div><strong>李明</strong><span class="block text-muted-foreground">审核员</span></div>
     {/if}
   </div>
 {/snippet}
@@ -51,10 +51,14 @@
 >
   {#snippet sidebar()}
     {#each groups as group (group.label)}
-      <div class="demo-group">
-        <p class="demo-group-label">{collapsed ? '' : group.label}</p>
+      <div class="demo-group grid gap-1">
+        <p class="demo-group-label m-0 px-2 text-xs font-semibold text-muted-foreground">{collapsed ? '' : group.label}</p>
         {#each group.items as item (item)}
-          <button type="button" class="demo-nav-item" class:demo-nav-item--active={item === '委托单'} aria-label={item}>
+          <button
+            type="button"
+            class="demo-nav-item flex h-(--svadmin-control-h,2rem) cursor-pointer items-center gap-2 rounded-md border-0 px-2 text-start text-sm no-underline {item === '委托单' ? 'demo-nav-item--active bg-accent font-semibold text-accent-foreground' : 'bg-transparent text-sidebar-foreground hover:bg-muted'}"
+            aria-label={item}
+          >
             <group.icon size={16} aria-hidden="true" />
             {#if !collapsed}<span>{item}</span>{/if}
           </button>
@@ -62,9 +66,13 @@
       </div>
     {/each}
     {#if withSidebarFooter}
-      <div class="demo-group">
+      <div class="demo-group grid gap-1">
         {#each archives as archive (archive.id)}
-          <a class="demo-nav-item" href={`#/archives/${archive.id}`} aria-label={archive.label}>
+          <a
+            class="demo-nav-item flex h-(--svadmin-control-h,2rem) cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent px-2 text-start text-sm text-sidebar-foreground no-underline hover:bg-muted"
+            href={`#/archives/${archive.id}`}
+            aria-label={archive.label}
+          >
             <Inbox size={16} aria-hidden="true" />
             {#if !collapsed}<span>{archive.label}</span>{/if}
           </a>
@@ -74,7 +82,7 @@
   {/snippet}
 
   {#snippet topbar()}
-    <div class="demo-search">
+    <div class="demo-search flex w-[min(100%,24rem)] items-center gap-2 text-muted-foreground">
       <Search size={16} aria-hidden="true" />
       <Input bind:value={query} placeholder="搜索委托单、报告、客户" aria-label="搜索" />
     </div>
@@ -86,7 +94,7 @@
 
   {#snippet aside()}
     <PagePattern kind="detail" title="审核轨迹" description="最近的审批与变更记录">
-      <ul class="demo-timeline">
+      <ul class="demo-timeline m-0 grid list-none gap-2 p-0 text-sm text-muted-foreground">
         <li>10:24 李明 提交报告初稿</li>
         <li>09:58 王静 补充原始记录</li>
         <li>昨天 陈浩 完成方法确认</li>
@@ -101,19 +109,25 @@
 
   <PagePattern kind="list" title="委托单" description="审核未完成的委托单并分派任务" eyebrow="业务">
     {#snippet toolbar()}
-      <div class="demo-toolbar">
+      <div class="demo-toolbar flex w-full flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>{rows.length} 条记录</span>
         <span>当前视图：全部</span>
       </div>
     {/snippet}
-    <div class="demo-table" role="table" aria-label="委托单列表">
-      <div class="demo-row demo-row--head" role="row">
+    <div class="demo-table grid overflow-hidden rounded-lg border border-border bg-card" role="table" aria-label="委托单列表">
+      <div
+        class="demo-row demo-row--head grid min-h-(--svadmin-row-h,2.5rem) grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] items-center gap-3 bg-muted px-4 text-xs font-semibold text-muted-foreground"
+        role="row"
+      >
         <span role="columnheader">客户</span>
         <span role="columnheader">负责人</span>
         <span role="columnheader">状态</span>
       </div>
       {#each rows as row (row.name)}
-        <div class="demo-row" role="row">
+        <div
+          class="demo-row grid min-h-(--svadmin-row-h,2.5rem) grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] items-center gap-3 border-t border-border px-4 text-sm text-foreground"
+          role="row"
+        >
           <span role="cell">{row.name}</span>
           <span role="cell">{row.owner}</span>
           <span role="cell">{row.status}</span>
@@ -122,102 +136,3 @@
     </div>
   </PagePattern>
 </AppShellPage>
-
-<style>
-  .demo-group {
-    display: grid;
-    gap: var(--svadmin-space-1);
-  }
-  .demo-group-label {
-    margin: 0;
-    padding-inline: var(--svadmin-space-2);
-    color: var(--muted-foreground);
-    font-size: var(--svadmin-text-caption);
-    font-weight: 600;
-  }
-  .demo-nav-item {
-    display: flex;
-    align-items: center;
-    gap: var(--svadmin-space-2);
-    height: var(--svadmin-control-h);
-    border: 0;
-    border-radius: var(--radius-md);
-    background: transparent;
-    padding-inline: var(--svadmin-space-2);
-    color: var(--sidebar-foreground, var(--foreground));
-    font-size: var(--svadmin-text-body);
-    text-align: start;
-    text-decoration: none;
-    cursor: pointer;
-  }
-  .demo-account {
-    display: flex;
-    align-items: center;
-    gap: var(--svadmin-space-2);
-    padding-inline: var(--svadmin-space-2);
-    font-size: var(--svadmin-text-caption);
-  }
-  .demo-account span {
-    display: block;
-    color: var(--muted-foreground);
-  }
-  .demo-nav-item:hover {
-    background: var(--muted);
-  }
-  .demo-nav-item--active {
-    background: var(--accent);
-    color: var(--accent-foreground);
-    font-weight: 600;
-  }
-  .demo-search {
-    display: flex;
-    align-items: center;
-    gap: var(--svadmin-space-2);
-    width: min(100%, 24rem);
-    color: var(--muted-foreground);
-  }
-  .demo-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--svadmin-space-2);
-    width: 100%;
-    color: var(--muted-foreground);
-    font-size: var(--svadmin-text-caption);
-  }
-  .demo-table {
-    display: grid;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--card);
-    overflow: hidden;
-  }
-  .demo-row {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
-    align-items: center;
-    gap: var(--svadmin-space-3);
-    min-height: var(--svadmin-row-h);
-    border-top: 1px solid var(--border);
-    padding-inline: var(--svadmin-space-4);
-    font-size: var(--svadmin-text-body);
-    color: var(--foreground);
-  }
-  .demo-row--head {
-    border-top: 0;
-    background: var(--muted);
-    color: var(--muted-foreground);
-    font-size: var(--svadmin-text-label);
-    font-weight: 600;
-  }
-  .demo-timeline {
-    display: grid;
-    gap: var(--svadmin-space-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    color: var(--muted-foreground);
-    font-size: var(--svadmin-text-body);
-  }
-</style>

@@ -25,17 +25,17 @@
   }
 
   function bannerSurfaceClass(tone: unknown): string {
-    if (tone === 'success') return 'bg-emerald-500/12 text-foreground border-emerald-500/25';
-    if (tone === 'warning') return 'bg-[var(--warning-light-1,rgba(245,158,11,0.12))] text-foreground border-amber-500/25';
-    if (tone === 'danger') return 'bg-[var(--danger-light-1,rgba(239,68,68,0.12))] text-foreground border-destructive/25';
+    if (tone === 'success') return 'bg-success/12 text-foreground border-success/25';
+    if (tone === 'warning') return 'bg-warning/12 text-foreground border-warning/25';
+    if (tone === 'danger') return 'bg-destructive/12 text-foreground border-destructive/25';
     if (tone === 'neutral') return 'bg-[var(--svadmin-fill-2,var(--muted))] text-foreground border-transparent';
     return 'bg-primary/10 text-foreground border-primary/20';
   }
 
   function tagChipClass(tone: unknown, selected: boolean): string {
     if (selected) return 'bg-primary text-primary-foreground font-medium';
-    if (tone === 'success') return 'bg-emerald-500/14 text-emerald-700 dark:text-emerald-300';
-    if (tone === 'warning') return 'bg-amber-500/15 text-amber-700 dark:text-amber-300';
+    if (tone === 'success') return 'bg-success/15 text-success';
+    if (tone === 'warning') return 'bg-warning/15 text-warning';
     if (tone === 'danger') return 'bg-destructive/14 text-destructive';
     if (tone === 'info') return 'bg-primary/12 text-primary';
     return 'bg-[var(--svadmin-fill-2,var(--muted))] text-foreground';

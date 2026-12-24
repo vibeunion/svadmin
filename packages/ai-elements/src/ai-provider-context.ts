@@ -27,6 +27,7 @@ export type AIComponentName =
   | 'RetrievalProvenanceCard'
   | 'EvalScorecard'
   | 'MemoryContextCard'
+  | 'PromptVariableFormCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

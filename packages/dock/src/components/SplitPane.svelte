@@ -35,7 +35,13 @@
   });
 </script>
 
-<div class={cn('svadmin-split-pane', className)} data-direction={direction}>
+<div
+  class={cn(
+    'svadmin-split-pane flex h-full min-h-0 w-full min-w-0 [&_[data-pane-group]]:h-full [&_[data-pane-group]]:w-full',
+    className,
+  )}
+  data-direction={direction}
+>
   <PaneGroup
     bind:this={group}
     {direction}
@@ -45,7 +51,13 @@
   >
     {#each panes as pane, index (pane.id)}
       {#if index > 0}
-        <PaneResizer class="svadmin-split-pane__resizer" aria-label={resizerLabel} />
+        <PaneResizer
+          class={cn(
+            'svadmin-split-pane__resizer relative shrink-0 bg-border transition-colors hover:bg-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring data-[active]:bg-primary',
+            direction === 'horizontal' ? 'w-px cursor-col-resize' : 'h-px cursor-row-resize',
+          )}
+          aria-label={resizerLabel}
+        />
       {/if}
       <Pane
         {...(pane.defaultSize === undefined ? {} : { defaultSize: pane.defaultSize })}
@@ -59,39 +71,3 @@
     {/each}
   </PaneGroup>
 </div>
-
-<style>
-  .svadmin-split-pane {
-    display: flex;
-    width: 100%;
-    height: 100%;
-    min-width: 0;
-    min-height: 0;
-  }
-  .svadmin-split-pane :global([data-pane-group]) {
-    width: 100%;
-    height: 100%;
-  }
-  .svadmin-split-pane :global(.svadmin-split-pane__resizer) {
-    position: relative;
-    flex: 0 0 auto;
-    background: var(--border);
-    transition: background-color var(--svadmin-motion-fast, 120ms) ease;
-  }
-  .svadmin-split-pane[data-direction='horizontal'] :global(.svadmin-split-pane__resizer) {
-    width: 1px;
-    cursor: col-resize;
-  }
-  .svadmin-split-pane[data-direction='vertical'] :global(.svadmin-split-pane__resizer) {
-    height: 1px;
-    cursor: row-resize;
-  }
-  .svadmin-split-pane :global(.svadmin-split-pane__resizer:hover),
-  .svadmin-split-pane :global(.svadmin-split-pane__resizer[data-active]) {
-    background: var(--primary);
-  }
-  .svadmin-split-pane :global(.svadmin-split-pane__resizer:focus-visible) {
-    outline: 2px solid var(--ring);
-    outline-offset: 1px;
-  }
-</style>

@@ -28,7 +28,12 @@
 	let dialogOpen = $state(false);
 </script>
 
-	<div class="svadmin-component-story" class:dark={theme === "dark"} data-theme="indigo" data-design-theme={theme}>
+	<div
+		class="svadmin-component-story flex min-h-32 flex-wrap items-center gap-3 bg-background p-6 text-foreground"
+		class:dark={theme === "dark"}
+		data-theme="indigo"
+		data-design-theme={theme}
+	>
 	{#if kind === "button"}
 		<Button>Default</Button>
 		<Button variant="outline">Outline</Button>
@@ -42,7 +47,7 @@
 			<option value="review">Review</option>
 		</Select>
 	{:else if kind === "checkbox"}
-		<label><Checkbox aria-label="Checkbox" size="compact" /> Enabled</label>
+		<label class="inline-flex items-center gap-2"><Checkbox aria-label="Checkbox" size="compact" /> Enabled</label>
 	{:else if kind === "tabs"}
 		<Tabs.Root value="overview">
 			<Tabs.List aria-label="Tabs">
@@ -90,22 +95,3 @@
 		<StatusBadge status="danger" label="Blocked" />
 	{/if}
 </div>
-
-<style>
-	.svadmin-component-story {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.75rem;
-		padding: 1.5rem;
-		color: var(--foreground);
-		background: var(--background);
-		min-height: 8rem;
-	}
-
-	label {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-	}
-</style>

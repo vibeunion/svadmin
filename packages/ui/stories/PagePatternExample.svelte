@@ -78,7 +78,7 @@
   }
 </script>
 
-<div class="example">
+<div class="example box-border min-h-screen bg-background p-6 text-sm text-foreground max-sm:p-4">
   <PagePattern {kind} title={titles[kind]}>
     {#snippet actions()}
       {#if kind === 'list' && activeState === 'ready'}
@@ -87,7 +87,7 @@
     {/snippet}
     {#snippet toolbar()}
       {#if kind === 'list' && activeState === 'ready' && mode === 'list'}
-        <div class="list-tools">
+        <div class="list-tools grid gap-3">
           <StatusTabs items={statusTabs} value={statusFilter} onchange={selectStatus} />
           <FilterToolbar bind:query={() => query, resetSearch} placeholder="搜索客户项目" clearLabel="清除搜索" />
         </div>
@@ -96,7 +96,7 @@
     {#snippet metrics()}
       {#if kind === 'dashboard' && activeState === 'ready'}
         {#each rows as row (row.name)}
-          <div class="metric"><span>{row.status}</span><strong>{row.count}</strong></div>
+          <div class="metric grid min-w-0 gap-2 border-b border-border py-4"><span class="text-muted-foreground">{row.status}</span><strong class="text-[28px]">{row.count}</strong></div>
         {/each}
       {/if}
     {/snippet}
@@ -110,16 +110,29 @@
           {#snippet control()}<Input id={`${id}-name`} value={name} oninput={event => { name = event.currentTarget.value; }} />{/snippet}
         </SettingsFieldRow>
       </SettingsGroup>
-      <div class="commands">
-        <span role="status">{name !== savedName ? '有未保存的修改' : savedOnce ? '已保存至本次演示' : ''}</span>
+      <div class="commands flex flex-wrap items-center justify-end gap-2">
+        <span class="me-auto" role="status">{name !== savedName ? '有未保存的修改' : savedOnce ? '已保存至本次演示' : ''}</span>
         <Button disabled={!name.trim() || (mode === 'create' ? rows.some(row => row.name === name.trim()) : name === savedName)} onclick={save}><Save size={16} />保存</Button>
       </div>
     {:else if kind === 'detail'}
-      <dl><dt>客户名称</dt><dd>{active.name}</dd><dt>负责人</dt><dd>{active.owner}</dd><dt>状态</dt><dd>{active.status}</dd></dl>
+      <dl class="m-0 grid grid-cols-[minmax(80px,1fr)_minmax(0,3fr)] gap-4"><dt class="text-muted-foreground">客户名称</dt><dd class="m-0 [overflow-wrap:anywhere]">{active.name}</dd><dt class="text-muted-foreground">负责人</dt><dd class="m-0 [overflow-wrap:anywhere]">{active.owner}</dd><dt class="text-muted-foreground">状态</dt><dd class="m-0 [overflow-wrap:anywhere]">{active.status}</dd></dl>
     {:else if kind === 'workspace'}
-      <div class="workarea">
-        <nav aria-label="项目选择">{#each rows as row, index (row.name)}<button class:chosen={selected === index} aria-pressed={selected === index} onclick={() => { selected = index; }}>{row.name}<small>{row.status}</small></button>{/each}</nav>
-        <section aria-label="项目详情"><h2>{active.name}</h2><dl><dt>负责人</dt><dd>{active.owner}</dd><dt>状态</dt><dd>{active.status}</dd></dl></section>
+      <div class="workarea grid grid-cols-[minmax(200px,1fr)_minmax(0,3fr)] gap-6 max-sm:grid-cols-1">
+        <nav aria-label="项目选择" class="grid content-start border-e border-border pe-4 max-sm:border-e-0 max-sm:border-b max-sm:pe-0">
+          {#each rows as row, index (row.name)}
+            <button
+              class="cursor-pointer border-0 p-3 text-start font-[inherit] text-foreground [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring {selected === index ? 'chosen bg-muted' : 'bg-transparent'}"
+              aria-pressed={selected === index}
+              onclick={() => { selected = index; }}
+            >
+              {row.name}<small class="mt-2 block text-muted-foreground">{row.status}</small>
+            </button>
+          {/each}
+        </nav>
+        <section aria-label="项目详情" class="min-w-0">
+          <h2 class="m-0 mb-6 text-lg leading-normal [overflow-wrap:anywhere]">{active.name}</h2>
+          <dl class="m-0 grid grid-cols-[minmax(80px,1fr)_minmax(0,3fr)] gap-4"><dt class="text-muted-foreground">负责人</dt><dd class="m-0 [overflow-wrap:anywhere]">{active.owner}</dd><dt class="text-muted-foreground">状态</dt><dd class="m-0 [overflow-wrap:anywhere]">{active.status}</dd></dl>
+        </section>
       </div>
     {:else}
       {#if kind === 'list' && selectedRows.length > 0}
@@ -140,23 +153,23 @@
           {#snippet action()}<Button variant="outline" onclick={() => resetSearch('')}>清除筛选</Button>{/snippet}
         </DataState>
       {:else}
-        <div class="table-scroll">
-          <table><thead><tr>
-            {#if kind === 'list'}<th scope="col" class="select-column"><span class="sr-only">选择</span></th>{/if}
-            <th scope="col">客户项目</th><th scope="col">负责人</th><th scope="col">状态</th>
-            {#if kind === 'list'}<th scope="col" class="action-column"><span class="sr-only">操作</span></th>{/if}
+        <div class="table-scroll min-w-0 overflow-x-auto">
+          <table class="w-full table-fixed border-collapse"><thead><tr>
+            {#if kind === 'list'}<th scope="col" class="select-column w-10 border-b border-border bg-muted px-2 py-3 text-start font-medium"><span class="sr-only">选择</span></th>{/if}
+            <th scope="col" class="border-b border-border bg-muted p-3 text-start font-medium first:w-[55%] [overflow-wrap:anywhere]">客户项目</th><th scope="col" class="border-b border-border bg-muted p-3 text-start font-medium [overflow-wrap:anywhere]">负责人</th><th scope="col" class="border-b border-border bg-muted p-3 text-start font-medium [overflow-wrap:anywhere]">状态</th>
+            {#if kind === 'list'}<th scope="col" class="action-column w-[52px] border-b border-border bg-muted px-1 py-3 text-end font-medium"><span class="sr-only">操作</span></th>{/if}
           </tr></thead>
             <tbody>{#each kind === 'dashboard' ? rows : visible as row (row.name)}<tr>
               {#if kind === 'list'}
-                <td class="select-column">
-                  <input type="checkbox" aria-label={`选择记录 ${row.name}`} checked={selectedNames.includes(row.name)} onchange={() => toggleSelected(row.name)} />
+                <td class="select-column w-10 border-b border-border px-2 py-3">
+                  <input type="checkbox" class="size-4 accent-primary" aria-label={`选择记录 ${row.name}`} checked={selectedNames.includes(row.name)} onchange={() => toggleSelected(row.name)} />
                 </td>
               {/if}
-              <td>{row.name}</td>
-              <td>{row.owner}</td>
-              <td><StatusBadge status={row.status === '已完成' ? 'success' : row.status === '待审核' ? 'warning' : 'info'} label={row.status} /></td>
+              <td class="border-b border-border p-3 text-start [overflow-wrap:anywhere]">{row.name}</td>
+              <td class="border-b border-border p-3 text-start [overflow-wrap:anywhere]">{row.owner}</td>
+              <td class="border-b border-border p-3 text-start [overflow-wrap:anywhere]"><StatusBadge status={row.status === '已完成' ? 'success' : row.status === '待审核' ? 'warning' : 'info'} label={row.status} /></td>
               {#if kind === 'list'}
-                <td class="action-column">
+                <td class="action-column w-[52px] border-b border-border px-1 py-3 text-end">
                   <DropdownMenu.Root>
                     <DropdownMenu.Trigger>
                       {#snippet child({ props })}
@@ -173,7 +186,7 @@
             </tr>{/each}</tbody>
           </table>
         </div>
-        {#if kind === 'list'}<div class="commands"><span>共 {filtered.length} 项</span>
+        {#if kind === 'list'}<div class="commands flex flex-wrap items-center justify-end gap-2"><span class="me-auto">共 {filtered.length} 项</span>
           <Button variant="outline" size="icon" title="上一页" aria-label="上一页" disabled={page === 0} onclick={() => { page -= 1; }}><ArrowLeft size={16} /></Button>
           <Button variant="outline" size="icon" title="下一页" aria-label="下一页" disabled={(page + 1) * 2 >= filtered.length} onclick={() => { page += 1; }}><ArrowRight size={16} /></Button>
         </div>{/if}
@@ -181,33 +194,3 @@
     {/if}
   </PagePattern>
 </div>
-
-<style>
-  .example { padding: 24px; color: var(--foreground); background: var(--background); min-height: 100vh; box-sizing: border-box; font-size: 14px; }
-  .metric { min-width: 0; border-bottom: 1px solid var(--border); padding: 16px 0; display: grid; gap: 8px; }
-  .metric strong { font-size: 28px; }
-  .metric span, dt, small { color: var(--muted-foreground); }
-  .commands { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
-  .commands span { margin-right: auto; }
-  .list-tools { display: grid; gap: 12px; }
-  .table-scroll { min-width: 0; overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  th, td { text-align: left; padding: 12px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
-  th:first-child { width: 55%; }
-  th { background: var(--muted); font-weight: 500; }
-  .select-column { width: 40px; padding-inline: 8px; }
-  .action-column { width: 52px; padding-inline: 4px; text-align: right; }
-  input[type='checkbox'] { width: 16px; height: 16px; accent-color: var(--primary); }
-  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-  dl { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(0, 3fr); gap: 16px; margin: 0; }
-  dd { margin: 0; overflow-wrap: anywhere; }
-  .workarea { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(0, 3fr); gap: 24px; }
-  nav { display: grid; align-content: start; border-right: 1px solid var(--border); padding-right: 16px; }
-  nav button { border: 0; padding: 12px; background: transparent; color: var(--foreground); text-align: left; font: inherit; overflow-wrap: anywhere; cursor: pointer; }
-  nav button.chosen { background: var(--muted); }
-  nav button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-  small { display: block; margin-top: 8px; }
-  section { min-width: 0; }
-  h2 { font-size: 18px; line-height: 1.5; margin: 0 0 24px; overflow-wrap: anywhere; }
-  @media (max-width: 640px) { .example { padding: 16px; } .workarea { grid-template-columns: minmax(0, 1fr); } nav { border-right: 0; padding-right: 0; border-bottom: 1px solid var(--border); } }
-</style>

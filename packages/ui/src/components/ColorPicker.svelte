@@ -385,6 +385,15 @@
     }
   }
 
+  const COLOR_PICKER_BLOCK_SIZE: Record<ColorPickerSize, string> = {
+    mini: 'block-size: var(--svadmin-control-h-mini, 24px);',
+    small: 'block-size: var(--svadmin-control-h-sm, 28px);',
+    default: 'block-size: var(--svadmin-control-h, 32px);',
+    large: 'block-size: var(--svadmin-control-h-lg, 36px);',
+  };
+  const COLOR_PICKER_TRIGGER_CLASS =
+    'svadmin-color-picker w-10 cursor-pointer rounded-[var(--border-radius-small,2px)] border border-[var(--svadmin-input-border-color,transparent)] bg-[var(--svadmin-input-bg,var(--svadmin-fill-2,var(--muted)))] p-0.5 data-[size=mini]:w-7 data-[size=small]:w-8 data-[size=large]:w-12 data-[variant=outlined]:border-border data-[variant=outlined]:bg-card data-[variant=filled]:border-transparent data-[variant=filled]:bg-[var(--svadmin-fill-2,var(--muted))] data-[variant=borderless]:border-transparent data-[variant=borderless]:bg-transparent data-[variant=underlined]:rounded-none data-[variant=underlined]:border-x-0 data-[variant=underlined]:border-t-0 data-[variant=underlined]:border-b-border data-[invalid=true]:border-destructive focus-visible:border-ring focus-visible:bg-card focus-visible:outline-[length:var(--svadmin-input-focus-ring-width,0px)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-ring disabled:cursor-not-allowed disabled:border-transparent disabled:bg-[var(--svadmin-fill-2,var(--muted))] disabled:text-[var(--svadmin-text-4)] disabled:opacity-100';
+
   function handleClear(): void {
     if (disabled) return;
     value = '';
@@ -398,7 +407,8 @@
   <div class={cn('svadmin-color-picker-root inline-flex flex-col gap-1.5', slotMap.classes.root, className)} style={slotMap.styles.root}>
     <div class="inline-flex items-center gap-2">
       <input
-        class="svadmin-color-picker"
+        class={cn('block', COLOR_PICKER_TRIGGER_CLASS)}
+        style={COLOR_PICKER_BLOCK_SIZE[size]}
         data-size={size}
         data-variant={variant}
         {id}
@@ -469,7 +479,8 @@
             data-invalid={invalid || undefined}
             aria-label={ariaLabel ?? componentText(i18n, activeLocale, 'colorPicker.placeholder', config.localeMessages)}
             aria-describedby={describedby}
-            class={cn("svadmin-color-picker svadmin-color-picker__trigger inline-flex items-center justify-center", slotMap.classes.trigger)} style={slotMap.styles.trigger}
+            class={cn(COLOR_PICKER_TRIGGER_CLASS, 'svadmin-color-picker__trigger inline-flex items-center justify-center', slotMap.classes.trigger)}
+            style={slotMap.styles.trigger ? `${COLOR_PICKER_BLOCK_SIZE[size]} ${slotMap.styles.trigger}` : COLOR_PICKER_BLOCK_SIZE[size]}
           >
             <span
               class={cn("svadmin-color-picker__swatch-fill h-full w-full rounded-xs", slotMap.classes.swatch)}
@@ -600,10 +611,10 @@
             }
           }}
         >
-          <div class="svadmin-color-panel__sv-white absolute inset-0"></div>
+          <div class="svadmin-color-panel__sv-white absolute inset-0 rtl:[background:linear-gradient(to_left,var(--color-white,Canvas),transparent)]"></div>
           <div class="svadmin-color-panel__sv-black absolute inset-0"></div>
           <span
-            class="pointer-events-none absolute h-3 w-3 -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow"
+            class="pointer-events-none absolute h-3 w-3 -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--color-white,Canvas)] shadow"
             style={`inset-inline-start: ${hsva.s}%; top: ${100 - hsva.v}%;`}
           ></span>
         </div>
@@ -735,26 +746,4 @@
   </div>
 {/if}
 
-<style>
-  .svadmin-color-picker {
-    display: block;
-    inline-size: 40px;
-    block-size: var(--svadmin-control-h, 32px);
-    padding: 2px;
-    border: 1px solid var(--svadmin-input-border-color, transparent);
-    border-radius: var(--border-radius-small, 2px);
-    background: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted)));
-    cursor: pointer;
-  }
-  .svadmin-color-picker[data-size='mini'] { inline-size: 28px; block-size: var(--svadmin-control-h-mini, 24px); }
-  .svadmin-color-picker[data-size='small'] { inline-size: 32px; block-size: var(--svadmin-control-h-sm, 28px); }
-  .svadmin-color-picker[data-size='large'] { inline-size: 48px; block-size: var(--svadmin-control-h-lg, 36px); }
-  .svadmin-color-picker[data-variant='outlined'] { background: var(--card); border-color: var(--border); }
-  .svadmin-color-picker[data-variant='filled'] { background: var(--svadmin-fill-2, var(--muted)); border-color: transparent; }
-  .svadmin-color-picker[data-variant='borderless'] { background: transparent; border-color: transparent; }
-  .svadmin-color-picker[data-variant='underlined'] { border-radius: 0; border-inline: none; border-top: none; border-bottom-color: var(--border); }
-  .svadmin-color-picker[data-invalid='true'] { border-color: var(--destructive); }
-  .svadmin-color-picker:focus-visible { border-color: var(--ring); background: var(--card); outline: var(--svadmin-input-focus-ring-width, 0px) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
-  .svadmin-color-picker:disabled { cursor: not-allowed; opacity: 1; border-color: transparent; background: var(--svadmin-fill-2, var(--muted)); color: var(--svadmin-text-4); }
-  :global([dir='rtl']) .svadmin-color-panel__sv-white { background: linear-gradient(to left, var(--color-white, white), transparent); }
-</style>
+

@@ -406,6 +406,38 @@ function summarizeWidgetLines(widgets: readonly SurfaceWidget[]): {
       const budget = typeof p['budgetMinutes'] === 'number' ? p['budgetMinutes'] : 60;
       markdownLines.push(`**${title}**: ${rem}m remaining of ${budget}m SLA`);
       htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: ${escapeNotificationHtml(`${rem}m remaining of ${budget}m SLA`)}`);
+    } else if (w.type === 'gantt-milestone-track') {
+      const tasks = Array.isArray(p['tasks']) ? p['tasks'] : [];
+      const summaries = tasks
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => `${String(it['label'] ?? '')} (${String(it['status'] ?? 'on-track')})`);
+      markdownLines.push(`**${title}** — ${summaries.join(' -> ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(summaries.join(' -> '))}`);
+    } else if (w.type === 'transfer-bucket-card') {
+      const keys = Array.isArray(p['defaultTargetKeys']) ? p['defaultTargetKeys'] : [];
+      const items = Array.isArray(p['items']) ? p['items'] : [];
+      markdownLines.push(`**${title}**: ${keys.length}/${items.length} assigned`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: ${escapeNotificationHtml(`${keys.length}/${items.length} assigned`)}`);
+    } else if (w.type === 'diff-stat-summary') {
+      const files = Array.isArray(p['files']) ? p['files'] : [];
+      let adds = 0;
+      let dels = 0;
+      for (const f of files) {
+        if (f && typeof f === 'object') {
+          const rec = f as Record<string, unknown>;
+          adds += typeof rec['additions'] === 'number' ? rec['additions'] : 0;
+          dels += typeof rec['deletions'] === 'number' ? rec['deletions'] : 0;
+        }
+      }
+      markdownLines.push(`**${title}**: ${files.length} files (+${adds} / -${dels})`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: ${escapeNotificationHtml(`${files.length} files (+${adds} / -${dels})`)}`);
+    } else if (w.type === 'permission-matrix-card') {
+      const rows = Array.isArray(p['rows']) ? p['rows'] : [];
+      const roles = rows
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => String(it['roleLabel'] ?? it['roleId'] ?? ''));
+      markdownLines.push(`**${title}** — Roles: ${roles.join(', ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — Roles: ${escapeNotificationHtml(roles.join(', '))}`);
     } else if (w.type === 'segmented-filter' || w.type === 'filter-pills') {
       const opts = Array.isArray(p['options']) ? p['options'] : [];
       const labels = opts

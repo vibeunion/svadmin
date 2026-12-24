@@ -95,7 +95,7 @@
 
 <span
   bind:this={anchor}
-  class="svadmin-ai-tooltip__anchor"
+  class="svadmin-ai-tooltip__anchor inline-flex"
   role="presentation"
   onpointerenter={() => show()}
   onpointerleave={hide}
@@ -110,7 +110,7 @@
     use:portal
     bind:this={tooltip}
     id={tooltipId}
-    class="svadmin-ai-tooltip"
+    class="svadmin-ai-tooltip pointer-events-none fixed z-[1000] w-max max-w-[min(16rem,calc(100vw-1rem))] rounded-md border border-border bg-popover px-2 py-1.5 text-xs leading-tight text-popover-foreground shadow-md"
     role="tooltip"
     style:left={`${left}px`}
     style:top={`${top}px`}
@@ -118,8 +118,3 @@
     {content}
   </div>
 {/if}
-
-<style>
-  .svadmin-ai-tooltip__anchor { display: inline-flex; }
-  .svadmin-ai-tooltip { position: fixed; z-index: 1000; width: max-content; max-width: min(16rem, calc(100vw - 1rem)); padding: 0.375rem 0.5rem; border: 1px solid var(--border, transparent); border-radius: min(var(--radius, 0.5rem), 0.375rem); background: var(--popover, var(--foreground, CanvasText)); color: var(--popover-foreground, var(--background, Canvas)); box-shadow: 0 0.25rem 0.75rem color-mix(in srgb, var(--foreground, CanvasText) 14%, transparent); font-size: 0.75rem; line-height: 1.25; pointer-events: none; }
-</style>

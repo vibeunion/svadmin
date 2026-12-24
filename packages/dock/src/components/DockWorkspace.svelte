@@ -37,15 +37,27 @@
   const resolvedDescription = $derived(description ?? defaultLabels.workspaceDescription);
 </script>
 
-<section class={cn('svadmin-dock-workspace', className)} aria-label={resolvedTitle}>
-  <header class="svadmin-dock-workspace__header">
+<section
+  class={cn(
+    'svadmin-dock-workspace grid h-full min-h-96 w-full grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-lg border border-border bg-card',
+    className,
+  )}
+  aria-label={resolvedTitle}
+>
+  <header class="svadmin-dock-workspace__header flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-border px-4 py-3.5">
     <div class="svadmin-dock-workspace__heading">
-      <h2>{resolvedTitle}</h2>
-      {#if resolvedDescription}<p>{resolvedDescription}</p>{/if}
+      <h2 class="m-0 text-[0.9375rem] font-semibold text-foreground">{resolvedTitle}</h2>
+      {#if resolvedDescription}
+        <p class="m-0 mt-0.5 text-xs text-muted-foreground">{resolvedDescription}</p>
+      {/if}
     </div>
-    {#if actions}<div class="svadmin-dock-workspace__actions">{@render actions()}</div>{/if}
+    {#if actions}
+      <div class="svadmin-dock-workspace__actions inline-flex items-center gap-2">
+        {@render actions()}
+      </div>
+    {/if}
   </header>
-  <div class="svadmin-dock-workspace__body">
+  <div class="svadmin-dock-workspace__body min-h-0 [&_.svadmin-dock]:rounded-none [&_.svadmin-dock]:border-0">
     <DockLayout
       {panels}
       {locale}
@@ -57,31 +69,3 @@
     />
   </div>
 </section>
-
-<style>
-  .svadmin-dock-workspace {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
-    width: 100%;
-    height: 100%;
-    min-height: 24rem;
-    overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--card);
-  }
-  .svadmin-dock-workspace__header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem 1rem;
-    padding: 0.875rem 1rem;
-    border-bottom: 1px solid var(--border);
-  }
-  .svadmin-dock-workspace__heading h2 { margin: 0; font-size: var(--svadmin-text-body, 0.9375rem); font-weight: 650; }
-  .svadmin-dock-workspace__heading p { margin: 0.2rem 0 0; color: var(--muted-foreground); font-size: var(--svadmin-text-caption, 0.75rem); }
-  .svadmin-dock-workspace__actions { display: inline-flex; align-items: center; gap: 0.5rem; }
-  .svadmin-dock-workspace__body { min-height: 0; }
-  .svadmin-dock-workspace__body :global(.svadmin-dock) { border: 0; border-radius: 0; }
-</style>

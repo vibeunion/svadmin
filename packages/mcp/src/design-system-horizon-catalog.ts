@@ -605,6 +605,21 @@ export const HORIZON_COMPONENT_CATALOG: readonly HorizonDesignSpec[] = [
     ['sessionId', 'title', 'subtitle', 'entries', 'defaultScope', 'collapsible', 'defaultExpanded', 'onSelectMemory', 'onTogglePin', 'onForgetMemory', 'onClearStale', 'computeMemoryContextSummary'],
     [], [], ['root', 'header', 'summary', 'scopes', 'items', 'actions'], '--svadmin-ai-',
     ['Mount `MemoryContextCard` in agent sidebars or turn footers so users can audit recalled/written memories, pin critical instructions, and forget or prune stale memories.']),
+  spec('GanttTransferDiffPermissionWidgets', '@svadmin/surface', '@svadmin/surface/rich', SURFACE_STYLE, 'generative-surface',
+    'Zero-`<style>` pure-Tailwind in-canvas OpenUI Gantt milestone schedule track, dual-bucket transfer configurator, multi-file diff-stat summary & RBAC permission matrix cards (`GanttMilestoneTrack` + `computeGanttMilestoneLayout`, `TransferBucketCard`, `DiffStatSummary` + `computeDiffStatSummary`, `PermissionMatrixCard` + `computePermissionMatrixSummary`) across Rich/Chat catalogs (79 Rich / 91 total surface widgets), Svelte 5 codegen, and 8-channel IM compilers.',
+    ['GanttMilestoneTrack', 'TransferBucketCard', 'DiffStatSummary', 'PermissionMatrixCard', 'tasks', 'horizonDays', 'items', 'defaultTargetKeys', 'files', 'actions', 'rows', 'param'],
+    [], [], ['surface', 'gantt-milestone-track', 'transfer-bucket-card', 'diff-stat-summary', 'permission-matrix-card'], '--svadmin-surface-',
+    ['Use `GanttMilestoneTrack` for project/release schedules, configure allowlists in-canvas with `TransferBucketCard`, summarize multi-file PRs via `DiffStatSummary`, and audit RBAC grants with `PermissionMatrixCard`.']),
+  spec('OpenUISemverSecurityStdlib', '@svadmin/surface', '@svadmin/surface/openui', SURFACE_STYLE, 'generative-surface',
+    'Zero-eval OpenUI SemVer comparison, IRR/payback financial return, min-max scaling, frequency table, prototype-safe left hash-join, PII/secret redaction & POSIX cron humanizer stdlib (`@SemverCompare`, `@Irr`, `@PaybackPeriod`, `@MinMaxScale`, `@FreqTable`, `@KeyJoin`, `@RedactSensitive`, `@ParseCronSummary` — reaching 101 built-in extended stdlib functions) in `BUILTIN_SEMVER_SECURITY_STDLIB_FUNCTIONS`.',
+    ['@SemverCompare', '@Irr', '@PaybackPeriod', '@MinMaxScale', '@FreqTable', '@KeyJoin', '@RedactSensitive', '@ParseCronSummary'],
+    [], [], ['surface', 'expression'], '--svadmin-surface-',
+    ['Use `@SemverCompare(a, b)`, `@Irr(cashflows)`, `@PaybackPeriod(cashflows)`, `@KeyJoin(orders, users, "userId", "id")`, `@RedactSensitive(logLine)`, and `@ParseCronSummary(cron)` inside zero-eval OpenUI expressions.']),
+  spec('PromptVariableFormCard', '@svadmin/ai-elements', '@svadmin/ai-elements', AI_STYLE, 'ai-workspace',
+    'Zero-`<style>` pure-Tailwind enterprise prompt template variable inspector & live interpolation runner card (`extractPromptTemplateVariables`, `mergePromptVariableSchemas`, `computePromptVariableSummary`, `interpolatePromptTemplate`, typed `text | textarea | select | number | boolean` fields, one-click `presets`, live preview, missing-required submit gate, and `AIProvider` telemetry).',
+    ['templateId', 'title', 'subtitle', 'template', 'variables', 'initialValues', 'presets', 'showPreview', 'onApplyPrompt', 'onValuesChange', 'extractPromptTemplateVariables', 'computePromptVariableSummary', 'interpolatePromptTemplate'],
+    [], [], ['root', 'header', 'presets', 'variables', 'preview', 'actions'], '--svadmin-ai-',
+    ['Pair `PromptVariableFormCard` with `Prompts` or `Sender` so parameterized `{{variable}}` playbooks validate required inputs and preview the interpolated prompt before sending.']),
 ];
 
 export const HORIZON_SEMANTIC_GUIDANCE: readonly string[] = [

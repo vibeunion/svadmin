@@ -36,127 +36,45 @@
 </script>
 
 <section
-  class={cn('svadmin-data-table-shell', className)}
-  class:svadmin-data-table-shell--sticky-actions={stickyActions}
+  class={cn(
+    'svadmin-data-table-shell min-w-0 overflow-hidden rounded-md border border-border bg-card',
+    stickyActions &&
+      'svadmin-data-table-shell--sticky-actions [&>.svadmin-data-table-shell__viewport>table>:is(thead,tbody,tfoot)>tr>:is(th,td):last-child]:sticky [&>.svadmin-data-table-shell__viewport>table>:is(thead,tbody,tfoot)>tr>:is(th,td):last-child]:right-0 [&>.svadmin-data-table-shell__viewport>table>:is(thead,tbody,tfoot)>tr>:is(th,td):last-child]:z-[2] [&>.svadmin-data-table-shell__viewport>table>:is(thead,tbody,tfoot)>tr>:is(th,td):last-child]:bg-card [&>.svadmin-data-table-shell__viewport>table>:is(thead,tbody,tfoot)>tr>:is(th,td):last-child]:shadow-[-1px_0_var(--border)] [&>.svadmin-data-table-shell__viewport>[data-slot=table-container]>table>:is(thead,tbody,tfoot)>tr>:is(th,td):last-child]:sticky [&>.svadmin-data-table-shell__viewport>[data-slot=table-container]>table>:is(thead,tbody,tfoot)>tr>:is(th,td):last-child]:right-0 [&>.svadmin-data-table-shell__viewport>[data-slot=table-container]>table>:is(thead,tbody,tfoot)>tr>:is(th,td):last-child]:z-[2] [&>.svadmin-data-table-shell__viewport>[data-slot=table-container]>table>:is(thead,tbody,tfoot)>tr>:is(th,td):last-child]:bg-card [&>.svadmin-data-table-shell__viewport>[data-slot=table-container]>table>:is(thead,tbody,tfoot)>tr>:is(th,td):last-child]:shadow-[-1px_0_var(--border)] [&>.svadmin-data-table-shell__viewport>table>thead>tr>th:last-child]:z-[3] [&>.svadmin-data-table-shell__viewport>table>thead>tr>th:last-child]:bg-muted [&>.svadmin-data-table-shell__viewport>[data-slot=table-container]>table>thead>tr>th:last-child]:z-[3] [&>.svadmin-data-table-shell__viewport>[data-slot=table-container]>table>thead>tr>th:last-child]:bg-muted',
+    className,
+  )}
   aria-label={caption}
   data-svadmin-data-table-shell
 >
   {#if title || toolbar}
-    <header class="svadmin-data-table-shell__header" data-slot="data-table-shell-header">
+    <header
+      class="svadmin-data-table-shell__header flex min-h-16 flex-wrap items-center justify-between gap-x-5 gap-y-3.5 border-b border-border bg-card px-5 py-3.5 max-sm:items-stretch"
+      data-slot="data-table-shell-header"
+    >
       {#if title}
-        <div class="svadmin-data-table-shell__heading">
-          <h2 class="svadmin-data-table-shell__title">{title}</h2>
+        <div class="svadmin-data-table-shell__heading inline-flex min-w-0 items-baseline gap-2.5">
+          <h2 class="svadmin-data-table-shell__title m-0 text-base leading-[1.35] font-bold text-foreground">{title}</h2>
           {#if count !== undefined}
-            <span class="svadmin-data-table-shell__count" data-svadmin-data-table-count>{listText(i18n, 'common.total', { total: count })}</span>
+            <span class="svadmin-data-table-shell__count text-[0.8125rem] tabular-nums text-muted-foreground" data-svadmin-data-table-count>{listText(i18n, 'common.total', { total: count })}</span>
           {/if}
         </div>
       {/if}
       {#if toolbar}
-        <div class="svadmin-data-table-shell__toolbar" data-slot="data-table-shell-toolbar">{@render toolbar()}</div>
+        <div class="svadmin-data-table-shell__toolbar flex flex-wrap items-center gap-2.5 max-sm:w-full" data-slot="data-table-shell-toolbar">{@render toolbar()}</div>
       {/if}
     </header>
   {/if}
-  <div class="svadmin-data-table-shell__viewport" data-slot="data-table-shell-viewport">
+  <div
+    class="svadmin-data-table-shell__viewport relative block w-full max-w-full min-w-0 overflow-x-auto [overscroll-behavior-inline:contain] [scrollbar-width:thin] [&_[data-slot=table-container]]:w-full [&_[data-slot=table-container]]:max-w-full [&_[data-slot=table-container]]:min-w-0 [&_[data-slot=table-container]]:overflow-visible [&>table>thead>tr>th]:sticky [&>table>thead>tr>th]:top-0 [&>table>thead>tr>th]:z-[1] [&>table>thead>tr>th]:border-b [&>table>thead>tr>th]:border-border [&>table>thead>tr>th]:bg-muted [&>[data-slot=table-container]>table>thead>tr>th]:sticky [&>[data-slot=table-container]>table>thead>tr>th]:top-0 [&>[data-slot=table-container]>table>thead>tr>th]:z-[1] [&>[data-slot=table-container]>table>thead>tr>th]:border-b [&>[data-slot=table-container]>table>thead>tr>th]:border-border [&>[data-slot=table-container]>table>thead>tr>th]:bg-muted"
+    data-slot="data-table-shell-viewport"
+  >
     {@render children()}
   </div>
   {#if footer}
-    <footer class="svadmin-data-table-shell__footer" data-slot="data-table-shell-footer">
+    <footer
+      class="svadmin-data-table-shell__footer border-t border-border bg-card px-5 py-3 [&>[data-svadmin-cursor-list-footer]]:border-t-0 [&>[data-svadmin-cursor-list-footer]]:pt-0"
+      data-slot="data-table-shell-footer"
+    >
       {@render footer()}
     </footer>
   {/if}
 </section>
-
-<style>
-  .svadmin-data-table-shell {
-    min-width: 0;
-    overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 0.5rem);
-    background: var(--card, var(--background));
-  }
-  .svadmin-data-table-shell__header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.875rem 1.25rem;
-    min-height: 4rem;
-    border-bottom: 1px solid var(--border);
-    padding: 0.875rem 1.25rem;
-    background: var(--card, var(--background));
-  }
-  .svadmin-data-table-shell__heading {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.6rem;
-    min-width: 0;
-  }
-  .svadmin-data-table-shell__title {
-    margin: 0;
-    color: var(--foreground);
-    font-size: 1rem;
-    font-weight: 700;
-    line-height: 1.35;
-  }
-  .svadmin-data-table-shell__count {
-    color: var(--muted-foreground);
-    font-size: 0.8125rem;
-    font-variant-numeric: tabular-nums;
-  }
-  .svadmin-data-table-shell__toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.625rem;
-  }
-  .svadmin-data-table-shell__viewport {
-    position: relative;
-    display: block;
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scrollbar-width: thin;
-  }
-  .svadmin-data-table-shell__footer {
-    border-top: 1px solid var(--border);
-    padding: 0.75rem 1.25rem;
-    background: var(--card, var(--background));
-  }
-  :global(.svadmin-data-table-shell__footer > [data-svadmin-cursor-list-footer]) {
-    border-top: 0;
-    padding-top: 0;
-  }
-  :global(.svadmin-data-table-shell__viewport [data-slot='table-container']) {
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    overflow: visible;
-  }
-  :global(.svadmin-data-table-shell__viewport > table > thead > tr > th),
-  :global(.svadmin-data-table-shell__viewport > [data-slot='table-container'] > table > thead > tr > th) {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    border-bottom: 1px solid var(--border);
-    background: var(--muted);
-  }
-  :global(.svadmin-data-table-shell--sticky-actions > .svadmin-data-table-shell__viewport > table > :is(thead, tbody, tfoot) > tr > :is(th, td):last-child),
-  :global(.svadmin-data-table-shell--sticky-actions > .svadmin-data-table-shell__viewport > [data-slot='table-container'] > table > :is(thead, tbody, tfoot) > tr > :is(th, td):last-child) {
-    position: sticky;
-    right: 0;
-    z-index: 2;
-    background: var(--card, var(--background));
-    box-shadow: -1px 0 var(--border);
-  }
-  :global(.svadmin-data-table-shell--sticky-actions > .svadmin-data-table-shell__viewport > table > thead > tr > th:last-child),
-  :global(.svadmin-data-table-shell--sticky-actions > .svadmin-data-table-shell__viewport > [data-slot='table-container'] > table > thead > tr > th:last-child) {
-    z-index: 3;
-    background: var(--muted);
-  }
-  @media (max-width: 640px) {
-    .svadmin-data-table-shell__header { align-items: stretch; }
-    .svadmin-data-table-shell__toolbar { width: 100%; }
-  }
-</style>

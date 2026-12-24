@@ -7,6 +7,7 @@
 import type { SurfaceMutationBinding } from './mutations.js';
 import type { SurfaceParamBindingsSpec } from './reactive-params.js';
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
+import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
 import { renderIncidentGovernanceWidgetMarkup } from './codegen-incident-widgets.js';
 import { renderOpsCohortTopologyWidgetMarkup } from './codegen-ops-cohort-widgets.js';
 import { renderPivotCheckCascaderSlaWidgetMarkup } from './codegen-pivot-check-widgets.js';
@@ -715,7 +716,8 @@ export function renderSurfaceWidgetMarkup(
       renderIncidentGovernanceWidgetMarkup(widget, innerIndent, title) ??
       renderFinOpsTraceWidgetMarkup(widget, innerIndent, title) ??
       renderOpsCohortTopologyWidgetMarkup(widget, innerIndent, title) ??
-      renderPivotCheckCascaderSlaWidgetMarkup(widget, innerIndent, title);
+      renderPivotCheckCascaderSlaWidgetMarkup(widget, innerIndent, title) ??
+      renderGanttTransferDiffPermissionWidgetMarkup(widget, innerIndent, title);
     if (extraLines) {
       lines.push(...extraLines);
     } else {

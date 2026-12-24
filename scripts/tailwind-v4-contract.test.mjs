@@ -27,6 +27,10 @@ test('@svadmin/ui, @svadmin/ui-enterprise, @svadmin/ai-elements, and @svadmin/su
     ...(existsSync(resolve(root, 'packages/ui-enterprise/dist/tailwind.css'))
       ? ['packages/ui-enterprise/dist/tailwind.css']
       : []),
+    'packages/dock/src/tailwind.css',
+    ...(existsSync(resolve(root, 'packages/dock/dist/tailwind.css'))
+      ? ['packages/dock/dist/tailwind.css']
+      : []),
     'packages/ai-elements/dist/tailwind.css',
     'packages/surface/dist/tailwind.css',
   ]) {

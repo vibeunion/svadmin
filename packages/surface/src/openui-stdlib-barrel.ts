@@ -11,6 +11,7 @@ import { BUILTIN_MATH_TEXT_STDLIB_FUNCTIONS } from './openui-math-text-stdlib.js
 import { BUILTIN_OBJECT_SET_STDLIB_FUNCTIONS } from './openui-object-set-stdlib.js';
 import { BUILTIN_RECORD_METRIC_STDLIB_FUNCTIONS } from './openui-record-metric-stdlib.js';
 import { BUILTIN_SET_WINDOW_STDLIB_FUNCTIONS } from './openui-set-window-stdlib.js';
+import { BUILTIN_SEMVER_SECURITY_STDLIB_FUNCTIONS } from './openui-semver-security-stdlib.js';
 import { BUILTIN_STAT_ARRAY_STDLIB_FUNCTIONS } from './openui-stat-array-stdlib.js';
 import { BUILTIN_STDLIB_FUNCTIONS } from './openui-stdlib-functions.js';
 import { BUILTIN_STRING_PREDICATE_STDLIB_FUNCTIONS } from './openui-string-predicate-stdlib.js';
@@ -29,4 +30,5 @@ export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] 
   ...BUILTIN_MATH_TEXT_STDLIB_FUNCTIONS,
   ...BUILTIN_TIMESERIES_URL_STDLIB_FUNCTIONS,
   ...BUILTIN_FINANCE_FUZZY_STDLIB_FUNCTIONS,
+  ...BUILTIN_SEMVER_SECURITY_STDLIB_FUNCTIONS,
 ];

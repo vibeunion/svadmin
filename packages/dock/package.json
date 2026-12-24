@@ -24,6 +24,7 @@
       "svelte": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./tailwind.css": "./dist/tailwind.css",
     "./components/*.svelte": {
       "types": "./dist/components/*.svelte.d.ts",
       "svelte": "./dist/components/*.svelte",

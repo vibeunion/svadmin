@@ -77,13 +77,14 @@ describe('DataTableShell', () => {
     expect(translate).toHaveBeenCalledWith('common.total', { total: 12 });
   });
 
-  it('keeps the scrollable viewport relatively positioned to contain absolute descendants', () => {
+  it('keeps the scrollable viewport relatively positioned via pure Tailwind utilities without <style>', () => {
     const candidate = [
       resolve(process.cwd(), 'src/components/DataTableShell.svelte'),
       resolve(process.cwd(), 'packages/ui/src/components/DataTableShell.svelte'),
     ].find((path) => existsSync(path));
     if (!candidate) throw new Error('Could not locate DataTableShell.svelte');
     const source = readFileSync(candidate, 'utf8');
-    expect(source).toMatch(/\.svadmin-data-table-shell__viewport\s*\{[^}]*position:\s*relative;/);
+    expect(source).toContain('svadmin-data-table-shell__viewport relative');
+    expect(source).not.toContain('<style');
   });
 });
