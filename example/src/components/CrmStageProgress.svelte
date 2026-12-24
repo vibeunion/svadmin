@@ -23,7 +23,7 @@
     aria-valuenow={percentage}
   >
     <div
-      class="h-full rounded-full bg-primary transition-[width] duration-200 ease-out motion-reduce:transition-none"
+      class="fill h-full rounded-full bg-primary transition-[width] duration-200 ease-out motion-reduce:transition-none"
       style:width={`${percentage}%`}
     ></div>
   </div>
