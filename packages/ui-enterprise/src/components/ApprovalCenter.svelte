@@ -215,18 +215,18 @@
 </script>
 
 <section class="svadmin-approval-center grid min-w-0 gap-4" aria-label={title ?? i18n.t('approval.title')} data-svadmin-approval-center data-svadmin-approval-view={view} data-svadmin-approval-state={centerState}>
-  <header class="svadmin-approval-center__header flex items-center justify-between gap-2" data-svadmin-approval-header>
+  <header class="flex items-center justify-between gap-2" data-svadmin-approval-header>
     <div>
       <h2>{title ?? i18n.t('approval.title')}</h2>
     </div>
     <Button type="button" variant="outline" size="sm" aria-label={i18n.t('common.refresh')} disabled={loading || actionPending} onclick={() => void load()}>
-      <RefreshCw class={loading ? 'svadmin-approval-center__spin animate-spin' : ''} />
+      <RefreshCw class={loading ? 'animate-spin' : ''} />
     </Button>
   </header>
-  <div class="svadmin-approval-center__toolbar flex flex-wrap items-center gap-2" data-svadmin-approval-toolbar>
+  <div class="flex flex-wrap items-center gap-2" data-svadmin-approval-toolbar>
     <Button type="button" aria-pressed={view === 'pending'} variant={view === 'pending' ? 'default' : 'outline'} onclick={() => switchView('pending')}>{i18n.t('approval.pending')}</Button>
     <Button type="button" aria-pressed={view === 'history'} variant={view === 'history' ? 'default' : 'outline'} onclick={() => switchView('history')}>{i18n.t('approval.history')}</Button>
-    <label class="svadmin-approval-center__search flex min-w-[min(100%,20rem)] items-center gap-2">
+    <label class="flex min-w-[min(100%,20rem)] items-center gap-2">
       <Search aria-hidden="true" />
       <Input value={search} oninput={scheduleSearch} placeholder={i18n.t('approval.search')} aria-label={i18n.t('approval.search')} />
     </label>
@@ -234,8 +234,8 @@
   {#if error && records.length > 0 && !actionOpen}
     <div role="alert">{i18n.t(`approval.${error}`)}</div>
   {/if}
-  <div class="svadmin-approval-center__body grid grid-cols-1 overflow-hidden rounded-[var(--radius)] border border-border bg-card sm:grid-cols-[minmax(12rem,0.8fr)_minmax(0,1.6fr)]" data-svadmin-approval-body>
-    <div class="svadmin-approval-center__list max-h-60 overflow-auto border-b border-border sm:max-h-none sm:border-e sm:border-b-0" data-svadmin-approval-list>
+  <div class="grid grid-cols-1 overflow-hidden rounded-[var(--radius)] border border-border bg-card shadow-none sm:grid-cols-[minmax(12rem,0.8fr)_minmax(0,1.6fr)]" data-svadmin-approval-body>
+    <div class="max-h-60 overflow-auto border-b border-border sm:max-h-none sm:border-e sm:border-b-0" data-svadmin-approval-list>
       {#if loading}
         <DataState state="loading" />
       {:else if records.length === 0 && error}
@@ -258,7 +258,7 @@
           <button
             type="button"
             aria-pressed={record.id === selectedId}
-            class="grid min-h-[var(--svadmin-table-head-h,2.5rem)] w-full gap-1 border-0 border-b border-border p-3 text-start transition-colors {record.id === selectedId ? 'selected bg-primary/8 text-primary' : 'bg-transparent text-foreground hover:bg-[var(--svadmin-fill-1,var(--muted))]'}"
+            class="grid min-h-[var(--svadmin-table-head-h,2.5rem)] w-full gap-1 rounded-none border-0 border-b border-border p-3 text-start transition-colors {record.id === selectedId ? 'selected bg-[color-mix(in_srgb,var(--primary)_8%,var(--card))] text-primary' : 'bg-transparent text-foreground hover:bg-[var(--svadmin-fill-1,var(--muted))]'}"
             onclick={() => selectedId = record.id}
           >
             <strong>{record.title}</strong>
@@ -267,10 +267,10 @@
         {/each}
       {/if}
     </div>
-    <div class="svadmin-approval-center__detail grid min-w-0 gap-3 p-4" data-svadmin-approval-detail>
+    <div class="flex min-w-0 flex-col items-stretch gap-2 p-4" data-svadmin-approval-detail>
       {#if activeRecord}
         <h3>{activeRecord.title}</h3>
-        <Badge variant="outline">{activeRecord.status}</Badge>
+        <Badge variant="outline" class="w-fit">{activeRecord.status}</Badge>
         <p>{i18n.t('approval.applicant', { name: activeRecord.applicant })}</p>
         {#if activeRecord.attachments.length}
           <h4>{i18n.t('approval.attachments')}</h4>
@@ -279,7 +279,7 @@
         <h4>{i18n.t('approval.history')}</h4>
         <ol class="m-0 ps-5">{#each activeRecord.history as event (event.id)}<li>{event.actor} · {event.action} · {event.comment || '—'}</li>{/each}</ol>
         {#if provider.transition && activeRecord.allowedActions.length}
-          <div class="svadmin-approval-center__actions flex items-center gap-2">
+          <div class="flex items-center gap-2">
             {#each activeRecord.allowedActions as action (action.id)}
               <Button type="button" disabled={actionPending} onclick={() => openAction(action.id)}>{action.label}</Button>
             {/each}
@@ -290,7 +290,7 @@
       {/if}
     </div>
   </div>
-  <footer class="svadmin-approval-center__footer flex items-center justify-between gap-2" data-svadmin-approval-pagination>
+  <footer class="flex items-center justify-between gap-2" data-svadmin-approval-pagination>
     <Button type="button" aria-label={i18n.t('common.prev')} title={i18n.t('common.prev')} variant="outline" disabled={page <= 1 || loading} onclick={() => { page -= 1; }}>
       <ChevronLeft />
     </Button>
@@ -303,7 +303,7 @@
 
 <Dialog.Root bind:open={actionOpen}>
   {#if actionDialog && activeRecord}
-    <Dialog.Content class="svadmin-approval-center__dialog grid w-[min(28rem,calc(100vw-2rem))] gap-4" aria-label={activeAction?.label ?? i18n.t('common.confirmAction')}>
+    <Dialog.Content class="grid w-[min(28rem,calc(100vw-2rem))] gap-4" aria-label={activeAction?.label ?? i18n.t('common.confirmAction')}>
       <Dialog.Header>
         <Dialog.Title>{activeAction?.label}</Dialog.Title>
         <Dialog.Description>{i18n.t('approval.comment')}</Dialog.Description>

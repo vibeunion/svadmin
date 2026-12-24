@@ -34,6 +34,7 @@ export type AIComponentName =
   | 'AgentSandboxExecutionCard'
   | 'ContextCacheMetricsCard'
   | 'StructuredOutputValidatorCard'
+  | 'VoiceSessionTelemetryCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

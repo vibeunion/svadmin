@@ -176,8 +176,7 @@
 	<div
 		data-streamdown="code-block-body"
 		data-language={language}
-		style="height: fit-content; width: 100%;"
-		class={streamdown.theme.code.container}
+		class={`h-fit w-full ${streamdown.theme.code.container}`}
 	>
 		{#if renderedLines}
 			<pre class={streamdown.theme.code.pre}><code

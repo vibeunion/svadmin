@@ -84,7 +84,7 @@
     errorLevel,
     boostLevel = true,
     color = 'var(--svadmin-ink, black)',
-    background = 'var(--color-white, white)',
+    background = 'var(--svadmin-color-white, white)',
     bgColor,
     status = 'normal',
     statusRender,
@@ -345,7 +345,7 @@
     {#if effectiveStatus !== 'normal'}
       <div
         class={cn(
-          'svadmin-qr-code__mask absolute inset-2 flex flex-col items-center justify-center gap-2 rounded-[var(--border-radius-small,2px)] bg-[color-mix(in_srgb,var(--card,white)_92%,transparent)] p-[var(--svadmin-space-2)] text-center',
+          'svadmin-qr-code__mask absolute inset-2 flex flex-col items-center justify-center gap-2 rounded-[var(--border-radius-small,2px)] bg-[color-mix(in_srgb,var(--card,Canvas)_92%,transparent)] p-[var(--svadmin-space-2)] text-center',
           anatomy.classes.overlay,
         )}
         style={anatomy.styles.overlay}

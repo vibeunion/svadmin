@@ -290,5 +290,8 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('TenantIsolationCard').components.some((c) => c.name === 'TenantBackupDnsAbTestWidgets')).toBe(true);
     expect(searchCatalog('@LiftPercent').components.some((c) => c.name === 'OpenUITenantExperimentStdlib')).toBe(true);
     expect(searchCatalog('StructuredOutputValidatorCard').components.some((c) => c.name === 'StructuredOutputValidatorCard')).toBe(true);
+    expect(searchCatalog('SsoFederationCard').components.some((c) => c.name === 'SsoPoolReplicaFinOpsWidgets')).toBe(true);
+    expect(searchCatalog('@PoolSaturation').components.some((c) => c.name === 'OpenUIPoolReplicaFinOpsStdlib')).toBe(true);
+    expect(searchCatalog('VoiceSessionTelemetryCard').components.some((c) => c.name === 'VoiceSessionTelemetryCard')).toBe(true);
   });
 });

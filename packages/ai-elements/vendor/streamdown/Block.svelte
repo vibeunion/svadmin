@@ -87,7 +87,7 @@
 	{@html securityHtmlBlock}
 {:else}
 	{#if dir}
-		<div data-streamdown-dir={dir} {dir} style="display: contents;">
+		<div data-streamdown-dir={dir} {dir} class="contents">
 			<BlockTokens {tokens} {isIncomplete} {isStatic} />
 		</div>
 	{:else}

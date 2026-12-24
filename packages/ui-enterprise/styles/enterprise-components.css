@@ -1,89 +1,10 @@
 /*  Enterprise component anatomy rules (@svadmin/ui-enterprise)  */
 
 @layer components {
-
-.svadmin-approval-card__header,
-.svadmin-approval-card__title-row,
-.svadmin-approval-card__actions {
-  display: flex;
-  align-items: center;
-}
-
-.svadmin-approval-card__status-icon,
-.svadmin-approval-card__action-icon {
-  width: 1rem;
-  height: 1rem;
-}
-
-.svadmin-approval-card__applicant {
-  color: var(--muted-foreground);
-}
-.svadmin-approval-card__status-icon { width: 0.75rem; height: 0.75rem; }
-
-.svadmin-approval-card__heading,
-.svadmin-approval-card__content,
-.svadmin-approval-card__dialog-form {
-  display: flex;
-  flex-direction: column;
-}
-.svadmin-approval-card__textarea,
-.svadmin-approval-card__input { width: 100%; border: 1px solid var(--input); border-radius: 0.375rem; background: var(--background); padding: 0.5rem; color: var(--foreground); font-size: 0.75rem; line-height: 1rem; }
-.svadmin-approval-card__textarea:focus-visible,
-.svadmin-approval-card__input:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
-
-.svadmin-approval-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--card);
-  padding: 1rem;
-  color: var(--foreground);
-  box-shadow: none;
-}
-.svadmin-approval-card__header { justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem; }
-.svadmin-approval-card__heading { gap: 0.125rem; }
-.svadmin-approval-card__title-row { gap: 0.5rem; flex-wrap: wrap; }
-.svadmin-approval-card__title { font-size: 0.875rem; font-weight: 600; }
-.svadmin-approval-card__applicant { font-size: 0.75rem; }
-.svadmin-approval-card__applicant strong { color: var(--foreground); }
-.svadmin-approval-card__actions { gap: 0.375rem; }
-.svadmin-approval-card__action:is([data-slot="button"], .svadmin-button) { height: var(--svadmin-control-h); gap: 0.25rem; color: var(--muted-foreground); font-size: var(--svadmin-text-body); }
-.svadmin-approval-card__action--reject:is([data-slot="button"], .svadmin-button) { border-color: var(--danger-3, var(--destructive)); color: var(--destructive); }
-.svadmin-approval-card__action--reject:is([data-slot="button"], .svadmin-button):hover { background: var(--svadmin-fill-2, var(--muted)); color: var(--danger-5, var(--destructive)); }
-.svadmin-approval-card__action--approve:is([data-slot="button"], .svadmin-button),
-.svadmin-approval-card__confirm--approve:is([data-slot="button"], .svadmin-button) { background: var(--primary); color: var(--primary-foreground); }
-.svadmin-approval-card__action--approve:is([data-slot="button"], .svadmin-button):hover,
-.svadmin-approval-card__confirm--approve:is([data-slot="button"], .svadmin-button):hover { background: var(--primary-5, var(--primary)); }
-.svadmin-approval-card__action-icon { width: 0.875rem; height: 0.875rem; }
-.svadmin-approval-card :is([data-slot="badge"], .svadmin-badge).svadmin-badge[data-status] {
-  --approval-tone: var(--warning);
-  --approval-text: var(--warning-foreground);
-  border-color: color-mix(in oklch, var(--approval-tone) 20%, transparent);
-  background: color-mix(in oklch, var(--approval-tone) 15%, transparent);
-  color: var(--approval-text);
-  font-size: var(--svadmin-text-caption);
-  font-weight: 500;
-}
-.svadmin-approval-card :is([data-slot="badge"], .svadmin-badge)[data-status="approved"] { --approval-tone: var(--success); --approval-text: var(--success); }
-.svadmin-approval-card :is([data-slot="badge"], .svadmin-badge)[data-status="rejected"] { --approval-tone: var(--destructive); --approval-text: var(--destructive); }
-.svadmin-approval-card :is([data-slot="badge"], .svadmin-badge).svadmin-badge[data-status="recalled"] { border-color: var(--color-border, var(--border)); background: var(--muted); color: var(--muted-foreground); }
-.svadmin-approval-card__content { gap: 0.5rem; font-size: 0.75rem; }
-.svadmin-approval-card__dialog-form { gap: 0.75rem; padding: 0.5rem 0; font-size: 0.75rem; }
-.svadmin-approval-card__dialog.svadmin-dialog-content { width: calc(100% - 2rem); max-width: 28rem; }
-.svadmin-approval-card__dialog-label { font-weight: 500; }
-.svadmin-approval-card__textarea { min-height: 5rem; resize: vertical; }
-.svadmin-approval-card__textarea--reject { border-color: color-mix(in srgb, var(--destructive) 40%, transparent); }
-.svadmin-approval-card__textarea--reject:focus-visible { outline-color: var(--destructive); }
-.svadmin-approval-card__reject-title { color: var(--destructive); }
-.svadmin-approval-card__input { height: var(--svadmin-control-h); }
 .svadmin-gantt.svadmin-gantt,
 .svadmin-kanban__column.svadmin-kanban__column,
 .svadmin-kanban__card.svadmin-kanban__card,
-.svadmin-kanban__composer.svadmin-kanban__composer,
-.svadmin-approval-card.svadmin-approval-card,
-.svadmin-approval-center__body {
+.svadmin-kanban__composer.svadmin-kanban__composer {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: none;
@@ -106,9 +27,7 @@
 }
 .svadmin-kanban__card.svadmin-kanban__card,
 .svadmin-kanban__composer.svadmin-kanban__composer,
-.svadmin-gantt.svadmin-gantt,
-.svadmin-approval-card.svadmin-approval-card,
-.svadmin-approval-center__body {
+.svadmin-gantt.svadmin-gantt {
   background: var(--card);
 }
 .svadmin-kanban__card.svadmin-kanban__card:hover { border-color: var(--primary); }
@@ -142,44 +61,10 @@
   letter-spacing: 0;
   text-transform: none;
 }
-.svadmin-approval-card__textarea.svadmin-approval-card__textarea,
-.svadmin-approval-card__input.svadmin-approval-card__input {
-  border-radius: 2px;
-  font-size: var(--svadmin-text-body);
-  line-height: var(--svadmin-leading-body);
-}
-.svadmin-approval-card__textarea.svadmin-approval-card__textarea:focus-visible,
-.svadmin-approval-card__input.svadmin-approval-card__input:focus-visible {
-  outline: var(--svadmin-focus-width) solid var(--ring);
-  outline-offset: var(--svadmin-focus-offset);
-}
 .svadmin-gantt [role="button"],
 .svadmin-gantt [role="group"] { min-height: var(--svadmin-table-head-h); }
-.svadmin-approval-center__list button {
-  min-height: var(--svadmin-table-head-h);
-  border-radius: 0;
-  background: transparent;
-  color: var(--foreground);
-}
-.svadmin-approval-center__list button.selected {
-  background: color-mix(in srgb, var(--primary) 8%, var(--card));
-  color: var(--primary);
-}
-.svadmin-approval-card__dialog-form,
-.svadmin-approval-center__detail {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--svadmin-space-2);
-}
-.svadmin-approval-card__error {
-  margin: 0;
-  color: var(--destructive);
-  font-size: var(--svadmin-text-caption);
-  line-height: var(--svadmin-leading-body);
-}
 
-.layout-clean-flat[data-theme="default"] :is(.svadmin-gantt, .svadmin-kanban__column, .svadmin-kanban__card, .svadmin-kanban__composer, .svadmin-approval-card, .svadmin-approval-center__body, .svadmin-resource-overview-card) {
+.layout-clean-flat[data-theme="default"] :is(.svadmin-gantt, .svadmin-kanban__column, .svadmin-kanban__card, .svadmin-kanban__composer, .svadmin-resource-overview-card) {
   border-color: var(--border);
   border-radius: var(--radius);
   box-shadow: none;

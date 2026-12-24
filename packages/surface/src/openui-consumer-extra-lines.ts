@@ -1,5 +1,5 @@
 /**
- * Extracted multi-channel Markdown/HTML summary formatters for Horizon-30..33 enterprise Surface widgets,
+ * Extracted multi-channel Markdown/HTML summary formatters for Horizon-30..36 enterprise Surface widgets,
  * keeping `openui-consumer-channels.ts` modular and comfortably below 750 lines.
  */
 
@@ -298,6 +298,55 @@ export function summarizeExtendedEnterpriseWidget(
       .slice(0, 5)
       .map((it) => `${String(it['name'] ?? '')}: ${String(it['conversionRatePercent'] ?? 0)}%`)
       .join(' vs ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'sso-federation-card') {
+    const conns = Array.isArray(p['connections']) ? p['connections'] : [];
+    const parts = conns
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['providerName'] ?? '')} [${String(it['protocol'] ?? 'oidc')}] (${String(it['status'] ?? 'healthy')})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'connection-pool-gauge') {
+    const pools = Array.isArray(p['pools']) ? p['pools'] : [];
+    const parts = pools
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['poolName'] ?? '')} ${String(it['activeConnections'] ?? 0)}/${String(it['maxConnections'] ?? 100)}`)
+      .join(' | ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'replication-topology-table') {
+    const nodes = Array.isArray(p['nodes']) ? p['nodes'] : [];
+    const parts = nodes
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['nodeName'] ?? '')} (${String(it['replicationLagMs'] ?? 0)}ms ${String(it['status'] ?? 'streaming')})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'finops-anomaly-card') {
+    const cur = typeof p['currency'] === 'string' && p['currency'] ? p['currency'] : '$';
+    const anomalies = Array.isArray(p['anomalies']) ? p['anomalies'] : [];
+    const parts = anomalies
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['service'] ?? '')}: ${cur}${String(it['actualSpend'] ?? 0)}/${cur}${String(it['expectedSpend'] ?? 0)}`)
+      .join(' | ');
     return {
       markdown: `**${title}** — ${parts}`,
       html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,

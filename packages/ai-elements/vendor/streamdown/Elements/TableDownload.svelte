@@ -152,9 +152,8 @@
 							? streamdown.translations.copyTableAsCsv
 							: streamdown.translations.copyTableAsTsv}
 			<button
-				style="width: 100%; text-align: left; justify-content: flex-start; padding: 1rem 1rem; margin: 0.2rem 0;"
 				onclick={() => copyOrDownload(type as 'Markdown' | 'CSV' | 'TSV')}
-				class={streamdown.theme.components.button}
+				class={`my-1 w-full justify-start p-4 text-left ${streamdown.theme.components.button}`}
 				title={label}
 				type="button"
 			>

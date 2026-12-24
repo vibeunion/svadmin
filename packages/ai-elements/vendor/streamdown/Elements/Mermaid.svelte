@@ -372,8 +372,7 @@
 		<div
 			data-streamdown="code-block-body"
 			data-language="mermaid"
-			class={streamdown.theme.code.container}
-			style="height: fit-content; width: 100%;"
+			class={cn('h-fit w-full', streamdown.theme.code.container)}
 		>
 			<div class={mermaidSurfaceClass}>
 				{#if showPanzoomControls}
