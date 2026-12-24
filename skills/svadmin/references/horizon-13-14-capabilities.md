@@ -164,7 +164,3 @@ Load this reference when using the newest `@svadmin/ui`, `@svadmin/surface`, `@s
   - `@svadmin/ui` (`ColorPicker`, `DateRangePanel`, `DataTableShell` + `AppShellPageExample`, `DesignSystemComponentStory`, `PagePatternExample`): Eliminated 6 legacy `<style>` blocks (`107` cumulative zero-`<style>` cleaned components in `@svadmin/ui`).
 - **OpenUI GanttMilestoneTrack, TransferBucketCard, DiffStatSummary, PermissionMatrixCard (`79` Rich / `91` Total Surface Widgets) & 101-Function Zero-Eval Stdlib Milestone (`@svadmin/surface`)**: Zero-`<style>` `GanttMilestoneTrack` (`computeGanttMilestoneLayout`), `TransferBucketCard`, `DiffStatSummary` (`computeDiffStatSummary`), and `PermissionMatrixCard` (`computePermissionMatrixSummary`) across Rich/Chat catalogs, Svelte 5 codegen, and 8-platform IM compilers, plus 8 zero-eval functions (`@SemverCompare`, `@Irr`, `@PaybackPeriod`, `@MinMaxScale`, `@FreqTable`, `@KeyJoin`, `@RedactSensitive`, `@ParseCronSummary` in `BUILTIN_SEMVER_SECURITY_STDLIB_FUNCTIONS`, reaching **101 built-in extended zero-eval stdlib functions**).
 - **Enterprise Prompt Template Variable Inspector & Runner (`@svadmin/ai-elements`)**: Zero-`<style>` `PromptVariableFormCard` (`extractPromptTemplateVariables`, `mergePromptVariableSchemas`, `computePromptVariableSummary`, `interpolatePromptTemplate`, typed `text | textarea | select | number | boolean` fields, `presets`, live preview, missing-required submit gate, and `AIProvider` telemetry).
-
-
-
-
