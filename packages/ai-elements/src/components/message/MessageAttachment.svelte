@@ -34,31 +34,28 @@
   }
 </script>
 
-<div {...rest} class={cn('svadmin-ai-message-attachment', className)} data-slot="message-attachment" data-media={isImage ? 'image' : 'file'}>
+<div
+  {...rest}
+  class={cn(
+    'svadmin-ai-message-attachment group/msg-att relative size-24 overflow-hidden rounded-lg border border-border bg-muted text-foreground data-[media=file]:flex data-[media=file]:h-9 data-[media=file]:w-auto data-[media=file]:min-w-32 data-[media=file]:max-w-[min(18rem,100%)] data-[media=file]:items-center data-[media=file]:bg-card data-[media=file]:px-2.5 data-[media=file]:py-1.5',
+    className,
+  )}
+  data-slot="message-attachment"
+  data-media={isImage ? 'image' : 'file'}
+>
   {#if children}
     {@render children()}
   {:else if isImage && safeUrl}
     <MessageAttachmentPreview {data} />
   {:else}
-    <div class="svadmin-ai-message-attachment__file" title={filename || 'Attachment'}>
+    <div class="svadmin-ai-message-attachment__file flex min-w-0 items-center gap-2 text-[0.78rem] text-muted-foreground" title={filename || 'Attachment'}>
       <Paperclip size={16} aria-hidden="true" />
-      <span>{filename || 'Attachment'}</span>
+      <span class="truncate">{filename || 'Attachment'}</span>
     </div>
   {/if}
   {#if onRemove}
-    <button class="svadmin-ai-message-attachment__remove" type="button" aria-label="Remove attachment" title="Remove attachment" onclick={remove}>
+    <button class="svadmin-ai-message-attachment__remove absolute top-1.5 right-1.5 inline-flex size-6 cursor-pointer items-center justify-center rounded-full border border-border bg-background/85 text-muted-foreground opacity-0 group-hover/msg-att:opacity-100 hover:text-destructive focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="button" aria-label="Remove attachment" title="Remove attachment" onclick={remove}>
       <X size={13} aria-hidden="true" />
     </button>
   {/if}
 </div>
-
-<style>
-  .svadmin-ai-message-attachment { position: relative; width: 6rem; height: 6rem; overflow: hidden; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .5rem); background: var(--muted, transparent); color: var(--foreground, currentColor); }
-  .svadmin-ai-message-attachment[data-media='file'] { display: flex; width: auto; min-width: 8rem; max-width: min(18rem, 100%); height: 2.25rem; align-items: center; padding: .35rem .6rem; background: var(--card, transparent); }
-  .svadmin-ai-message-attachment__file { display: flex; min-width: 0; align-items: center; gap: .45rem; color: var(--muted-foreground, currentColor); font-size: .78rem; }
-  .svadmin-ai-message-attachment__file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .svadmin-ai-message-attachment__remove { position: absolute; top: .35rem; right: .35rem; display: inline-flex; width: 1.5rem; height: 1.5rem; align-items: center; justify-content: center; border: 1px solid var(--border, currentColor); border-radius: 999px; background: color-mix(in oklch, var(--background, transparent) 86%, transparent); color: var(--muted-foreground, currentColor); cursor: pointer; opacity: 0; }
-  .svadmin-ai-message-attachment:hover .svadmin-ai-message-attachment__remove, .svadmin-ai-message-attachment__remove:focus-visible { opacity: 1; }
-  .svadmin-ai-message-attachment__remove:hover { color: var(--destructive, currentColor); }
-  .svadmin-ai-message-attachment__remove:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-</style>

@@ -531,6 +531,7 @@ export {
 export {
   default as EvalScorecard,
   computeEvalScorecardSummary,
+  resolveEvalDimensionVerdict,
   type EvalDimensionEntry,
   type EvalFailureCaseEntry,
   type EvalRubricCategory,
@@ -539,3 +540,15 @@ export {
   type EvalScorecardSummary,
   type EvalVerdictStatus,
 } from './components/EvalScorecard.svelte';
+
+// Horizon-28 Lane 3: pure-Tailwind MemoryContextCard.
+export {
+  default as MemoryContextCard,
+  computeMemoryContextSummary,
+  type MemoryContextCardProps,
+  type MemoryContextSemanticSlot,
+  type MemoryContextSummary,
+  type MemoryEntryItem,
+  type MemoryLifecycleState,
+  type MemoryScopeKind,
+} from './components/MemoryContextCard.svelte';

@@ -55,7 +55,7 @@
     const appearance = props['appearance'] as { tone?: 'neutral' | 'success' | 'warning' | 'danger' | 'info' } | undefined;
     if (!appearance) return '';
     const classes = surfaceMetric({ tone: appearance.tone });
-    return `surface-appearance ${classes.root} ${classes.card}`;
+    return `surface-appearance rounded-xl border-y border-e border-border border-s-solid bg-card ${classes.root} ${classes.card}`;
   }
 
   export type SurfaceRendererError =
@@ -299,13 +299,13 @@
           widget.type === 'log-stream' ||
           widget.type === 'multi-select-filter' ||
           widget.type === 'approval-gate' ||
-          widget.type === 'runbook-step-list' || widget.type === 'trace-span-waterfall' || widget.type === 'decision-matrix-card' || widget.type === 'date-preset-bar' || widget.type === 'filter-chip-bar' || widget.type === 'cohort-heatmap-card' || widget.type === 'dependency-graph-card') &&
+          widget.type === 'runbook-step-list' || widget.type === 'trace-span-waterfall' || widget.type === 'decision-matrix-card' || widget.type === 'date-preset-bar' || widget.type === 'filter-chip-bar' || widget.type === 'cohort-heatmap-card' || widget.type === 'dependency-graph-card' || widget.type === 'check-card-group' || widget.type === 'pivot-cross-tab' || widget.type === 'cascader-path-bar') &&
         typeof p['param'] === 'string' &&
         p['param'].length > 0
       ) {
         return true;
       }
-      if ((widget.type === 'alert-banner' || widget.type === 'command-snippet' || widget.type === 'property-card' || widget.type === 'slo-burn-card' || widget.type === 'quota-usage-card' || widget.type === 'anomaly-alert-card') && typeof p['actionParam'] === 'string' && p['actionParam'].length > 0) {
+      if ((widget.type === 'alert-banner' || widget.type === 'command-snippet' || widget.type === 'property-card' || widget.type === 'slo-burn-card' || widget.type === 'quota-usage-card' || widget.type === 'anomaly-alert-card' || widget.type === 'sla-countdown-card') && typeof p['actionParam'] === 'string' && p['actionParam'].length > 0) {
         return true;
       }
       if (widget.type === 'empty-placeholder' && typeof p['resetParam'] === 'string' && p['resetParam'].length > 0) {
@@ -517,6 +517,36 @@
     const errCount = droppedWidgets.length;
     untrack(() => { liveAnnouncer.notifyProgress({ title: surfaceTitle, completedWidgetCount: doneCount, isStreaming: streaming, errorCount: errCount }); });
   });
+  const SURFACE_GAP_CLASSES: Readonly<Record<'sm' | 'md' | 'lg', string>> = {
+    sm: 'surface-gap-sm gap-2',
+    md: 'surface-gap-md gap-4',
+    lg: 'surface-gap-lg gap-6',
+  };
+
+  const SURFACE_SPAN_CLASSES: Readonly<Record<number, string>> = {
+    1: 'surface-span-1 col-span-full @min-[38rem]/svadmin-surface:col-span-1',
+    2: 'surface-span-2 col-span-full @min-[38rem]/svadmin-surface:col-span-2',
+    3: 'surface-span-3 col-span-full @min-[38rem]/svadmin-surface:col-span-3',
+    4: 'surface-span-4 col-span-full @min-[38rem]/svadmin-surface:col-span-4',
+    5: 'surface-span-5 col-span-full @min-[38rem]/svadmin-surface:col-span-5',
+    6: 'surface-span-6 col-span-full @min-[38rem]/svadmin-surface:col-span-6',
+    7: 'surface-span-7 col-span-full @min-[38rem]/svadmin-surface:col-span-7',
+    8: 'surface-span-8 col-span-full @min-[38rem]/svadmin-surface:col-span-8',
+    9: 'surface-span-9 col-span-full @min-[38rem]/svadmin-surface:col-span-9',
+    10: 'surface-span-10 col-span-full @min-[38rem]/svadmin-surface:col-span-10',
+    11: 'surface-span-11 col-span-full @min-[38rem]/svadmin-surface:col-span-11',
+    12: 'surface-span-12 col-span-full @min-[38rem]/svadmin-surface:col-span-12',
+  };
+
+  function resolveSurfaceGapClass(gap: 'sm' | 'md' | 'lg' | undefined): string {
+    return SURFACE_GAP_CLASSES[gap ?? 'md'];
+  }
+
+  function resolveSurfaceSpanClass(span: number | undefined, fallback = 12): string {
+    const target = span ?? fallback;
+    return SURFACE_SPAN_CLASSES[target] ?? SURFACE_SPAN_CLASSES[fallback] ?? 'surface-span-12 col-span-full @min-[38rem]/svadmin-surface:col-span-12';
+  }
+
   onDestroy(() => { destroyed = true; sourceCache.dispose(); liveAnnouncer.dispose(); });
 </script>
 
@@ -528,7 +558,7 @@
       {@const WidgetComponent = registration?.component}
       {@const semantic = registration?.presentation === 'surface-appearance/v1'}
       {#snippet childWidgetsSlot(childIds: readonly string[])}
-        <div class="surface-grid surface-gap-{validSurface.layout.gap ?? 'md'}">
+        <div class="surface-grid grid grid-cols-12 {resolveSurfaceGapClass(validSurface.layout.gap)}">
           {#each childIds as childId (childId)}
             {@const childWidget = widgetsById.get(childId)}
             {#if childWidget}
@@ -539,7 +569,7 @@
       {/snippet}
       {@const isInspected = inspectMode && selectedWidgetId === widget.id}
       <div
-        class="surface-widget surface-span-{widget.placement?.columnSpan ?? 12} {semantic ? appearanceClasses(widget.props) : ''} {inspectMode ? 'surface-widget--inspectable' : ''} {isInspected ? 'surface-widget--inspected' : ''}"
+        class="surface-widget relative min-w-0 {resolveSurfaceSpanClass(widget.placement?.columnSpan, 12)} {semantic ? appearanceClasses(widget.props) : ''} {inspectMode ? 'surface-widget--inspectable rounded-lg outline-1 outline-dashed outline-primary outline-offset-2' : ''} {isInspected ? 'surface-widget--inspected outline-2 outline-solid outline-primary ring-4 ring-primary/20' : ''}"
         data-testid="surface-widget-{widget.id}"
         data-surface-span={widget.placement?.columnSpan ?? 12}
         data-surface-inspectable={inspectMode ? 'true' : undefined}
@@ -548,7 +578,7 @@
         {#if inspectMode}
           <button
             type="button"
-            class="surface-inspect-chip"
+            class="surface-inspect-chip absolute top-1.5 right-1.5 z-20 cursor-pointer rounded-full border border-primary bg-card px-2 py-0.5 font-mono text-[11px] font-semibold text-primary"
             data-testid="surface-inspect-btn-{widget.id}"
             onclick={(ev) => {
               ev.stopPropagation();
@@ -576,19 +606,19 @@
       </div>
     {/if}
   {/snippet}
-  <section class="surface {className}" aria-labelledby="surface-{validSurface.surfaceId}-title" data-surface-id={validSurface.surfaceId}>
-    <div class="surface-sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="surface-aria-live">{liveAnnouncement}</div>
-    <header class="surface-header">
-      <h2 id="surface-{validSurface.surfaceId}-title">{validSurface.title}</h2>
+  <section class="surface @container/svadmin-surface w-full min-w-0 {className}" aria-labelledby="surface-{validSurface.surfaceId}-title" data-surface-id={validSurface.surfaceId}>
+    <div class="surface-sr-only sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="surface-aria-live">{liveAnnouncement}</div>
+    <header class="surface-header mb-4 flex flex-wrap items-center justify-between gap-3">
+      <h2 id="surface-{validSurface.surfaceId}-title" class="m-0 text-[clamp(1.25rem,2vw,1.75rem)] leading-[1.2] text-foreground">{validSurface.title}</h2>
       {#if paramBindings && paramBindings.params.length > 0}
-        <div class="surface-params" role="toolbar" aria-label="Surface filters" data-testid="surface-params-toolbar">
+        <div class="surface-params flex flex-wrap items-center gap-2" role="toolbar" aria-label="Surface filters" data-testid="surface-params-toolbar">
           {#each paramBindings.params as param (param.name)}
             {@const currentVal = effectiveParamValues[param.name]}
-            <label class="surface-param-field">
-              <span class="surface-param-label">{param.label ?? param.name}</span>
+            <label class="surface-param-field inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span class="surface-param-label font-medium">{param.label ?? param.name}</span>
               {#if param.kind === 'enum' && param.options}
                 <select
-                  class="surface-param-control"
+                  class="surface-param-control h-[1.875rem] rounded-[4px] border border-border bg-card px-2 text-xs text-foreground"
                   data-surface-param={param.name}
                   value={currentVal === null || currentVal === undefined ? '' : String(currentVal)}
                   onchange={(e) => {
@@ -611,7 +641,7 @@
               {:else if param.kind === 'number'}
                 <input
                   type="number"
-                  class="surface-param-control"
+                  class="surface-param-control h-[1.875rem] rounded-[4px] border border-border bg-card px-2 text-xs text-foreground"
                   data-surface-param={param.name}
                   min={param.min}
                   max={param.max}
@@ -624,7 +654,7 @@
               {:else}
                 <input
                   type="search"
-                  class="surface-param-control"
+                  class="surface-param-control h-[1.875rem] rounded-[4px] border border-border bg-card px-2 text-xs text-foreground"
                   data-surface-param={param.name}
                   value={typeof currentVal === 'string' ? currentVal : ''}
                   oninput={(e) => updateLocalParam(param, (e.currentTarget as HTMLInputElement).value)}
@@ -635,7 +665,7 @@
         </div>
       {/if}
     </header>
-    <div class="surface-grid surface-gap-{validSurface.layout.gap ?? 'md'}">
+    <div class="surface-grid grid grid-cols-12 {resolveSurfaceGapClass(validSurface.layout.gap)}">
       {#key widgetScopeRevision}
         {#each renderSlots as slot (slot.key)}
           {#if slot.kind === 'widget'}
@@ -645,25 +675,25 @@
               <SurfacePartialWidget pw={partialWidget} span={slot.pending.columnSpan ?? 12} {activeMessages} {pendingPropSlots} />
             {:else}
               <div
-                class="surface-widget surface-span-{slot.pending.columnSpan ?? 6} surface-pending-slot"
+                class="surface-widget {resolveSurfaceSpanClass(slot.pending.columnSpan, 6)} surface-pending-slot relative flex min-h-[5.5rem] min-w-0 flex-col gap-2 rounded-lg border border-dashed border-border bg-card px-5 py-4"
                 role="status"
                 aria-busy="true"
                 aria-label="{activeMessages.widgetPending} ({slot.pending.id})"
                 data-testid="surface-pending-{slot.pending.id}"
               >
-                <div class="surface-pending-bar surface-pending-bar-title"></div>
-                <div class="surface-pending-bar surface-pending-bar-body"></div>
-                <span class="surface-pending-caption">{activeMessages.widgetPending}</span>
+                <div class="surface-pending-bar surface-pending-bar-title h-3.5 w-[38%] rounded-[4px] bg-muted"></div>
+                <div class="surface-pending-bar surface-pending-bar-body h-6 w-[76%] rounded-[4px] bg-muted"></div>
+                <span class="surface-pending-caption text-xs leading-tight text-muted-foreground">{activeMessages.widgetPending}</span>
               </div>
             {/if}
           {:else}
             <div
-              class="surface-widget surface-span-6 surface-dropped-slot"
+              class="surface-widget {resolveSurfaceSpanClass(6, 6)} surface-dropped-slot relative flex min-h-[5.5rem] min-w-0 flex-col gap-2 rounded-lg border border-dashed border-destructive bg-card px-5 py-4"
               role="status"
               data-testid="surface-dropped-{slot.dropped.widgetId ?? slot.dropped.ref}"
             >
-              <strong class="surface-dropped-title">{slot.dropped.widgetId ?? slot.dropped.ref}</strong>
-              <span class="surface-dropped-caption"><code>{slot.dropped.code}</code>: {slot.dropped.message}</span>
+              <strong class="surface-dropped-title text-[13px] text-foreground">{slot.dropped.widgetId ?? slot.dropped.ref}</strong>
+              <span class="surface-dropped-caption text-xs text-muted-foreground"><code>{slot.dropped.code}</code>: {slot.dropped.message}</span>
             </div>
           {/if}
         {/each}
@@ -674,78 +704,16 @@
     </div>
   </section>
 {:else if partialWidget && (spec === null || spec === undefined)}
-  <section class="surface {className}" data-surface-streaming-preview>
-    <div class="surface-grid surface-gap-md">
+  <section class="surface @container/svadmin-surface w-full min-w-0 {className}" data-surface-streaming-preview>
+    <div class="surface-grid surface-gap-md grid grid-cols-12 gap-4">
       <SurfacePartialWidget pw={partialWidget} span={12} {activeMessages} {pendingPropSlots} />
     </div>
   </section>
 {:else}
-  <section class="surface-error {className}" role="alert" data-surface-error>
-    <h2>{activeMessages.renderErrorTitle}</h2>
-    <ul>{#each validation.issues as issue, issueIndex (`${issue.code}:${issue.path}:${issueIndex}`)}
+  <section class="surface-error w-full min-w-0 rounded-xl border border-destructive bg-card p-4 text-destructive {className}" role="alert" data-surface-error>
+    <h2 class="m-0 text-[clamp(1.25rem,2vw,1.75rem)] leading-[1.2] text-foreground">{activeMessages.renderErrorTitle}</h2>
+    <ul class="mt-3 mb-0 list-disc ps-5">{#each validation.issues as issue, issueIndex (`${issue.code}:${issue.path}:${issueIndex}`)}
       <li><code>{issue.code}</code>: {issue.message}</li>
     {/each}</ul>
   </section>
 {/if}
-
-
-<style>
-  .surface-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-  .surface, .surface-error { width: 100%; min-width: 0; }
-  .surface { container-type: inline-size; container-name: svadmin-surface; }
-  .surface-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; }
-  .surface-header h2, .surface-error h2 { margin: 0; color: var(--foreground); font-size: clamp(1.25rem, 2vw, 1.75rem); line-height: 1.2; }
-  .surface-params { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-  .surface-param-field { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; color: var(--muted-foreground); }
-  .surface-param-label { font-weight: 500; }
-  .surface-param-control { height: 1.875rem; padding: 0 0.5rem; border: 1px solid var(--border); border-radius: 0.25rem; background: var(--card); color: var(--foreground); font-size: 0.75rem; }
-  .surface-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
-  .surface-gap-sm { gap: 0.5rem; }
-  .surface-gap-md { gap: 1rem; }
-  .surface-gap-lg { gap: 1.5rem; }
-  .surface-widget { grid-column: 1 / -1; min-width: 0; position: relative; }
-  .surface-widget--inspectable { outline: 1px dashed var(--primary); outline-offset: 2px; border-radius: 0.5rem; }
-  .surface-widget--inspected { outline: 2px solid var(--primary); box-shadow: 0 0 0 4px color-mix(in oklch, var(--primary) 18%, transparent); }
-  .surface-inspect-chip { position: absolute; top: 0.375rem; right: 0.375rem; z-index: 20; border: 1px solid var(--primary); border-radius: 999px; background: var(--card); color: var(--primary); padding: 0.125rem 0.5rem; font-family: ui-monospace, monospace; font-size: 0.6875rem; font-weight: 600; cursor: pointer; }
-  .surface-appearance { border-block: 1px solid var(--border); border-inline-end: 1px solid var(--border); border-inline-start-style: solid; border-radius: 0.75rem; background: var(--card); }
-  .surface-pending-slot, .surface-dropped-slot { display: flex; flex-direction: column; gap: 0.5rem; min-height: 5.5rem; padding: 1rem 1.25rem; border: 1px dashed var(--border); border-radius: 0.5rem; background: var(--card); }
-  .surface-dropped-slot { border-color: var(--destructive); }
-  .surface-dropped-title { font-size: 0.8125rem; color: var(--foreground); }
-  .surface-dropped-caption { font-size: 0.75rem; color: var(--muted-foreground); }
-  .surface-pending-bar { border-radius: 0.25rem; background: var(--muted); }
-  .surface-pending-bar-title { width: 38%; height: 0.875rem; }
-  .surface-pending-bar-body { width: 76%; height: 1.5rem; }
-  .surface-pending-caption { color: var(--muted-foreground); font-size: 0.75rem; line-height: 1.25; }
-  .surface-error { padding: 1rem; border: 1px solid var(--destructive); border-radius: 0.75rem; background: var(--card); color: var(--destructive); }
-  .surface-error ul { margin: 0.75rem 0 0; padding-left: 1.25rem; }
-  @container svadmin-surface (min-width: 38rem) {
-    .surface-span-1 { grid-column: span 1; }
-    .surface-span-2 { grid-column: span 2; }
-    .surface-span-3 { grid-column: span 3; }
-    .surface-span-4 { grid-column: span 4; }
-    .surface-span-5 { grid-column: span 5; }
-    .surface-span-6 { grid-column: span 6; }
-    .surface-span-7 { grid-column: span 7; }
-    .surface-span-8 { grid-column: span 8; }
-    .surface-span-9 { grid-column: span 9; }
-    .surface-span-10 { grid-column: span 10; }
-    .surface-span-11 { grid-column: span 11; }
-    .surface-span-12 { grid-column: span 12; }
-  }
-  @supports not (container-type: inline-size) {
-    @media (min-width: 48rem) {
-      .surface-span-1 { grid-column: span 1; }
-      .surface-span-2 { grid-column: span 2; }
-      .surface-span-3 { grid-column: span 3; }
-      .surface-span-4 { grid-column: span 4; }
-      .surface-span-5 { grid-column: span 5; }
-      .surface-span-6 { grid-column: span 6; }
-      .surface-span-7 { grid-column: span 7; }
-      .surface-span-8 { grid-column: span 8; }
-      .surface-span-9 { grid-column: span 9; }
-      .surface-span-10 { grid-column: span 10; }
-      .surface-span-11 { grid-column: span 11; }
-      .surface-span-12 { grid-column: span 12; }
-    }
-  }
-</style>

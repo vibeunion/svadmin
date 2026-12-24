@@ -115,9 +115,9 @@
   <div
     {...rest}
     class={cn(
-      'svadmin-ai-attachments-compound',
-      variant === 'list' && 'svadmin-ai-attachments-compound--list',
-      variant === 'grid' && 'svadmin-ai-attachments-compound--grid',
+      'svadmin-ai-attachments-compound flex flex-wrap items-start gap-2 text-foreground',
+      variant === 'list' && 'svadmin-ai-attachments-compound--list flex-col',
+      variant === 'grid' && 'svadmin-ai-attachments-compound--grid ms-auto w-fit',
       className,
     )}
     data-slot="attachments"
@@ -126,67 +126,38 @@
     {@render children?.()}
   </div>
 {:else}
-  <section {...rest} class={cn('svadmin-ai-attachments', className)} aria-labelledby={`${componentId}-label`} data-slot="attachments-uploader">
-    <div class="svadmin-ai-attachments__header">
-      <h3 id={`${componentId}-label`}>{label}</h3>
-      <span class="svadmin-ai-attachments__count" aria-live="polite">{currentAttachments.length}</span>
+  <section {...rest} class={cn('svadmin-ai-attachments grid gap-3 text-foreground', className)} aria-labelledby={`${componentId}-label`} data-slot="attachments-uploader">
+    <div class="svadmin-ai-attachments__header flex items-center justify-between gap-3">
+      <h3 id={`${componentId}-label`} class="m-0 text-[0.85rem] font-semibold">{label}</h3>
+      <span class="svadmin-ai-attachments__count min-w-[1.35rem] rounded-full bg-muted px-1.5 py-0.5 text-center text-[0.7rem] text-muted-foreground" aria-live="polite">{currentAttachments.length}</span>
     </div>
 
-    <input bind:this={inputElement} class="svadmin-ai-attachments__input" type="file" {accept} {multiple} {disabled} onchange={handleInput} aria-describedby={`${componentId}-help`} />
-    <button class="svadmin-ai-attachments__dropzone" type="button" {disabled} onclick={chooseFiles} aria-label={label} aria-describedby={`${componentId}-help`}>
+    <input bind:this={inputElement} class="svadmin-ai-attachments__input sr-only" type="file" {accept} {multiple} {disabled} onchange={handleInput} aria-describedby={`${componentId}-help`} />
+    <button class="svadmin-ai-attachments__dropzone grid min-h-20 cursor-pointer justify-items-center gap-1 rounded-lg border border-dashed border-border bg-background p-3 text-[0.8rem] text-muted-foreground [font:inherit] enabled:hover:border-primary enabled:hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50" type="button" {disabled} onclick={chooseFiles} aria-label={label} aria-describedby={`${componentId}-help`}>
       <Upload size={17} aria-hidden="true" />
-      <span>Choose files</span>
-      <small id={`${componentId}-help`}>{accept ?? 'Any file type'}{#if maxSize} / Up to {formatSize(maxSize)}{/if}</small>
+      <span class="font-medium text-foreground">Choose files</span>
+      <small id={`${componentId}-help`} class="text-[0.7rem]">{accept ?? 'Any file type'}{#if maxSize} / Up to {formatSize(maxSize)}{/if}</small>
     </button>
 
-    {#if errorMessage}<p class="svadmin-ai-attachments__error" role="alert">{errorMessage}</p>{/if}
+    {#if errorMessage}<p class="svadmin-ai-attachments__error m-0 text-xs text-destructive" role="alert">{errorMessage}</p>{/if}
 
     {#if currentAttachments.length > 0}
-      <ul class="svadmin-ai-attachments__list">
+      <ul class="svadmin-ai-attachments__list m-0 grid list-none gap-1.5 p-0">
         {#each currentAttachments as attachment, index (attachment.id)}
           {@const previewUrl = safeResourceUrl(attachment.url)}
-          <li class="svadmin-ai-attachments__item">
-            <span class="svadmin-ai-attachments__preview" aria-hidden="true">
+          <li class="svadmin-ai-attachments__item flex min-w-0 items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-2">
+            <span class="svadmin-ai-attachments__preview inline-flex size-8 flex-none items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground [&_img]:size-full [&_img]:object-cover" aria-hidden="true">
               {#if isImage(attachment) && previewUrl}<img src={previewUrl} alt="" />{:else if isImage(attachment)}<ImageIcon size={16} />{:else}<FileIcon size={16} />{/if}
             </span>
-            <span class="svadmin-ai-attachments__meta"><strong title={attachment.name}>{attachment.name}</strong>{#if attachment.size}<small>{formatSize(attachment.size)}</small>{/if}</span>
-            <button class="svadmin-ai-attachments__remove" type="button" aria-label={`Remove ${attachment.name}`} title={`Remove ${attachment.name}`} {disabled} onclick={() => removeAttachment(attachment, index)}><Trash2 size={15} aria-hidden="true" /></button>
+            <span class="svadmin-ai-attachments__meta grid min-w-0 flex-1 gap-0.5"><strong class="truncate text-[0.78rem] font-medium" title={attachment.name}>{attachment.name}</strong>{#if attachment.size}<small class="text-[0.7rem] text-muted-foreground">{formatSize(attachment.size)}</small>{/if}</span>
+            <button class="svadmin-ai-attachments__remove inline-flex size-[1.9rem] flex-none cursor-pointer items-center justify-center rounded-lg border border-border bg-transparent text-muted-foreground enabled:hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50" type="button" aria-label={`Remove ${attachment.name}`} title={`Remove ${attachment.name}`} {disabled} onclick={() => removeAttachment(attachment, index)}><Trash2 size={15} aria-hidden="true" /></button>
           </li>
         {/each}
       </ul>
     {:else}
-      <p class="svadmin-ai-attachments__empty"><Paperclip size={14} aria-hidden="true" /> {emptyLabel}</p>
+      <p class="svadmin-ai-attachments__empty m-0 flex items-center justify-center gap-1.5 p-2 text-xs text-muted-foreground"><Paperclip size={14} aria-hidden="true" /> {emptyLabel}</p>
     {/if}
 
-    {#if children}<div class="svadmin-ai-attachments__footer">{@render children()}</div>{/if}
+    {#if children}<div class="svadmin-ai-attachments__footer border-t border-border pt-2.5">{@render children()}</div>{/if}
   </section>
 {/if}
-
-<style>
-  .svadmin-ai-attachments-compound { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .5rem; color: var(--foreground, currentColor); }
-  .svadmin-ai-attachments-compound--list { flex-direction: column; }
-  .svadmin-ai-attachments-compound--grid { width: fit-content; margin-inline-start: auto; }
-  .svadmin-ai-attachments { display: grid; gap: .75rem; color: var(--foreground, currentColor); }
-  .svadmin-ai-attachments__header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
-  h3 { margin: 0; font-size: .85rem; font-weight: 650; }
-  .svadmin-ai-attachments__count { min-width: 1.35rem; padding: .15rem .35rem; border-radius: 999px; background: var(--muted, transparent); color: var(--muted-foreground, currentColor); font-size: .7rem; text-align: center; }
-  .svadmin-ai-attachments__input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
-  .svadmin-ai-attachments__dropzone { display: grid; justify-items: center; gap: .3rem; min-height: 5rem; padding: .8rem; border: 1px dashed var(--border, currentColor); border-radius: min(var(--radius, .5rem), .5rem); background: var(--background, transparent); color: var(--muted-foreground, currentColor); font: inherit; font-size: .8rem; cursor: pointer; }
-  .svadmin-ai-attachments__dropzone span { color: var(--foreground, currentColor); font-weight: 550; }
-  .svadmin-ai-attachments__dropzone small { font-size: .7rem; }
-  .svadmin-ai-attachments__dropzone:hover:not(:disabled) { border-color: var(--primary, currentColor); background: color-mix(in oklch, var(--primary, currentColor) 5%, transparent); }
-  .svadmin-ai-attachments__dropzone:focus-visible, .svadmin-ai-attachments__remove:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-  .svadmin-ai-attachments__dropzone:disabled, .svadmin-ai-attachments__remove:disabled { cursor: not-allowed; opacity: .5; }
-  .svadmin-ai-attachments__error { margin: 0; color: var(--destructive, currentColor); font-size: .75rem; }
-  .svadmin-ai-attachments__list { display: grid; gap: .4rem; margin: 0; padding: 0; list-style: none; }
-  .svadmin-ai-attachments__item { display: flex; min-width: 0; align-items: center; gap: .55rem; padding: .45rem .55rem; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .5rem); background: var(--card, transparent); }
-  .svadmin-ai-attachments__preview { display: inline-flex; width: 2rem; height: 2rem; flex: none; align-items: center; justify-content: center; overflow: hidden; border-radius: min(var(--radius, .5rem), .5rem); background: var(--muted, transparent); color: var(--muted-foreground, currentColor); }
-  .svadmin-ai-attachments__preview img { width: 100%; height: 100%; object-fit: cover; }
-  .svadmin-ai-attachments__meta { display: grid; min-width: 0; flex: 1; gap: .1rem; }
-  .svadmin-ai-attachments__meta strong { overflow: hidden; font-size: .78rem; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
-  .svadmin-ai-attachments__meta small { color: var(--muted-foreground, currentColor); font-size: .7rem; }
-  .svadmin-ai-attachments__remove { display: inline-flex; width: 1.9rem; height: 1.9rem; flex: none; align-items: center; justify-content: center; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .5rem); background: transparent; color: var(--muted-foreground, currentColor); cursor: pointer; }
-  .svadmin-ai-attachments__remove:hover:not(:disabled) { color: var(--destructive, currentColor); }
-  .svadmin-ai-attachments__empty { display: flex; align-items: center; justify-content: center; gap: .35rem; margin: 0; padding: .45rem; color: var(--muted-foreground, currentColor); font-size: .75rem; }
-  .svadmin-ai-attachments__footer { border-top: 1px solid var(--border, currentColor); padding-top: .65rem; }
-</style>

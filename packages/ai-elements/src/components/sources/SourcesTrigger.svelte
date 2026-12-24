@@ -25,14 +25,6 @@
   }
 </script>
 
-<button {...rest} {type} class={cn('svadmin-ai-sources-trigger', className)} data-slot="sources-trigger" aria-expanded={sources.open} onclick={toggle}>
-  {#if children}{@render children()}{:else}<span>Used {resolvedCount} sources</span><ChevronDown class={cn(sources.open && 'svadmin-ai-sources-trigger__icon--open')} size={16} aria-hidden="true" />{/if}
+<button {...rest} {type} class={cn('svadmin-ai-sources-trigger flex cursor-pointer items-center gap-2 border-0 bg-transparent px-3 py-2 text-left text-xs text-primary [font:inherit] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&_svg]:transition-transform [&_svg]:duration-150 motion-reduce:[&_svg]:transition-none', className)} data-slot="sources-trigger" aria-expanded={sources.open} onclick={toggle}>
+  {#if children}{@render children()}{:else}<span>Used {resolvedCount} sources</span><ChevronDown class={cn(sources.open && 'svadmin-ai-sources-trigger__icon--open rotate-180')} size={16} aria-hidden="true" />{/if}
 </button>
-
-<style>
-  .svadmin-ai-sources-trigger { display: flex; align-items: center; gap: 0.5rem; border: 0; padding: 0.5rem 0.75rem; background: transparent; color: var(--primary, currentColor); text-align: left; font: inherit; font-size: 0.75rem; cursor: pointer; }
-  .svadmin-ai-sources-trigger :global(svg) { transition: transform 150ms ease; }
-  .svadmin-ai-sources-trigger :global(.svadmin-ai-sources-trigger__icon--open) { transform: rotate(180deg); }
-  .svadmin-ai-sources-trigger:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-  @media (prefers-reduced-motion: reduce) { .svadmin-ai-sources-trigger :global(svg) { transition: none; } }
-</style>

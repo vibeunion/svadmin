@@ -15,7 +15,14 @@
   <div
     {...rest}
     id={context.contentId}
-    class={cn('svadmin-ai-attachment-hover-card-content', `svadmin-ai-attachment-hover-card-content--${align}`, className)}
+    class={cn(
+      'svadmin-ai-attachment-hover-card-content absolute top-[calc(100%+0.375rem)] z-50 min-w-48 max-w-[min(24rem,90vw)] rounded-lg border border-border bg-popover p-2 text-popover-foreground shadow-lg',
+      `svadmin-ai-attachment-hover-card-content--${align}`,
+      align === 'start' && 'start-0',
+      align === 'center' && 'start-1/2 -translate-x-1/2',
+      align === 'end' && 'end-0',
+      className,
+    )}
     data-slot="attachment-hover-card-content"
     role="dialog"
     tabindex="-1"
@@ -26,10 +33,3 @@
     {@render children?.()}
   </div>
 {/if}
-
-<style>
-  .svadmin-ai-attachment-hover-card-content { position: absolute; z-index: 50; top: calc(100% + .375rem); min-width: 12rem; max-width: min(24rem, 90vw); padding: .5rem; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .5rem); background: var(--popover, var(--card, var(--background, transparent))); color: var(--popover-foreground, var(--foreground, currentColor)); box-shadow: 0 .5rem 1.5rem color-mix(in oklch, var(--foreground, currentColor) 15%, transparent); }
-  .svadmin-ai-attachment-hover-card-content--start { inset-inline-start: 0; }
-  .svadmin-ai-attachment-hover-card-content--center { inset-inline-start: 50%; transform: translateX(-50%); }
-  .svadmin-ai-attachment-hover-card-content--end { inset-inline-end: 0; }
-</style>

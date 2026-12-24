@@ -26,6 +26,7 @@ export type AIComponentName =
   | 'GuardrailPolicyCard'
   | 'RetrievalProvenanceCard'
   | 'EvalScorecard'
+  | 'MemoryContextCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

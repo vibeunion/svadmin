@@ -138,9 +138,9 @@
 </script>
 
 {#if children}
-<section class={cn('svadmin-ai-schema-display', 'svadmin-ai-schema-display--compound', className)} data-slot="schema-display">{@render children()}</section>
+<section class={cn('svadmin-ai-schema-display svadmin-ai-schema-display--compound overflow-hidden rounded-lg border border-border bg-card text-card-foreground', className)} data-slot="schema-display">{@render children()}</section>
 {:else if endpointMode}
-<section class={cn('svadmin-ai-schema-display', 'svadmin-ai-schema-display--compound', className)} data-slot="schema-display">
+<section class={cn('svadmin-ai-schema-display svadmin-ai-schema-display--compound overflow-hidden rounded-lg border border-border bg-card text-card-foreground', className)} data-slot="schema-display">
   <SchemaDisplayHeader><SchemaDisplayMethod /><SchemaDisplayPath /></SchemaDisplayHeader>
   {#if description}<SchemaDisplayDescription />{/if}
   <SchemaDisplayContent>
@@ -150,64 +150,37 @@
   </SchemaDisplayContent>
 </section>
 {:else}
-<details class={cn('svadmin-ai-schema-display', className)} {open} ontoggle={(event) => { open = (event.currentTarget as HTMLDetailsElement).open; }}>
-  <summary class="svadmin-ai-schema-display__summary">
-    <span><ChevronDown size={15} aria-hidden="true" /><Braces size={15} aria-hidden="true" /><strong>{resolvedTitle}</strong></span>
-    <small>{rows.length} fields</small>
+<details class={cn('svadmin-ai-schema-display group/schema rounded-lg border border-border bg-card text-card-foreground', className)} {open} ontoggle={(event) => { open = (event.currentTarget as HTMLDetailsElement).open; }}>
+  <summary class="svadmin-ai-schema-display__summary flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+    <span class="inline-flex items-center gap-2 text-[0.82rem]"><ChevronDown class="transition-transform duration-150 group-open/schema:rotate-180" size={15} aria-hidden="true" /><Braces size={15} aria-hidden="true" /><strong>{resolvedTitle}</strong></span>
+    <small class="text-[0.7rem] text-muted-foreground">{rows.length} fields</small>
   </summary>
-  <div class="svadmin-ai-schema-display__content">
-    <div class="svadmin-ai-schema-display__toolbar">
-      <label><span class="svadmin-ai__sr-only">Filter schema fields</span><input class="svadmin-ai__input" type="search" bind:value={filter} placeholder="Filter fields" /></label>
-      <label class="svadmin-ai-schema-display__toggle"><input type="checkbox" bind:checked={showDescriptions} /> Descriptions</label>
+  <div class="svadmin-ai-schema-display__content border-t border-border p-2.5">
+    <div class="svadmin-ai-schema-display__toolbar mb-2.5 flex items-center gap-3">
+      <label class="min-w-0 flex-1"><span class="svadmin-ai__sr-only sr-only">Filter schema fields</span><input class="svadmin-ai__input min-h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="search" bind:value={filter} placeholder="Filter fields" /></label>
+      <label class="svadmin-ai-schema-display__toggle inline-flex flex-none items-center gap-1.5 text-[0.72rem] text-muted-foreground"><input type="checkbox" bind:checked={showDescriptions} /> Descriptions</label>
     </div>
-    {#if schema.description && showDescriptions}<p class="svadmin-ai-schema-display__description">{schema.description}</p>{/if}
-    <div class="svadmin-ai-schema-display__rows" aria-label={`${resolvedTitle} fields`}>
+    {#if schema.description && showDescriptions}<p class="svadmin-ai-schema-display__description mt-1 mb-2.5 text-xs leading-relaxed text-muted-foreground">{schema.description}</p>{/if}
+    <div class="svadmin-ai-schema-display__rows grid gap-1" aria-label={`${resolvedTitle} fields`}>
       {#each visibleRows as schemaRow (schemaRow.id)}
-        <button type="button" class="svadmin-ai-schema-display__row" style={`--schema-depth: ${schemaRow.depth - 1}`} onclick={() => onpathclick?.(schemaRow)}>
+        <button type="button" class="svadmin-ai-schema-display__row grid w-full cursor-pointer grid-cols-[minmax(8rem,1fr)_auto] items-baseline gap-x-3 gap-y-1 rounded-md border-0 bg-transparent py-2 pr-2 pl-[calc(0.55rem+var(--schema-depth)*0.9rem)] text-left text-inherit [font:inherit] hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={`--schema-depth: ${schemaRow.depth - 1}`} onclick={() => onpathclick?.(schemaRow)}>
           {#if rowSnippet}
             {@render rowSnippet(schemaRow)}
           {:else}
-            <span class="svadmin-ai-schema-display__field">
-              <strong>{schemaRow.name}</strong>
-              {#if schemaRow.required}<span class="svadmin-ai-schema-display__required">required</span>{/if}
+            <span class="svadmin-ai-schema-display__field flex min-w-0 items-center gap-1.5">
+              <strong class="truncate text-xs">{schemaRow.name}</strong>
+              {#if schemaRow.required}<span class="svadmin-ai-schema-display__required text-[0.64rem] font-semibold text-destructive">required</span>{/if}
             </span>
-            <code>{schemaType(schemaRow.schema)}</code>
-            {#if schemaRow.schema.enum?.length}<small>enum {schemaRow.schema.enum.map(compactValue).join(', ')}</small>{/if}
-            {#if schemaRow.schema.default !== undefined}<small>default {compactValue(schemaRow.schema.default)}</small>{/if}
-            {#if showDescriptions && schemaRow.schema.description}<p>{schemaRow.schema.description}</p>{/if}
+            <code class="text-[0.7rem] text-primary">{schemaType(schemaRow.schema)}</code>
+            {#if schemaRow.schema.enum?.length}<small class="text-[0.68rem] text-muted-foreground">enum {schemaRow.schema.enum.map(compactValue).join(', ')}</small>{/if}
+            {#if schemaRow.schema.default !== undefined}<small class="text-[0.68rem] text-muted-foreground">default {compactValue(schemaRow.schema.default)}</small>{/if}
+            {#if showDescriptions && schemaRow.schema.description}<p class="col-span-full mt-0.5 mb-0 text-[0.7rem] leading-[1.45] text-muted-foreground">{schemaRow.schema.description}</p>{/if}
           {/if}
         </button>
       {:else}
-        <p class="svadmin-ai-schema-display__empty">No fields match this filter.</p>
+        <p class="svadmin-ai-schema-display__empty m-0 p-3 text-center text-[0.78rem] text-muted-foreground">No fields match this filter.</p>
       {/each}
     </div>
   </div>
 </details>
 {/if}
-
-<style>
-  .svadmin-ai-schema-display { border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .5rem); background: var(--card, transparent); color: var(--card-foreground, var(--foreground, currentColor)); }
-  .svadmin-ai-schema-display__summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .7rem .8rem; cursor: pointer; list-style: none; }
-  .svadmin-ai-schema-display__summary::-webkit-details-marker { display: none; }
-  .svadmin-ai-schema-display__summary > span { display: inline-flex; align-items: center; gap: .45rem; font-size: .82rem; }
-  .svadmin-ai-schema-display[open] .svadmin-ai-schema-display__summary > span > :first-child { transform: rotate(180deg); }
-  .svadmin-ai-schema-display__summary small { color: var(--muted-foreground, currentColor); font-size: .7rem; }
-  .svadmin-ai-schema-display__summary:focus-visible, .svadmin-ai-schema-display__row:focus-visible, .svadmin-ai__input:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-  .svadmin-ai-schema-display__content { border-top: 1px solid var(--border, currentColor); padding: .65rem; }
-  .svadmin-ai-schema-display__toolbar { display: flex; align-items: center; gap: .75rem; margin-bottom: .6rem; }
-  .svadmin-ai-schema-display__toolbar > :first-child { min-width: 0; flex: 1; }
-  .svadmin-ai__input { min-height: 2.1rem; padding: .35rem .55rem; font-size: .76rem; }
-  .svadmin-ai-schema-display__toggle { display: inline-flex; flex: none; align-items: center; gap: .35rem; color: var(--muted-foreground, currentColor); font-size: .72rem; }
-  .svadmin-ai-schema-display__description { margin: .25rem 0 .65rem; color: var(--muted-foreground, currentColor); font-size: .76rem; line-height: 1.5; }
-  .svadmin-ai-schema-display__rows { display: grid; gap: .2rem; }
-  .svadmin-ai-schema-display__row { display: grid; width: 100%; grid-template-columns: minmax(8rem, 1fr) auto; align-items: baseline; gap: .2rem .75rem; padding: .5rem .55rem .5rem calc(.55rem + var(--schema-depth) * .9rem); border: 0; border-radius: min(var(--radius, .5rem), .35rem); background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }
-  .svadmin-ai-schema-display__row:hover { background: var(--muted, transparent); }
-  .svadmin-ai-schema-display__field { display: flex; min-width: 0; align-items: center; gap: .4rem; }
-  .svadmin-ai-schema-display__field strong { overflow: hidden; font-size: .77rem; text-overflow: ellipsis; white-space: nowrap; }
-  .svadmin-ai-schema-display__required { color: var(--destructive, currentColor); font-size: .64rem; font-weight: 600; }
-  .svadmin-ai-schema-display__row code { color: var(--primary, currentColor); font-size: .7rem; }
-  .svadmin-ai-schema-display__row small { color: var(--muted-foreground, currentColor); font-size: .68rem; }
-  .svadmin-ai-schema-display__row p { grid-column: 1 / -1; margin: .08rem 0 0; color: var(--muted-foreground, currentColor); font-size: .7rem; line-height: 1.45; }
-  .svadmin-ai-schema-display__empty { margin: 0; padding: .8rem; color: var(--muted-foreground, currentColor); font-size: .78rem; text-align: center; }
-  .svadmin-ai-schema-display--compound { overflow: hidden; }
-</style>

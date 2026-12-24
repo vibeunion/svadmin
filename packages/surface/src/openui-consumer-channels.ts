@@ -378,6 +378,34 @@ function summarizeWidgetLines(widgets: readonly SurfaceWidget[]): {
       const unit = typeof p['unit'] === 'string' ? p['unit'] : '';
       markdownLines.push(`**${title}** (${metric}): ${String(p['observed'] ?? 0)}${unit} vs expected ${String(p['expected'] ?? 0)}${unit}`);
       htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> (${escapeNotificationHtml(metric)}): ${escapeNotificationHtml(`${p['observed'] ?? 0}${unit} vs expected ${p['expected'] ?? 0}${unit}`)}`);
+    } else if (w.type === 'check-card-group') {
+      const opts = Array.isArray(p['options']) ? p['options'] : [];
+      const labels = opts
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => `${String(it['title'] ?? it['value'] ?? '')}${it['metric'] ? ` (${String(it['metric'])})` : ''}`);
+      markdownLines.push(`**${title}**: [${labels.join(' | ')}]`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: [${escapeNotificationHtml(labels.join(' | '))}]`);
+    } else if (w.type === 'pivot-cross-tab') {
+      const rows = Array.isArray(p['rows']) ? p['rows'] : [];
+      const unit = typeof p['unit'] === 'string' ? p['unit'] : '';
+      const rowSummaries = rows
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => `${String(it['label'] ?? '')} [${(Array.isArray(it['values']) ? it['values'] : []).map((v) => `${String(v)}${unit}`).join('/')}]`);
+      markdownLines.push(`**${title}** — ${rowSummaries.join(' · ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(rowSummaries.join(' · '))}`);
+    } else if (w.type === 'cascader-path-bar') {
+      const path = Array.isArray(p['path']) ? p['path'] : [];
+      const crumbs = path
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => String(it['label'] ?? it['key'] ?? ''))
+        .join(' / ');
+      markdownLines.push(`**${title}**: ${crumbs}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: ${escapeNotificationHtml(crumbs)}`);
+    } else if (w.type === 'sla-countdown-card') {
+      const rem = typeof p['remainingMinutes'] === 'number' ? p['remainingMinutes'] : 0;
+      const budget = typeof p['budgetMinutes'] === 'number' ? p['budgetMinutes'] : 60;
+      markdownLines.push(`**${title}**: ${rem}m remaining of ${budget}m SLA`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: ${escapeNotificationHtml(`${rem}m remaining of ${budget}m SLA`)}`);
     } else if (w.type === 'segmented-filter' || w.type === 'filter-pills') {
       const opts = Array.isArray(p['options']) ? p['options'] : [];
       const labels = opts

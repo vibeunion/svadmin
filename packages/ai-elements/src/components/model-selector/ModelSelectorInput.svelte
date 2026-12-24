@@ -39,11 +39,12 @@
   });
 </script>
 
-<label class={cn('svadmin-ai-model-selector-input', className)} data-slot="model-selector-input">
+<label class={cn('svadmin-ai-model-selector-input mr-9 flex min-h-11 items-center gap-2 rounded-md border border-input px-3 text-muted-foreground focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring [&_svg]:size-4 [&_svg]:flex-none', className)} data-slot="model-selector-input">
   <Search aria-hidden="true" />
   <input
     bind:this={element}
     {...rest}
+    class="min-h-10 w-full min-w-0 border-0 bg-transparent text-[0.8125rem] text-foreground outline-none [font:inherit]"
     type="search"
     value={value ?? context.query}
     {placeholder}
@@ -57,10 +58,3 @@
     onkeydown={handleKeydown}
   />
 </label>
-
-<style>
-  .svadmin-ai-model-selector-input { display: flex; min-height: 2.75rem; align-items: center; gap: .5rem; margin-right: 2.25rem; padding: 0 .75rem; border: 1px solid var(--input, var(--border, currentColor)); border-radius: min(var(--radius, .5rem), .375rem); color: var(--muted-foreground, currentColor); }
-  .svadmin-ai-model-selector-input :global(svg) { width: 1rem; height: 1rem; flex: none; }
-  .svadmin-ai-model-selector-input input { width: 100%; min-width: 0; min-height: 2.5rem; border: 0; outline: 0; background: transparent; color: var(--foreground, currentColor); font: inherit; font-size: .8125rem; }
-  .svadmin-ai-model-selector-input:focus-within { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-</style>

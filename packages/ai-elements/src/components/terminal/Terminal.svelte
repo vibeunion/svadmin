@@ -140,48 +140,56 @@
   }
 </script>
 
-<section aria-label={title} {...rest} class={cn('svadmin-ai-terminal', children && 'svadmin-ai-terminal--compound', className)} data-slot="terminal">
+<section aria-label={title} {...rest} class={cn('svadmin-ai-terminal overflow-hidden rounded-lg border border-border bg-background font-mono text-foreground', children ? 'svadmin-ai-terminal--compound flex flex-col' : 'grid', className)} data-slot="terminal">
   {#if children}
     {@render children()}
   {:else}
-  <header class="svadmin-ai-terminal__header">
-    <div class="svadmin-ai-terminal__heading">
-      <span class="svadmin-ai-terminal__dot" aria-hidden="true"></span>
-      <h3>{title}</h3>
-      {#if cwd}<span class="svadmin-ai-terminal__cwd">{cwd}</span>{/if}
+  <header class="svadmin-ai-terminal__header flex items-center justify-between gap-3 border-b border-border bg-muted px-3 py-2.5">
+    <div class="svadmin-ai-terminal__heading flex min-w-0 items-center gap-2">
+      <span class="svadmin-ai-terminal__dot size-2 flex-none rounded-full bg-success" aria-hidden="true"></span>
+      <h3 class="m-0 text-[0.8rem] font-semibold">{title}</h3>
+      {#if cwd}<span class="svadmin-ai-terminal__cwd truncate text-[0.72rem] text-muted-foreground">{cwd}</span>{/if}
     </div>
-    <div class="svadmin-ai-terminal__actions">
-      <span class="svadmin-ai-terminal__status" role="status" aria-live="polite">{statusLabel}</span>
+    <div class="svadmin-ai-terminal__actions flex min-w-0 items-center gap-2">
+      <span class="svadmin-ai-terminal__status truncate text-[0.72rem] text-muted-foreground" role="status" aria-live="polite">{statusLabel}</span>
       {#if hasClearCallback}
-        <button type="button" class="svadmin-ai-terminal__clear" aria-label="Clear terminal" onclick={clearTerminal} disabled={disabled || submitting}>Clear</button>
+        <button type="button" class="svadmin-ai-terminal__clear cursor-pointer border-0 bg-transparent text-[0.72rem] text-muted-foreground [font:inherit] enabled:hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50" aria-label="Clear terminal" onclick={clearTerminal} disabled={disabled || submitting}>Clear</button>
       {/if}
     </div>
   </header>
 
-  <div bind:this={bodyElement} class="svadmin-ai-terminal__body" role="log" aria-live="polite" aria-busy={submitting}>
+  <div bind:this={bodyElement} class="svadmin-ai-terminal__body max-h-[28rem] min-h-32 overflow-auto p-3" role="log" aria-live="polite" aria-busy={submitting}>
     {#if output !== undefined}
-      <div class="svadmin-ai-terminal__line"><code><AnsiText text={output} /></code></div>
+      <div class="svadmin-ai-terminal__line flex min-h-[1.35rem] gap-2 leading-normal whitespace-pre-wrap wrap-anywhere"><code><AnsiText text={output} /></code></div>
     {:else}
     {#each renderedLines as line, index (line.id ?? `${line.kind ?? 'output'}-${index}-${line.text}`)}
-      <div class={cn('svadmin-ai-terminal__line', `svadmin-ai-terminal__line--${line.kind ?? 'output'}`)}>
-        {#if line.kind === 'input'}<span class="svadmin-ai-terminal__prompt" aria-hidden="true">{prompt}</span>{/if}
+      <div
+        class={cn(
+          'svadmin-ai-terminal__line flex min-h-[1.35rem] gap-2 leading-normal whitespace-pre-wrap wrap-anywhere',
+          `svadmin-ai-terminal__line--${line.kind ?? 'output'}`,
+          line.kind === 'error' && 'text-destructive',
+          line.kind === 'success' && 'text-success',
+          line.kind === 'system' && 'text-muted-foreground',
+        )}
+      >
+        {#if line.kind === 'input'}<span class="svadmin-ai-terminal__prompt flex-none text-primary select-none" aria-hidden="true">{prompt}</span>{/if}
         <code><AnsiText text={line.text} /></code>
-        {#if line.timestamp}<time datetime={line.timestamp}>{line.timestamp}</time>{/if}
+        {#if line.timestamp}<time class="ml-auto text-[0.68rem] text-muted-foreground" datetime={line.timestamp}>{line.timestamp}</time>{/if}
       </div>
     {:else}
-      <p class="svadmin-ai-terminal__empty">No output yet.</p>
+      <p class="svadmin-ai-terminal__empty m-0 text-[0.78rem] text-muted-foreground">No output yet.</p>
     {/each}
     {/if}
   </div>
 
   {#if oncommand && !readOnly}
-    <form class="svadmin-ai-terminal__form" onsubmit={(event) => { event.preventDefault(); submitCommand(); }}>
-      <label class="svadmin-ai-terminal__input-label">
-        <span class="svadmin-ai-terminal__prompt" aria-hidden="true">{prompt}</span>
+    <form class="svadmin-ai-terminal__form border-t border-border px-3 py-2.5" onsubmit={(event) => { event.preventDefault(); submitCommand(); }}>
+      <label class="svadmin-ai-terminal__input-label flex items-center gap-2">
+        <span class="svadmin-ai-terminal__prompt flex-none text-primary select-none" aria-hidden="true">{prompt}</span>
         <input
           bind:this={inputElement}
           bind:value
-          class="svadmin-ai-terminal__input"
+          class="svadmin-ai-terminal__input min-w-0 flex-1 border-0 bg-transparent text-inherit outline-none [font:inherit] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           type="text"
           autocomplete="off"
           spellcheck="false"
@@ -195,28 +203,3 @@
   {/if}
   {/if}
 </section>
-
-<style>
-  .svadmin-ai-terminal { display: grid; overflow: hidden; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .5rem); background: var(--background, Canvas); color: var(--foreground, CanvasText); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-  .svadmin-ai-terminal__header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .6rem .8rem; border-bottom: 1px solid var(--border, currentColor); background: var(--muted, transparent); font-family: inherit; }
-  .svadmin-ai-terminal__heading, .svadmin-ai-terminal__actions { display: flex; align-items: center; min-width: 0; gap: .55rem; }
-  .svadmin-ai-terminal__dot { width: .55rem; height: .55rem; flex: none; border-radius: 50%; background: var(--success, currentColor); }
-  h3 { margin: 0; font-size: .8rem; font-weight: 650; }
-  .svadmin-ai-terminal__cwd, .svadmin-ai-terminal__status { overflow: hidden; color: var(--muted-foreground, currentColor); font-size: .72rem; text-overflow: ellipsis; white-space: nowrap; }
-  .svadmin-ai-terminal__clear { border: 0; background: transparent; color: var(--muted-foreground, currentColor); font: inherit; font-size: .72rem; cursor: pointer; }
-  .svadmin-ai-terminal__clear:hover:not(:disabled) { color: var(--foreground, currentColor); }
-  .svadmin-ai-terminal__clear:focus-visible, .svadmin-ai-terminal__input:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-  .svadmin-ai-terminal__clear:disabled { cursor: not-allowed; opacity: .5; }
-  .svadmin-ai-terminal__body { min-height: 8rem; max-height: 28rem; overflow: auto; padding: .8rem; }
-  .svadmin-ai-terminal__line { display: flex; gap: .55rem; min-height: 1.35rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .svadmin-ai-terminal__line--error { color: var(--destructive, currentColor); }
-  .svadmin-ai-terminal__line--success { color: var(--success, currentColor); }
-  .svadmin-ai-terminal__line--system { color: var(--muted-foreground, currentColor); }
-  .svadmin-ai-terminal__prompt { flex: none; color: var(--primary, currentColor); user-select: none; }
-  .svadmin-ai-terminal__line time { margin-left: auto; color: var(--muted-foreground, currentColor); font-size: .68rem; }
-  .svadmin-ai-terminal__empty { margin: 0; color: var(--muted-foreground, currentColor); font-size: .78rem; }
-  .svadmin-ai-terminal__form { border-top: 1px solid var(--border, currentColor); padding: .7rem .8rem; }
-  .svadmin-ai-terminal__input-label { display: flex; align-items: center; gap: .55rem; }
-  .svadmin-ai-terminal__input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; }
-  .svadmin-ai-terminal--compound { display: flex; flex-direction: column; }
-</style>

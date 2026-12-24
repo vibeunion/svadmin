@@ -266,5 +266,8 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('CohortHeatmapCard').components.some((c) => c.name === 'OpsCohortTopologyWidgets')).toBe(true);
     expect(searchCatalog('@Ema').components.some((c) => c.name === 'OpenUITimeseriesUrlStdlib')).toBe(true);
     expect(searchCatalog('EvalScorecard').components.some((c) => c.name === 'EvalScorecard')).toBe(true);
+    expect(searchCatalog('PivotCrossTab').components.some((c) => c.name === 'PivotCheckCascaderSlaWidgets')).toBe(true);
+    expect(searchCatalog('@Npv').components.some((c) => c.name === 'OpenUIFinanceFuzzyStdlib')).toBe(true);
+    expect(searchCatalog('MemoryContextCard').components.some((c) => c.name === 'MemoryContextCard')).toBe(true);
   });
 });

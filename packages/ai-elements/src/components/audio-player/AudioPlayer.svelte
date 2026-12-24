@@ -118,26 +118,18 @@
   }
 </script>
 
-<section {...rest} class={cn('svadmin-ai-audio-player', className)} aria-label={title} data-slot="audio-player">
+<section {...rest} class={cn('svadmin-ai-audio-player grid gap-2.5 rounded-lg border border-border bg-card p-3 text-card-foreground', className)} aria-label={title} data-slot="audio-player">
   {#if children}{@render children()}{:else}
-    <div class="svadmin-ai-audio-player__heading"><div class="svadmin-ai-audio-player__title"><Volume2 size={16} aria-hidden="true" /><strong>{title}</strong></div>{#if showDownload}<button type="button" class="svadmin-ai-audio-player__icon-button" aria-label="Download audio" title="Download audio" onclick={downloadAudio}><Download size={15} aria-hidden="true" /></button>{/if}</div>
-    <audio bind:this={element} {preload} aria-label={title}><source src={resolvedSrc} type={data?.mediaType ?? _mimeType} /></audio>
-    <div class="svadmin-ai-audio-player__controls" role="group" aria-label="Audio controls">
-      <button type="button" class="svadmin-ai-audio-player__play" aria-label={playing ? 'Pause audio' : 'Play audio'} onclick={togglePlayback}>{#if playing}<Pause size={15} aria-hidden="true" />{:else}<Play size={15} aria-hidden="true" />{/if}</button>
-      <span class="svadmin-ai-audio-player__time">{formatAudioTime(currentTime)}</span>
-      <input class="svadmin-ai-audio-player__seek" type="range" min="0" max={totalDuration || 0} step="0.01" value={currentTime} aria-label="Audio position" aria-valuetext={`${formatAudioTime(currentTime)} of ${formatAudioTime(totalDuration)}`} style={`--audio-progress: ${progress}%`} oninput={(event) => seekTo(Number(event.currentTarget.value))} disabled={!totalDuration} />
-      <span class="svadmin-ai-audio-player__time">{formatAudioTime(totalDuration)}</span>
-      <button type="button" class="svadmin-ai-audio-player__icon-button" aria-label={muted ? 'Unmute audio' : 'Mute audio'} onclick={toggleMuted}>{#if muted}<VolumeX size={14} aria-hidden="true" />{:else}<Volume2 size={14} aria-hidden="true" />{/if}</button>
-      <input class="svadmin-ai-audio-player__volume" type="range" min="0" max="1" step="0.01" value={volume} aria-label="Volume" oninput={(event) => setVolume(Number(event.currentTarget.value))} />
+    <div class="svadmin-ai-audio-player__heading flex items-center justify-between gap-3"><div class="svadmin-ai-audio-player__title flex min-w-0 items-center gap-2 text-[0.82rem]"><Volume2 size={16} aria-hidden="true" /><strong>{title}</strong></div>{#if showDownload}<button type="button" class="svadmin-ai-audio-player__icon-button inline-flex size-8 flex-none cursor-pointer items-center justify-center rounded-md border border-border bg-transparent text-inherit focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-label="Download audio" title="Download audio" onclick={downloadAudio}><Download size={15} aria-hidden="true" /></button>{/if}</div>
+    <audio bind:this={element} class="hidden" {preload} aria-label={title}><source src={resolvedSrc} type={data?.mediaType ?? _mimeType} /></audio>
+    <div class="svadmin-ai-audio-player__controls flex items-center gap-2" role="group" aria-label="Audio controls">
+      <button type="button" class="svadmin-ai-audio-player__play inline-flex size-8 flex-none cursor-pointer items-center justify-center rounded-md border border-border bg-primary text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-label={playing ? 'Pause audio' : 'Play audio'} onclick={togglePlayback}>{#if playing}<Pause size={15} aria-hidden="true" />{:else}<Play size={15} aria-hidden="true" />{/if}</button>
+      <span class="svadmin-ai-audio-player__time min-w-[2.35rem] text-center text-[0.68rem] tabular-nums text-muted-foreground">{formatAudioTime(currentTime)}</span>
+      <input class="svadmin-ai-audio-player__seek min-w-16 flex-1 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="range" min="0" max={totalDuration || 0} step="0.01" value={currentTime} aria-label="Audio position" aria-valuetext={`${formatAudioTime(currentTime)} of ${formatAudioTime(totalDuration)}`} style={`--audio-progress: ${progress}%`} oninput={(event) => seekTo(Number(event.currentTarget.value))} disabled={!totalDuration} />
+      <span class="svadmin-ai-audio-player__time min-w-[2.35rem] text-center text-[0.68rem] tabular-nums text-muted-foreground">{formatAudioTime(totalDuration)}</span>
+      <button type="button" class="svadmin-ai-audio-player__icon-button inline-flex size-8 flex-none cursor-pointer items-center justify-center rounded-md border border-border bg-transparent text-inherit focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-label={muted ? 'Unmute audio' : 'Mute audio'} onclick={toggleMuted}>{#if muted}<VolumeX size={14} aria-hidden="true" />{:else}<Volume2 size={14} aria-hidden="true" />{/if}</button>
+      <input class="svadmin-ai-audio-player__volume w-[4.5rem] accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-sm:hidden" type="range" min="0" max="1" step="0.01" value={volume} aria-label="Volume" oninput={(event) => setVolume(Number(event.currentTarget.value))} />
     </div>
-    {#if loading}<p class="svadmin-ai__muted text-xs" role="status">Loading audio…</p>{/if}{#if error}<p class="text-destructive text-xs" role="alert">Unable to load this audio.</p>{/if}
+    {#if loading}<p class="svadmin-ai__muted text-xs" role="status">Loading audio…</p>{/if}{#if error}<p class="text-xs text-destructive" role="alert">Unable to load this audio.</p>{/if}
   {/if}
 </section>
-
-<style>
-  .svadmin-ai-audio-player { display: grid; gap: .65rem; padding: .8rem; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .5rem); background: var(--card, transparent); color: var(--card-foreground, var(--foreground, currentColor)); }
-  .svadmin-ai-audio-player__heading,.svadmin-ai-audio-player__title,.svadmin-ai-audio-player__controls { display: flex; align-items: center; } .svadmin-ai-audio-player__heading { justify-content: space-between; gap: .75rem; } .svadmin-ai-audio-player__title { min-width: 0; gap: .45rem; font-size: .82rem; }
-  audio { display: none; } .svadmin-ai-audio-player__controls { gap: .5rem; } .svadmin-ai-audio-player__icon-button,.svadmin-ai-audio-player__play { display: inline-flex; width: 2rem; height: 2rem; flex: none; align-items: center; justify-content: center; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .35rem); background: transparent; color: inherit; cursor: pointer; } .svadmin-ai-audio-player__play { background: var(--primary, currentColor); color: var(--primary-foreground, Canvas); }
-  button:focus-visible,input:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; } .svadmin-ai-audio-player__time { min-width: 2.35rem; color: var(--muted-foreground, currentColor); font-size: .68rem; font-variant-numeric: tabular-nums; text-align: center; } .svadmin-ai-audio-player__seek { min-width: 4rem; flex: 1; accent-color: var(--primary, currentColor); } .svadmin-ai-audio-player__volume { width: 4.5rem; accent-color: var(--primary, currentColor); }
-  @media (max-width: 40rem) { .svadmin-ai-audio-player__volume { display: none; } }
-</style>

@@ -9,6 +9,7 @@ import type { SurfaceParamBindingsSpec } from './reactive-params.js';
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
 import { renderIncidentGovernanceWidgetMarkup } from './codegen-incident-widgets.js';
 import { renderOpsCohortTopologyWidgetMarkup } from './codegen-ops-cohort-widgets.js';
+import { renderPivotCheckCascaderSlaWidgetMarkup } from './codegen-pivot-check-widgets.js';
 import type {
   JsonObject,
   SurfaceDataSource,
@@ -713,7 +714,8 @@ export function renderSurfaceWidgetMarkup(
     const extraLines =
       renderIncidentGovernanceWidgetMarkup(widget, innerIndent, title) ??
       renderFinOpsTraceWidgetMarkup(widget, innerIndent, title) ??
-      renderOpsCohortTopologyWidgetMarkup(widget, innerIndent, title);
+      renderOpsCohortTopologyWidgetMarkup(widget, innerIndent, title) ??
+      renderPivotCheckCascaderSlaWidgetMarkup(widget, innerIndent, title);
     if (extraLines) {
       lines.push(...extraLines);
     } else {

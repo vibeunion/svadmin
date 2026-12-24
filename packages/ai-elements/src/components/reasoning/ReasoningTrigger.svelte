@@ -31,21 +31,12 @@
   }
 </script>
 
-<button {...rest} {type} class={cn('svadmin-ai-reasoning-trigger', className)} data-slot="reasoning-trigger" aria-expanded={reasoning.isOpen} onclick={toggle}>
+<button {...rest} {type} class={cn('svadmin-ai-reasoning-trigger flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-3 py-2.5 text-left text-sm text-muted-foreground [font:inherit] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&>svg:last-child]:ml-auto [&>svg:last-child]:transition-transform [&>svg:last-child]:duration-150 motion-reduce:[&>svg:last-child]:transition-none', className)} data-slot="reasoning-trigger" aria-expanded={reasoning.isOpen} onclick={toggle}>
   {#if children}
     {@render children()}
   {:else}
     <Brain size={16} aria-hidden="true" />
     <span>{message}</span>
-    <ChevronDown class={cn(reasoning.isOpen && 'svadmin-ai-reasoning-trigger__icon--open')} size={16} aria-hidden="true" />
+    <ChevronDown class={cn(reasoning.isOpen && 'svadmin-ai-reasoning-trigger__icon--open rotate-180')} size={16} aria-hidden="true" />
   {/if}
 </button>
-
-<style>
-  .svadmin-ai-reasoning-trigger { display: flex; width: 100%; align-items: center; gap: 0.5rem; border: 0; padding: 0.625rem 0.75rem; background: transparent; color: var(--muted-foreground, currentColor); text-align: left; font: inherit; font-size: 0.875rem; cursor: pointer; }
-  .svadmin-ai-reasoning-trigger:hover { color: var(--foreground, currentColor); }
-  .svadmin-ai-reasoning-trigger:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-  .svadmin-ai-reasoning-trigger :global(svg:last-child) { margin-left: auto; transition: transform 150ms ease; }
-  .svadmin-ai-reasoning-trigger :global(.svadmin-ai-reasoning-trigger__icon--open) { transform: rotate(180deg); }
-  @media (prefers-reduced-motion: reduce) { .svadmin-ai-reasoning-trigger :global(svg:last-child) { transition: none; } }
-</style>

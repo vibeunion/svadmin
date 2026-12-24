@@ -13,26 +13,13 @@
 </script>
 
 <div
-  class="svadmin-ai svadmin-ai-suggestions"
+  class="svadmin-ai svadmin-ai-suggestions w-full overflow-x-auto whitespace-nowrap [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-scrollbar]:hidden"
   role="list"
   aria-label={ariaLabel}
   data-slot="suggestions"
   {...rest}
 >
-  <div class={cn('svadmin-ai-suggestions__content', className)}>
+  <div class={cn('svadmin-ai-suggestions__content flex w-max flex-nowrap items-center gap-2', className)}>
     {@render children?.()}
   </div>
 </div>
-
-<style>
-  .svadmin-ai-suggestions {
-    width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-    white-space: nowrap;
-  }
-
-  .svadmin-ai-suggestions::-webkit-scrollbar { display: none; }
-  .svadmin-ai-suggestions:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-  .svadmin-ai-suggestions__content { display: flex; width: max-content; flex-wrap: nowrap; align-items: center; gap: 0.5rem; }
-</style>

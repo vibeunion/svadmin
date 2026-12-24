@@ -15,14 +15,8 @@
 </script>
 
 {#if resolvedInput !== undefined}
-  <div {...rest} class={cn('svadmin-ai-tool-input', className)} data-slot="tool-input">
-    <h4>Parameters</h4>
-    <pre>{formatToolValue(resolvedInput)}</pre>
+  <div {...rest} class={cn('svadmin-ai-tool-input grid gap-2 overflow-hidden', className)} data-slot="tool-input">
+    <h4 class="m-0 text-[11px] font-semibold uppercase text-muted-foreground">Parameters</h4>
+    <pre class="m-0 max-h-48 overflow-auto rounded-md bg-muted p-2.5 text-xs whitespace-pre-wrap">{formatToolValue(resolvedInput)}</pre>
   </div>
 {/if}
-
-<style>
-  .svadmin-ai-tool-input { display: grid; gap: 0.5rem; overflow: hidden; }
-  h4 { margin: 0; color: var(--muted-foreground, currentColor); font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; }
-  pre { max-height: 12rem; overflow: auto; margin: 0; border-radius: min(var(--radius, 0.5rem), 0.375rem); padding: 0.625rem; background: var(--muted, transparent); font-size: 0.75rem; white-space: pre-wrap; }
-</style>

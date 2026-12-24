@@ -185,12 +185,12 @@
   }
 </script>
 
-<section {...rest} class={cn('svadmin-ai-file-tree', className)} role={children && nodes.length === 0 ? 'tree' : undefined} data-slot="file-tree">
-  <div class="svadmin-ai-file-tree__header">
-    <h3>{label}</h3>
-    <span>{flatNodes.length} visible</span>
+<section {...rest} class={cn('svadmin-ai-file-tree overflow-hidden rounded-lg border border-border bg-card text-card-foreground', className)} role={children && nodes.length === 0 ? 'tree' : undefined} data-slot="file-tree">
+  <div class="svadmin-ai-file-tree__header flex items-center justify-between gap-3 border-b border-border px-3 py-2.5">
+    <h3 class="m-0 text-[0.82rem] font-semibold">{label}</h3>
+    <span class="text-[0.7rem] text-muted-foreground">{flatNodes.length} visible</span>
   </div>
-  <div class="svadmin-ai-file-tree__tree" role={children && nodes.length === 0 ? undefined : 'tree'} aria-label={children && nodes.length === 0 ? undefined : label}>
+  <div class="svadmin-ai-file-tree__tree grid max-h-[30rem] overflow-auto p-1.5" role={children && nodes.length === 0 ? undefined : 'tree'} aria-label={children && nodes.length === 0 ? undefined : label}>
     {#if children && nodes.length === 0}
       {@render children()}
     {:else}
@@ -201,7 +201,10 @@
         id={domId(entry.node.id)}
         type="button"
         role="treeitem"
-        class={cn('svadmin-ai-file-tree__item', itemSelected && 'svadmin-ai-file-tree__item--selected')}
+        class={cn(
+          'svadmin-ai-file-tree__item flex w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md border-0 py-1.5 pr-2 pl-[calc(0.5rem+var(--tree-depth)*1rem)] text-left [font:inherit] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50',
+          itemSelected ? 'svadmin-ai-file-tree__item--selected bg-accent text-accent-foreground' : 'bg-transparent text-inherit enabled:hover:bg-muted',
+        )}
         style={`--tree-depth: ${entry.depth - 1}`}
         aria-level={entry.depth}
         aria-expanded={itemExpanded}
@@ -214,42 +217,22 @@
         onfocus={() => { focusedId = entry.node.id; }}
         onkeydown={(event) => handleKeydown(event, entry, index)}
       >
-        <span class={cn('svadmin-ai-file-tree__chevron', itemExpanded && 'svadmin-ai-file-tree__chevron--open')} aria-hidden="true">
+        <span class={cn('svadmin-ai-file-tree__chevron inline-flex w-3.5 flex-none transition-transform duration-100 motion-reduce:transition-none', itemExpanded && 'svadmin-ai-file-tree__chevron--open rotate-90')} aria-hidden="true">
           {#if isDirectory(entry.node)}<ChevronRight size={14} />{/if}
         </span>
-        <span class="svadmin-ai-file-tree__icon" aria-hidden="true">
+        <span class="svadmin-ai-file-tree__icon inline-flex flex-none text-muted-foreground" aria-hidden="true">
           {#if isDirectory(entry.node)}{#if itemExpanded}<FolderOpen size={15} />{:else}<Folder size={15} />{/if}{:else}<File size={15} />{/if}
         </span>
         {#if nodeSnippet}
           {@render nodeSnippet({ node: entry.node, depth: entry.depth, selected: itemSelected, expanded: itemExpanded ?? false })}
         {:else}
-          <span class="svadmin-ai-file-tree__name">{entry.node.name}</span>
-          {#if entry.node.metadata}<span class="svadmin-ai-file-tree__metadata">{entry.node.metadata}</span>{/if}
+          <span class="svadmin-ai-file-tree__name min-w-0 flex-1 truncate text-[0.78rem]">{entry.node.name}</span>
+          {#if entry.node.metadata}<span class="svadmin-ai-file-tree__metadata flex-none text-[0.68rem] text-muted-foreground">{entry.node.metadata}</span>{/if}
         {/if}
       </button>
     {:else}
-      <p class="svadmin-ai-file-tree__empty">No files available.</p>
+      <p class="svadmin-ai-file-tree__empty m-0 p-3 text-center text-[0.78rem] text-muted-foreground">No files available.</p>
     {/each}
     {/if}
   </div>
 </section>
-
-<style>
-  .svadmin-ai-file-tree { overflow: hidden; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .5rem); background: var(--card, transparent); color: var(--card-foreground, var(--foreground, currentColor)); }
-  .svadmin-ai-file-tree__header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .65rem .8rem; border-bottom: 1px solid var(--border, currentColor); }
-  h3 { margin: 0; font-size: .82rem; font-weight: 650; }
-  .svadmin-ai-file-tree__header span { color: var(--muted-foreground, currentColor); font-size: .7rem; }
-  .svadmin-ai-file-tree__tree { display: grid; max-height: 30rem; overflow: auto; padding: .35rem; }
-  .svadmin-ai-file-tree__item { display: flex; width: 100%; min-width: 0; align-items: center; gap: .4rem; padding: .4rem .5rem .4rem calc(.5rem + var(--tree-depth) * 1rem); border: 0; border-radius: min(var(--radius, .5rem), .35rem); background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }
-  .svadmin-ai-file-tree__item:hover:not(:disabled) { background: var(--muted, transparent); }
-  .svadmin-ai-file-tree__item--selected { background: var(--accent, var(--muted, transparent)); color: var(--accent-foreground, var(--foreground, currentColor)); }
-  .svadmin-ai-file-tree__item:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: -2px; }
-  .svadmin-ai-file-tree__item:disabled { cursor: not-allowed; opacity: .5; }
-  .svadmin-ai-file-tree__chevron { display: inline-flex; width: .9rem; flex: none; transition: transform 120ms ease; }
-  .svadmin-ai-file-tree__chevron--open { transform: rotate(90deg); }
-  .svadmin-ai-file-tree__icon { display: inline-flex; flex: none; color: var(--muted-foreground, currentColor); }
-  .svadmin-ai-file-tree__name { min-width: 0; flex: 1; overflow: hidden; font-size: .78rem; text-overflow: ellipsis; white-space: nowrap; }
-  .svadmin-ai-file-tree__metadata { flex: none; color: var(--muted-foreground, currentColor); font-size: .68rem; }
-  .svadmin-ai-file-tree__empty { margin: 0; padding: .8rem; color: var(--muted-foreground, currentColor); font-size: .78rem; text-align: center; }
-  @media (prefers-reduced-motion: reduce) { .svadmin-ai-file-tree__chevron { transition: none; } }
-</style>

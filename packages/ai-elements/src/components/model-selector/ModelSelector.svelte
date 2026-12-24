@@ -288,15 +288,15 @@
 </script>
 
 {#if compoundMode}
-  <div {...rest} class={cn('svadmin-ai-model-selector', className)} data-slot="model-selector" data-state={currentOpen ? 'open' : 'closed'}>
+  <div {...rest} class={cn('svadmin-ai-model-selector relative text-foreground', className)} data-slot="model-selector" data-state={currentOpen ? 'open' : 'closed'}>
     {@render children?.()}
   </div>
 {:else}
-  <div {...rest} class={cn('svadmin-ai-model-selector svadmin-ai-model-selector--data', className)} data-slot="model-selector" data-state={currentOpen ? 'open' : 'closed'}>
-    <span class="svadmin-ai-model-selector__label">{label}</span>
+  <div {...rest} class={cn('svadmin-ai-model-selector svadmin-ai-model-selector--data relative grid min-w-48 gap-1.5 text-foreground', className)} data-slot="model-selector" data-state={currentOpen ? 'open' : 'closed'}>
+    <span class="svadmin-ai-model-selector__label text-[0.73rem] font-medium text-muted-foreground">{label}</span>
     <button
       bind:this={triggerElement}
-      class="svadmin-ai-model-selector__trigger"
+      class="svadmin-ai-model-selector__trigger flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-lg border border-input bg-background px-2.5 py-2 text-left text-inherit [font:inherit] enabled:hover:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
       type="button"
       {disabled}
       aria-label={`${label}: ${selected?.name ?? placeholder}`}
@@ -306,21 +306,21 @@
       onclick={() => setOpen(!currentOpen)}
       onkeydown={handleTriggerKeydown}
     >
-      <span class="svadmin-ai-model-selector__selected-icon" aria-hidden="true">{#if selected?.icon}{selected.icon}{:else}<Cpu size={16} />{/if}</span>
-      <span class="svadmin-ai-model-selector__selected-copy">{#if selected}<strong>{selected.name}</strong>{#if selected.provider}<small>{selected.provider}</small>{/if}{:else}<span class="svadmin-ai-model-selector__placeholder">{placeholder}</span>{/if}</span>
+      <span class="svadmin-ai-model-selector__selected-icon inline-flex flex-none items-center justify-center text-primary" aria-hidden="true">{#if selected?.icon}{selected.icon}{:else}<Cpu size={16} />{/if}</span>
+      <span class="svadmin-ai-model-selector__selected-copy grid min-w-0 flex-1 gap-0.5">{#if selected}<strong class="truncate text-[0.8rem] font-medium">{selected.name}</strong>{#if selected.provider}<small class="truncate text-[0.7rem] text-muted-foreground">{selected.provider}</small>{/if}{:else}<span class="svadmin-ai-model-selector__placeholder text-[0.8rem] text-muted-foreground">{placeholder}</span>{/if}</span>
       <ChevronsUpDown size={15} aria-hidden="true" />
     </button>
 
     {#if currentOpen}
-      <div class="svadmin-ai-model-selector__backdrop" role="presentation" onpointerdown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
-        <div bind:this={contentElement} id={`${id}-content`} class="svadmin-ai-model-selector__dialog" role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} tabindex="-1" onkeydown={trapFocus}>
-          <h2 id={`${id}-title`} class="svadmin-ai__sr-only">{label}</h2>
-          <button class="svadmin-ai-model-selector__close" type="button" aria-label="Close model selector" onclick={() => setOpen(false)}><X aria-hidden="true" /></button>
-          <div class="svadmin-ai-model-selector__search-wrap">
+      <div class="svadmin-ai-model-selector__backdrop fixed inset-0 z-[70] grid place-items-center bg-background/65 p-4" role="presentation" onpointerdown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+        <div bind:this={contentElement} id={`${id}-content`} class="svadmin-ai-model-selector__dialog relative grid max-h-[min(34rem,calc(100vh-2rem))] w-[min(32rem,100%)] gap-2 rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-xl" role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} tabindex="-1" onkeydown={trapFocus}>
+          <h2 id={`${id}-title`} class="svadmin-ai__sr-only sr-only">{label}</h2>
+          <button class="svadmin-ai-model-selector__close absolute top-2 right-2 z-10 inline-flex size-8 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&_svg]:size-4" type="button" aria-label="Close model selector" onclick={() => setOpen(false)}><X aria-hidden="true" /></button>
+          <div class="svadmin-ai-model-selector__search-wrap mr-9 flex items-center gap-1.5 rounded-lg border border-input px-2 text-muted-foreground">
             <Search size={15} aria-hidden="true" />
             <input
               bind:this={inputElement}
-              class="svadmin-ai-model-selector__search"
+              class="svadmin-ai-model-selector__search min-h-10 w-full border-0 bg-transparent text-[0.8125rem] text-foreground outline-none [font:inherit] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               type="search"
               value={query}
               placeholder={searchPlaceholder}
@@ -334,11 +334,14 @@
               onkeydown={handleNavigationKey}
             />
           </div>
-          <div id={`${id}-list`} class="svadmin-ai-model-selector__options" role="listbox" aria-label={label}>
+          <div id={`${id}-list`} class="svadmin-ai-model-selector__options grid max-h-96 overflow-auto" role="listbox" aria-label={label}>
             {#each filteredOptions as option (option.id)}
               <button
                 id={optionDomId(option)}
-                class={cn('svadmin-ai-model-selector__option', activeId === optionDomId(option) && 'svadmin-ai-model-selector__option--active')}
+                class={cn(
+                  'svadmin-ai-model-selector__option flex w-full cursor-pointer items-start gap-2 rounded-md border-0 p-2 text-left text-foreground [font:inherit] enabled:hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45',
+                  activeId === optionDomId(option) ? 'svadmin-ai-model-selector__option--active bg-muted' : 'bg-transparent',
+                )}
                 type="button"
                 role="option"
                 aria-selected={selectedId === option.id}
@@ -346,47 +349,17 @@
                 onclick={() => selectValue(option.id)}
                 onmouseenter={() => { if (!option.disabled) setActiveId(optionDomId(option)); }}
               >
-                <span class="svadmin-ai-model-selector__option-icon" aria-hidden="true">{#if option.icon}{option.icon}{:else}<Cpu size={15} />{/if}</span>
-                <span class="svadmin-ai-model-selector__option-copy"><strong title={option.name}>{option.name}</strong>{#if option.description}<small title={option.description}>{option.description}</small>{/if}{#if option.provider}<small class="svadmin-ai-model-selector__provider">{option.provider}</small>{/if}</span>
+                <span class="svadmin-ai-model-selector__option-icon inline-flex flex-none items-center justify-center text-primary" aria-hidden="true">{#if option.icon}{option.icon}{:else}<Cpu size={15} />{/if}</span>
+                <span class="svadmin-ai-model-selector__option-copy grid min-w-0 flex-1 gap-0.5"><strong class="truncate text-[0.8rem] font-medium" title={option.name}>{option.name}</strong>{#if option.description}<small class="truncate text-[0.7rem] text-muted-foreground" title={option.description}>{option.description}</small>{/if}{#if option.provider}<small class="svadmin-ai-model-selector__provider truncate text-[0.7rem] text-primary">{option.provider}</small>{/if}</span>
                 {#if selectedId === option.id}<Check size={15} aria-hidden="true" />{/if}
               </button>
             {:else}
-              <p class="svadmin-ai-model-selector__empty">{emptyLabel}</p>
+              <p class="svadmin-ai-model-selector__empty m-0 px-2 py-4 text-center text-[0.8125rem] text-muted-foreground">{emptyLabel}</p>
             {/each}
           </div>
-          {#if children}<div class="svadmin-ai-model-selector__footer">{@render children()}</div>{/if}
+          {#if children}<div class="svadmin-ai-model-selector__footer border-t border-border pt-2">{@render children()}</div>{/if}
         </div>
       </div>
     {/if}
   </div>
 {/if}
-
-<style>
-  .svadmin-ai-model-selector { position: relative; color: var(--foreground, currentColor); }
-  .svadmin-ai-model-selector--data { display: grid; min-width: 12rem; gap: .4rem; }
-  .svadmin-ai-model-selector__label { color: var(--muted-foreground, currentColor); font-size: .73rem; font-weight: 550; }
-  .svadmin-ai-model-selector__trigger { display: flex; width: 100%; min-height: 2.5rem; align-items: center; gap: .55rem; padding: .5rem .65rem; border: 1px solid var(--input, var(--border, currentColor)); border-radius: min(var(--radius, .5rem), .5rem); background: var(--background, transparent); color: inherit; font: inherit; text-align: left; cursor: pointer; }
-  .svadmin-ai-model-selector__trigger:hover:not(:disabled) { border-color: var(--ring, var(--primary, currentColor)); }
-  .svadmin-ai-model-selector__trigger:focus-visible, .svadmin-ai-model-selector__option:focus-visible, .svadmin-ai-model-selector__search:focus-visible, .svadmin-ai-model-selector__close:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-  .svadmin-ai-model-selector__trigger:disabled { cursor: not-allowed; opacity: .5; }
-  .svadmin-ai-model-selector__selected-icon, .svadmin-ai-model-selector__option-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; color: var(--primary, currentColor); }
-  .svadmin-ai-model-selector__selected-copy { display: grid; min-width: 0; flex: 1; gap: .05rem; }
-  .svadmin-ai-model-selector__selected-copy strong, .svadmin-ai-model-selector__option-copy strong { overflow: hidden; font-size: .8rem; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
-  .svadmin-ai-model-selector__selected-copy small, .svadmin-ai-model-selector__option-copy small { overflow: hidden; color: var(--muted-foreground, currentColor); font-size: .7rem; text-overflow: ellipsis; white-space: nowrap; }
-  .svadmin-ai-model-selector__placeholder { color: var(--muted-foreground, currentColor); font-size: .8rem; }
-  .svadmin-ai-model-selector__backdrop { position: fixed; z-index: 70; inset: 0; display: grid; place-items: center; padding: 1rem; background: color-mix(in oklch, var(--background, transparent) 62%, transparent); }
-  .svadmin-ai-model-selector__dialog { position: relative; display: grid; width: min(32rem, 100%); max-height: min(34rem, calc(100vh - 2rem)); gap: .5rem; padding: .75rem; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .5rem); background: var(--popover, var(--card, var(--background, transparent))); color: var(--popover-foreground, var(--foreground, currentColor)); box-shadow: 0 1rem 3rem color-mix(in oklch, var(--foreground, currentColor) 18%, transparent); }
-  .svadmin-ai-model-selector__close { position: absolute; z-index: 1; top: .5rem; right: .5rem; display: inline-flex; width: 2rem; height: 2rem; align-items: center; justify-content: center; border: 0; border-radius: min(var(--radius, .5rem), .375rem); background: transparent; color: var(--muted-foreground, currentColor); cursor: pointer; }
-  .svadmin-ai-model-selector__close:hover { background: var(--muted, transparent); color: var(--foreground, currentColor); }
-  .svadmin-ai-model-selector__close :global(svg) { width: 1rem; height: 1rem; }
-  .svadmin-ai-model-selector__search-wrap { display: flex; align-items: center; gap: .4rem; margin-right: 2.25rem; padding: 0 .55rem; border: 1px solid var(--input, var(--border, currentColor)); border-radius: min(var(--radius, .5rem), .5rem); color: var(--muted-foreground, currentColor); }
-  .svadmin-ai-model-selector__search { width: 100%; min-height: 2.5rem; border: 0; outline: 0; background: transparent; color: var(--foreground, currentColor); font: inherit; font-size: .8125rem; }
-  .svadmin-ai-model-selector__options { display: grid; max-height: 24rem; overflow: auto; }
-  .svadmin-ai-model-selector__option { display: flex; width: 100%; align-items: flex-start; gap: .5rem; padding: .5rem; border: 0; border-radius: min(var(--radius, .5rem), .375rem); background: transparent; color: var(--foreground, currentColor); font: inherit; text-align: left; cursor: pointer; }
-  .svadmin-ai-model-selector__option:hover:not(:disabled), .svadmin-ai-model-selector__option--active { background: var(--muted, transparent); }
-  .svadmin-ai-model-selector__option:disabled { cursor: not-allowed; opacity: .45; }
-  .svadmin-ai-model-selector__option-copy { display: grid; min-width: 0; flex: 1; gap: .12rem; }
-  .svadmin-ai-model-selector__provider { color: var(--primary, currentColor) !important; }
-  .svadmin-ai-model-selector__empty { margin: 0; padding: 1rem .5rem; color: var(--muted-foreground, currentColor); font-size: .8125rem; text-align: center; }
-  .svadmin-ai-model-selector__footer { border-top: 1px solid var(--border, currentColor); padding-top: .5rem; }
-</style>
