@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.0](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.28.0...ai-elements-v0.29.0) (2026-12-24)
+
+
+### 🚀 Features
+
+* **horizon-32:** pure Tailwind v4 zero-style closure across charts/docs/example (404 components), OpenUI kanban/postmortem/flags/api (91 Rich / 125 stdlib) & ModelRoutingCard ([#1058](https://github.com/vibeunion/svadmin/issues/1058)) ([a2a7d7e](https://github.com/vibeunion/svadmin/commit/a2a7d7ec854aaaed59b6ee508a8b7e40736043aa))
+
 ## [0.28.0](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.27.0...ai-elements-v0.28.0) (2026-12-24)
 
 
