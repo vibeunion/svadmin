@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/vibeunion/svadmin/compare/charts-v0.8.0...charts-v0.9.0) (2026-12-24)
+
+
+### 🚀 Features
+
+* **horizon-32:** pure Tailwind v4 zero-style closure across charts/docs/example (404 components), OpenUI kanban/postmortem/flags/api (91 Rich / 125 stdlib) & ModelRoutingCard ([#1058](https://github.com/vibeunion/svadmin/issues/1058)) ([a2a7d7e](https://github.com/vibeunion/svadmin/commit/a2a7d7ec854aaaed59b6ee508a8b7e40736043aa))
+
 ## [0.8.0](https://github.com/vibeunion/svadmin/compare/charts-v0.7.0...charts-v0.8.0) (2026-12-23)
 
 

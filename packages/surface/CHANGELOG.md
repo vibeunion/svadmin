@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.37.0](https://github.com/vibeunion/svadmin/compare/surface-v0.36.0...surface-v0.37.0) (2026-12-24)
+
+
+### 🚀 Features
+
+* **horizon-32:** pure Tailwind v4 zero-style closure across charts/docs/example (404 components), OpenUI kanban/postmortem/flags/api (91 Rich / 125 stdlib) & ModelRoutingCard ([#1058](https://github.com/vibeunion/svadmin/issues/1058)) ([a2a7d7e](https://github.com/vibeunion/svadmin/commit/a2a7d7ec854aaaed59b6ee508a8b7e40736043aa))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/charts bumped from ^0.8.0 to ^0.9.0
+  * peerDependencies
+    * @svadmin/ui bumped from >=0.127.0 <0.161.0 to >=0.161.0
+
 ## [0.36.0](https://github.com/vibeunion/svadmin/compare/surface-v0.35.0...surface-v0.36.0) (2026-12-24)
 
 
