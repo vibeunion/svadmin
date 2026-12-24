@@ -53,7 +53,8 @@
   const rootClass = $derived(
     cn(
       applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-ai'),
-      applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-ai__surface'),
+      applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-ai-sources'),
+      'rounded-lg border border-border bg-card text-card-foreground',
       'my-2 text-sm',
       className,
     ),
@@ -149,7 +150,7 @@
         onclick={() => setOpen(!open)}
       >
         <span>{resolvedTitle}</span>
-        <span class="svadmin-ai__muted rounded-[2px] bg-[var(--svadmin-fill-2,var(--muted))] px-1.5 py-0.5 text-xs font-normal tabular-nums text-muted-foreground">
+        <span class=" rounded-[2px] bg-[var(--svadmin-fill-2,var(--muted))] px-1.5 py-0.5 text-xs font-normal tabular-nums text-muted-foreground">
           {sources.length}
         </span>
       </button>
@@ -197,10 +198,10 @@
                   {/if}
                 </div>
                 {#if source.description}
-                  <p class="svadmin-ai__muted mt-0.5 mb-0 text-xs text-muted-foreground">{source.description}</p>
+                  <p class=" mt-0.5 mb-0 text-xs text-muted-foreground">{source.description}</p>
                 {/if}
                 {#if source.quote}
-                  <blockquote class="svadmin-ai__muted mt-1 mb-0 border-s-2 border-border ps-2 text-xs text-muted-foreground">
+                  <blockquote class=" mt-1 mb-0 border-s-2 border-border ps-2 text-xs text-muted-foreground">
                     {source.quote}
                   </blockquote>
                 {/if}

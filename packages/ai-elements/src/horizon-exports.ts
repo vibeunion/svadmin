@@ -630,3 +630,17 @@ export {
   type ContextCacheSummary,
   type ContextCacheSummaryInput,
 } from './components/ContextCacheMetricsCard.svelte';
+
+// Horizon-35 Lane 3: pure-Tailwind StructuredOutputValidatorCard.
+export {
+  default as StructuredOutputValidatorCard,
+  computeStructuredOutputSummary,
+  type StructuredOutputIssueSeverity,
+  type StructuredOutputSchemaFormat,
+  type StructuredOutputSemanticSlot,
+  type StructuredOutputSummary,
+  type StructuredOutputSummaryInput,
+  type StructuredOutputValidationIssue,
+  type StructuredOutputValidationStatus,
+  type StructuredOutputValidatorCardProps,
+} from './components/StructuredOutputValidatorCard.svelte';

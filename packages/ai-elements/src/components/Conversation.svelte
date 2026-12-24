@@ -181,7 +181,7 @@
 
 <section
   {...rest}
-  class={cn('svadmin-ai svadmin-ai__surface relative flex min-h-0 flex-col overflow-hidden', className)}
+  class={cn('svadmin-ai rounded-lg border border-border bg-card text-card-foreground relative flex min-h-0 flex-col overflow-hidden', className)}
   aria-label={ariaLabel}
   data-slot="conversation"
   data-pinned-to-bottom={isAtBottom ? 'true' : 'false'}

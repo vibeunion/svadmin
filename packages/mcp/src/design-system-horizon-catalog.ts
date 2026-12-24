@@ -695,6 +695,21 @@ export const HORIZON_COMPONENT_CATALOG: readonly HorizonDesignSpec[] = [
     ['cacheKey', 'title', 'modelId', 'mode', 'cachedReadTokens', 'cacheWriteTokens', 'uncachedInputTokens', 'savedUsd', 'ttftSavedMs', 'segments', 'onWarmCache', 'onPurgeCache', 'computeContextCacheSummary'],
     [], [], ['root', 'header', 'meter', 'summary', 'segments', 'actions'], '--svadmin-ai-',
     ['Mount `ContextCacheMetricsCard` in long-context agent turns or FinOps headers to expose prefix cache read vs write token ratios, TTFT latency savings, TTL breakpoint segments, and one-click cache warm/purge actions.']),
+  spec('TenantBackupDnsAbTestWidgets', '@svadmin/surface', '@svadmin/surface/rich', SURFACE_STYLE, 'generative-surface',
+    'Zero-`<style>` pure-Tailwind in-canvas OpenUI multi-tenant RLS/KMS isolation card, PITR & disaster-recovery backup snapshot table, authoritative/edge DNS record inventory table, and A/B multivariate experiment readout card (`TenantIsolationCard` + `computeTenantIsolationSummary`, `BackupSnapshotTable` + `computeBackupSnapshotSummary`, `DnsRecordTable` + `computeDnsRecordSummary`, `AbExperimentCard` + `computeAbExperimentSummary`) across Rich/Chat catalogs (103 Rich / 115 total surface widgets), zero-`<style>` Svelte 5 codegen, and 8-channel IM compilers.',
+    ['TenantIsolationCard', 'BackupSnapshotTable', 'DnsRecordTable', 'AbExperimentCard', 'tenants', 'isolationMode', 'kmsMode', 'snapshots', 'rpoMinutes', 'restoreDrillStatus', 'records', 'recordType', 'ttlSeconds', 'variants', 'pValue', 'param', 'actionParam'],
+    [], [], ['surface', 'tenant-isolation-card', 'backup-snapshot-table', 'dns-record-table', 'ab-experiment-card'], '--svadmin-surface-',
+    ['Use `TenantIsolationCard` to audit BYOK/RLS vs dedicated cluster isolation and noisy neighbors, verify PITR restore drills via `BackupSnapshotTable`, inspect zone propagation with `DnsRecordTable`, and evaluate p-value lift with `AbExperimentCard`.']),
+  spec('OpenUITenantExperimentStdlib', '@svadmin/surface', '@svadmin/surface/openui', SURFACE_STYLE, 'generative-surface',
+    'Zero-eval OpenUI A/B relative lift calculator, statistical p-value confidence band classifier, backup RPO SLA posture evaluator, DNS TTL humanizer, MB/GB/TB storage volume formatter, prototype-safe grouped statistical median, rolling first-difference delta & empirical quantile winsorizer stdlib (`@LiftPercent`, `@ConfidenceBand`, `@RpoStatus`, `@TtlHumanize`, `@FormatStorageGb`, `@GroupMedian`, `@RollingDelta`, `@Winsorize` — reaching 149 built-in extended stdlib functions) in `BUILTIN_TENANT_EXPERIMENT_STDLIB_FUNCTIONS`.',
+    ['@LiftPercent', '@ConfidenceBand', '@RpoStatus', '@TtlHumanize', '@FormatStorageGb', '@GroupMedian', '@RollingDelta', '@Winsorize'],
+    [], [], ['surface', 'expression'], '--svadmin-surface-',
+    ['Use `@LiftPercent(treat, ctrl)`, `@ConfidenceBand(pVal)`, `@RpoStatus(rpoMin, 15)`, `@TtlHumanize(ttlSec)`, `@FormatStorageGb(gb)`, `@GroupMedian(rows, "tier", "latencyMs")`, `@RollingDelta(series)`, and `@Winsorize(series, 0.05, 0.95)` inside zero-eval OpenUI expressions.']),
+  spec('StructuredOutputValidatorCard', '@svadmin/ai-elements', '@svadmin/ai-elements', AI_STYLE, 'ai-workspace',
+    'Zero-`<style>` pure-Tailwind enterprise constrained-decoding & structured JSON/TypeBox/Zod/OpenUI-AST schema conformance & auto-repair inspector card (`json-schema | typebox | zod | openui-ast` formats, `valid | repaired | invalid | streaming` statuses, `computeStructuredOutputSummary`, field-path `error | warning | fixed` diagnostic tabs, copyable JSON payload preview, `onAutoRepair`, `onAcceptFallback`, and `AIProvider` telemetry).',
+    ['validationId', 'title', 'schemaName', 'format', 'status', 'totalFields', 'retryAttempts', 'latencyMs', 'issues', 'payloadPreview', 'onAutoRepair', 'onAcceptFallback', 'computeStructuredOutputSummary'],
+    [], [], ['root', 'header', 'summary', 'issues', 'payload', 'actions'], '--svadmin-ai-',
+    ['Mount `StructuredOutputValidatorCard` on tool-output or structured-response turns to expose field-path schema violations, grammar-guided auto-repair diffs, retry counts, and HITL fallback acceptance.']),
 ];
 
 export const HORIZON_SEMANTIC_GUIDANCE: readonly string[] = [

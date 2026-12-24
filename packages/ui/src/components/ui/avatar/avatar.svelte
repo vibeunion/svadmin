@@ -102,7 +102,7 @@
 	);
 	const customColorStyle = $derived(
 		color && !PRESET_AVATAR_COLORS.has(color)
-			? `background-color: ${color}; color: var(--color-white, white);`
+			? `background-color: ${color}; color: var(--svadmin-text-white, Canvas);`
 			: undefined
 	);
 	const mergedStyle = $derived(
@@ -161,8 +161,7 @@
 				data-slot="avatar-trigger"
 				data-trigger-type="mask"
 				aria-label={triggerAriaLabel}
-				style="background: var(--svadmin-mask); color: var(--svadmin-text-white, var(--color-white));"
-				class="svadmin-avatar-trigger absolute inset-0 flex items-center justify-center rounded-[inherit] border-0 opacity-0 hover:opacity-100 focus-visible:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
+				class="svadmin-avatar-trigger absolute inset-0 flex items-center justify-center rounded-[inherit] border-0 bg-[var(--svadmin-mask,color-mix(in_oklab,CanvasText_45%,transparent))] text-[var(--svadmin-text-white,Canvas)] opacity-0 hover:opacity-100 focus-visible:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
 				onclick={(event) => onTriggerClick?.(event)}
 			>
 				{@render triggerIcon()}

@@ -32,7 +32,7 @@
 
 {#if loading || hasResults}
   <div
-    class="svadmin-ai__surface mb-2 max-h-48 overflow-y-auto rounded-md border border-border bg-popover p-1 shadow-md"
+    class="text-card-foreground mb-2 max-h-48 overflow-y-auto rounded-md border border-border bg-popover p-1 shadow-md"
     role="listbox"
     aria-label={trigger.kind === 'slash' ? 'Slash commands' : 'Resource mentions'}
     data-testid="chat-rich-trigger-menu"
@@ -57,7 +57,7 @@
             <span>{item.label}</span>
           </span>
           {#if item.description}
-            <span class="svadmin-ai__muted shrink-0 text-[11px]">{item.description}</span>
+            <span class="text-muted-foreground shrink-0 text-[11px]">{item.description}</span>
           {/if}
         </button>
       {/each}
@@ -78,7 +78,7 @@
             {/if}
           </span>
           {#if entity.subtitle}
-            <span class="svadmin-ai__muted shrink-0 text-[11px]">{entity.subtitle}</span>
+            <span class="text-muted-foreground shrink-0 text-[11px]">{entity.subtitle}</span>
           {/if}
         </button>
       {/each}

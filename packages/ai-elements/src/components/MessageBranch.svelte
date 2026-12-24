@@ -82,7 +82,7 @@
   {:else}
     <button
       type="button"
-      class="svadmin-ai__button svadmin-ai__button--ghost inline-flex min-h-7 items-center justify-center rounded-[2px] border-0 bg-transparent px-2 text-muted-foreground transition-colors hover:enabled:bg-[var(--svadmin-fill-2,var(--muted))] hover:enabled:text-foreground disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+      class="inline-flex min-h-7 items-center justify-center rounded-[2px] border-0 bg-transparent px-2 text-muted-foreground transition-colors hover:enabled:bg-[var(--svadmin-fill-2,var(--muted))] hover:enabled:text-foreground disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
       aria-label="Previous message branch"
       disabled={totalBranches <= 1}
       onclick={goToPrevious}
@@ -92,7 +92,7 @@
     <span class="tabular-nums" aria-live="polite">{currentBranch + 1} / {totalBranches}</span>
     <button
       type="button"
-      class="svadmin-ai__button svadmin-ai__button--ghost inline-flex min-h-7 items-center justify-center rounded-[2px] border-0 bg-transparent px-2 text-muted-foreground transition-colors hover:enabled:bg-[var(--svadmin-fill-2,var(--muted))] hover:enabled:text-foreground disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+      class="inline-flex min-h-7 items-center justify-center rounded-[2px] border-0 bg-transparent px-2 text-muted-foreground transition-colors hover:enabled:bg-[var(--svadmin-fill-2,var(--muted))] hover:enabled:text-foreground disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
       aria-label="Next message branch"
       disabled={totalBranches <= 1}
       onclick={goToNext}

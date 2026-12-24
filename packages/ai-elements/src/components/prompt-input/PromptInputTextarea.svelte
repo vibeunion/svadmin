@@ -19,4 +19,4 @@
   function start(event: CompositionEvent & { currentTarget: EventTarget & HTMLTextAreaElement }): void { composing = true; oncompositionstart?.(event); }
   function end(event: CompositionEvent & { currentTarget: EventTarget & HTMLTextAreaElement }): void { composing = false; oncompositionend?.(event); }
 </script>
-<textarea {...rest} name={resolvedName} {placeholder} value={resolvedValue} class={cn('svadmin-ai__textarea field-sizing-content max-h-48 min-h-16 border-0 bg-transparent outline-none', className)} data-slot="prompt-input-textarea" oninput={input} onkeydown={keydown} onpaste={paste} oncompositionstart={start} oncompositionend={end}></textarea>
+<textarea {...rest} name={resolvedName} {placeholder} value={resolvedValue} class={cn('field-sizing-content max-h-48 min-h-16 w-full resize-y border-0 bg-transparent p-3 text-foreground outline-none', className)} data-slot="prompt-input-textarea" oninput={input} onkeydown={keydown} onpaste={paste} oncompositionstart={start} oncompositionend={end}></textarea>

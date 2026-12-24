@@ -46,7 +46,7 @@
     aria-describedby={[ariaDescribedBy, tooltipDescribedBy].filter(Boolean).join(' ') || undefined}
   >
     {@render actionChildren?.()}
-    {#if label || tooltip}<span class="svadmin-ai__sr-only">{label ?? tooltip}</span>{/if}
+    {#if label || tooltip}<span class="sr-only">{label ?? tooltip}</span>{/if}
   </button>
   {/snippet}
 </Tooltip>

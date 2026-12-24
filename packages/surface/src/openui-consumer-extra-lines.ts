@@ -255,5 +255,53 @@ export function summarizeExtendedEnterpriseWidget(
       html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
     };
   }
+  if (w.type === 'tenant-isolation-card') {
+    const tenants = Array.isArray(p['tenants']) ? p['tenants'] : [];
+    const parts = tenants
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['name'] ?? '')} [${String(it['isolationMode'] ?? 'shared-rls')}/${String(it['kmsMode'] ?? 'shared')}]`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'backup-snapshot-table') {
+    const snapshots = Array.isArray(p['snapshots']) ? p['snapshots'] : [];
+    const parts = snapshots
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['cluster'] ?? '')} (RPO ${String(it['rpoMinutes'] ?? 0)}m · ${String(it['restoreDrillStatus'] ?? 'verified')})`)
+      .join(' | ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'dns-record-table') {
+    const records = Array.isArray(p['records']) ? p['records'] : [];
+    const parts = records
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['recordType'] ?? 'A')} ${String(it['name'] ?? '')} -> ${String(it['target'] ?? '')}`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'ab-experiment-card') {
+    const variants = Array.isArray(p['variants']) ? p['variants'] : [];
+    const parts = variants
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['name'] ?? '')}: ${String(it['conversionRatePercent'] ?? 0)}%`)
+      .join(' vs ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
   return null;
 }

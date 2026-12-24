@@ -18,7 +18,7 @@
 
 <div class="mb-3 flex items-center justify-between">
   <h3 class="text-xs font-semibold uppercase text-muted-foreground">Smart insights &amp; Thread</h3>
-  <button type="button" class="svadmin-ai__button svadmin-ai__button--ghost min-h-8 px-2" aria-label="Refresh insights" disabled={!provider} onclick={onRefresh}>
+  <button type="button" class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 border-border bg-transparent text-foreground hover:bg-muted min-h-8 px-2" aria-label="Refresh insights" disabled={!provider} onclick={onRefresh}>
     <RefreshCcw class={cn('size-3.5', hasActiveStream && 'animate-spin')} aria-hidden="true" />
   </button>
 </div>

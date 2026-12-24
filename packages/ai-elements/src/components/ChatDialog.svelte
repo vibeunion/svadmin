@@ -504,7 +504,7 @@
         bind:this={launcherButton}
         type="button"
         class={cn(
-          'svadmin-ai__button z-[9998] shadow-lg',
+          'inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 border-transparent bg-primary text-primary-foreground hover:opacity-90 z-[9998] shadow-lg',
           docked
             ? 'relative size-9 p-0'
             : 'fixed bottom-4 right-4 size-12 rounded-full p-0 sm:bottom-6 sm:right-6',
@@ -516,7 +516,7 @@
       >
         <MessageCircle size={20} aria-hidden="true" />
         {#if activeMessages.some((message) => message.role === 'assistant')}
-          <span class="svadmin-ai__sr-only">Conversation has replies</span>
+          <span class="sr-only">Conversation has replies</span>
         {/if}
       </button>
     {/if}
@@ -526,7 +526,7 @@
         id={panelId}
         dir={providerDefaults.direction}
         class={cn(
-          'svadmin-ai__surface fixed bottom-3 right-3 z-[9998] flex max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden shadow-xl sm:bottom-6 sm:right-6',
+          'rounded-lg border border-border bg-card text-card-foreground fixed bottom-3 right-3 z-[9998] flex max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden shadow-xl sm:bottom-6 sm:right-6',
           minimized
             ? 'h-auto w-[min(18rem,calc(100vw-1.5rem))]'
             : 'h-[min(42rem,calc(100dvh-1.5rem))] w-[min(42rem,calc(100vw-1.5rem))]',
@@ -541,7 +541,7 @@
             </span>
             <div class="min-w-0">
               <h2 class="truncate text-sm font-semibold">AI assistant</h2>
-              <p class="svadmin-ai__muted truncate text-xs" aria-live="polite">
+              <p class="text-muted-foreground truncate text-xs" aria-live="polite">
                 {activeStreaming ? 'Generating response' : (chatContext.currentResource ?? 'Workspace')}
               </p>
             </div>
@@ -551,7 +551,7 @@
               {#if !session && activeMessages.length > 0}
                 <button
                   type="button"
-                  class="svadmin-ai__icon-button"
+                  class="inline-flex size-7 min-h-7 cursor-pointer items-center justify-center rounded-md border border-transparent bg-transparent p-0 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
                   aria-label="Clear conversation"
                   title="Clear conversation"
                   onclick={clearChat}
@@ -561,7 +561,7 @@
               {/if}
               <button
                 type="button"
-                class="svadmin-ai__icon-button"
+                class="inline-flex size-7 min-h-7 cursor-pointer items-center justify-center rounded-md border border-transparent bg-transparent p-0 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
                 aria-label={minimized ? 'Expand AI assistant' : 'Minimize AI assistant'}
                 title={minimized ? 'Expand AI assistant' : 'Minimize AI assistant'}
                 aria-expanded={!minimized}
@@ -577,7 +577,7 @@
             <span class="mx-1.5 h-4 w-px bg-border/70" aria-hidden="true"></span>
             <button
               type="button"
-              class="svadmin-ai__icon-button svadmin-ai__icon-button--close"
+              class="inline-flex size-7 min-h-7 cursor-pointer items-center justify-center rounded-md border border-transparent bg-transparent p-0 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
               aria-label="Close AI assistant"
               title="Close AI assistant"
               onclick={closeDialog}
@@ -607,13 +607,13 @@
                 <ConversationEmptyState>
                   <div class="space-y-1">
                     <h3 class="text-sm font-medium">How can I help?</h3>
-                    <p class="svadmin-ai__muted text-sm">Ask about the current resource, record, or workflow.</p>
+                    <p class="text-muted-foreground text-sm">Ask about the current resource, record, or workflow.</p>
                   </div>
                   <div class="mt-3 flex w-full max-w-72 flex-col gap-2">
                     {#each suggestions as suggestion (suggestion)}
                       <button
                         type="button"
-                        class="svadmin-ai__button svadmin-ai__button--ghost min-h-9 justify-start px-3 text-left text-xs"
+                        class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 border-border bg-transparent text-foreground hover:bg-muted min-h-9 justify-start px-3 text-left text-xs"
                         onclick={() => { inputValue = suggestion; }}
                       >
                         {suggestion}
@@ -627,7 +627,7 @@
                 <Message from={message.role} id={message.id}>
                   <MessageContent class={message.role === 'user' ? 'bg-primary text-primary-foreground' : ''}>
                     {#if message.parts.length === 0 && message.status === 'streaming'}
-                      <p class="svadmin-ai__muted text-sm">Thinking…</p>
+                      <p class="text-muted-foreground text-sm">Thinking…</p>
                     {/if}
                     {#each message.parts as part, partIndex (part.id ?? `${message.id}-part-${partIndex}`)}
                       <ChatDialogMessagePart
@@ -676,6 +676,6 @@
         {/if}
       </section>
     {/if}
-    <p class="svadmin-ai__sr-only" aria-live="polite">{statusAnnouncement}</p>
+    <p class="sr-only" aria-live="polite">{statusAnnouncement}</p>
   </div>
 {/if}

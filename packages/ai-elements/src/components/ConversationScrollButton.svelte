@@ -35,7 +35,7 @@
     {...rest}
     {type}
     class={cn(
-      'svadmin-ai__button absolute bottom-4 left-1/2 size-9 min-h-9 -translate-x-1/2 rounded-full border border-border bg-background p-0 shadow-sm',
+      'inline-flex cursor-pointer items-center justify-center text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 absolute bottom-4 left-1/2 size-9 min-h-9 -translate-x-1/2 rounded-full border border-border bg-background p-0 shadow-sm',
       className,
     )}
     aria-label={ariaLabel}

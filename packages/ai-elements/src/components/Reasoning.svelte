@@ -87,7 +87,7 @@
 
 <details
   {...rest}
-  class={cn('svadmin-ai__surface not-prose mb-4 text-sm', className)}
+  class={cn('rounded-lg border border-border bg-card text-card-foreground not-prose mb-4 text-sm', className)}
   open={isOpen}
   data-slot="reasoning"
   ontoggle={(event) => setIsOpen(event.currentTarget.open)}
@@ -95,7 +95,7 @@
   {#if children}
     {@render children()}
   {:else}
-    <summary class="cursor-pointer list-none px-3 py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2">{title}<span class="svadmin-ai__muted ml-2 text-xs">{resolvedStreaming ? 'Streaming' : 'Complete'}</span></summary>
+    <summary class="cursor-pointer list-none px-3 py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2">{title}<span class="text-muted-foreground ml-2 text-xs">{resolvedStreaming ? 'Streaming' : 'Complete'}</span></summary>
     {#if isOpen}<div class="border-t border-border/70 p-3"><div class={resolvedStreaming ? 'svadmin-ai__streaming' : ''}>{text}</div></div>{/if}
   {/if}
 </details>

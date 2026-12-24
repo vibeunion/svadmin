@@ -57,7 +57,7 @@
           {@render surfaceCanvas({ dsl: segment.dsl, complete: segment.complete, streaming: partStreaming && !segment.complete })}
           {#if segment.complete && onMergeInlineSurface}
             <div class="mt-2 flex justify-end border-t border-border/60 pt-1.5">
-              <button type="button" class="svadmin-ai__button svadmin-ai__button--ghost text-xs" data-testid="chat-inline-surface-merge-btn" onclick={() => onMergeInlineSurface({ dsl: segment.dsl, messageId: message.id })}>Merge to Active Canvas</button>
+              <button type="button" class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 border-border bg-transparent text-foreground hover:bg-muted text-xs" data-testid="chat-inline-surface-merge-btn" onclick={() => onMergeInlineSurface({ dsl: segment.dsl, messageId: message.id })}>Merge to Active Canvas</button>
             </div>
           {/if}
         </div>
@@ -95,7 +95,7 @@
       loading="lazy"
     />
   {:else}
-    <span class="svadmin-ai__muted text-xs">Image unavailable</span>
+    <span class="text-muted-foreground text-xs">Image unavailable</span>
   {/if}
 {:else if part.type === 'file'}
   {@const fileUrl = safeResourceUrl(part.file.url)}

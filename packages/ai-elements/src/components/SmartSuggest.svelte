@@ -179,11 +179,11 @@
 <div class={cn('svadmin-ai relative w-full', className)}>
   {#if suffix}
     <div class="pointer-events-none absolute inset-0 flex items-center px-3 text-sm" aria-hidden="true">
-      <span class="opacity-0">{value}</span><span class="svadmin-ai__muted opacity-60">{suffix}</span>
+      <span class="opacity-0">{value}</span><span class="text-muted-foreground opacity-60">{suffix}</span>
     </div>
   {/if}
   <input
-    class="svadmin-ai__input relative z-10 bg-transparent"
+    class="min-h-10 w-full rounded-md border border-input px-3 py-2 text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring relative z-10 bg-transparent"
     {id}
     {name}
     {type}
@@ -196,6 +196,6 @@
     onkeydown={handleKeydown}
   />
   {#if loading}
-    <span class="svadmin-ai__muted pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs" aria-label="Generating suggestion">…</span>
+    <span class="text-muted-foreground pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs" aria-label="Generating suggestion">…</span>
   {/if}
 </div>

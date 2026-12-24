@@ -173,13 +173,13 @@
   <div class="svadmin-ai-voice-selector__header flex items-center justify-between gap-3"><h3 class="m-0 text-[0.82rem] font-semibold">{label}</h3><span class="text-[0.7rem] text-muted-foreground">{visibleVoices.length} voices</span></div>
   <label class="svadmin-ai-voice-selector__search flex items-center gap-1.5 text-muted-foreground">
     <Search size={14} aria-hidden="true" />
-    <span class="svadmin-ai__sr-only sr-only">Search voices</span>
-    <input class="svadmin-ai__input min-h-9 w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-[0.78rem] text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="search" bind:value={search} placeholder="Search voices" {disabled} />
+    <span class="sr-only">Search voices</span>
+    <input class="min-h-9 w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-[0.78rem] text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="search" bind:value={search} placeholder="Search voices" {disabled} />
   </label>
   <div class="svadmin-ai-voice-selector__controls flex items-center gap-2">
     <label class="svadmin-ai-voice-selector__select-label min-w-0 flex-1">
-      <span class="svadmin-ai__sr-only sr-only">{label}</span>
-      <select class="svadmin-ai__select min-h-9 w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-[0.78rem] text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" value={value} onchange={handleChange} {disabled}>
+      <span class="sr-only">{label}</span>
+      <select class="min-h-9 w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-[0.78rem] text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" value={value} onchange={handleChange} {disabled}>
         <option value="">{placeholder}</option>
         {#each visibleVoices as voice (voice.id)}
           <option value={voice.id}>{voice.name}{voice.language ? ` · ${voice.language}` : ''}{voice.default ? ' · Default' : ''}</option>

@@ -157,7 +157,7 @@
   </summary>
   <div class="svadmin-ai-schema-display__content border-t border-border p-2.5">
     <div class="svadmin-ai-schema-display__toolbar mb-2.5 flex items-center gap-3">
-      <label class="min-w-0 flex-1"><span class="svadmin-ai__sr-only sr-only">Filter schema fields</span><input class="svadmin-ai__input min-h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="search" bind:value={filter} placeholder="Filter fields" /></label>
+      <label class="min-w-0 flex-1"><span class="sr-only">Filter schema fields</span><input class="min-h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="search" bind:value={filter} placeholder="Filter fields" /></label>
       <label class="svadmin-ai-schema-display__toggle inline-flex flex-none items-center gap-1.5 text-[0.72rem] text-muted-foreground"><input type="checkbox" bind:checked={showDescriptions} /> Descriptions</label>
     </div>
     {#if schema.description && showDescriptions}<p class="svadmin-ai-schema-display__description mt-1 mb-2.5 text-xs leading-relaxed text-muted-foreground">{schema.description}</p>{/if}
