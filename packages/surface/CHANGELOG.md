@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.34.0](https://github.com/vibeunion/svadmin/compare/surface-v0.33.0...surface-v0.34.0) (2026-12-24)
+
+
+### 🚀 Features
+
+* **horizon21:** pure-Tailwind style elimination, OpenUI workflow/string stdlib & AI ToolCallCard ([ee4e97d](https://github.com/vibeunion/svadmin/commit/ee4e97d7fbae943f8687b548a61f4a36f296b4db))
+* **horizon22:** clean 26 legacy style blocks, add OpenUI control/diff widgets & AI ContextBudgetBar ([c5cbf3b](https://github.com/vibeunion/svadmin/commit/c5cbf3b37c649194605f8933a5da368220ad9d3a))
+* **horizon23:** clean 25 legacy style blocks, add OpenUI matrix/stat stdlib & AI SubagentTaskCard ([355ffce](https://github.com/vibeunion/svadmin/commit/355ffcec8d0723eddf58836478ce39ee338c09b8))
+* **horizon24-27:** pure-Tailwind CSS v4 closure (293 components), OpenUI ops/timeseries stdlib & AI governance/eval cards ([#1051](https://github.com/vibeunion/svadmin/issues/1051)) ([5614b95](https://github.com/vibeunion/svadmin/commit/5614b95797f91cb833f9e3298183f7cbde047970))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/ui bumped from >=0.127.0 <0.158.0 to >=0.158.0
+
 ## [0.33.0](https://github.com/vibeunion/svadmin/compare/surface-v0.32.0...surface-v0.33.0) (2026-12-23)
 
 

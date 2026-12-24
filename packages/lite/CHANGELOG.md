@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.43.0](https://github.com/vibeunion/svadmin/compare/lite-v0.42.0...lite-v0.43.0) (2026-12-24)
+
+
+### 🚀 Features
+
+* **horizon24-27:** pure-Tailwind CSS v4 closure (293 components), OpenUI ops/timeseries stdlib & AI governance/eval cards ([#1051](https://github.com/vibeunion/svadmin/issues/1051)) ([5614b95](https://github.com/vibeunion/svadmin/commit/5614b95797f91cb833f9e3298183f7cbde047970))
+
 ## [0.42.0](https://github.com/vibeunion/svadmin/compare/lite-v0.41.0...lite-v0.42.0) (2026-12-22)
 
 
