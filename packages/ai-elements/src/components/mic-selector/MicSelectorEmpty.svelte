@@ -4,4 +4,4 @@
   let { children }: Props = $props();
 </script>
 
-<p class="svadmin-ai__muted p-2 text-xs">{#if children}{@render children()}{:else}No microphone found.{/if}</p>
+<p class="text-muted-foreground p-2 text-xs">{#if children}{@render children()}{:else}No microphone found.{/if}</p>

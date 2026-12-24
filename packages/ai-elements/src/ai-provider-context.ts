@@ -33,6 +33,7 @@ export type AIComponentName =
   | 'ModelRoutingCard'
   | 'AgentSandboxExecutionCard'
   | 'ContextCacheMetricsCard'
+  | 'StructuredOutputValidatorCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

@@ -28,7 +28,7 @@
     rotate = -22,
     fontSize = 14,
     fontFamily = 'sans-serif',
-    color = 'rgba(128, 128, 128, 0.18)',
+    color = 'currentColor',
     gapX = 48,
     gapY = 48,
     zIndex = 9999,
@@ -49,7 +49,7 @@
   {zIndex}
   gap={[gapX, gapY]}
   offset={[(width + gapX) / 2, (height + gapY) / 2]}
-  opacity={1}
+  opacity={color === 'currentColor' ? 0.18 : 1}
   font={{ fontSize, fontFamily, color }}
   {antiTamper}
   {inherit}

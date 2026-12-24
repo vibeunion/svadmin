@@ -223,7 +223,7 @@
     onclick={(event) => { if (event.currentTarget === event.target) close(); }}
   >
     <div
-      class={cn('svadmin-ai__surface w-full max-w-2xl overflow-hidden shadow-xl', className)}
+      class={cn('rounded-lg border border-border bg-card text-card-foreground w-full max-w-2xl overflow-hidden shadow-xl', className)}
       role="dialog"
       aria-modal="true"
       aria-label={i18n.t('common.actions')}
@@ -245,7 +245,7 @@
         {#if query.trim() && !aiMode}
           <button
             type="button"
-            class="svadmin-ai__button svadmin-ai__button--ghost min-h-8 px-2 text-xs"
+            class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 border-border bg-transparent text-foreground hover:bg-muted min-h-8 px-2 text-xs"
             disabled={!provider || loading}
             onclick={ask}
           >
@@ -256,7 +256,7 @@
         {/if}
         <button
           type="button"
-          class="svadmin-ai__button svadmin-ai__button--ghost min-h-8 px-2"
+          class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 border-border bg-transparent text-foreground hover:bg-muted min-h-8 px-2"
           aria-label="Close command bar"
           onclick={close}
         >
@@ -272,7 +272,7 @@
             </div>
             <div class="min-w-0 flex-1 text-sm">
               {#if loading && !answer}
-                <p class="svadmin-ai__muted flex items-center gap-2 py-1">
+                <p class="text-muted-foreground flex items-center gap-2 py-1">
                   <LoaderCircle class="size-4 animate-spin" aria-hidden="true" />
                   Thinking…
                 </p>
@@ -283,7 +283,7 @@
           </div>
         </div>
         <footer class="flex justify-end border-t border-border bg-muted/10 p-2">
-          <button type="button" class="svadmin-ai__button svadmin-ai__button--ghost min-h-8 px-3 text-xs" onclick={returnToCommands}>
+          <button type="button" class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 border-border bg-transparent text-foreground hover:bg-muted min-h-8 px-3 text-xs" onclick={returnToCommands}>
             Clear and return
           </button>
         </footer>
@@ -321,7 +321,7 @@
           </button>
 
           {#if filteredResources.length === 0}
-            <p class="svadmin-ai__muted px-2 py-6 text-center text-sm">No commands found. Press Ctrl+Enter to ask AI.</p>
+            <p class="text-muted-foreground px-2 py-6 text-center text-sm">No commands found. Press Ctrl+Enter to ask AI.</p>
           {/if}
         </div>
       {/if}

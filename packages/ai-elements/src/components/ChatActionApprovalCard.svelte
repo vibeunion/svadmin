@@ -83,7 +83,7 @@
 </script>
 
 <div
-  class="svadmin-ai__surface my-2 space-y-3 p-3"
+  class="rounded-lg border border-border bg-card text-card-foreground my-2 space-y-3 p-3"
   role="group"
   aria-label={description}
   data-testid="chat-action-approval-card"
@@ -95,7 +95,7 @@
       {#if editable}
         <button
           type="button"
-          class="svadmin-ai__button svadmin-ai__button--ghost min-h-6 px-2 text-[11px]"
+          class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 border-border bg-transparent text-foreground hover:bg-muted min-h-6 px-2 text-[11px]"
           data-testid="approval-toggle-edit"
           disabled={pending}
           onclick={() => {
@@ -110,7 +110,7 @@
         </button>
       {/if}
     </div>
-    <p class="svadmin-ai__muted mt-1 text-xs">{description}</p>
+    <p class="text-muted-foreground mt-1 text-xs">{description}</p>
     <p class="mt-2 text-xs font-medium">Tool: {tool}</p>
 
     {#if editing}
@@ -169,7 +169,7 @@
   <div class="flex flex-wrap gap-2">
     <button
       type="button"
-      class="svadmin-ai__button min-h-8 px-3 text-xs"
+      class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 border-transparent bg-primary text-primary-foreground hover:opacity-90 min-h-8 px-3 text-xs"
       aria-label={`Approve: ${description}`}
       disabled={pending}
       onclick={handleApproveClick}
@@ -178,7 +178,7 @@
     </button>
     <button
       type="button"
-      class="svadmin-ai__button svadmin-ai__button--danger min-h-8 px-3 text-xs"
+      class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 border-transparent bg-destructive text-primary-foreground hover:opacity-90 min-h-8 px-3 text-xs"
       aria-label={`Reject: ${description}`}
       disabled={pending}
       onclick={() => onReject?.()}

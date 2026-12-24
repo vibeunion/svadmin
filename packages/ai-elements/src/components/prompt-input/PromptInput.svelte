@@ -434,7 +434,7 @@
 <form
   {...rest}
   style={slotMap.styles.root}
-  class={cn('svadmin-ai svadmin-ai__surface flex flex-col gap-2 p-2', slotMap.classes.root, className)}
+  class={cn('svadmin-ai rounded-lg border border-border bg-card text-card-foreground flex flex-col gap-2 p-2', slotMap.classes.root, className)}
   aria-label={formAriaLabel ?? ariaLabel}
   data-slot="prompt-input"
   data-drop-active={dropActive ? 'true' : undefined}
@@ -455,7 +455,7 @@
   onsubmit={submit}
 >
   {#if allowAttachments}
-    <input bind:this={inputElement} class="svadmin-ai__sr-only" type="file" {accept} {multiple} disabled={disabled} aria-label="Upload files" onchange={(event) => addFiles((event.currentTarget as HTMLInputElement).files ?? [])} />
+    <input bind:this={inputElement} class="sr-only" type="file" {accept} {multiple} disabled={disabled} aria-label="Upload files" onchange={(event) => addFiles((event.currentTarget as HTMLInputElement).files ?? [])} />
   {/if}
   {#if syncHiddenInput}<input type="hidden" name="message" value={activeText} />{/if}
   {#if activeFiles.length > 0 && !children && allowAttachments}
@@ -475,14 +475,14 @@
   {/if}
   {#if errorMessage}<p class="text-destructive text-xs" role="alert">{errorMessage}</p>{/if}
   {#if children}{@render children()}{:else}
-    <textarea class="svadmin-ai__textarea min-h-20 border-0 bg-transparent outline-none" name={syncHiddenInput ? undefined : 'message'} value={activeText} {disabled} maxlength={maxLength} {placeholder} aria-label={ariaLabel} oninput={(event) => setValue(event.currentTarget.value)} onkeydown={handleKeydown} onpaste={handlePaste} oncompositionstart={() => composition = true} oncompositionend={() => composition = false}></textarea>
+    <textarea class="min-h-20 w-full resize-y border-0 bg-transparent p-3 text-foreground outline-none" name={syncHiddenInput ? undefined : 'message'} value={activeText} {disabled} maxlength={maxLength} {placeholder} aria-label={ariaLabel} oninput={(event) => setValue(event.currentTarget.value)} onkeydown={handleKeydown} onpaste={handlePaste} oncompositionstart={() => composition = true} oncompositionend={() => composition = false}></textarea>
     <div class="flex items-center justify-between gap-2">
       {#if allowAttachments}
-        <button type="button" class="svadmin-ai__button svadmin-ai__button--ghost size-8 min-h-8 p-0" aria-label="Add attachments" title="Add attachments" disabled={disabled} onclick={openFileDialog}><Paperclip size={15} aria-hidden="true" /></button>
+        <button type="button" class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 border-border bg-transparent text-foreground hover:bg-muted size-8 min-h-8 p-0" aria-label="Add attachments" title="Add attachments" disabled={disabled} onclick={openFileDialog}><Paperclip size={15} aria-hidden="true" /></button>
       {:else}
         <span></span>
       {/if}
-      {#if busy}<button type="button" class="svadmin-ai__button svadmin-ai__button--ghost min-h-8 px-3" onclick={() => onstop?.()}><Square size={13} fill="currentColor" aria-hidden="true" /> Stop</button>{:else}<button type="submit" class="svadmin-ai__button min-h-8 px-3" disabled={!canSubmit}><Send size={14} aria-hidden="true" /> Send</button>{/if}
+      {#if busy}<button type="button" class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 border-border bg-transparent text-foreground hover:bg-muted min-h-8 px-3" onclick={() => onstop?.()}><Square size={13} fill="currentColor" aria-hidden="true" /> Stop</button>{:else}<button type="submit" class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 border-transparent bg-primary text-primary-foreground hover:opacity-90 min-h-8 px-3" disabled={!canSubmit}><Send size={14} aria-hidden="true" /> Send</button>{/if}
     </div>
   {/if}
 </form>

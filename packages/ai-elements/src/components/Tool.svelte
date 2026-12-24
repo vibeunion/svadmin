@@ -30,17 +30,17 @@
   });
 </script>
 
-<details {...rest} class={cn('svadmin-ai__surface my-2 text-sm', className)} {open} data-slot="tool" ontoggle={(event) => setOpen(event.currentTarget.open)}>
+<details {...rest} class={cn('rounded-lg border border-border bg-card text-card-foreground my-2 text-sm', className)} {open} data-slot="tool" ontoggle={(event) => setOpen(event.currentTarget.open)}>
   {#if children}
     {@render children()}
   {:else}
     <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2">
-      <span>{toolName}</span><span class="svadmin-ai__muted text-xs">{statusBadge.label}</span>
+      <span>{toolName}</span><span class="text-muted-foreground text-xs">{statusBadge.label}</span>
     </summary>
   {#if open}
     <div class="space-y-3 border-t border-border/70 p-3">
       {#if toolInput !== undefined}<pre class="max-h-48 overflow-auto rounded bg-muted p-2 text-xs">{formatToolValue(toolInput)}</pre>{/if}
-      {#if needsApproval}<div role="alert" class="flex flex-wrap items-center gap-2 rounded border border-warning/40 bg-warning/10 p-2"><span>Approval required</span><button type="button" class="svadmin-ai__button min-h-8 px-2" onclick={() => onapprove?.()}>Approve</button><button type="button" class="svadmin-ai__button svadmin-ai__button--ghost min-h-8 px-2" onclick={() => onreject?.()}>Reject</button></div>{/if}
+      {#if needsApproval}<div role="alert" class="flex flex-wrap items-center gap-2 rounded border border-warning/40 bg-warning/10 p-2"><span>Approval required</span><button type="button" class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 border-transparent bg-primary text-primary-foreground hover:opacity-90 min-h-8 px-2" onclick={() => onapprove?.()}>Approve</button><button type="button" class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 border-border bg-transparent text-foreground hover:bg-muted min-h-8 px-2" onclick={() => onreject?.()}>Reject</button></div>{/if}
       {#if output !== undefined || errorText}<pre class="max-h-48 overflow-auto rounded bg-muted p-2 text-xs">{errorText ?? formatToolValue(output)}</pre>{/if}
     </div>
   {/if}

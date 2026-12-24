@@ -63,7 +63,7 @@
       tabindex="-1"
       onkeydown={handleKeydown}
     >
-      <h2 id={context.titleId} class="svadmin-ai__sr-only">{title}</h2>
+      <h2 id={context.titleId} class="sr-only">{title}</h2>
       <button class="svadmin-ai-model-selector-content__close absolute z-[1] top-2 right-2 inline-flex w-8 h-8 items-center justify-center border-0 rounded-md bg-transparent text-muted-foreground cursor-pointer hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 [&_svg]:w-4 [&_svg]:h-4" type="button" aria-label="Close model selector" onclick={() => context.setOpen(false)}><X aria-hidden="true" /></button>
       {@render children?.()}
     </div>

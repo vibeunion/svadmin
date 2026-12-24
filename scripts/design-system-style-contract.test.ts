@@ -66,7 +66,16 @@ describe('cross-package design system', () => {
     const entryCss = read('packages/ai-elements/src/ai.css');
     expect(entryCss).toContain('@import "./styles/ai-components.css";');
     const css = `${entryCss}\n${read('packages/ai-elements/src/styles/ai-components.css')}`;
-    expect(css).toContain('var(--svadmin-motion-fast, 150ms)');
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*:active:not\(:disabled\)\s*\{\s*transform:\s*none;\s*\}/);
+    expect(css).toContain('@layer components');
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*animation:\s*none;/u);
+    expect(read('packages/ai-elements/src/utilities.css')).toContain('--default-transition-duration: 150ms;');
+    const migratedControls = [
+      read('packages/ai-elements/src/components/reasoning/ReasoningTrigger.svelte'),
+      read('packages/ai-elements/src/components/ExecutionPlanCard.svelte'),
+      read('packages/ai-elements/src/components/ThinkBlock.svelte'),
+    ].join('\n');
+    expect(migratedControls).toContain('duration-150');
+    expect(migratedControls).toContain('motion-reduce:transition-none');
+    expect(migratedControls).toContain('motion-reduce:animate-none');
   });
 });

@@ -52,7 +52,7 @@
 <section
   {...rest}
   class={cn(
-    'svadmin-ai__surface svadmin-ai-model-comparison grid gap-4 rounded-lg border border-border bg-card p-3 text-foreground sm:p-4',
+    'svadmin-ai-model-comparison grid gap-4 rounded-lg border border-border bg-card p-3 text-foreground sm:p-4',
     className,
   )}
   data-slot="model-comparison-card"

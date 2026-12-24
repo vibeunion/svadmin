@@ -130,6 +130,6 @@
       <button type="button" class="svadmin-ai-audio-player__icon-button inline-flex size-8 flex-none cursor-pointer items-center justify-center rounded-md border border-border bg-transparent text-inherit focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-label={muted ? 'Unmute audio' : 'Mute audio'} onclick={toggleMuted}>{#if muted}<VolumeX size={14} aria-hidden="true" />{:else}<Volume2 size={14} aria-hidden="true" />{/if}</button>
       <input class="svadmin-ai-audio-player__volume w-[4.5rem] accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-sm:hidden" type="range" min="0" max="1" step="0.01" value={volume} aria-label="Volume" oninput={(event) => setVolume(Number(event.currentTarget.value))} />
     </div>
-    {#if loading}<p class="svadmin-ai__muted text-xs" role="status">Loading audio…</p>{/if}{#if error}<p class="text-xs text-destructive" role="alert">Unable to load this audio.</p>{/if}
+    {#if loading}<p class="text-muted-foreground text-xs" role="status">Loading audio…</p>{/if}{#if error}<p class="text-xs text-destructive" role="alert">Unable to load this audio.</p>{/if}
   {/if}
 </section>

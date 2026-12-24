@@ -102,11 +102,11 @@
   <header class="svadmin-ai-transcription__header flex items-center justify-between gap-3 px-3 pt-2.5 pb-0.5">
     <div class="grid min-w-0 gap-0.5"><h3 class="m-0 text-[0.82rem] font-semibold">{title}</h3><span class="text-[0.7rem] text-muted-foreground">{segments.length ? `${segments.length} segments` : `${transcriptText.length} characters`}</span></div>
     <button type="button" class="svadmin-ai-transcription__copy inline-flex size-8 cursor-pointer items-center justify-center rounded-md border border-border bg-transparent text-inherit focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45" aria-label={copied ? 'Transcript copied' : 'Copy transcript'} title={copied ? 'Copied' : 'Copy transcript'} onclick={() => void copyTranscript()} disabled={!transcriptText}>
-      {#if copied}<Check size={14} aria-hidden="true" />{:else}<Copy size={14} aria-hidden="true" />{/if}<span class="svadmin-ai__sr-only sr-only">{copied ? 'Copied' : 'Copy transcript'}</span>
+      {#if copied}<Check size={14} aria-hidden="true" />{:else}<Copy size={14} aria-hidden="true" />{/if}<span class="sr-only">{copied ? 'Copied' : 'Copy transcript'}</span>
     </button>
   </header>
   <div class="svadmin-ai-transcription__toolbar px-3">
-    <label class="flex items-center gap-1.5 text-muted-foreground"><Search size={14} aria-hidden="true" /><span class="svadmin-ai__sr-only sr-only">Search transcript</span><input class="svadmin-ai__input min-h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="search" bind:value={search} placeholder="Search transcript" /></label>
+    <label class="flex items-center gap-1.5 text-muted-foreground"><Search size={14} aria-hidden="true" /><span class="sr-only">Search transcript</span><input class="min-h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" type="search" bind:value={search} placeholder="Search transcript" /></label>
   </div>
   {#if segments.length}
     <ol class="svadmin-ai-transcription__segments m-0 grid max-h-96 list-none gap-0.5 overflow-auto px-2 pb-2" aria-label="Transcript segments">

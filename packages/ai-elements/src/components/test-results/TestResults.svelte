@@ -76,7 +76,7 @@
 {:else}
 <details class={cn('svadmin-ai-test-results rounded-lg border border-border bg-card text-card-foreground', passed && 'svadmin-ai-test-results--passed', className)} {open} ontoggle={(event) => { open = (event.currentTarget as HTMLDetailsElement).open; }}>
   <summary class="svadmin-ai-test-results__summary flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-    <span class="svadmin-ai-test-results__heading inline-flex min-w-0 items-center gap-2 text-[0.82rem]"><span class={cn('svadmin-ai-test-results__marker size-2 rounded-full', passed ? 'bg-success' : 'bg-warning')} aria-hidden="true"></span><strong>{title}</strong><span class="svadmin-ai__muted text-muted-foreground">{results.length} tests</span></span>
+    <span class="svadmin-ai-test-results__heading inline-flex min-w-0 items-center gap-2 text-[0.82rem]"><span class={cn('svadmin-ai-test-results__marker size-2 rounded-full', passed ? 'bg-success' : 'bg-warning')} aria-hidden="true"></span><strong>{title}</strong><span class="text-muted-foreground">{results.length} tests</span></span>
     <span class="svadmin-ai-test-results__counts inline-flex items-center gap-2 text-xs tabular-nums" aria-label={`${counts.passed} passed, ${counts.failed} failed, ${counts.skipped} skipped`}>
       <span class="svadmin-ai-test-results__count svadmin-ai-test-results__count--passed text-success before:mr-1 before:inline-block before:size-1.5 before:rounded-full before:bg-current before:align-[0.05em] before:content-['']">{counts.passed}</span>
       <span class="svadmin-ai-test-results__count svadmin-ai-test-results__count--failed text-destructive before:mr-1 before:inline-block before:size-1.5 before:rounded-full before:bg-current before:align-[0.05em] before:content-['']">{counts.failed}</span>
@@ -87,8 +87,8 @@
   <div class="svadmin-ai-test-results__content border-t border-border p-2.5">
     <div class="svadmin-ai-test-results__toolbar mb-2 flex items-center justify-between gap-2.5">
       <label class="w-[min(12rem,55%)]">
-        <span class="svadmin-ai__sr-only sr-only">Filter test results</span>
-        <select class="svadmin-ai__select min-h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" bind:value={filter}>
+        <span class="sr-only">Filter test results</span>
+        <select class="min-h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" bind:value={filter}>
           <option value="all">All tests</option>
           <option value="passed">Passed</option>
           <option value="failed">Failed</option>

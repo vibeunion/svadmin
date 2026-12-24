@@ -314,7 +314,7 @@
     {#if currentOpen}
       <div class="svadmin-ai-model-selector__backdrop fixed inset-0 z-[70] grid place-items-center bg-background/65 p-4" role="presentation" onpointerdown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
         <div bind:this={contentElement} id={`${id}-content`} class="svadmin-ai-model-selector__dialog relative grid max-h-[min(34rem,calc(100vh-2rem))] w-[min(32rem,100%)] gap-2 rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-xl" role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} tabindex="-1" onkeydown={trapFocus}>
-          <h2 id={`${id}-title`} class="svadmin-ai__sr-only sr-only">{label}</h2>
+          <h2 id={`${id}-title`} class="sr-only">{label}</h2>
           <button class="svadmin-ai-model-selector__close absolute top-2 right-2 z-10 inline-flex size-8 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&_svg]:size-4" type="button" aria-label="Close model selector" onclick={() => setOpen(false)}><X aria-hidden="true" /></button>
           <div class="svadmin-ai-model-selector__search-wrap mr-9 flex items-center gap-1.5 rounded-lg border border-input px-2 text-muted-foreground">
             <Search size={15} aria-hidden="true" />

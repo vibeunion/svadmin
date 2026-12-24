@@ -571,7 +571,7 @@
   <aside
     dir={providerDefaults.direction}
     data-locale={providerDefaults.locale}
-    class={cn('svadmin-ai svadmin-ai__surface fixed inset-y-0 right-0 z-40 flex w-full max-w-sm flex-col rounded-none border-y-0 border-r-0 shadow-xl', dragActive && 'ring-2 ring-primary', slotMap.classes.root, className)}
+    class={cn('svadmin-ai fixed inset-y-0 right-0 z-40 flex w-full max-w-sm flex-col rounded-none border border-y-0 border-r-0 border-border bg-card text-card-foreground shadow-xl', dragActive && 'ring-2 ring-primary', slotMap.classes.root, className)}
     style={slotMap.styles.root}
     aria-label="Copilot panel"
     data-slot="copilot-panel-root"
@@ -632,9 +632,9 @@
       />
 
       {#if !provider}
-        <p class="svadmin-ai__muted py-4 text-center text-sm">ChatProvider is not configured.</p>
+        <p class="text-muted-foreground py-4 text-center text-sm">ChatProvider is not configured.</p>
       {:else if turns.length === 0}
-        <p class="svadmin-ai__muted py-4 text-center text-sm">Ask a question, type / or @, or paste a file.</p>
+        <p class="text-muted-foreground py-4 text-center text-sm">Ask a question, type / or @, or paste a file.</p>
       {:else}
         <div class="space-y-3" data-testid="copilot-turn-list">
           {#if virtualWindow.topSpacerPx > 0}

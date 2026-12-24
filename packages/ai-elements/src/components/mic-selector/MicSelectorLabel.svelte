@@ -7,4 +7,4 @@
   const name = $derived(match ? device.label.slice(0, -match[0].length).trim() : device.label || 'Microphone');
 </script>
 
-<span class={cn('min-w-0 truncate', className)}>{#if children}{@render children()}{:else}{name}{#if match}<span class="svadmin-ai__muted"> ({match[1]})</span>{/if}{/if}</span>
+<span class={cn('min-w-0 truncate', className)}>{#if children}{@render children()}{:else}{name}{#if match}<span class="text-muted-foreground"> ({match[1]})</span>{/if}{/if}</span>

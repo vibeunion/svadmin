@@ -14,6 +14,7 @@ import { renderTimelineAuditRateLimitEnvWidgetMarkup } from './codegen-timeline-
 import { renderKanbanPostmortemFlagApiWidgetMarkup } from './codegen-kanban-postmortem-widgets.js';
 import { renderWebhookSecretQueueComplianceWidgetMarkup } from './codegen-webhook-queue-widgets.js';
 import { renderCertCronMigrationRiskWidgetMarkup } from './codegen-cert-cron-widgets.js';
+import { renderTenantBackupDnsAbTestWidgetMarkup } from './codegen-tenant-backup-widgets.js';
 import { renderOpsCohortTopologyWidgetMarkup } from './codegen-ops-cohort-widgets.js';
 import { renderPivotCheckCascaderSlaWidgetMarkup } from './codegen-pivot-check-widgets.js';
 import type {
@@ -743,7 +744,8 @@ export function renderSurfaceWidgetMarkup(
       renderTimelineAuditRateLimitEnvWidgetMarkup(widget, innerIndent, title) ??
       renderKanbanPostmortemFlagApiWidgetMarkup(widget, innerIndent, title) ??
       renderWebhookSecretQueueComplianceWidgetMarkup(widget, innerIndent, title) ??
-      renderCertCronMigrationRiskWidgetMarkup(widget, innerIndent, title);
+      renderCertCronMigrationRiskWidgetMarkup(widget, innerIndent, title) ??
+      renderTenantBackupDnsAbTestWidgetMarkup(widget, innerIndent, title);
     if (extraLines) {
       lines.push(...extraLines);
     } else {

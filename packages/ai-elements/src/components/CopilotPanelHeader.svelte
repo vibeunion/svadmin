@@ -37,12 +37,12 @@
   </div>
   <div class="flex items-center gap-1">
     {#if persistSessions}
-      <button type="button" class="svadmin-ai__icon-button" aria-label="New conversation" title="New conversation (Alt+N)" data-testid="copilot-header-new-session" onclick={onCreateSession}><Plus size={13} strokeWidth={1.75} aria-hidden="true" /></button>
-      <button type="button" class="svadmin-ai__icon-button" aria-label="Toggle conversations" aria-expanded={sessionsDrawerOpen} title="Conversations (Cmd/Ctrl+K)" data-testid="copilot-header-sessions-toggle" onclick={onToggleSessions}><History size={13} strokeWidth={1.75} aria-hidden="true" /></button>
+      <button type="button" class="inline-flex size-7 min-h-7 cursor-pointer items-center justify-center rounded-md border border-transparent bg-transparent p-0 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50" aria-label="New conversation" title="New conversation (Alt+N)" data-testid="copilot-header-new-session" onclick={onCreateSession}><Plus size={13} strokeWidth={1.75} aria-hidden="true" /></button>
+      <button type="button" class="inline-flex size-7 min-h-7 cursor-pointer items-center justify-center rounded-md border border-transparent bg-transparent p-0 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50" aria-label="Toggle conversations" aria-expanded={sessionsDrawerOpen} title="Conversations (Cmd/Ctrl+K)" data-testid="copilot-header-sessions-toggle" onclick={onToggleSessions}><History size={13} strokeWidth={1.75} aria-hidden="true" /></button>
     {/if}
     {#if hasTurns}
-      <button type="button" class="svadmin-ai__icon-button" aria-label="Clear conversation" title="Clear conversation" onclick={onClear}><Trash2 size={13} strokeWidth={1.75} aria-hidden="true" /></button>
+      <button type="button" class="inline-flex size-7 min-h-7 cursor-pointer items-center justify-center rounded-md border border-transparent bg-transparent p-0 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50" aria-label="Clear conversation" title="Clear conversation" onclick={onClear}><Trash2 size={13} strokeWidth={1.75} aria-hidden="true" /></button>
     {/if}
-    <button type="button" class="svadmin-ai__icon-button svadmin-ai__icon-button--close" aria-label="Close copilot" title="Close copilot" onclick={onClose}><X size={14} strokeWidth={1.75} aria-hidden="true" /></button>
+    <button type="button" class="inline-flex size-7 min-h-7 cursor-pointer items-center justify-center rounded-md border border-transparent bg-transparent p-0 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50" aria-label="Close copilot" title="Close copilot" onclick={onClose}><X size={14} strokeWidth={1.75} aria-hidden="true" /></button>
   </div>
 </header>

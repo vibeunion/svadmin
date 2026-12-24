@@ -86,7 +86,7 @@
 
 <button
   type="button"
-  class={cn('svadmin-ai__button svadmin-ai__button--ghost', className)}
+  class={cn('inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 border-border bg-transparent text-foreground hover:bg-muted', className)}
   aria-label={supported ? label : `${label} unavailable`}
   aria-pressed={listening}
   data-testid={isCustomStt ? 'copilot-custom-speech-trigger' : 'copilot-voice-input'}

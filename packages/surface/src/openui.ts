@@ -764,3 +764,5 @@ export * from './webhook-secret-queue-compliance-definitions.js';
 export * from './openui-webhook-queue-compliance-stdlib.js';
 export * from './cert-cron-migration-risk-definitions.js';
 export * from './openui-cert-cron-risk-stdlib.js';
+export * from './tenant-backup-dns-abtest-definitions.js';
+export * from './openui-tenant-experiment-stdlib.js';

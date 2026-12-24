@@ -31,7 +31,7 @@
     {#if icon}<div class="text-muted-foreground" data-slot="conversation-empty-state-icon">{@render icon()}</div>{/if}
     <div class="space-y-1">
       <h3 class="text-sm font-medium">{title}</h3>
-      {#if description}<p class="svadmin-ai__muted text-sm">{description}</p>{/if}
+      {#if description}<p class="text-muted-foreground text-sm">{description}</p>{/if}
     </div>
   {/if}
 </div>

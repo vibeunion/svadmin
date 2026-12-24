@@ -212,6 +212,6 @@
   });
 </script>
 
-<button type="button" class={cn('svadmin-ai__button svadmin-ai__button--ghost', listening && 'svadmin-ai__button--danger', className)} disabled={disabled || !supported || processing} aria-label={processing ? 'Processing speech' : listening ? 'Stop speech input' : 'Start speech input'} aria-pressed={listening} onclick={toggle}>
+<button type="button" class={cn('inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50', listening ? 'border-transparent bg-destructive text-primary-foreground hover:opacity-90' : 'border-border bg-transparent text-foreground hover:bg-muted', className)} disabled={disabled || !supported || processing} aria-label={processing ? 'Processing speech' : listening ? 'Stop speech input' : 'Start speech input'} aria-pressed={listening} onclick={toggle}>
   {#if processing}<LoaderCircle size={15} class="animate-spin" aria-hidden="true" /> Processing{:else if listening}<Square size={14} fill="currentColor" aria-hidden="true" /> Stop{:else}<Mic size={15} aria-hidden="true" /> Speak{/if}
 </button>

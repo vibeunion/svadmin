@@ -29,6 +29,7 @@ import TimelineAuditRateLimitEnvSurfaceWidget from './components/TimelineAuditRa
 import KanbanPostmortemFlagApiSurfaceWidget from './components/KanbanPostmortemFlagApiSurfaceWidget.svelte';
 import WebhookSecretQueueComplianceSurfaceWidget from './components/WebhookSecretQueueComplianceSurfaceWidget.svelte';
 import CertCronMigrationRiskSurfaceWidget from './components/CertCronMigrationRiskSurfaceWidget.svelte';
+import TenantBackupDnsAbTestSurfaceWidget from './components/TenantBackupDnsAbTestSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -48,6 +49,7 @@ import { timelineAuditRateLimitEnvWidgetDefinitions } from './timeline-audit-rat
 import { kanbanPostmortemFlagApiWidgetDefinitions } from './kanban-postmortem-flag-api-definitions.js';
 import { webhookSecretQueueComplianceWidgetDefinitions } from './webhook-secret-queue-compliance-definitions.js';
 import { certCronMigrationRiskWidgetDefinitions } from './cert-cron-migration-risk-definitions.js';
+import { tenantBackupDnsAbTestWidgetDefinitions } from './tenant-backup-dns-abtest-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -217,6 +219,9 @@ export function createRichSurfaceCatalog(
   }
   for (const ccmr of certCronMigrationRiskWidgetDefinitions) {
     components.set(ccmr.type, CertCronMigrationRiskSurfaceWidget);
+  }
+  for (const tbda of tenantBackupDnsAbTestWidgetDefinitions) {
+    components.set(tbda.type, TenantBackupDnsAbTestSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

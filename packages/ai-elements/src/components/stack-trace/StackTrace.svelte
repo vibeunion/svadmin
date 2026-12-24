@@ -119,7 +119,7 @@
     </span>
     <button type="button" class="svadmin-ai-stack-trace__copy inline-flex cursor-pointer items-center justify-center border-0 bg-transparent text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-45" aria-label={copied ? 'Stack copied' : 'Copy stack trace'} title={copied ? 'Copied' : 'Copy stack trace'} onclick={(event) => { event.preventDefault(); void copyStack(); }} disabled={!stackText}>
       <Copy size={14} aria-hidden="true" />
-      <span class="svadmin-ai__sr-only sr-only">{copied ? 'Copied' : 'Copy stack trace'}</span>
+      <span class="sr-only">{copied ? 'Copied' : 'Copy stack trace'}</span>
     </button>
   </summary>
 

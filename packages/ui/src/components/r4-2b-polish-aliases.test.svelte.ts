@@ -410,7 +410,8 @@ describe('R4-2B P2 Cleanups & New Wrapper Aliases', () => {
     });
     const trigger = view.container.querySelector<HTMLButtonElement>('[data-slot="avatar-trigger"]');
     expect(trigger?.tagName).toBe('BUTTON');
-    expect(trigger?.getAttribute('style')).toContain('var(--svadmin-mask)');
+    expect(trigger?.className).toContain('--svadmin-mask');
+    expect(trigger?.className).toContain('--svadmin-text-white');
     if (trigger) await fireEvent.click(trigger);
     expect(onTriggerClick).toHaveBeenCalledTimes(1);
   });

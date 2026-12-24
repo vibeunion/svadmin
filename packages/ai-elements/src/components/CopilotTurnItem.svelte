@@ -273,7 +273,7 @@
         </div>
       </div>
     {:else if activeBranch.status === 'streaming' && !effectiveMarkdown && (!activeBranch.thoughtNodes || activeBranch.thoughtNodes.length === 0)}
-      <p class="svadmin-ai__muted flex items-center gap-2 py-2 text-xs">
+      <p class="text-muted-foreground flex items-center gap-2 py-2 text-xs">
         <LoaderCircle class="size-3.5 animate-spin" aria-hidden="true" />
         Analyzing…
       </p>
