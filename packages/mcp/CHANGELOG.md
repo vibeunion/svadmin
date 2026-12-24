@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.16.0](https://github.com/vibeunion/svadmin/compare/mcp-v0.15.0...mcp-v0.16.0) (2026-12-24)
+
+
+### 🚀 Features
+
+* **horizon28:** pure-Tailwind v4 zero-style closure (344 components), OpenUI pivot/SLA/finance stdlib & MemoryContextCard ([#1052](https://github.com/vibeunion/svadmin/issues/1052)) ([eb975b1](https://github.com/vibeunion/svadmin/commit/eb975b16478df718f96ef182b170346439c25834))
+* **horizon29:** 5-package zero-palette Tailwind v4 closure (354 components), OpenUI Gantt/Transfer/RBAC & 101-fn stdlib ([#1054](https://github.com/vibeunion/svadmin/issues/1054)) ([3646ee7](https://github.com/vibeunion/svadmin/commit/3646ee7a2eae57acb6f9cc4f19e624c867196515))
+* **horizon30:** 6-package zero-style Tailwind v4 closure (365 components), OpenUI rollout/schema/cost & 109-fn stdlib ([#1055](https://github.com/vibeunion/svadmin/issues/1055)) ([990e819](https://github.com/vibeunion/svadmin/commit/990e81946fed6dbff344f51c57e478380969198a))
+
 ## [0.15.0](https://github.com/vibeunion/svadmin/compare/mcp-v0.14.0...mcp-v0.15.0) (2026-12-24)
 
 
