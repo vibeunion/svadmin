@@ -60,6 +60,15 @@
   const mode = $derived(menuCtx?.mode ?? 'vertical');
   const hoverOpenEnabled = $derived(isPopupMode || mode === 'horizontal');
 
+  const linkClass = $derived(
+    menuCtx
+      ? menuCtx.getLinkClass(false, disabled, parentDepth)
+      : cn(
+          'svadmin-menu__link flex min-h-10 w-full items-center gap-sv-2 rounded-sm border-0 bg-transparent px-sv-3 text-start text-sv-body text-muted-foreground hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-foreground',
+          disabled && 'cursor-not-allowed text-[var(--svadmin-text-4)]',
+        ),
+  );
+
   function handleToggle(): void {
     if (disabled) return;
     if (menuCtx) {
@@ -115,7 +124,7 @@
 </script>
 
 <li
-  class={cn('svadmin-menu__item svadmin-submenu', className)}
+  class={cn('svadmin-menu__item svadmin-submenu', menuCtx?.getItemClass() ?? 'min-w-0', className)}
   data-slot="sub-menu"
   data-open={isOpen ? 'true' : undefined}
   onpointerenter={scheduleFlyoutOpen}
@@ -125,7 +134,7 @@
 >
   <button
     type="button"
-    class="svadmin-menu__link"
+    class={linkClass}
     data-disabled={disabled ? 'true' : undefined}
     aria-expanded={isOpen}
     aria-label={isPopupMode && resolvedLabel ? resolvedLabel : undefined}
@@ -134,18 +143,21 @@
     onclick={handleToggle}
     onkeydown={(event) => menuCtx?.handleKeydown(event, subId, true, disabled)}
   >
-    {#if icon}<span class="svadmin-menu__icon">{@render icon()}</span>{/if}
-    <span class="svadmin-menu__label">
+    {#if icon}<span class={cn('svadmin-menu__icon', menuCtx?.iconBaseClass ?? 'inline-flex flex-none')}>{@render icon()}</span>{/if}
+    <span class={cn('svadmin-menu__label', menuCtx ? menuCtx.getLabelClass(parentDepth) : 'min-w-0 truncate')}>
       {#if typeof title === 'function'}{@render title()}{:else}{resolvedLabel}{/if}
     </span>
-    <span class="svadmin-menu__chevron" aria-hidden="true">
+    <span
+      class={menuCtx ? menuCtx.getChevronClass(isOpen, parentDepth) : cn('svadmin-menu__chevron ms-auto inline-flex transition-transform duration-150', isOpen && 'rotate-180')}
+      aria-hidden="true"
+    >
       {#if expandIcon}{@render expandIcon()}{:else}<ChevronDown size={14} />{/if}
     </span>
   </button>
 
   {#if isOpen || isPopupMode}
     <ul
-      class="svadmin-menu__list"
+      class={cn('svadmin-menu__list', menuCtx ? menuCtx.getListClass(parentDepth + 1, isOpen) : 'm-0 mt-sv-1 grid list-none gap-sv-1 p-0')}
       data-depth={parentDepth + 1}
       style={mode === 'vertical' && !isPopupMode ? `padding-inline-start:${levelIndent}px;` : undefined}
     >

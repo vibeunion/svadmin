@@ -635,6 +635,21 @@ export const HORIZON_COMPONENT_CATALOG: readonly HorizonDesignSpec[] = [
     ['verificationId', 'title', 'subtitle', 'claims', 'defaultFilter', 'collapsible', 'defaultExpanded', 'onInspectSource', 'onFlagClaim', 'onReverify', 'computeCitationVerificationSummary'],
     [], [], ['root', 'header', 'summary', 'filters', 'claims', 'actions'], '--svadmin-ai-',
     ['Pair `CitationVerificationCard` with `RetrievalProvenanceCard` and `Sources` to audit claim-level grounding fidelity, inspect verbatim source quotes, and flag contradicted statements.']),
+  spec('TimelineAuditRateLimitEnvWidgets', '@svadmin/surface', '@svadmin/surface/rich', SURFACE_STYLE, 'generative-surface',
+    'Zero-`<style>` pure-Tailwind in-canvas OpenUI operational event timeline feed, field-level audit diff card, API/token rate-limit gauge & multi-environment deployment drift matrix (`TimelineFeed` + `computeTimelineFeedSummary`, `AuditDiffCard` + `computeAuditDiffSummary`, `RateLimitGauge` + `computeRateLimitSummary`, `EnvironmentMatrix` + `computeEnvironmentMatrixSummary`) across Rich/Chat catalogs (87 Rich / 99 total surface widgets), Svelte 5 codegen, and 8-channel IM compilers.',
+    ['TimelineFeed', 'AuditDiffCard', 'RateLimitGauge', 'EnvironmentMatrix', 'events', 'changes', 'used', 'limit', 'resetSeconds', 'environments', 'services', 'param', 'actionParam'],
+    [], [], ['surface', 'timeline-feed', 'audit-diff-card', 'rate-limit-gauge', 'environment-matrix'], '--svadmin-surface-',
+    ['Use `TimelineFeed` for chronological actor/incident audit streams, inspect structured field mutations with `AuditDiffCard`, monitor API/TPM burst quotas via `RateLimitGauge`, and detect staging-vs-prod version drift with `EnvironmentMatrix`.']),
+  spec('OpenUIHashPointerStdlib', '@svadmin/surface', '@svadmin/surface/openui', SURFACE_STYLE, 'generative-surface',
+    'Zero-eval OpenUI FNV-1a deterministic hash, RFC 6901 JSON Pointer lookup, CJK-aware LLM token estimator, throughput rate formatter, signed byte-delta humanizer, grouped aggregation, simple moving average & email privacy masking stdlib (`@Fnv1aHash`, `@JsonPointer`, `@EstimateTokens`, `@FormatRate`, `@HumanizeBytesDelta`, `@GroupSum`, `@MovingAvg`, `@MaskEmail` — reaching 117 built-in extended stdlib functions) in `BUILTIN_HASH_POINTER_STDLIB_FUNCTIONS`.',
+    ['@Fnv1aHash', '@JsonPointer', '@EstimateTokens', '@FormatRate', '@HumanizeBytesDelta', '@GroupSum', '@MovingAvg', '@MaskEmail'],
+    [], [], ['surface', 'expression'], '--svadmin-surface-',
+    ['Use `@Fnv1aHash(payload)`, `@JsonPointer(doc, "/spec/replicas", 1)`, `@EstimateTokens(prompt)`, `@FormatRate(req, 60, "req")`, `@HumanizeBytesDelta(delta)`, `@GroupSum(rows, "team", "cost")`, `@MovingAvg(series, 3)`, and `@MaskEmail(email)` inside zero-eval OpenUI expressions.']),
+  spec('ToolApprovalBatchCard', '@svadmin/ai-elements', '@svadmin/ai-elements', AI_STYLE, 'ai-workspace',
+    'Zero-`<style>` pure-Tailwind enterprise multi-tool HITL batch approval queue card (`low | medium | high | critical` risk badges, `read | write | delete | network | execute` scopes, `computeToolApprovalBatchSummary`, `Select Safe Only` one-click filter, per-call checkbox selection, expandable JSON arguments preview, shared audit note, `onConfirmBatch` / `onRejectAll`, and `AIProvider` telemetry).',
+    ['batchId', 'title', 'subtitle', 'items', 'defaultSelectedIds', 'allowAuditNote', 'collapsible', 'defaultExpanded', 'onConfirmBatch', 'onRejectAll', 'onSelectionChange', 'computeToolApprovalBatchSummary'],
+    [], [], ['root', 'header', 'summary', 'toolbar', 'list', 'item', 'note', 'actions'], '--svadmin-ai-',
+    ['Use `ToolApprovalBatchCard` when an agent turn proposes multiple parallel MCP/function tool calls so operators can approve safe read/low-risk calls selectively or reject destructive calls in one auditable batch.']),
 ];
 
 export const HORIZON_SEMANTIC_GUIDANCE: readonly string[] = [

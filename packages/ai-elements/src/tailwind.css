@@ -3,6 +3,9 @@
 
 @source "./components";
 @source "./internal";
+@source "../vendor/streamdown/Streamdown.svelte";
+@source "../vendor/streamdown/Elements";
+@source "../vendor/streamdown/theme.js";
 @source not "./components/**/*.test.*";
 @source not "./components/**/*.spec.*";
 

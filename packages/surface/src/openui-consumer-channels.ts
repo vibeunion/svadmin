@@ -472,6 +472,46 @@ function summarizeWidgetLines(widgets: readonly SurfaceWidget[]): {
         .join(' | ');
       markdownLines.push(`**${title}** — ${parts}`);
       htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`);
+    } else if (w.type === 'timeline-feed') {
+      const events = Array.isArray(p['events']) ? p['events'] : [];
+      const parts = events
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .slice(0, 4)
+        .map((it) => `[${String(it['timestamp'] ?? '')}] ${String(it['actor'] ?? 'system')}: ${String(it['title'] ?? it['action'] ?? '')}`)
+        .join(' · ');
+      markdownLines.push(`**${title}** — ${parts}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`);
+    } else if (w.type === 'audit-diff-card') {
+      const changes = Array.isArray(p['changes']) ? p['changes'] : [];
+      const parts = changes
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .slice(0, 5)
+        .map((it) => `${String(it['field'] ?? '')}: ${String(it['before'] ?? '—')} -> ${String(it['after'] ?? '—')}`)
+        .join(' | ');
+      markdownLines.push(`**${title}** — ${parts}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`);
+    } else if (w.type === 'rate-limit-gauge') {
+      const used = typeof p['used'] === 'number' ? p['used'] : 0;
+      const limit = typeof p['limit'] === 'number' ? p['limit'] : 100;
+      const unit = typeof p['unit'] === 'string' && p['unit'] ? ` ${p['unit']}` : '';
+      const reset = typeof p['resetSeconds'] === 'number' ? ` (reset ${p['resetSeconds']}s)` : '';
+      markdownLines.push(`**${title}**: ${used}/${limit}${unit}${reset}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: ${escapeNotificationHtml(`${used}/${limit}${unit}${reset}`)}`);
+    } else if (w.type === 'environment-matrix') {
+      const rows = Array.isArray(p['rows']) ? p['rows'] : Array.isArray(p['services']) ? p['services'] : [];
+      const parts = rows
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => {
+          const cells = Array.isArray(it['cells']) ? it['cells'] : [];
+          const vers = cells
+            .filter((c): c is Record<string, unknown> => Boolean(c && typeof c === 'object'))
+            .map((c) => String(c['version'] ?? ''))
+            .join('/');
+          return `${String(it['serviceLabel'] ?? it['service'] ?? it['serviceId'] ?? '')} [${vers}]`;
+        })
+        .join(' · ');
+      markdownLines.push(`**${title}** — ${parts}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`);
     } else if (w.type === 'segmented-filter' || w.type === 'filter-pills') {
       const opts = Array.isArray(p['options']) ? p['options'] : [];
       const labels = opts

@@ -193,10 +193,9 @@ describe('R4-1A P0 component visual fixes & ConfigProvider wiring', () => {
     expect(list?.getAttribute('data-lineless')).toBe('true');
 
     const stepsSource = readComponent('Steps.svelte');
-    expect(stepsSource).toContain('.svadmin-steps--lineless .svadmin-steps__connector');
-    expect(stepsSource).toContain(
-      ".svadmin-steps[data-type='arrow'] .svadmin-steps__item[data-status='process'] .svadmin-steps__title",
-    );
+    expect(stepsSource).not.toContain('<style');
+    expect(stepsSource).toContain('lineless || isArrowType');
+    expect(stepsSource).toContain('text-primary-foreground');
   });
 
   it('Badge, TooltipContent and Tag map the 13 chromatic palette colors to CSS tokens', async () => {

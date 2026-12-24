@@ -160,7 +160,7 @@
 
 				<div class="sm:col-span-2 sm:p-12">
 					<div
-						class="overflow-hidden rounded-2xl border border-border bg-background shadow-[0_20px_70px_-40px_rgba(15,23,42,0.45)]"
+						class="overflow-hidden rounded-2xl border border-border bg-background shadow-xl"
 					>
 						<div
 							class="flex items-center gap-3 border-b border-border bg-sidebar/80 px-4 py-3 text-muted-foreground supports-[backdrop-filter]:bg-sidebar/70 supports-[backdrop-filter]:backdrop-blur"
@@ -179,7 +179,7 @@
 								{copiedTarget === 'usage' ? 'Copied' : 'Copy'}
 							</button>
 						</div>
-						<div class="usage-preview bg-background">
+						<div class="usage-preview bg-background [&_.streamdown]:max-w-none [&_[data-streamdown=code-block]]:m-0 [&_[data-streamdown=code-block]]:gap-0 [&_[data-streamdown=code-block]]:rounded-none [&_[data-streamdown=code-block]]:border-0 [&_[data-streamdown=code-block]]:bg-transparent [&_[data-streamdown=code-block]]:p-0 [&_[data-streamdown=code-block-header]]:hidden [&_[data-streamdown=code-block-body]]:rounded-none [&_[data-streamdown=code-block-body]]:border-0 [&_[data-streamdown=code-block-body]]:bg-transparent [&_[data-streamdown=code-block-body]]:p-5 [&_pre]:m-0 [&_pre]:rounded-none [&_pre]:bg-transparent">
 							<Streamdown
 								content={usageMarkdown}
 								baseTheme="shadcn"
@@ -241,13 +241,13 @@
 				</h2>
 				<div class="flex flex-wrap gap-3">
 					<a
-						class="inline-flex items-center justify-center rounded-md bg-[#ff3e00] px-4 py-3 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#e43700]"
+						class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-3 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
 						href={PLAYGROUND_URL}
 					>
 						Open playground
 					</a>
 					<a
-						class="inline-flex items-center justify-center rounded-md border border-[#ff3e00]/30 bg-[#ff3e00]/8 px-4 py-3 text-sm font-medium text-[#ff3e00] transition-colors hover:bg-[#ff3e00]/14 dark:border-[#ff6b3d]/30 dark:bg-[#ff6b3d]/10 dark:text-[#ff8a66] dark:hover:bg-[#ff6b3d]/16"
+						class="inline-flex items-center justify-center rounded-md border border-primary/30 bg-primary/10 px-4 py-3 text-sm font-medium text-primary transition-colors hover:bg-primary/15"
 						href={REPO_URL}
 						target="_blank"
 						rel="noreferrer"
@@ -259,35 +259,3 @@
 		</div>
 	</div>
 </div>
-
-<style>
-	.usage-preview :global(.streamdown) {
-		max-width: none;
-	}
-
-	.usage-preview :global([data-streamdown='code-block']) {
-		margin: 0;
-		gap: 0;
-		border: 0;
-		border-radius: 0;
-		background: transparent;
-		padding: 0;
-	}
-
-	.usage-preview :global([data-streamdown='code-block-header']) {
-		display: none;
-	}
-
-	.usage-preview :global([data-streamdown='code-block-body']) {
-		border: 0;
-		border-radius: 0;
-		background: transparent;
-		padding: 1.25rem;
-	}
-
-	.usage-preview :global(pre) {
-		margin: 0;
-		border-radius: 0;
-		background: transparent;
-	}
-</style>

@@ -87,10 +87,11 @@ describe('Horizon-16 Lane 1A styles', () => {
     });
     expect(steps.container.querySelector('.svadmin-steps__item[data-status="error"] .svadmin-steps__indicator')).not.toBeNull();
     const stepsSource = readSource('./Steps.svelte');
-    expect(stepsSource).toContain("var(--svadmin-steps-error-bg, var(--danger-light-1");
-    expect(stepsSource).toContain("data-status='finish'");
-    expect(stepsSource).toContain("data-status='error'");
-    expect(stepsSource).toContain('var(--primary-light-1, var(--accent))');
+    expect(stepsSource).not.toContain('<style');
+    expect(stepsSource).toContain('var(--svadmin-steps-error-bg,var(--danger-light-1');
+    expect(stepsSource).toContain("stateValue === 'finish'");
+    expect(stepsSource).toContain("stateValue === 'error'");
+    expect(stepsSource).toContain('var(--primary-light-1,var(--accent))');
   });
 
   it('renders mini circle Progress inline info and line textInside percentage', () => {
@@ -176,9 +177,13 @@ describe('Horizon-16 Lane 1A styles', () => {
 
     const rangeSource = readSource('./RangeSlider.svelte');
     const sliderSource = readSource('./Slider.svelte');
-    expect(rangeSource).toContain('0 0 0 4px var(--primary-light-2');
-    expect(sliderSource).toContain('0 0 0 4px var(--primary-light-2');
-    expect(rangeSource).toContain("var(--danger-light-2, color-mix(in srgb, var(--destructive) 20%, transparent))");
-    expect(sliderSource).toContain("var(--danger-light-2, color-mix(in srgb, var(--destructive) 20%, transparent))");
+    const progressSource = readSource('./ui/progress/progress.svelte');
+    expect(rangeSource).not.toContain('<style');
+    expect(sliderSource).not.toContain('<style');
+    expect(progressSource).not.toContain('<style');
+    expect(rangeSource).toContain('0_0_0_4px_var(--primary-light-2');
+    expect(sliderSource).toContain('0_0_0_4px_var(--primary-light-2');
+    expect(rangeSource).toContain('var(--danger-light-2,color-mix(in_srgb,var(--destructive)_20%,transparent))');
+    expect(sliderSource).toContain('var(--danger-light-2,color-mix(in_srgb,var(--destructive)_20%,transparent))');
   });
 });

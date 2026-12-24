@@ -28,7 +28,15 @@
 
   const i18n = useTranslation();
   const config = useComponentConfig();
-  const resolvedAriaLabel = $derived(ariaLabel ?? componentText(i18n, hasComponentConfig() ? config.locale : i18n.locale, 'common.loading', config.localeMessages));
+  const resolvedAriaLabel = $derived(
+    ariaLabel ??
+      componentText(
+        i18n,
+        hasComponentConfig() ? config.locale : i18n.locale,
+        'common.loading',
+        config.localeMessages,
+      ),
+  );
 
   const visible = $derived(indeterminate || (value !== null && value !== undefined));
   const clamped = $derived(Math.max(0, Math.min(100, value ?? 0)));
@@ -36,7 +44,10 @@
 
 {#if visible}
   <div
-    class={cn('svadmin-top-progress', className)}
+    class={cn(
+      'svadmin-top-progress relative h-[var(--svadmin-top-progress-height,3px)] w-full overflow-hidden bg-[var(--muted,color-mix(in_oklch,var(--foreground,currentColor)_12%,transparent))] data-[fixed=true]:fixed data-[fixed=true]:inset-x-0 data-[fixed=true]:top-0 data-[fixed=true]:z-[9999]',
+      className,
+    )}
     data-slot="top-progress"
     data-fixed={fixed ? 'true' : 'false'}
     style={`--svadmin-top-progress-height: ${height}px;`}
@@ -47,51 +58,9 @@
     aria-valuenow={indeterminate ? undefined : clamped}
   >
     <span
-      class="svadmin-top-progress__bar"
+      class="svadmin-top-progress__bar block h-full w-full origin-left bg-[var(--primary,currentColor)] transition-transform duration-[240ms] ease-out motion-reduce:transition-none data-[indeterminate=true]:w-[40%] data-[indeterminate=true]:-translate-x-full data-[indeterminate=true]:animate-sv-top-progress motion-reduce:data-[indeterminate=true]:[animation-duration:2.2s]"
       data-indeterminate={indeterminate ? 'true' : 'false'}
       style={indeterminate ? undefined : `transform: scaleX(${clamped / 100});`}
     ></span>
   </div>
 {/if}
-
-<style>
-  .svadmin-top-progress {
-    position: relative;
-    width: 100%;
-    height: var(--svadmin-top-progress-height, 3px);
-    overflow: hidden;
-    background: var(--muted, color-mix(in oklch, var(--foreground, currentColor) 12%, transparent));
-  }
-
-  .svadmin-top-progress[data-fixed='true'] {
-    position: fixed;
-    inset-block-start: 0;
-    inset-inline: 0;
-    z-index: 9999;
-  }
-
-  .svadmin-top-progress__bar {
-    display: block;
-    width: 100%;
-    height: 100%;
-    transform-origin: left center;
-    background: var(--primary, currentColor);
-    transition: transform 240ms ease-out;
-  }
-
-  .svadmin-top-progress__bar[data-indeterminate='true'] {
-    width: 40%;
-    transform: translateX(-100%);
-    animation: svadmin-top-progress-indeterminate 1.1s ease-in-out infinite;
-  }
-
-  @keyframes svadmin-top-progress-indeterminate {
-    0% { transform: translateX(-100%); }
-    100% { transform: translateX(350%); }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .svadmin-top-progress__bar { transition: none; }
-    .svadmin-top-progress__bar[data-indeterminate='true'] { animation-duration: 2.2s; }
-  }
-</style>

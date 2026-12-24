@@ -6,6 +6,7 @@ import { BUILTIN_ANALYTICS_FUNCTIONS } from './openui-analytics-functions.js';
 import { BUILTIN_COLLECTION_DATE_STDLIB_FUNCTIONS } from './openui-collection-date-stdlib.js';
 import { BUILTIN_FINANCE_FUZZY_STDLIB_FUNCTIONS } from './openui-finance-fuzzy-stdlib.js';
 import { BUILTIN_GROUP_DATE_STDLIB_FUNCTIONS } from './openui-group-date-stdlib.js';
+import { BUILTIN_HASH_POINTER_STDLIB_FUNCTIONS } from './openui-hash-pointer-stdlib.js';
 import type { CustomOpenUIFunctionSpec } from './openui-lang-v1.js';
 import { BUILTIN_MATH_TEXT_STDLIB_FUNCTIONS } from './openui-math-text-stdlib.js';
 import { BUILTIN_NETWORK_SCHEMA_STDLIB_FUNCTIONS } from './openui-network-schema-stdlib.js';
@@ -33,4 +34,5 @@ export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] 
   ...BUILTIN_FINANCE_FUZZY_STDLIB_FUNCTIONS,
   ...BUILTIN_SEMVER_SECURITY_STDLIB_FUNCTIONS,
   ...BUILTIN_NETWORK_SCHEMA_STDLIB_FUNCTIONS,
+  ...BUILTIN_HASH_POINTER_STDLIB_FUNCTIONS,
 ];

@@ -172,7 +172,7 @@
 				{/if}
 				<div
 					aria-hidden="true"
-					class="pointer-events-none absolute inset-0 hidden rounded-lg bg-black/10 group-hover:block"
+					class="pointer-events-none absolute inset-0 hidden rounded-lg bg-foreground/10 group-hover:block"
 				></div>
 				{#if isLoaded && !hasError}
 					<button
@@ -191,7 +191,7 @@
 		<p>
 			<span
 				data-streamdown-image-blocked={id}
-				class="inline-block rounded bg-gray-200 px-3 py-1 text-sm text-gray-600 dark:bg-gray-700 dark:text-gray-400"
+				class="inline-block rounded bg-muted px-3 py-1 text-sm text-muted-foreground"
 			>
 				[Image blocked: {token.text || 'No description'}]
 			</span>

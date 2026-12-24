@@ -39,23 +39,17 @@
   };
   function onApply(next: SurfaceRevision) { applications += 1; revision = next; proposal = undefined; }
 </script>
-<main>
-  <header><p>SVADMIN / SURFACE</p><h1>Review an AI-proposed change</h1><p>Read-only fixture · no model calls or business writes</p></header>
+<main class="mx-auto my-6 max-w-[1120px] px-3 sm:my-10 sm:px-6">
+  <header class="mb-6">
+    <p class="m-0 text-sm text-muted-foreground">SVADMIN / SURFACE</p>
+    <h1 class="my-2 text-[clamp(1.5rem,3vw,2rem)] leading-tight">Review an AI-proposed change</h1>
+    <p class="m-0 text-sm text-muted-foreground">Read-only fixture · no model calls or business writes</p>
+  </header>
   <SurfaceEditPreview {revision} {proposal} {streaming} {policy} {catalog} {dataProvider} {onApply} locale="en" />
-  <aside>
+  <aside class="mt-6 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
     <span>Data queries: <output data-testid="query-count">{queries}</output></span>
     <span>Accepted edits: <output data-testid="apply-count">{applications}</output></span>
-    <button type="button" onclick={() => { streaming = true; proposal = '{'; }}>Receive stream</button>
-    <button type="button" onclick={() => { streaming = false; proposal = '{'; }}>Invalid proposal</button>
+    <button type="button" class="rounded-md border border-border bg-card px-2.5 py-1.5 text-foreground" onclick={() => { streaming = true; proposal = '{'; }}>Receive stream</button>
+    <button type="button" class="rounded-md border border-border bg-card px-2.5 py-1.5 text-foreground" onclick={() => { streaming = false; proposal = '{'; }}>Invalid proposal</button>
   </aside>
 </main>
-<style>
-  :global(body) { margin: 0; color: var(--foreground); background: var(--background); font-family: system-ui, sans-serif; }
-  main { max-width: 1120px; margin: 40px auto; padding: 0 24px; }
-  header { margin-bottom: 24px; }
-  h1 { font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.25; margin: 8px 0; }
-  header p { color: var(--muted-foreground); font-size: 0.875rem; margin: 0; }
-  aside { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 24px; font-size: 0.875rem; color: var(--muted-foreground); }
-  aside button { padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--foreground); }
-  @media (max-width: 480px) { main { padding: 0 12px; margin: 24px auto; } }
-</style>
