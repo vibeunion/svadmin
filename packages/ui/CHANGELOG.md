@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.164.0](https://github.com/vibeunion/svadmin/compare/ui-v0.163.0...ui-v0.164.0) (2026-12-24)
+
+
+### 🚀 Features
+
+* **horizon-35:** retire 147L bespoke AI BEM CSS across 58 components (420 zero-style), OpenUI 103 Rich / 149 stdlib & StructuredOutputValidatorCard ([#1065](https://github.com/vibeunion/svadmin/issues/1065)) ([6897916](https://github.com/vibeunion/svadmin/commit/689791684faef21fcef2ab288f072f7ac4826dfd))
+* **horizon-36:** retire 120L enterprise approval BEM CSS, zero --color-white (422 zero-style), OpenUI 107 Rich / 157 stdlib & VoiceSessionTelemetryCard ([#1066](https://github.com/vibeunion/svadmin/issues/1066)) ([a5f1dc3](https://github.com/vibeunion/svadmin/commit/a5f1dc370b2914cf883182c5dcfb4056d488f824))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/ai-elements bumped to 0.32.0
+
 ## [0.163.0](https://github.com/vibeunion/svadmin/compare/ui-v0.162.0...ui-v0.163.0) (2026-12-24)
 
 
