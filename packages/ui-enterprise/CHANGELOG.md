@@ -14,7 +14,7 @@
   * devDependencies
     * @svadmin/ui bumped to 0.164.0
   * peerDependencies
-    * @svadmin/ui bumped from >=0.140.0 <0.164.0 to >=0.164.0
+    * @svadmin/ui bumped from >=0.140.0 <0.164.0 to >=0.140.0 <0.165.0
 
 ## [0.9.1](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.9.0...ui-enterprise-v0.9.1) (2026-12-24)
 
