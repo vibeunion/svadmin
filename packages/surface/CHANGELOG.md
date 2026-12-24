@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.38.0](https://github.com/vibeunion/svadmin/compare/surface-v0.37.0...surface-v0.38.0) (2026-12-24)
+
+
+### 🚀 Features
+
+* **horizon-33:** retire unlayered custom CSS & &lt;style&gt; codegen (411 zero-style components), OpenUI webhook/secret/queue/compliance (95 Rich / 133 stdlib) & AgentSandboxExecutionCard ([#1059](https://github.com/vibeunion/svadmin/issues/1059)) ([520b141](https://github.com/vibeunion/svadmin/commit/520b141e903827396481bbf66dcefc63f2b30396))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/charts bumped from ^0.9.0 to ^0.10.0
+  * peerDependencies
+    * @svadmin/ui bumped from >=0.127.0 <0.162.0 to >=0.127.0 <0.163.0
+
 ## [0.37.0](https://github.com/vibeunion/svadmin/compare/surface-v0.36.0...surface-v0.37.0) (2026-12-24)
 
 

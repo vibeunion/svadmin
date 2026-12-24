@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.162.0](https://github.com/vibeunion/svadmin/compare/ui-v0.161.0...ui-v0.162.0) (2026-12-24)
+
+
+### 🚀 Features
+
+* **horizon-33:** retire unlayered custom CSS & &lt;style&gt; codegen (411 zero-style components), OpenUI webhook/secret/queue/compliance (95 Rich / 133 stdlib) & AgentSandboxExecutionCard ([#1059](https://github.com/vibeunion/svadmin/issues/1059)) ([520b141](https://github.com/vibeunion/svadmin/commit/520b141e903827396481bbf66dcefc63f2b30396))
+* **styles:** achieve 100% zero-&lt;style&gt; across example/charts/ui-enterprise/ai-elements & zero-hex [@layer](https://github.com/layer) bridge CSS ([#1063](https://github.com/vibeunion/svadmin/issues/1063)) ([82f959d](https://github.com/vibeunion/svadmin/commit/82f959da3964960c22f3235728201e7f9feaa68d))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/ai-elements bumped to 0.30.0
+    * @svadmin/charts bumped to 0.10.0
+
 ## [0.161.0](https://github.com/vibeunion/svadmin/compare/ui-v0.160.0...ui-v0.161.0) (2026-12-24)
 
 

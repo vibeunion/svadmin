@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/vibeunion/svadmin/compare/flow-v0.8.1...flow-v0.9.0) (2026-12-24)
+
+
+### 🚀 Features
+
+* **styles:** achieve 100% zero-&lt;style&gt; across example/charts/ui-enterprise/ai-elements & zero-hex [@layer](https://github.com/layer) bridge CSS ([#1063](https://github.com/vibeunion/svadmin/issues/1063)) ([82f959d](https://github.com/vibeunion/svadmin/commit/82f959da3964960c22f3235728201e7f9feaa68d))
+
 ## [0.8.1](https://github.com/vibeunion/svadmin/compare/flow-v0.8.0...flow-v0.8.1) (2026-12-16)
 
 

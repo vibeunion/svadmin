@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/vibeunion/svadmin/compare/mcp-v0.18.0...mcp-v0.19.0) (2026-12-24)
+
+
+### 🚀 Features
+
+* **horizon-33:** retire unlayered custom CSS & &lt;style&gt; codegen (411 zero-style components), OpenUI webhook/secret/queue/compliance (95 Rich / 133 stdlib) & AgentSandboxExecutionCard ([#1059](https://github.com/vibeunion/svadmin/issues/1059)) ([520b141](https://github.com/vibeunion/svadmin/commit/520b141e903827396481bbf66dcefc63f2b30396))
+
 ## [0.18.0](https://github.com/vibeunion/svadmin/compare/mcp-v0.17.0...mcp-v0.18.0) (2026-12-24)
 
 

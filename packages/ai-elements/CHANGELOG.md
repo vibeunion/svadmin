@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.30.0](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.29.0...ai-elements-v0.30.0) (2026-12-24)
+
+
+### 🚀 Features
+
+* **horizon-33:** retire unlayered custom CSS & &lt;style&gt; codegen (411 zero-style components), OpenUI webhook/secret/queue/compliance (95 Rich / 133 stdlib) & AgentSandboxExecutionCard ([#1059](https://github.com/vibeunion/svadmin/issues/1059)) ([520b141](https://github.com/vibeunion/svadmin/commit/520b141e903827396481bbf66dcefc63f2b30396))
+* **styles:** achieve 100% zero-&lt;style&gt; across example/charts/ui-enterprise/ai-elements & zero-hex [@layer](https://github.com/layer) bridge CSS ([#1063](https://github.com/vibeunion/svadmin/issues/1063)) ([82f959d](https://github.com/vibeunion/svadmin/commit/82f959da3964960c22f3235728201e7f9feaa68d))
+
 ## [0.29.0](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.28.0...ai-elements-v0.29.0) (2026-12-24)
 
 
