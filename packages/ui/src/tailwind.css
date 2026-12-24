@@ -15,10 +15,9 @@
 
 @source "./components";
 @source "./recipes.ts";
-@source "../../charts/src/components";
+@source inline("relative inline-flex max-w-full flex-col items-center gap-1 w-full justify-end h-auto tabular-nums animate-sv-liquid-wave-front animate-sv-liquid-wave-back motion-reduce:animate-none");
 @source not "./components/**/*.test.*";
 @source not "./components/**/*.spec.*";
-@source not "../../charts/src/**/*.test.*";
 
 @custom-variant dark (&:where(.dark, .dark *, [data-color-scheme="dark"], [data-color-scheme="dark"] *));
 

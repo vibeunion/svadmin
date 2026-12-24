@@ -66,7 +66,10 @@ describe('Horizon-32 pure-Tailwind v4 closure across @svadmin/charts (LiquidChar
     expect(liquidSrc.replace(/--[A-Za-z0-9_-]+/gu, '')).not.toMatch(RAW_PALETTE_RE);
 
     const uiTailwind = readFileSync(join(REPO_ROOT, 'packages/ui/src/tailwind.css'), 'utf8');
-    expect(uiTailwind).toContain('@source "../../charts/src/components";');
+    expect(uiTailwind).not.toContain('@source "../../charts/src/components";');
+    expect(uiTailwind).toContain(
+      '@source inline("relative inline-flex max-w-full flex-col items-center gap-1 w-full justify-end h-auto tabular-nums animate-sv-liquid-wave-front animate-sv-liquid-wave-back motion-reduce:animate-none");',
+    );
     expect(uiTailwind).toContain('--animate-sv-liquid-wave-front');
     expect(uiTailwind).toContain('--animate-sv-liquid-wave-back');
     expect(uiTailwind).toContain('@keyframes svadmin-liquid-shift');
