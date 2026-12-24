@@ -290,8 +290,11 @@
   }
 </script>
 
-<section class="svar-resource-table" aria-label={resource.label}>
-  <header><h2>{resource.label}</h2>
+<section
+  class="svar-resource-table min-w-0 text-foreground [&_[role=alert]]:text-destructive [&_button]:max-w-full [&_button]:cursor-pointer [&_button]:rounded-[var(--radius,6px)] [&_button]:border [&_button]:border-border [&_button]:bg-card [&_button]:px-3 [&_button]:py-1.5 [&_button]:font-[inherit] [&_button]:text-[inherit] [&_button:disabled]:cursor-not-allowed [&_button:disabled]:text-[var(--svadmin-text-4,var(--muted-foreground))] [&_button:disabled]:opacity-100 [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_button:focus-visible]:outline-ring [&_details_label]:block [&_input]:max-w-full [&_input]:rounded-[var(--radius,6px)] [&_input]:border [&_input]:border-border [&_input]:bg-card [&_input]:px-3 [&_input]:py-1.5 [&_input]:font-[inherit] [&_input]:text-[inherit] [&_input:disabled]:cursor-not-allowed [&_input:disabled]:text-[var(--svadmin-text-4,var(--muted-foreground))] [&_input:disabled]:opacity-100 [&_input:focus-visible]:outline-2 [&_input:focus-visible]:outline-offset-2 [&_input:focus-visible]:outline-ring [&_select]:max-w-full [&_select]:rounded-[var(--radius,6px)] [&_select]:border [&_select]:border-border [&_select]:bg-card [&_select]:px-3 [&_select]:py-1.5 [&_select]:font-[inherit] [&_select]:text-[inherit] [&_select:disabled]:cursor-not-allowed [&_select:disabled]:text-[var(--svadmin-text-4,var(--muted-foreground))] [&_select:disabled]:opacity-100 [&_select:focus-visible]:outline-2 [&_select:focus-visible]:outline-offset-2 [&_select:focus-visible]:outline-ring"
+  aria-label={resource.label}
+>
+  <header class="flex flex-wrap items-center justify-between gap-3 py-3"><h2 class="m-0 text-[length:var(--svadmin-text-title,1.25rem)] font-medium">{resource.label}</h2>
     <button type="button" disabled={!permission.allowed || !validPageSize || query.isFetching || busy || disabled} onclick={refresh}>{zh ? '刷新' : 'Refresh'}</button>
     {#if exportable}<button type="button" disabled={!permission.allowed || !exportPermission.allowed || busy || disabled || query.isFetching || query.isError} onclick={exportPage}>{advanced ? (zh ? '导出已加载记录 CSV' : 'Export loaded CSV') : (zh ? '导出当前页 CSV' : 'Export page CSV')}</button>{/if}
   </header>
@@ -302,7 +305,7 @@
   {:else}
     {#each [...reads.requests] as [id, request] (id)}<SvarResourceRead {request} />{/each}
     {#if savedViews}
-      <div class="toolbar" aria-label={zh ? '保存视图' : 'Saved views'}>
+      <div class="toolbar flex flex-wrap items-center gap-3 py-3" aria-label={zh ? '保存视图' : 'Saved views'}>
         <select aria-label={zh ? '当前视图' : 'Current view'} value={activeView} disabled={busy || disabled} onchange={event => applyView(event.currentTarget.value)}>
           <option value="">{zh ? '默认视图' : 'Default view'}</option>{#each views as view (view.id)}<option value={view.id}>{view.name}</option>{/each}
         </select>
@@ -316,7 +319,7 @@
       </div>
     {/if}
     {#if selectable || batchUpdate || batchDelete}
-      <div class="toolbar" aria-label={zh ? '批量操作' : 'Batch actions'}>
+      <div class="toolbar flex flex-wrap items-center gap-3 py-3" aria-label={zh ? '批量操作' : 'Batch actions'}>
         <button type="button" disabled={busy || disabled || query.isFetching || records.length === 0} onclick={selectPage}>{advanced ? (zh ? '选择已加载记录' : 'Select loaded') : (zh ? '选择当前页' : 'Select page')}</button>
         <button type="button" disabled={busy || disabled || selectedIds.length === 0} onclick={() => { selectedIds = []; }}>{zh ? '清除选择' : 'Clear selection'}</button>
         <span role="status">{zh ? '已选' : 'Selected'}: {selectedIds.length}</span>
@@ -324,8 +327,8 @@
         {#if batchDelete}<button type="button" disabled={!selectedIds.length || busy || disabled || query.isFetching || !deletePermission.allowed || resource.canDelete === false} onclick={() => { confirmation = 'delete'; }}>{zh ? '删除所选' : 'Delete selected'}</button>{/if}
       </div>
     {/if}
-    {#if confirmation}<div class="confirmation" role="group" aria-label={zh ? '确认批量操作' : 'Confirm batch action'}>
-      <p>{zh ? `确认对所选 ${selectedIds.length} 条记录执行操作？` : `Confirm operation on ${selectedIds.length} selected records?`}</p>
+    {#if confirmation}<div class="confirmation flex flex-wrap items-center gap-3 border-y border-border py-3" role="group" aria-label={zh ? '确认批量操作' : 'Confirm batch action'}>
+      <p class="m-0 w-full">{zh ? `确认对所选 ${selectedIds.length} 条记录执行操作？` : `Confirm operation on ${selectedIds.length} selected records?`}</p>
       {#if confirmation === 'update'}
         <select aria-label={zh ? '修改字段' : 'Update field'} bind:value={batchField}><option value="">{zh ? '选择字段' : 'Choose field'}</option>{#each editableFields as field (field.key)}<option value={field.key}>{field.label}</option>{/each}</select>
         <input aria-label={zh ? '新值' : 'New value'} bind:value={batchValue} />
@@ -345,22 +348,10 @@
       loading={query.isLoading} {...error === undefined ? {} : { error }} {...childrenKey === undefined ? {} : { childrenKey }}
       label={resource.label} loadingLabel={zh ? '正在加载' : 'Loading'} emptyLabel={zh ? '暂无记录' : 'No records'}
       disabledLabel={zh ? '暂时不可操作' : 'Grid is disabled'} fallbackLabel={zh ? '静态预览（最多 20 行）' : 'Static preview (up to 20 rows)'} />
-    {#if loadingMode === 'page'}<footer aria-label={zh ? '分页' : 'Pagination'}>
+    {#if loadingMode === 'page'}<footer class="flex flex-wrap items-center justify-between gap-3 py-3" aria-label={zh ? '分页' : 'Pagination'}>
       <button type="button" disabled={current <= 1 || query.isFetching || busy || disabled} onclick={() => { current -= 1; }}>{zh ? '上一页' : 'Previous'}</button>
       <span>{current} / {pageCount} · {total} {zh ? '条记录' : 'records'}</span>
       <button type="button" disabled={current >= pageCount || query.isFetching || busy || disabled} onclick={() => { current += 1; }}>{zh ? '下一页' : 'Next'}</button>
     </footer>{:else}<p role="status">{zh ? '已加载 / 总计' : 'Loaded / total'}: {records.length} / {total}</p>{/if}
   {/if}
 </section>
-
-<style>
-  .svar-resource-table { min-width: 0; color: var(--foreground, CanvasText); }
-  header, footer, .toolbar, .confirmation { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.75rem 0; }
-  header, footer { justify-content: space-between; }
-  h2 { font-size: var(--svadmin-text-title, 1.25rem); margin: 0; font-weight: 500; }
-  button, input, select { max-width: 100%; font: inherit; color: inherit; background: var(--card, Canvas); border: 1px solid var(--border, GrayText); border-radius: var(--radius, 6px); padding: 0.375rem 0.75rem; }
-  button { cursor: pointer; } button:focus-visible, input:focus-visible, select:focus-visible { outline: var(--svadmin-focus-width, 2px) solid var(--ring, Highlight); outline-offset: var(--svadmin-focus-offset, 2px); }
-  button:disabled, input:disabled, select:disabled { opacity: 1; color: var(--svadmin-text-4, GrayText); cursor: not-allowed; }
-  .confirmation { border-block: 1px solid var(--border, GrayText); } .confirmation p { width: 100%; margin: 0; }
-  details label { display: block; } [role='alert'] { color: var(--destructive, CanvasText); }
-</style>

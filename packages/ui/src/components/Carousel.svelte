@@ -197,10 +197,10 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <section
   class={cn(
-    "svadmin-carousel",
-    dotPosition === "top" && "svadmin-carousel--dots-top",
-    dotPosition === "left" && "svadmin-carousel--dots-left",
-    dotPosition === "right" && "svadmin-carousel--dots-right",
+    "svadmin-carousel relative flex min-w-0 flex-col gap-[var(--svadmin-space-2,0.5rem)]",
+    dotPosition === "top" && "svadmin-carousel--dots-top flex-col-reverse",
+    dotPosition === "left" && "svadmin-carousel--dots-left flex-row-reverse items-center",
+    dotPosition === "right" && "svadmin-carousel--dots-right flex-row items-center",
     indicatorPosition === "outer" && "svadmin-carousel--outer",
     slotMap.classes.root,
     className,
@@ -224,13 +224,17 @@
   onfocusin={() => (paused = true)}
   onfocusout={() => (paused = false)}
 >
-  <div class={cn("svadmin-carousel__viewport group", slotMap.classes.viewport)} style={slotMap.styles.viewport}>
+  <div class={cn("svadmin-carousel__viewport group relative min-w-0 flex-auto overflow-hidden rounded-[var(--border-radius-medium,4px)]", slotMap.classes.viewport)} style={slotMap.styles.viewport}>
     <div
       class={cn(
-        "svadmin-carousel__track",
-        effectiveEffect === "fade" && "svadmin-carousel__track--fade",
-        effectiveEffect === "card" && "svadmin-carousel__track--card",
-        direction === "vertical" && effectiveEffect === "slide" && "svadmin-carousel__track--vertical",
+        "svadmin-carousel__track motion-reduce:transition-none",
+        effectiveEffect === "fade"
+          ? "svadmin-carousel__track--fade relative grid"
+          : effectiveEffect === "card"
+            ? "svadmin-carousel__track--card relative grid px-[10%]"
+            : direction === "vertical"
+              ? "svadmin-carousel__track--vertical flex h-full flex-col transition-transform duration-200 [transform:translateY(calc(var(--svadmin-carousel-index,0)*-100%))]"
+              : "flex transition-transform duration-200 [--svadmin-carousel-dir:-1] [transform:translateX(calc(var(--svadmin-carousel-index,0)*var(--svadmin-carousel-dir,-1)*100%))] rtl:[--svadmin-carousel-dir:1]",
         slotMap.classes.container,
       )}
       style={slotMap.styles.container}
@@ -242,9 +246,20 @@
         {@const nextIdx = (index + 1) % count}
         <div
           class={cn(
-            "svadmin-carousel__slide",
+            "svadmin-carousel__slide min-w-0 flex-[0_0_100%] motion-reduce:transition-none",
             active && "is-active",
-            effectiveEffect === "card" && (item === prevIdx ? "is-prev" : item === nextIdx ? "is-next" : ""),
+            effectiveEffect === "fade" &&
+              (active
+                ? "z-1 col-start-1 row-start-1 pointer-events-auto opacity-100 transition-opacity duration-200"
+                : "col-start-1 row-start-1 pointer-events-none opacity-0 transition-opacity duration-200"),
+            effectiveEffect === "card" &&
+              (active
+                ? "z-2 col-start-1 row-start-1 pointer-events-auto translate-x-0 scale-100 opacity-100 transition-[transform,opacity] duration-200"
+                : item === prevIdx
+                  ? "is-prev z-1 col-start-1 row-start-1 pointer-events-none -translate-x-[16%] scale-90 opacity-[0.72] transition-[transform,opacity] duration-200 rtl:translate-x-[16%]"
+                  : item === nextIdx
+                    ? "is-next z-1 col-start-1 row-start-1 pointer-events-none translate-x-[16%] scale-90 opacity-[0.72] transition-[transform,opacity] duration-200 rtl:-translate-x-[16%]"
+                    : "col-start-1 row-start-1 pointer-events-none scale-[0.86] opacity-45 transition-[transform,opacity] duration-200"),
             slotMap.classes.slide,
           )}
           style={slotMap.styles.slide}
@@ -262,7 +277,7 @@
         variant="secondary"
         size="icon-sm"
         class={cn(
-          "svadmin-carousel__prev shadow-md transition-opacity duration-200",
+          "svadmin-carousel__prev absolute start-[var(--svadmin-space-2,0.5rem)] top-1/2 z-10 -translate-y-1/2 shadow-md transition-opacity duration-200",
           effectiveArrowType === "hover" && "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
           slotMap.classes.prev,
         )}
@@ -276,7 +291,7 @@
         variant="secondary"
         size="icon-sm"
         class={cn(
-          "svadmin-carousel__next shadow-md transition-opacity duration-200",
+          "svadmin-carousel__next absolute end-[var(--svadmin-space-2,0.5rem)] top-1/2 z-10 -translate-y-1/2 shadow-md transition-opacity duration-200",
           effectiveArrowType === "hover" && "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
           slotMap.classes.next,
         )}
@@ -289,12 +304,21 @@
     {/if}
   </div>
   {#if count > 1 && indicatorType !== "never"}
+    {@const isVerticalDots = dotPosition === "left" || dotPosition === "right"}
     <div
       class={cn(
-        "svadmin-carousel__dots",
+        "svadmin-carousel__dots flex items-center justify-center gap-[var(--svadmin-space-1,0.25rem)]",
         indicatorType === "line" && "svadmin-carousel__dots--line",
         indicatorType === "slider" && "svadmin-carousel__dots--slider",
-        (dotPosition === "left" || dotPosition === "right") && "svadmin-carousel__dots--vertical",
+        isVerticalDots && "svadmin-carousel__dots--vertical flex-col",
+        indicatorPosition === "inner" &&
+          (dotPosition === "top"
+            ? "absolute inset-x-0 top-3 bottom-auto z-10"
+            : dotPosition === "left"
+              ? "absolute inset-y-0 start-3 end-auto z-10"
+              : dotPosition === "right"
+                ? "absolute inset-y-0 start-auto end-3 z-10"
+                : "absolute inset-x-0 bottom-3 z-10"),
         slotMap.classes.dots,
       )}
       style={slotMap.styles.dots}
@@ -302,10 +326,29 @@
       aria-label={slidesLabel}
     >
       {#each Array.from({ length: count }, (_, item) => item) as item (item)}
+        {@const selected = item === index}
         <button
           type="button"
           role="tab"
-          aria-selected={item === index}
+          aria-selected={selected}
+          class={cn(
+            "cursor-pointer border-0 p-0 transition-all duration-150",
+            indicatorType === "line"
+              ? cn("h-[3px] rounded-[1px]", selected ? "w-7" : "w-4")
+              : indicatorType === "slider"
+                ? cn("h-[3px] max-w-10 flex-1 rounded-[1px]", selected && "w-auto")
+                : cn(
+                    "rounded-full",
+                    isVerticalDots ? (selected ? "h-5 w-2" : "size-2") : selected ? "h-2 w-5" : "size-2",
+                  ),
+            indicatorPosition === "inner"
+              ? selected
+                ? "bg-[var(--color-white,var(--card))]"
+                : "bg-[color-mix(in_srgb,var(--color-white,var(--card))_50%,transparent)]"
+              : selected
+                ? "bg-primary"
+                : "bg-border",
+          )}
           aria-label={componentText(i18n, activeLocale, 'carousel.goToSlide', config.localeMessages).replace('{index}', String(item + 1))}
           onmouseenter={trigger === "hover" ? () => go(item) : undefined}
           onclick={() => go(item)}
@@ -314,67 +357,3 @@
     </div>
   {/if}
 </section>
-
-<style>
-  .svadmin-carousel { display: flex; flex-direction: column; gap: var(--svadmin-space-2); min-width: 0; position: relative; }
-  .svadmin-carousel--dots-top { flex-direction: column-reverse; }
-  .svadmin-carousel--dots-left { flex-direction: row-reverse; align-items: center; }
-  .svadmin-carousel--dots-right { flex-direction: row; align-items: center; }
-  .svadmin-carousel__viewport { position: relative; flex: 1 1 auto; min-width: 0; overflow: hidden; border-radius: var(--border-radius-medium, 4px); }
-  .svadmin-carousel__track { --svadmin-carousel-dir: -1; display: flex; transition: transform var(--svadmin-carousel-speed, var(--svadmin-motion-standard)) var(--svadmin-carousel-easing, var(--svadmin-motion-easing)); }
-  :global([dir='rtl']) .svadmin-carousel__track { --svadmin-carousel-dir: 1; }
-  .svadmin-carousel__track:not(.svadmin-carousel__track--vertical):not(.svadmin-carousel__track--fade):not(.svadmin-carousel__track--card) {
-    transform: translateX(calc(var(--svadmin-carousel-index, 0) * var(--svadmin-carousel-dir, -1) * 100%));
-  }
-  .svadmin-carousel__track--vertical { flex-direction: column; height: 100%; transform: translateY(calc(var(--svadmin-carousel-index, 0) * -100%)); }
-  .svadmin-carousel__track--fade { position: relative; display: grid; }
-  .svadmin-carousel__track--fade .svadmin-carousel__slide { grid-area: 1 / 1; opacity: 0; pointer-events: none; transition: opacity var(--svadmin-carousel-speed, var(--svadmin-motion-standard)) var(--svadmin-carousel-easing, var(--svadmin-motion-easing)); }
-  .svadmin-carousel__track--fade .svadmin-carousel__slide.is-active { opacity: 1; pointer-events: auto; z-index: 1; }
-  .svadmin-carousel__track--card { position: relative; display: grid; padding-inline: 10%; }
-  .svadmin-carousel__track--card .svadmin-carousel__slide { grid-area: 1 / 1; opacity: 0.45; transform: scale(0.86); transition: transform var(--svadmin-carousel-speed, var(--svadmin-motion-standard)) var(--svadmin-carousel-easing, var(--svadmin-motion-easing)), opacity var(--svadmin-carousel-speed, var(--svadmin-motion-standard)) var(--svadmin-carousel-easing, var(--svadmin-motion-easing)); pointer-events: none; }
-  .svadmin-carousel__track--card .svadmin-carousel__slide.is-prev { opacity: 0.72; transform: translateX(-16%) scale(0.9); z-index: 1; }
-  .svadmin-carousel__track--card .svadmin-carousel__slide.is-next { opacity: 0.72; transform: translateX(16%) scale(0.9); z-index: 1; }
-  :global([dir='rtl']) .svadmin-carousel__track--card .svadmin-carousel__slide.is-prev { transform: translateX(16%) scale(0.9); }
-  :global([dir='rtl']) .svadmin-carousel__track--card .svadmin-carousel__slide.is-next { transform: translateX(-16%) scale(0.9); }
-  .svadmin-carousel__track--card .svadmin-carousel__slide.is-active { opacity: 1; transform: translateX(0) scale(1); z-index: 2; pointer-events: auto; }
-  .svadmin-carousel__slide { flex: 0 0 100%; min-width: 0; }
-  .svadmin-carousel__prev, .svadmin-carousel__next { position: absolute; inset-block-start: 50%; transform: translateY(-50%); z-index: 10; }
-  .svadmin-carousel__prev { inset-inline-start: var(--svadmin-space-2); }
-  .svadmin-carousel__next { inset-inline-end: var(--svadmin-space-2); }
-  .svadmin-carousel__dots { display: flex; justify-content: center; align-items: center; gap: var(--svadmin-space-1); }
-  .svadmin-carousel[data-indicator-position='inner'] .svadmin-carousel__dots {
-    position: absolute;
-    inset-block-end: 0.75rem;
-    inset-inline: 0;
-    z-index: 10;
-  }
-  .svadmin-carousel[data-indicator-position='inner'][data-dot-position='top'] .svadmin-carousel__dots {
-    inset-block-start: 0.75rem;
-    inset-block-end: auto;
-  }
-  .svadmin-carousel[data-indicator-position='inner'][data-dot-position='left'] .svadmin-carousel__dots {
-    inset-block: 0;
-    inset-inline-start: 0.75rem;
-    inset-inline-end: auto;
-  }
-  .svadmin-carousel[data-indicator-position='inner'][data-dot-position='right'] .svadmin-carousel__dots {
-    inset-block: 0;
-    inset-inline-start: auto;
-    inset-inline-end: 0.75rem;
-  }
-  .svadmin-carousel[data-indicator-position='inner'] .svadmin-carousel__dots button {
-    background: color-mix(in srgb, var(--color-white, white) 50%, transparent);
-  }
-  .svadmin-carousel[data-indicator-position='inner'] .svadmin-carousel__dots button[aria-selected="true"] {
-    background: var(--color-white, white);
-  }
-  .svadmin-carousel__dots--vertical { flex-direction: column; }
-  .svadmin-carousel__dots button { width: 0.5rem; height: 0.5rem; padding: 0; border: 0; border-radius: 999px; background: var(--border); transition: all var(--svadmin-motion-fast) var(--svadmin-motion-easing); cursor: pointer; }
-  .svadmin-carousel__dots button[aria-selected="true"] { width: 1.25rem; background: var(--primary); }
-  .svadmin-carousel__dots--vertical button[aria-selected="true"] { width: 0.5rem; height: 1.25rem; }
-  .svadmin-carousel__dots--line button { width: 1rem; height: 3px; border-radius: 1px; }
-  .svadmin-carousel__dots--line button[aria-selected="true"] { width: 1.75rem; }
-  .svadmin-carousel__dots--slider button { flex: 1 1 0; max-width: 2.5rem; height: 3px; border-radius: 1px; }
-  .svadmin-carousel__dots--slider button[aria-selected="true"] { background: var(--primary); width: auto; }
-  @media (prefers-reduced-motion: reduce) { .svadmin-carousel__track, .svadmin-carousel__slide { transition: none; } }
-</style>

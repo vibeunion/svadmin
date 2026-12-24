@@ -39,14 +39,14 @@
   }
 </script>
 
-<div class="svadmin-block-json-drawer" data-testid="block-gallery-json-drawer">
-  <div class="svadmin-block-json-drawer__head">
+<div class="svadmin-block-json-drawer flex flex-col gap-2 rounded-lg border border-border bg-background p-3" data-testid="block-gallery-json-drawer">
+  <div class="svadmin-block-json-drawer__head flex flex-wrap items-center justify-between gap-2 text-xs">
     <strong>
       {isZh
         ? '静态 svadmin-block-registry/v1 JSON 清单实时注入'
         : 'Live Static svadmin-block-registry/v1 JSON Manifest Loader'}
     </strong>
-    <div class="svadmin-block-json-drawer__actions">
+    <div class="svadmin-block-json-drawer__actions flex gap-1.5 [&_button]:h-7 [&_button]:cursor-pointer [&_button]:rounded-md [&_button]:border [&_button]:border-primary [&_button]:bg-accent [&_button]:px-2.5 [&_button]:text-xs [&_button]:font-semibold [&_button]:text-primary">
       {#if hasCustomOverride}
         <button type="button" onclick={onReset}>
           {isZh ? '恢复默认清单源' : 'Reset Source'}
@@ -62,58 +62,14 @@
     </div>
   </div>
   <textarea
-    class="svadmin-block-json-drawer__input"
+    class="svadmin-block-json-drawer__input min-h-36 w-full rounded-md border border-border bg-card p-2 font-mono text-[0.6875rem] text-foreground"
     data-testid="block-gallery-json-input"
     spellcheck="false"
     bind:value={jsonDraft}
   ></textarea>
   {#if jsonDraftError}
-    <p class="svadmin-block-json-drawer__err" data-testid="block-gallery-json-error">
+    <p class="svadmin-block-json-drawer__err m-0 text-xs text-destructive" data-testid="block-gallery-json-error">
       {jsonDraftError}
     </p>
   {/if}
 </div>
-
-<style>
-  .svadmin-block-json-drawer {
-    padding: 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
-    background: var(--background);
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-  .svadmin-block-json-drawer__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    font-size: 0.75rem;
-  }
-  .svadmin-block-json-drawer__actions { display: flex; gap: 0.375rem; }
-  .svadmin-block-json-drawer__actions button {
-    height: 1.75rem;
-    padding: 0 0.625rem;
-    border: 1px solid var(--primary);
-    border-radius: 0.375rem;
-    background: var(--accent);
-    color: var(--primary);
-    font-size: 0.75rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .svadmin-block-json-drawer__input {
-    width: 100%;
-    min-height: 9rem;
-    padding: 0.5rem;
-    border: 1px solid var(--border);
-    border-radius: 0.375rem;
-    background: var(--card);
-    color: var(--foreground);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.6875rem;
-  }
-  .svadmin-block-json-drawer__err { margin: 0; color: var(--destructive); font-size: 0.75rem; }
-</style>

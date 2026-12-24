@@ -501,3 +501,16 @@ export {
   type McpServerStatusCardProps,
   type McpServerTransportKind,
 } from './components/McpServerStatusCard.svelte';
+
+// Horizon-25 Lane 3: pure-Tailwind GuardrailPolicyCard.
+export {
+  default as GuardrailPolicyCard,
+  computeGuardrailVerdictSummary,
+  type GuardrailInspectionStage,
+  type GuardrailPolicyCardProps,
+  type GuardrailPolicyCategory,
+  type GuardrailPolicyRuleEntry,
+  type GuardrailRuleVerdict,
+  type GuardrailSemanticSlot,
+  type GuardrailVerdictSummary,
+} from './components/GuardrailPolicyCard.svelte';

@@ -393,7 +393,7 @@ function evaluateOpenUILexerSnapshot(
     widgetsByVar.set(stmt.lhs, createdNode);
     orderedWidgetVars.push(stmt.lhs);
     const boundParamRaw =
-      createdNode.type === 'alert-banner' || createdNode.type === 'command-snippet' || createdNode.type === 'property-card'
+      createdNode.type === 'alert-banner' || createdNode.type === 'command-snippet' || createdNode.type === 'property-card' || createdNode.type === 'slo-burn-card'
         ? createdNode.props['actionParam']
         : createdNode.type === 'empty-placeholder'
           ? createdNode.props['resetParam']
@@ -408,7 +408,10 @@ function evaluateOpenUILexerSnapshot(
               createdNode.type === 'tree-outline' ||
               createdNode.type === 'range-filter' ||
               createdNode.type === 'select-filter' ||
-              createdNode.type === 'log-stream'
+              createdNode.type === 'log-stream' ||
+              createdNode.type === 'multi-select-filter' ||
+              createdNode.type === 'approval-gate' ||
+              createdNode.type === 'runbook-step-list'
             ? createdNode.props['param']
             : undefined;
     if (typeof boundParamRaw === 'string') {

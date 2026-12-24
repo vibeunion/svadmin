@@ -170,11 +170,11 @@
 <Popover.Root bind:open onOpenChange={(nextOpen) => sharedInbox?.setCenterOpen(nextOpen)}>
   <Popover.Trigger>
     {#snippet child({ props })}
-      <span class="svadmin-notification-center__trigger-wrap" data-svadmin-component="NotificationCenter">
+      <span class="svadmin-notification-center__trigger-wrap relative inline-flex" data-svadmin-component="NotificationCenter">
         <Button {...props} variant="ghost" size="icon-sm" aria-label={resolvedUnread ? i18n.t('notificationCenter.unreadAria', { title: resolvedTitle, count: resolvedUnread }) : resolvedTitle} class={className}>
           <Bell size={16} aria-hidden="true" />
           {#if resolvedUnread > 0}
-            <span class="svadmin-notification-center__count" aria-hidden="true">{resolvedUnread > 99 ? '99+' : resolvedUnread}</span>
+            <span class="svadmin-notification-center__count absolute -top-1 -end-1 h-4 min-w-4 rounded-full bg-destructive px-[0.2rem] text-center text-[0.625rem] leading-4 font-bold text-destructive-foreground" aria-hidden="true">{resolvedUnread > 99 ? '99+' : resolvedUnread}</span>
           {/if}
         </Button>
       </span>
@@ -183,12 +183,12 @@
   <Popover.Content
     align="end"
     sideOffset={8}
-    class={cn("svadmin-notification-center", resolveSemanticAnatomy({ component: 'Notification', props: { open, loading, unreadCount: resolvedUnread }, baseStyles: { root: style }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }).classes.root)}
+    class={cn("svadmin-notification-center w-[min(24rem,calc(100vw-1rem))] overflow-hidden p-0", resolveSemanticAnatomy({ component: 'Notification', props: { open, loading, unreadCount: resolvedUnread }, baseStyles: { root: style }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }).classes.root)}
     style={resolveSemanticAnatomy({ component: 'Notification', props: { open, loading, unreadCount: resolvedUnread }, baseStyles: { root: style }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }).styles.root}
   >
     {@const slotMap = resolveSemanticAnatomy({ component: 'Notification', props: { open, loading, unreadCount: resolvedUnread }, baseStyles: { root: style }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles })}
-    <header class="svadmin-notification-center__header">
-      <h2 class={slotMap.classes.title} style={slotMap.styles.title}>{resolvedTitle}</h2>
+    <header class="svadmin-notification-center__header flex items-center justify-between gap-[var(--svadmin-space-3,0.75rem)] border-b border-border px-[var(--svadmin-space-4,1rem)] py-[var(--svadmin-space-3,0.75rem)]">
+      <h2 class={cn("m-0 text-[length:var(--svadmin-text-body,0.875rem)] font-semibold text-foreground", slotMap.classes.title)} style={slotMap.styles.title}>{resolvedTitle}</h2>
       <div class={cn("flex items-center gap-1", slotMap.classes.actions)} style={slotMap.styles.actions}>
         {#if resolvedUnread > 0 && (onreadall || sharedInbox)}
           <Button variant="ghost" size="sm" onclick={() => { sharedInbox?.markAllRead(); return onreadall?.(); }}>
@@ -204,61 +204,85 @@
       </div>
     </header>
     {#if showFilters && resolvedCategories.length > 0}
-      <div class="svadmin-notification-center__filters" role="tablist" aria-label={i18n.t('notificationCenter.categoriesAria')}>
+      <div class="svadmin-notification-center__filters flex gap-1 overflow-x-auto border-b border-border px-[var(--svadmin-space-3,0.75rem)] py-[var(--svadmin-space-2,0.5rem)]" role="tablist" aria-label={i18n.t('notificationCenter.categoriesAria')}>
         <button
           type="button"
           role="tab"
-          class="svadmin-notification-center__filter"
+          class={cn(
+            'svadmin-notification-center__filter shrink-0 cursor-pointer rounded-full border-0 px-2.5 py-[0.1875rem] font-[inherit] text-[length:var(--svadmin-text-caption,0.75rem)]',
+            activeCategory === 'all' ? 'bg-accent font-semibold text-foreground' : 'bg-transparent text-muted-foreground',
+          )}
           aria-selected={activeCategory === 'all'}
           onclick={() => {
             category = 'all';
             sharedInbox?.setActiveCategory('all');
           }}
         >
-          {resolvedAllLabel}{#if showTabBadges && resolvedUnread > 0}&nbsp;<span class="svadmin-notification-center__tab-badge">{resolvedUnread}</span>{/if}
+          {resolvedAllLabel}{#if showTabBadges && resolvedUnread > 0}&nbsp;<span class="svadmin-notification-center__tab-badge inline-flex min-w-4 items-center justify-center rounded-full bg-muted px-1 text-[0.65rem] font-semibold text-foreground">{resolvedUnread}</span>{/if}
         </button>
         {#each resolvedCategories as value (value)}
           {@const catUnread = categoryUnreadCounts[value] ?? 0}
           <button
             type="button"
             role="tab"
-            class="svadmin-notification-center__filter"
+            class={cn(
+              'svadmin-notification-center__filter shrink-0 cursor-pointer rounded-full border-0 px-2.5 py-[0.1875rem] font-[inherit] text-[length:var(--svadmin-text-caption,0.75rem)]',
+              activeCategory === value ? 'bg-accent font-semibold text-foreground' : 'bg-transparent text-muted-foreground',
+            )}
             aria-selected={activeCategory === value}
             onclick={() => {
               category = value;
               sharedInbox?.setActiveCategory(value);
             }}
           >
-            {categoryDisplayLabel(value)}{#if showTabBadges && catUnread > 0}&nbsp;<span class="svadmin-notification-center__tab-badge">{catUnread}</span>{/if}
+            {categoryDisplayLabel(value)}{#if showTabBadges && catUnread > 0}&nbsp;<span class="svadmin-notification-center__tab-badge inline-flex min-w-4 items-center justify-center rounded-full bg-muted px-1 text-[0.65rem] font-semibold text-foreground">{catUnread}</span>{/if}
           </button>
         {/each}
       </div>
     {/if}
-    <div class="svadmin-notification-center__body" aria-busy={loading}>
+    <div class="svadmin-notification-center__body max-h-[min(28rem,70vh)] overflow-auto" aria-busy={loading}>
       {#if loading}
-        <p class="svadmin-notification-center__state">{i18n.t('common.loading')}</p>
+        <p class="svadmin-notification-center__state m-0 p-[var(--svadmin-space-5,1.25rem)] text-center text-[length:var(--svadmin-text-label,0.875rem)] text-muted-foreground">{i18n.t('common.loading')}</p>
       {:else if visibleItems.length === 0}
-        <p class="svadmin-notification-center__state">{resolvedEmptyText}</p>
+        <p class="svadmin-notification-center__state m-0 p-[var(--svadmin-space-5,1.25rem)] text-center text-[length:var(--svadmin-text-label,0.875rem)] text-muted-foreground">{resolvedEmptyText}</p>
       {:else}
-        <ul class="svadmin-notification-center__list">
+        <ul class="svadmin-notification-center__list m-0 list-none p-0">
           {#each visibleItems as item (item.id)}
             {@const timestamp = itemTimestamp(item)}
+            {@const tone = itemTone(item)}
             <li>
               <button
                 type="button"
-                class={cn('svadmin-notification-center__item', !item.read && 'is-unread')}
-                data-tone={itemTone(item)}
+                class={cn(
+                  'svadmin-notification-center__item grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)] gap-[var(--svadmin-space-3,0.75rem)] border-0 border-b border-border bg-transparent px-[var(--svadmin-space-4,1rem)] py-[var(--svadmin-space-3,0.75rem)] text-start text-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-none',
+                  !item.read && 'is-unread',
+                )}
+                data-tone={tone}
                 title={item.description ? `${item.title}\n${item.description}` : item.title}
                 onclick={() => activate(item)}
               >
-                <span class="svadmin-notification-center__dot" aria-hidden="true"></span>
-                <span class="svadmin-notification-center__content">
-                  <span class="svadmin-notification-center__item-title">{item.title}</span>
-                  {#if item.description}<span class="svadmin-notification-center__description">{item.description}</span>{/if}
-                  <span class="svadmin-notification-center__meta">
+                <span
+                  class={cn(
+                    'svadmin-notification-center__dot mt-[0.35rem] size-2 rounded-full',
+                    item.read
+                      ? 'bg-transparent'
+                      : tone === 'success'
+                        ? 'bg-success'
+                        : tone === 'warning'
+                          ? 'bg-warning'
+                          : tone === 'danger'
+                            ? 'bg-destructive'
+                            : 'bg-primary',
+                  )}
+                  aria-hidden="true"
+                ></span>
+                <span class="svadmin-notification-center__content grid min-w-0 gap-[0.15rem]">
+                  <span class="svadmin-notification-center__item-title text-[length:var(--svadmin-text-label,0.875rem)] font-semibold">{item.title}</span>
+                  {#if item.description}<span class="svadmin-notification-center__description text-[length:var(--svadmin-text-caption,0.75rem)] leading-[var(--svadmin-leading-body,1.5)] text-muted-foreground">{item.description}</span>{/if}
+                  <span class="svadmin-notification-center__meta flex flex-wrap gap-[var(--svadmin-space-2,0.5rem)] text-[length:var(--svadmin-text-caption,0.75rem)] text-muted-foreground">
                     {#if item.category}<span>{categoryDisplayLabel(item.category)}</span>{/if}
                     {#if timestamp}<time datetime={timestamp instanceof Date ? timestamp.toISOString() : timestamp}>{formatTime(timestamp)}</time>{/if}
-                    {#if item.actionLabel}<span class="svadmin-notification-center__action-label">{item.actionLabel}</span>{/if}
+                    {#if item.actionLabel}<span class="svadmin-notification-center__action-label font-medium text-primary">{item.actionLabel}</span>{/if}
                   </span>
                 </span>
               </button>
@@ -267,7 +291,7 @@
         </ul>
       {/if}
       {#if hasMore && loadMore}
-        <div class="svadmin-notification-center__footer">
+        <div class="svadmin-notification-center__footer border-t border-border p-[var(--svadmin-space-3,0.75rem)]">
           <Button
             variant="ghost"
             size="sm"
@@ -281,7 +305,7 @@
         </div>
       {/if}
       {#if showDrawerButton}
-        <div class="svadmin-notification-center__footer">
+        <div class="svadmin-notification-center__footer border-t border-border p-[var(--svadmin-space-3,0.75rem)]">
           <Button
             variant="ghost"
             size="sm"
@@ -296,134 +320,7 @@
           </Button>
         </div>
       {/if}
-      {#if children}<div class="svadmin-notification-center__footer">{@render children()}</div>{/if}
+      {#if children}<div class="svadmin-notification-center__footer border-t border-border p-[var(--svadmin-space-3,0.75rem)]">{@render children()}</div>{/if}
     </div>
   </Popover.Content>
 </Popover.Root>
-
-<style>
-  .svadmin-notification-center__trigger-wrap { position: relative; display: inline-flex; }
-  .svadmin-notification-center__count {
-    position: absolute;
-    inset-block-start: -0.25rem;
-    inset-inline-end: -0.25rem;
-    min-width: 1rem;
-    height: 1rem;
-    padding-inline: 0.2rem;
-    border-radius: 999px;
-    background: var(--destructive);
-    color: var(--destructive-foreground);
-    font-size: 0.625rem;
-    font-weight: 700;
-    line-height: 1rem;
-    text-align: center;
-  }
-  .svadmin-notification-center {
-    width: min(24rem, calc(100vw - 1rem));
-    padding: 0;
-    overflow: hidden;
-  }
-  .svadmin-notification-center__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--svadmin-space-3);
-    padding: var(--svadmin-space-3) var(--svadmin-space-4);
-    border-block-end: 1px solid var(--border);
-  }
-  .svadmin-notification-center__header h2 {
-    margin: 0;
-    font-size: var(--svadmin-text-body);
-    font-weight: 600;
-    color: var(--foreground);
-  }
-  .svadmin-notification-center__filters {
-    display: flex;
-    gap: 0.25rem;
-    padding: var(--svadmin-space-2) var(--svadmin-space-3);
-    border-block-end: 1px solid var(--border);
-    overflow-x: auto;
-  }
-  .svadmin-notification-center__filter {
-    flex-shrink: 0;
-    border: 0;
-    border-radius: 999px;
-    padding: 0.1875rem 0.625rem;
-    background: transparent;
-    color: var(--muted-foreground);
-    font: inherit;
-    font-size: var(--svadmin-text-caption);
-    cursor: pointer;
-  }
-  .svadmin-notification-center__filter[aria-selected='true'] {
-    background: var(--accent);
-    color: var(--foreground);
-    font-weight: 600;
-  }
-  .svadmin-notification-center__tab-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 1rem;
-    padding-inline: 0.25rem;
-    border-radius: 999px;
-    background: var(--muted);
-    color: var(--foreground);
-    font-size: 0.65rem;
-    font-weight: 600;
-  }
-  .svadmin-notification-center__body { max-height: min(28rem, 70vh); overflow: auto; }
-  .svadmin-notification-center__state {
-    margin: 0;
-    padding: var(--svadmin-space-5);
-    text-align: center;
-    color: var(--muted-foreground);
-    font-size: var(--svadmin-text-label);
-  }
-  .svadmin-notification-center__list { margin: 0; padding: 0; list-style: none; }
-  .svadmin-notification-center__item {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--svadmin-space-3);
-    width: 100%;
-    padding: var(--svadmin-space-3) var(--svadmin-space-4);
-    border: 0;
-    border-block-end: 1px solid var(--border);
-    background: transparent;
-    color: var(--foreground);
-    text-align: start;
-    cursor: pointer;
-  }
-  .svadmin-notification-center__item:hover,
-  .svadmin-notification-center__item:focus-visible {
-    background: var(--accent);
-    outline: none;
-  }
-  .svadmin-notification-center__dot {
-    width: 0.5rem;
-    height: 0.5rem;
-    margin-block-start: 0.35rem;
-    border-radius: 999px;
-    background: transparent;
-  }
-  .svadmin-notification-center__item.is-unread .svadmin-notification-center__dot { background: var(--primary); }
-  .svadmin-notification-center__item[data-tone='success'].is-unread .svadmin-notification-center__dot { background: var(--success); }
-  .svadmin-notification-center__item[data-tone='warning'].is-unread .svadmin-notification-center__dot { background: var(--warning); }
-  .svadmin-notification-center__item[data-tone='danger'].is-unread .svadmin-notification-center__dot { background: var(--destructive); }
-  .svadmin-notification-center__content { display: grid; gap: 0.15rem; min-width: 0; }
-  .svadmin-notification-center__item-title { font-size: var(--svadmin-text-label); font-weight: 600; }
-  .svadmin-notification-center__description {
-    color: var(--muted-foreground);
-    font-size: var(--svadmin-text-caption);
-    line-height: var(--svadmin-leading-body);
-  }
-  .svadmin-notification-center__meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--svadmin-space-2);
-    color: var(--muted-foreground);
-    font-size: var(--svadmin-text-caption);
-  }
-  .svadmin-notification-center__footer { padding: var(--svadmin-space-3); border-block-start: 1px solid var(--border); }
-  .svadmin-notification-center__action-label { color: var(--primary); font-weight: 500; }
-</style>

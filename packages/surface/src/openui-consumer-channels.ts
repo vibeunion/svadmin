@@ -293,6 +293,35 @@ function summarizeWidgetLines(widgets: readonly SurfaceWidget[]): {
         .map((it) => `${String(it['label'] ?? '')}: ${String(it['value'] ?? '—')}`);
       markdownLines.push(`**${title}** — ${pairs.join(' | ')}`);
       htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(pairs.join(' | '))}`);
+    } else if (w.type === 'multi-select-filter') {
+      const opts = Array.isArray(p['options']) ? p['options'] : [];
+      const labels = opts
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => String(it['label'] ?? it['value'] ?? ''));
+      markdownLines.push(`**${title}** (Multi): [${labels.join(' | ')}]`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> (Multi): [${escapeNotificationHtml(labels.join(' | '))}]`);
+    } else if (w.type === 'approval-gate') {
+      const risk = typeof p['riskLevel'] === 'string' ? p['riskLevel'].toUpperCase() : 'MEDIUM';
+      const summary = typeof p['summary'] === 'string' && p['summary'] ? ` — ${p['summary']}` : '';
+      markdownLines.push(`**[${risk}] ${title}**${summary}`);
+      htmlLines.push(`<b>[${escapeNotificationHtml(risk)}] ${escapeNotificationHtml(title)}</b>${escapeNotificationHtml(summary)}`);
+      derivedActions.push(
+        { id: `approve_${w.id}`, label: String(p['approveLabel'] ?? 'Approve').slice(0, 20), primary: true },
+        { id: `reject_${w.id}`, label: String(p['rejectLabel'] ?? 'Reject').slice(0, 20) },
+      );
+    } else if (w.type === 'slo-burn-card') {
+      const target = typeof p['sloTargetPercent'] === 'number' ? `${p['sloTargetPercent']}%` : '99.9%';
+      const budget = typeof p['budgetRemainingPercent'] === 'number' ? `${p['budgetRemainingPercent']}%` : '100%';
+      const b1 = typeof p['burnRate1h'] === 'number' ? `${p['burnRate1h']}x` : '0x';
+      markdownLines.push(`**${title}** — SLO ${target} · Budget ${budget} · 1h Burn ${b1}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — SLO ${escapeNotificationHtml(target)} · Budget ${escapeNotificationHtml(budget)} · 1h Burn ${escapeNotificationHtml(b1)}`);
+    } else if (w.type === 'runbook-step-list') {
+      const steps = Array.isArray(p['steps']) ? p['steps'] : [];
+      const items = steps
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it, idx) => `${idx + 1}. [${String(it['status'] ?? 'pending')}] ${String(it['title'] ?? '')}`);
+      markdownLines.push(`**${title}** — ${items.join(' · ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(items.join(' · '))}`);
     } else if (w.type === 'segmented-filter' || w.type === 'filter-pills') {
       const opts = Array.isArray(p['options']) ? p['options'] : [];
       const labels = opts

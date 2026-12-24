@@ -524,7 +524,9 @@
       data-svadmin-page-canvas
       data-ghost={resolvedGhost}
       class={cn(
-        'svadmin-page-container__canvas mx-auto w-full transition-all',
+        'svadmin-page-container__canvas mx-auto w-full transition-all data-[ghost=true]:border-0 data-[ghost=true]:bg-transparent data-[ghost=true]:p-0 data-[ghost=true]:shadow-none',
+        resolvedGhost === 'auto' &&
+          'has-[>[data-svadmin-component=ProCard],>[data-svadmin-component=ProCardGroup],>[data-svadmin-component=AutoTable],>[data-svadmin-component=EditableTable],>[data-svadmin-component=DraggableRowTable],>[data-svadmin-component=ProDescriptions],>[data-svadmin-component=ProList],>[data-slot=card]]:border-0 has-[>[data-svadmin-component=ProCard],>[data-svadmin-component=ProCardGroup],>[data-svadmin-component=AutoTable],>[data-svadmin-component=EditableTable],>[data-svadmin-component=DraggableRowTable],>[data-svadmin-component=ProDescriptions],>[data-svadmin-component=ProList],>[data-slot=card]]:bg-transparent has-[>[data-svadmin-component=ProCard],>[data-svadmin-component=ProCardGroup],>[data-svadmin-component=AutoTable],>[data-svadmin-component=EditableTable],>[data-svadmin-component=DraggableRowTable],>[data-svadmin-component=ProDescriptions],>[data-svadmin-component=ProList],>[data-slot=card]]:p-0 has-[>[data-svadmin-component=ProCard],>[data-svadmin-component=ProCardGroup],>[data-svadmin-component=AutoTable],>[data-svadmin-component=EditableTable],>[data-svadmin-component=DraggableRowTable],>[data-svadmin-component=ProDescriptions],>[data-svadmin-component=ProList],>[data-slot=card]]:shadow-none',
         contentWidth === 'fixed' && 'max-w-7xl',
         !effectiveGhost && 'rounded-[4px] border border-border bg-card p-3.5 sm:p-5 shadow-xs'
       )}
@@ -592,22 +594,3 @@
     </FooterToolbar>
   {/if}
 </div>
-
-<style>
-  .svadmin-page-container__canvas[data-ghost='true'],
-  .svadmin-page-container__canvas[data-ghost='auto']:global(:has(
-    > [data-svadmin-component='ProCard'],
-    > [data-svadmin-component='ProCardGroup'],
-    > [data-svadmin-component='AutoTable'],
-    > [data-svadmin-component='EditableTable'],
-    > [data-svadmin-component='DraggableRowTable'],
-    > [data-svadmin-component='ProDescriptions'],
-    > [data-svadmin-component='ProList'],
-    > [data-slot='card']
-  )) {
-    border: 0;
-    background: transparent;
-    padding: 0;
-    box-shadow: none;
-  }
-</style>

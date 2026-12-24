@@ -244,26 +244,26 @@
 </script>
 
 <section
-  class="svadmin-designlab"
+  class="svadmin-designlab grid gap-2 rounded-[var(--radius-md,0.375rem)] border border-border bg-card p-3"
   data-testid="theme-designlab-panel"
   data-svadmin-component="ThemeDesignLabPanel"
 >
-  <header class="svadmin-designlab__head">
-    <span class="svadmin-designlab__title">
+  <header class="svadmin-designlab__head flex flex-wrap items-center justify-between gap-2 text-xs">
+    <span class="svadmin-designlab__title inline-flex items-center gap-1.5 font-semibold text-foreground">
       <Layers size={14} aria-hidden="true" />
       DesignLab · OKLCH Contrast & Elevation Studio
     </span>
-    <span class="svadmin-designlab__seed" data-testid="designlab-active-seed">
+    <span class="svadmin-designlab__seed font-mono text-[0.6875rem] text-muted-foreground" data-testid="designlab-active-seed">
       {matrix.brandColor} · {primaryBtnAudit.wcagRatio}:1 ({primaryBtnAudit.wcagGrade} / Lc {primaryBtnAudit.apcaLc})
     </span>
   </header>
 
-  <div class="svadmin-designlab__guard-bar" data-testid="designlab-contrast-guard">
-    <span class="svadmin-designlab__guard-badge" data-grade={primaryBtnAudit.wcagGrade}>
+  <div class="svadmin-designlab__guard-bar flex flex-wrap items-center justify-between gap-1.5 rounded-[var(--radius-sm,0.25rem)] border border-border bg-background px-2 py-1 text-[0.6875rem]" data-testid="designlab-contrast-guard">
+    <span class="svadmin-designlab__guard-badge inline-flex items-center gap-1 font-mono font-semibold text-foreground data-[grade=FAIL]:text-destructive" data-grade={primaryBtnAudit.wcagGrade}>
       <ShieldCheck size={12} aria-hidden="true" />
       WCAG {primaryBtnAudit.wcagGrade} ({primaryBtnAudit.wcagRatio}:1) · step={derivedTokens.sizeStepPx}px
     </span>
-    <label class="svadmin-designlab__clamp-toggle">
+    <label class="svadmin-designlab__clamp-toggle inline-flex cursor-pointer items-center gap-1 text-muted-foreground">
       <input
         type="checkbox"
         checked={autoClamp}
@@ -274,10 +274,10 @@
     </label>
   </div>
 
-  <div class="svadmin-designlab__ramp" role="region" aria-label="10-step perceptual ramp contrast audit" data-testid="designlab-contrast-ramp">
+  <div class="svadmin-designlab__ramp grid grid-cols-10 gap-[0.1875rem]" role="region" aria-label="10-step perceptual ramp contrast audit" data-testid="designlab-contrast-ramp">
     {#each rampAudit as stepItem (stepItem.step)}
       <div
-        class="svadmin-designlab__ramp-cell"
+        class="svadmin-designlab__ramp-cell grid place-items-center rounded-[0.2rem] px-[0.1rem] py-[0.2rem] font-mono text-[0.5625rem] leading-[1.1]"
         data-ramp-step={stepItem.step}
         data-wcag-grade={stepItem.wcagGrade}
         style:background-color={stepItem.swatchHex}
@@ -290,12 +290,12 @@
     {/each}
   </div>
 
-  <div class="svadmin-designlab__matrix" role="region" aria-label="Component 5-state pseudo-state preview" data-testid="designlab-five-state-matrix">
+  <div class="svadmin-designlab__matrix grid grid-cols-5 gap-1.5" role="region" aria-label="Component 5-state pseudo-state preview" data-testid="designlab-five-state-matrix">
     {#each matrix.states as item (item.state)}
-      <div class="svadmin-designlab__state-card" data-pseudo-state={item.state}>
-        <span class="svadmin-designlab__state-label">{item.label}</span>
+      <div class="svadmin-designlab__state-card grid gap-1 rounded-[var(--radius-sm,0.25rem)] border border-border bg-background px-1 py-1.5 text-center" data-pseudo-state={item.state}>
+        <span class="svadmin-designlab__state-label text-[0.625rem] font-medium text-muted-foreground">{item.label}</span>
         <span
-          class="svadmin-designlab__demo-btn"
+          class="svadmin-designlab__demo-btn inline-block border border-transparent px-1 py-[0.1875rem] text-[0.625rem] leading-[1.2] font-semibold"
           style:background-color={item.buttonBg}
           style:color={item.buttonColor}
           style:border-color={item.buttonBorder}
@@ -306,7 +306,7 @@
           Action
         </span>
         <span
-          class="svadmin-designlab__demo-input"
+          class="svadmin-designlab__demo-input inline-block border border-border px-1 py-0.5 text-[0.625rem] leading-[1.2] text-muted-foreground"
           style:background-color={item.inputBg}
           style:border-color={item.inputBorder}
           style:box-shadow={item.buttonRing !== 'transparent' ? `0 0 0 2px ${item.buttonRing}` : 'none'}
@@ -319,11 +319,11 @@
     {/each}
   </div>
 
-  <div class="svadmin-designlab__elevations" role="region" aria-label="5-tier surface elevation scale" data-testid="designlab-elevation-strip">
+  <div class="svadmin-designlab__elevations grid grid-cols-5 gap-1" role="region" aria-label="5-tier surface elevation scale" data-testid="designlab-elevation-strip">
     {#each [1, 2, 3, 4, 5] as tier (tier)}
       {@const activeHex = derivedTokens.aliases[`--svadmin-bg-${tier}`] ?? derivedTokens.aliases['--background'] ?? DEFAULT_THEME_STUDIO_SEED}
       <div
-        class="svadmin-designlab__elev-cell"
+        class="svadmin-designlab__elev-cell grid gap-0.5 rounded-[var(--radius-sm,0.25rem)] border border-border p-1 text-center text-[0.625rem] text-foreground [&_small]:font-mono [&_small]:text-[0.5625rem] [&_small]:opacity-80"
         data-elevation-tier={`bg-${tier}`}
         style:background-color={activeHex}
         style:color={selectOptimalContrastForeground(activeHex)}
@@ -335,12 +335,12 @@
     {/each}
   </div>
 
-  <div class="svadmin-designlab__comp-override" data-testid="designlab-component-overrides">
-    <div class="svadmin-designlab__comp-tabs">
+  <div class="svadmin-designlab__comp-override grid gap-1.5 rounded-[var(--radius-sm,0.25rem)] border border-dashed border-border px-2 py-1.5" data-testid="designlab-component-overrides">
+    <div class="svadmin-designlab__comp-tabs flex gap-1">
       {#each OVERRIDE_COMPONENTS as comp (comp)}
         <button
           type="button"
-          class="svadmin-designlab__comp-tab {selectedComponent === comp ? 'is-active' : ''}"
+          class="svadmin-designlab__comp-tab cursor-pointer rounded border bg-background px-[0.45rem] py-[0.15rem] text-[0.625rem] {selectedComponent === comp ? 'is-active border-primary font-semibold text-primary' : 'border-border text-muted-foreground'}"
           data-testid="designlab-comp-tab-{comp}"
           onclick={() => { selectedComponent = comp; }}
         >
@@ -349,8 +349,8 @@
         </button>
       {/each}
     </div>
-    <div class="svadmin-designlab__comp-fields">
-      <label class="svadmin-designlab__comp-field">
+    <div class="svadmin-designlab__comp-fields grid grid-cols-2 gap-1.5">
+      <label class="svadmin-designlab__comp-field grid gap-0.5 text-[0.625rem] text-muted-foreground">
         <span>{selectedComponent} 主色</span>
         <input
           type="text"
@@ -365,7 +365,7 @@
           }}
         />
       </label>
-      <label class="svadmin-designlab__comp-field">
+      <label class="svadmin-designlab__comp-field grid gap-0.5 text-[0.625rem] text-muted-foreground">
         <span>{selectedComponent} 圆角(px)</span>
         <input
           type="number"
@@ -384,8 +384,8 @@
     </div>
   </div>
 
-  <div class="svadmin-designlab__pipeline">
-    <label class="svadmin-designlab__slug-row">
+  <div class="svadmin-designlab__pipeline grid gap-1.5">
+    <label class="svadmin-designlab__slug-row grid grid-cols-[auto_minmax(0,1fr)] items-center gap-1 font-mono text-[0.6875rem] text-muted-foreground">
       <span>@svadmin-themes/</span>
       <input
         type="text"
@@ -395,17 +395,17 @@
         bind:value={themeSlug}
       />
     </label>
-    <div class="svadmin-designlab__actions">
+    <div class="svadmin-designlab__actions flex flex-wrap gap-1.5">
       <button
         type="button"
-        class="svadmin-designlab__btn"
+        class="svadmin-designlab__btn inline-flex min-h-7 flex-auto cursor-pointer items-center justify-center gap-1 rounded-[var(--radius-sm,0.25rem)] border border-border bg-background px-2 text-[0.6875rem] font-medium text-foreground"
         data-testid="figma-variables-export"
         onclick={() => void handleExportFigmaDualMode()}
       >
         <Download size={13} aria-hidden="true" />
         Figma Dual-Mode
       </button>
-      <label class="svadmin-designlab__btn">
+      <label class="svadmin-designlab__btn inline-flex min-h-7 flex-auto cursor-pointer items-center justify-center gap-1 rounded-[var(--radius-sm,0.25rem)] border border-border bg-background px-2 text-[0.6875rem] font-medium text-foreground">
         <input
           type="file"
           accept=".json,application/json"
@@ -419,7 +419,7 @@
       </label>
       <button
         type="button"
-        class="svadmin-designlab__btn svadmin-designlab__btn--primary"
+        class="svadmin-designlab__btn svadmin-designlab__btn--primary inline-flex min-h-7 flex-auto cursor-pointer items-center justify-center gap-1 rounded-[var(--radius-sm,0.25rem)] border border-primary bg-primary px-2 text-[0.6875rem] font-medium text-primary-foreground"
         data-testid="theme-pkg-browser-export"
         onclick={() => void handleExportThemePackage()}
       >
@@ -428,14 +428,14 @@
       </button>
       <button
         type="button"
-        class="svadmin-designlab__btn"
+        class="svadmin-designlab__btn inline-flex min-h-7 flex-auto cursor-pointer items-center justify-center gap-1 rounded-[var(--radius-sm,0.25rem)] border border-border bg-background px-2 text-[0.6875rem] font-medium text-foreground"
         data-testid="dtcg-tokens-export"
         onclick={() => void handleExportDtcgTokens()}
       >
         <Download size={13} aria-hidden="true" />
         W3C DTCG
       </button>
-      <label class="svadmin-designlab__btn">
+      <label class="svadmin-designlab__btn inline-flex min-h-7 flex-auto cursor-pointer items-center justify-center gap-1 rounded-[var(--radius-sm,0.25rem)] border border-border bg-background px-2 text-[0.6875rem] font-medium text-foreground">
         <input
           type="file"
           accept=".json,application/json"
@@ -448,10 +448,10 @@
         Import DTCG
       </label>
     </div>
-    <div class="svadmin-designlab__elevations" role="region" aria-label="Dark-mode APCA perceptual chart categorical palette" data-testid="designlab-chart-apca-strip">
+    <div class="svadmin-designlab__elevations grid grid-cols-5 gap-1" role="region" aria-label="Dark-mode APCA perceptual chart categorical palette" data-testid="designlab-chart-apca-strip">
       {#each chartApcaPalette.audits.slice(0, 5) as item (item.index)}
         <div
-          class="svadmin-designlab__elev-cell"
+          class="svadmin-designlab__elev-cell grid gap-0.5 rounded-[var(--radius-sm,0.25rem)] border border-border p-1 text-center text-[0.625rem] text-foreground [&_small]:font-mono [&_small]:text-[0.5625rem] [&_small]:opacity-80"
           data-chart-series-index={item.index}
           data-dark-apca-lc={item.darkApcaLc}
           style:background-color={item.darkSurfaceHex}
@@ -466,7 +466,7 @@
     </div>
     {#if figmaStatus !== 'idle'}
       <p
-        class="svadmin-designlab__status"
+        class="svadmin-designlab__status m-0 text-[0.6875rem] text-primary"
         data-testid="designlab-pipeline-status"
         data-pipeline-status={figmaStatus}
         data-bundle-bytes={lastExportedBundleJson.length}
@@ -482,24 +482,23 @@
     {/if}
   </div>
 
-  <div class="svadmin-designlab__sandbox" data-testid="designlab-live-page-sandbox" data-active-template={activeSandboxTemplate}>
-    <div class="svadmin-designlab__sandbox-head">
-      <span class="svadmin-designlab__state-label">Live Multi-Template Split Sandbox (Light / Dark / Compact)</span>
-      <div class="svadmin-designlab__comp-tabs" role="tablist" aria-label="Live template preview">
+  <div class="svadmin-designlab__sandbox grid gap-1.5 border-t border-border pt-1.5" data-testid="designlab-live-page-sandbox" data-active-template={activeSandboxTemplate}>
+    <div class="svadmin-designlab__sandbox-head flex flex-wrap items-center justify-between gap-1.5">
+      <span class="svadmin-designlab__state-label text-[0.625rem] font-medium text-muted-foreground">Live Multi-Template Split Sandbox (Light / Dark / Compact)</span>
+      <div class="svadmin-designlab__comp-tabs flex gap-1" role="tablist" aria-label="Live template preview">
         {#each LIVE_SANDBOX_TEMPLATES as tpl (tpl)}
           <button
             type="button"
             role="tab"
             aria-selected={activeSandboxTemplate === tpl}
-            class="svadmin-designlab__comp-tab"
-            class:is-active={activeSandboxTemplate === tpl}
+            class="svadmin-designlab__comp-tab cursor-pointer rounded border bg-background px-[0.45rem] py-[0.15rem] text-[0.625rem] {activeSandboxTemplate === tpl ? 'is-active border-primary font-semibold text-primary' : 'border-border text-muted-foreground'}"
             data-testid="designlab-template-tab-{tpl}"
             onclick={() => { activeSandboxTemplate = tpl; }}
           >{tpl}</button>
         {/each}
       </div>
     </div>
-    <div class="svadmin-designlab__sandbox-grid">
+    <div class="svadmin-designlab__sandbox-grid grid grid-cols-3 gap-1.5">
       {#each splitPreviewScopes as scope (scope.id)}
         {@const primaryHex = scope.tokens.aliases['--primary'] ?? effectiveBrandHex}
         {@const primaryFg = selectOptimalContrastForeground(primaryHex)}
@@ -509,17 +508,17 @@
         {@const borderHex = scope.tokens.aliases['--border'] ?? bgHex}
         {@const padRem = scope.compact ? '0.35rem' : '0.55rem'}
         <div
-          class="svadmin-designlab__sandbox-pane"
+          class="svadmin-designlab__sandbox-pane grid min-w-0 gap-[0.35rem] border border-border"
           data-testid="designlab-sandbox-pane-{scope.id}"
           data-scope-mode={scope.id}
           style="background:{bgHex};color:{textHex};border-color:{borderHex};border-radius:{borderRadiusPx}px;padding:{padRem};font-size:{Math.max(10, (scope.compact ? fontSizePx - 2 : fontSizePx) - 2)}px;"
         >
-          <div class="svadmin-designlab__pane-head" style="border-bottom:1px solid {borderHex};">
+          <div class="svadmin-designlab__pane-head flex items-center justify-between pb-[0.2rem] text-[0.625rem]" style="border-bottom:1px solid {borderHex};">
             <strong>{scope.label}</strong>
             <span style="color:{primaryHex};font-family:ui-monospace,monospace;">{primaryHex}</span>
           </div>
           {#if activeSandboxTemplate === 'dashboard'}
-            <div class="svadmin-designlab__mini-kpis">
+            <div class="svadmin-designlab__mini-kpis grid grid-cols-2 gap-1">
               <div style="background:{surfaceHex};border:1px solid {borderHex};border-radius:{Math.max(2, borderRadiusPx - 2)}px;padding:{padRem};">
                 <div style="opacity:0.7;">MRR</div>
                 <strong style="color:{primaryHex};">$128.4k</strong>
@@ -530,18 +529,18 @@
               </div>
             </div>
           {:else if activeSandboxTemplate === 'table-crud'}
-            <div class="svadmin-designlab__mini-table" style="border:1px solid {borderHex};border-radius:{Math.max(2, borderRadiusPx - 2)}px;">
-              <div class="svadmin-designlab__mini-row" style="background:{surfaceHex};border-bottom:1px solid {borderHex};font-weight:600;"><span>Order</span><span>Status</span></div>
-              <div class="svadmin-designlab__mini-row"><span>#ORD-901</span><span style="color:{primaryHex};">Active</span></div>
-              <div class="svadmin-designlab__mini-row"><span>#ORD-902</span><span>Queued</span></div>
+            <div class="svadmin-designlab__mini-table grid gap-1" style="border:1px solid {borderHex};border-radius:{Math.max(2, borderRadiusPx - 2)}px;">
+              <div class="svadmin-designlab__mini-row flex justify-between px-[0.35rem] py-[0.18rem]" style="background:{surfaceHex};border-bottom:1px solid {borderHex};font-weight:600;"><span>Order</span><span>Status</span></div>
+              <div class="svadmin-designlab__mini-row flex justify-between px-[0.35rem] py-[0.18rem]"><span>#ORD-901</span><span style="color:{primaryHex};">Active</span></div>
+              <div class="svadmin-designlab__mini-row flex justify-between px-[0.35rem] py-[0.18rem]"><span>#ORD-902</span><span>Queued</span></div>
             </div>
           {:else if activeSandboxTemplate === 'form'}
-            <div class="svadmin-designlab__mini-form">
+            <div class="svadmin-designlab__mini-form grid gap-1">
               <div style="border:1px solid {borderHex};background:{surfaceHex};border-radius:{Math.max(2, borderRadiusPx - 2)}px;padding:0.2rem 0.35rem;">tenant-prod-01</div>
               <span style="display:inline-block;text-align:center;background:{primaryHex};color:{primaryFg};border-radius:{Math.max(2, borderRadiusPx - 2)}px;padding:0.2rem 0.4rem;font-weight:600;">Submit</span>
             </div>
           {:else}
-            <div class="svadmin-designlab__mini-copilot">
+            <div class="svadmin-designlab__mini-copilot grid gap-1">
               <div style="background:{surfaceHex};border:1px solid {borderHex};border-radius:{Math.max(2, borderRadiusPx - 2)}px;padding:0.25rem 0.35rem;">Analyze Q4 margin drift</div>
               <div style="border-left:2px solid {primaryHex};padding-left:0.35rem;opacity:0.9;">Generated 3 live KPI widgets</div>
             </div>
@@ -551,44 +550,3 @@
     </div>
   </div>
 </section>
-
-<style>
-  .svadmin-designlab { display: grid; gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius-md, 0.375rem); background: var(--card, var(--background)); }
-  .svadmin-designlab__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.75rem; }
-  .svadmin-designlab__title { display: inline-flex; align-items: center; gap: 0.375rem; font-weight: 600; color: var(--foreground); }
-  .svadmin-designlab__seed { font-family: ui-monospace, monospace; font-size: 0.6875rem; color: var(--muted-foreground); }
-  .svadmin-designlab__guard-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.375rem; padding: 0.25rem 0.5rem; border: 1px solid var(--border); border-radius: var(--radius-sm, 0.25rem); background: var(--background); font-size: 0.6875rem; }
-  .svadmin-designlab__guard-badge { display: inline-flex; align-items: center; gap: 0.25rem; font-family: ui-monospace, monospace; font-weight: 600; color: var(--foreground); }
-  .svadmin-designlab__guard-badge[data-grade="FAIL"] { color: var(--destructive); }
-  .svadmin-designlab__clamp-toggle { display: inline-flex; align-items: center; gap: 0.3rem; cursor: pointer; color: var(--muted-foreground); }
-  .svadmin-designlab__ramp { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0.1875rem; }
-  .svadmin-designlab__ramp-cell { display: grid; place-items: center; padding: 0.2rem 0.1rem; border-radius: 0.2rem; font-family: ui-monospace, monospace; font-size: 0.5625rem; line-height: 1.1; }
-  .svadmin-designlab__matrix { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.375rem; }
-  .svadmin-designlab__state-card { display: grid; gap: 0.25rem; padding: 0.375rem 0.25rem; border: 1px solid var(--border); border-radius: var(--radius-sm, 0.25rem); background: var(--background); text-align: center; }
-  .svadmin-designlab__state-label { font-size: 0.625rem; color: var(--muted-foreground); font-weight: 500; }
-  .svadmin-designlab__demo-btn { display: inline-block; padding: 0.1875rem 0.25rem; border: 1px solid transparent; font-size: 0.625rem; font-weight: 600; line-height: 1.2; }
-  .svadmin-designlab__demo-input { display: inline-block; padding: 0.125rem 0.25rem; border: 1px solid var(--border); font-size: 0.625rem; color: var(--muted-foreground); line-height: 1.2; }
-  .svadmin-designlab__elevations { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.25rem; }
-  .svadmin-designlab__elev-cell { display: grid; gap: 0.125rem; padding: 0.25rem; border: 1px solid var(--border); border-radius: var(--radius-sm, 0.25rem); text-align: center; font-size: 0.625rem; color: var(--foreground); }
-  .svadmin-designlab__elev-cell small { font-family: ui-monospace, monospace; font-size: 0.5625rem; opacity: 0.8; }
-  .svadmin-designlab__comp-override { display: grid; gap: 0.375rem; padding: 0.375rem 0.5rem; border: 1px dashed var(--border); border-radius: var(--radius-sm, 0.25rem); }
-  .svadmin-designlab__comp-tabs { display: flex; gap: 0.25rem; }
-  .svadmin-designlab__comp-tab { padding: 0.15rem 0.45rem; border: 1px solid var(--border); border-radius: 0.25rem; background: var(--background); color: var(--muted-foreground); font-size: 0.625rem; cursor: pointer; }
-  .svadmin-designlab__comp-tab.is-active { border-color: var(--primary); color: var(--primary); font-weight: 600; }
-  .svadmin-designlab__comp-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.375rem; }
-  .svadmin-designlab__comp-field { display: grid; gap: 0.15rem; font-size: 0.625rem; color: var(--muted-foreground); }
-  .svadmin-designlab__pipeline { display: grid; gap: 0.375rem; }
-  .svadmin-designlab__slug-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.25rem; font-family: ui-monospace, monospace; font-size: 0.6875rem; color: var(--muted-foreground); }
-  .svadmin-designlab__actions { display: flex; flex-wrap: wrap; gap: 0.375rem; }
-  .svadmin-designlab__btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; flex: 1 1 auto; min-height: 1.75rem; padding: 0 0.5rem; border: 1px solid var(--border); border-radius: var(--radius-sm, 0.25rem); background: var(--background); color: var(--foreground); font-size: 0.6875rem; font-weight: 500; cursor: pointer; }
-  .svadmin-designlab__btn--primary { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
-  .svadmin-designlab__status { margin: 0; font-size: 0.6875rem; color: var(--primary); }
-  .svadmin-designlab__sandbox { display: grid; gap: 0.375rem; padding-top: 0.375rem; border-top: 1px solid var(--border); }
-  .svadmin-designlab__sandbox-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.375rem; }
-  .svadmin-designlab__sandbox-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.375rem; }
-  .svadmin-designlab__sandbox-pane { display: grid; gap: 0.35rem; border: 1px solid var(--border); min-width: 0; }
-  .svadmin-designlab__pane-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 0.2rem; font-size: 0.625rem; }
-  .svadmin-designlab__mini-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.25rem; }
-  .svadmin-designlab__mini-table, .svadmin-designlab__mini-form, .svadmin-designlab__mini-copilot { display: grid; gap: 0.25rem; }
-  .svadmin-designlab__mini-row { display: flex; justify-content: space-between; padding: 0.18rem 0.35rem; }
-</style>

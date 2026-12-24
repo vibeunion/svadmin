@@ -257,5 +257,8 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('LogStream').components.some((c) => c.name === 'TelemetryControlWidgets')).toBe(true);
     expect(searchCatalog('@CountBy').components.some((c) => c.name === 'OpenUIGroupDateStdlib')).toBe(true);
     expect(searchCatalog('McpServerStatusCard').components.some((c) => c.name === 'McpServerStatusCard')).toBe(true);
+    expect(searchCatalog('ApprovalGate').components.some((c) => c.name === 'IncidentGovernanceWidgets')).toBe(true);
+    expect(searchCatalog('@ZScore').components.some((c) => c.name === 'OpenUISetWindowStdlib')).toBe(true);
+    expect(searchCatalog('GuardrailPolicyCard').components.some((c) => c.name === 'GuardrailPolicyCard')).toBe(true);
   });
 });

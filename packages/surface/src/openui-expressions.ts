@@ -14,6 +14,7 @@ import { BUILTIN_RECORD_METRIC_STDLIB_FUNCTIONS } from './openui-record-metric-s
 import { BUILTIN_OBJECT_SET_STDLIB_FUNCTIONS } from './openui-object-set-stdlib.js';
 import { BUILTIN_STAT_ARRAY_STDLIB_FUNCTIONS } from './openui-stat-array-stdlib.js';
 import { BUILTIN_GROUP_DATE_STDLIB_FUNCTIONS } from './openui-group-date-stdlib.js';
+import { BUILTIN_SET_WINDOW_STDLIB_FUNCTIONS } from './openui-set-window-stdlib.js';
 import { BUILTIN_STRING_PREDICATE_STDLIB_FUNCTIONS } from './openui-string-predicate-stdlib.js';
 import { BUILTIN_STDLIB_FUNCTIONS } from './openui-stdlib-functions.js';
 import {
@@ -104,7 +105,7 @@ export interface OpenUIExpressionContext {
   readonly functionRegistry?: OpenUIFunctionRegistry;
   readonly onDiagnostic?: (diagnostic: OpenUIComputedDiagnosticEvent) => void;
 }
-const EXTENDED_DEFAULT_REGISTRY = DEFAULT_OPENUI_FUNCTION_REGISTRY.extend([...BUILTIN_ANALYTICS_FUNCTIONS, ...BUILTIN_STDLIB_FUNCTIONS, ...BUILTIN_COLLECTION_DATE_STDLIB_FUNCTIONS, ...BUILTIN_RECORD_METRIC_STDLIB_FUNCTIONS, ...BUILTIN_STRING_PREDICATE_STDLIB_FUNCTIONS, ...BUILTIN_OBJECT_SET_STDLIB_FUNCTIONS, ...BUILTIN_STAT_ARRAY_STDLIB_FUNCTIONS, ...BUILTIN_GROUP_DATE_STDLIB_FUNCTIONS]);
+const EXTENDED_DEFAULT_REGISTRY = DEFAULT_OPENUI_FUNCTION_REGISTRY.extend([...BUILTIN_ANALYTICS_FUNCTIONS, ...BUILTIN_STDLIB_FUNCTIONS, ...BUILTIN_COLLECTION_DATE_STDLIB_FUNCTIONS, ...BUILTIN_RECORD_METRIC_STDLIB_FUNCTIONS, ...BUILTIN_STRING_PREDICATE_STDLIB_FUNCTIONS, ...BUILTIN_OBJECT_SET_STDLIB_FUNCTIONS, ...BUILTIN_STAT_ARRAY_STDLIB_FUNCTIONS, ...BUILTIN_GROUP_DATE_STDLIB_FUNCTIONS, ...BUILTIN_SET_WINDOW_STDLIB_FUNCTIONS]);
 
 // Late-bind the AST evaluator to the real computed-function implementation (zero module cycle).
 setOpenUIExpressionComputedDelegate((fn, args, ctx) =>

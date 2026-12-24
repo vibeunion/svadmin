@@ -545,6 +545,21 @@ export const HORIZON_COMPONENT_CATALOG: readonly HorizonDesignSpec[] = [
     ['title', 'subtitle', 'servers', 'collapsible', 'defaultExpanded', 'onReconnectServer', 'onToggleServer', 'computeMcpFleetSummary'],
     [], [], ['root', 'header', 'list', 'server', 'tools', 'actions'], '--svadmin-ai-',
     ['Mount `McpServerStatusCard` in AI workbenches or tool drawers to monitor live MCP server health, inspect discovered tool registries, and reconnect or toggle individual servers.']),
+  spec('IncidentGovernanceWidgets', '@svadmin/surface', '@svadmin/surface/rich', SURFACE_STYLE, 'generative-surface',
+    'Zero-`<style>` pure-Tailwind in-canvas OpenUI governance, HITL & multi-filter widgets (`MultiSelectFilter`, `ApprovalGate`, `SloBurnCard` + `computeSloBurnSummary`, `RunbookStepList`) with zero-round-trip `$param` bindings across Rich/Chat catalogs, Svelte 5 codegen, and 8-channel IM compilers.',
+    ['MultiSelectFilter', 'ApprovalGate', 'SloBurnCard', 'RunbookStepList', 'param', 'options', 'riskLevel', 'sloTargetPercent', 'budgetRemainingPercent', 'steps'],
+    [], [], ['surface', 'multi-select-filter', 'approval-gate', 'slo-burn-card', 'runbook-step-list'], '--svadmin-surface-',
+    ['Use `MultiSelectFilter` for multi-tag `$param` filtering in chat surfaces, gate sensitive ops with `ApprovalGate`, and track error-budget burn & SOP execution via `SloBurnCard` and `RunbookStepList`.']),
+  spec('OpenUISetWindowStdlib', '@svadmin/surface', '@svadmin/surface/openui', SURFACE_STYLE, 'generative-surface',
+    'Zero-eval OpenUI set algebra, statistical anomaly window & slug stdlib (`@Partition`, `@Difference`, `@Intersect`, `@StdDev`, `@ZScore`, `@WindowDelta`, `@Slugify`, `@PadEnd`) in `BUILTIN_SET_WINDOW_STDLIB_FUNCTIONS`.',
+    ['@Partition', '@Difference', '@Intersect', '@StdDev', '@ZScore', '@WindowDelta', '@Slugify', '@PadEnd'],
+    [], [], ['surface', 'expression'], '--svadmin-surface-',
+    ['Use `@Partition(rows, "status", "error")`, `@ZScore(cur, mean, sd)`, `@StdDev(rows, "latencyMs")`, `@WindowDelta(series)`, and `@Slugify(label)` inside zero-eval OpenUI expressions.']),
+  spec('GuardrailPolicyCard', '@svadmin/ai-elements', '@svadmin/ai-elements', AI_STYLE, 'ai-workspace',
+    'Zero-`<style>` pure-Tailwind AI safety, DLP redaction & policy guardrail evaluation card (`passed | redacted | flagged | blocked`, `pii | injection | rbac | hallucination | cost | compliance`, `computeGuardrailVerdictSummary`, expandable evidence drawer, `onOverrideRule`, `onExportAudit`, and `AIProvider` telemetry).',
+    ['policyId', 'title', 'subtitle', 'stage', 'rules', 'collapsible', 'defaultExpanded', 'onOverrideRule', 'onExportAudit', 'computeGuardrailVerdictSummary'],
+    [], [], ['root', 'header', 'summary', 'list', 'rule', 'actions'], '--svadmin-ai-',
+    ['Render `GuardrailPolicyCard` on `input`, `tool`, or `output` inspection stages to surface PII redactions, prompt-injection blocks, rule evidence, and auditable operator overrides.']),
 ];
 
 export const HORIZON_SEMANTIC_GUIDANCE: readonly string[] = [

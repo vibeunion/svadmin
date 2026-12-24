@@ -100,21 +100,21 @@
 </script>
 
 <section
-  class="svadmin-playground"
+  class="svadmin-playground overflow-hidden rounded-xl border border-border bg-card text-foreground"
   data-svadmin-component="ComponentPlayground"
   data-testid="component-playground"
 >
-  <header class="svadmin-playground__head">
+  <header class="svadmin-playground__head flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5">
     <div>
-      <h3 class="svadmin-playground__title">{title}</h3>
+      <h3 class="svadmin-playground__title m-0 text-[0.9375rem] font-semibold">{title}</h3>
       {#if description}
-        <p class="svadmin-playground__desc">{description}</p>
+        <p class="svadmin-playground__desc mt-0.5 mb-0 text-xs text-muted-foreground">{description}</p>
       {/if}
     </div>
-    <div class="svadmin-playground__toolbar">
+    <div class="svadmin-playground__toolbar flex flex-wrap items-center gap-2">
       <button
         type="button"
-        class="svadmin-playground__chip"
+        class="svadmin-playground__chip h-[1.875rem] cursor-pointer rounded-md border border-border bg-card px-2 text-xs font-medium text-foreground"
         data-testid="playground-theme-toggle"
         onclick={() => {
           previewTheme = previewTheme === 'light' ? 'dark' : 'light';
@@ -123,7 +123,7 @@
         {previewTheme === 'dark' ? (isZh ? '暗色容器' : 'Dark Scope') : (isZh ? '亮色容器' : 'Light Scope')}
       </button>
       <select
-        class="svadmin-playground__select"
+        class="svadmin-playground__select h-[1.875rem] max-w-[8.5rem] rounded-md border border-border bg-card px-2 text-xs text-foreground"
         aria-label={isZh ? '预览密度' : 'Preview density'}
         data-testid="playground-density-select"
         bind:value={previewDensity}
@@ -132,16 +132,16 @@
         <option value="default">{isZh ? '标准 (Default)' : 'Default'}</option>
         <option value="comfortable">{isZh ? '宽松 (Comfortable)' : 'Comfortable'}</option>
       </select>
-      <button type="button" class="svadmin-playground__chip" onclick={resetDials}>
+      <button type="button" class="svadmin-playground__chip h-[1.875rem] cursor-pointer rounded-md border border-border bg-card px-2 text-xs font-medium text-foreground" onclick={resetDials}>
         {isZh ? '重置参数' : 'Reset'}
       </button>
     </div>
   </header>
 
-  <div class="svadmin-playground__body">
-    <div class="svadmin-playground__stage" data-testid="playground-stage" data-preview-theme={previewTheme}>
+  <div class="svadmin-playground__body grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_15.5rem]">
+    <div class="svadmin-playground__stage min-w-0 border-e border-border" data-testid="playground-stage" data-preview-theme={previewTheme}>
       <ConfigProvider theme={previewTheme} density={previewDensity} scopedContainer>
-        <div class="svadmin-playground__canvas">
+        <div class="svadmin-playground__canvas flex min-h-40 items-center justify-center bg-background p-5 text-foreground">
           {#if preview}
             {@render preview(dialValues)}
           {:else}
@@ -151,10 +151,10 @@
       </ConfigProvider>
     </div>
 
-    <aside class="svadmin-playground__controls" aria-label={isZh ? '属性控制台' : 'Props controls'}>
+    <aside class="svadmin-playground__controls flex flex-col gap-2.5 bg-muted p-3.5" aria-label={isZh ? '属性控制台' : 'Props controls'}>
       {#each dials as dial (dial.name)}
-        <label class="svadmin-playground__dial">
-          <span class="svadmin-playground__dial-label">{dial.label}</span>
+        <label class="svadmin-playground__dial flex items-center justify-between gap-2 text-xs">
+          <span class="svadmin-playground__dial-label font-medium text-foreground">{dial.label}</span>
           {#if dial.kind === 'boolean'}
             <input
               type="checkbox"
@@ -166,7 +166,7 @@
             />
           {:else if dial.kind === 'select' && dial.options}
             <select
-              class="svadmin-playground__select"
+              class="svadmin-playground__select h-[1.875rem] max-w-[8.5rem] rounded-md border border-border bg-card px-2 text-xs text-foreground"
               data-playground-dial={dial.name}
               value={String(dialValues[dial.name] ?? '')}
               onchange={(e) => {
@@ -182,7 +182,7 @@
           {:else if dial.kind === 'number'}
             <input
               type="number"
-              class="svadmin-playground__input"
+              class="svadmin-playground__input h-[1.875rem] max-w-[8.5rem] rounded-md border border-border bg-card px-2 text-xs text-foreground"
               data-playground-dial={dial.name}
               min={dial.min}
               max={dial.max}
@@ -195,7 +195,7 @@
           {:else}
             <input
               type="text"
-              class="svadmin-playground__input"
+              class="svadmin-playground__input h-[1.875rem] max-w-[8.5rem] rounded-md border border-border bg-card px-2 text-xs text-foreground"
               data-playground-dial={dial.name}
               value={String(dialValues[dial.name] ?? '')}
               oninput={(e) => {
@@ -208,11 +208,11 @@
     </aside>
   </div>
 
-  <footer class="svadmin-playground__foot">
-    <div class="svadmin-playground__foot-bar">
+  <footer class="svadmin-playground__foot border-t border-border">
+    <div class="svadmin-playground__foot-bar flex items-center justify-between bg-muted px-4 py-2">
       <button
         type="button"
-        class="svadmin-playground__chip"
+        class="svadmin-playground__chip h-[1.875rem] cursor-pointer rounded-md border border-border bg-card px-2 text-xs font-medium text-foreground"
         data-testid="playground-toggle-code"
         onclick={() => {
           codeExpanded = !codeExpanded;
@@ -222,7 +222,7 @@
       </button>
       <button
         type="button"
-        class="svadmin-playground__chip"
+        class="svadmin-playground__chip h-[1.875rem] cursor-pointer rounded-md border border-border bg-card px-2 text-xs font-medium text-foreground"
         data-testid="playground-copy-code"
         onclick={() => void copySource()}
       >
@@ -230,94 +230,7 @@
       </button>
     </div>
     {#if codeExpanded}
-      <pre class="svadmin-playground__code" data-testid="playground-source-code">{generatedSource}</pre>
+      <pre class="svadmin-playground__code m-0 overflow-x-auto bg-background px-4 py-3 text-xs leading-[1.45]" data-testid="playground-source-code">{generatedSource}</pre>
     {/if}
   </footer>
 </section>
-
-<style>
-  .svadmin-playground {
-    border: 1px solid var(--border);
-    border-radius: 0.75rem;
-    background: var(--card);
-    color: var(--foreground);
-    overflow: hidden;
-  }
-  .svadmin-playground__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.875rem 1rem;
-    border-bottom: 1px solid var(--border);
-  }
-  .svadmin-playground__title { margin: 0; font-size: 0.9375rem; font-weight: 600; }
-  .svadmin-playground__desc { margin: 0.2rem 0 0; color: var(--muted-foreground); font-size: 0.75rem; }
-  .svadmin-playground__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-  .svadmin-playground__body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 15.5rem;
-  }
-  @media (max-width: 768px) {
-    .svadmin-playground__body { grid-template-columns: 1fr; }
-  }
-  .svadmin-playground__stage {
-    min-width: 0;
-    border-inline-end: 1px solid var(--border);
-  }
-  .svadmin-playground__canvas {
-    min-height: 10rem;
-    padding: 1.25rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--background);
-    color: var(--foreground);
-  }
-  .svadmin-playground__controls {
-    display: flex;
-    flex-direction: column;
-    gap: 0.625rem;
-    padding: 0.875rem;
-    background: var(--muted);
-  }
-  .svadmin-playground__dial {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    font-size: 0.75rem;
-  }
-  .svadmin-playground__dial-label { font-weight: 500; color: var(--foreground); }
-  .svadmin-playground__select,
-  .svadmin-playground__input,
-  .svadmin-playground__chip {
-    height: 1.875rem;
-    padding: 0 0.5rem;
-    border: 1px solid var(--border);
-    border-radius: 0.375rem;
-    background: var(--card);
-    color: var(--foreground);
-    font-size: 0.75rem;
-  }
-  .svadmin-playground__chip { cursor: pointer; font-weight: 500; }
-  .svadmin-playground__input,
-  .svadmin-playground__select { max-width: 8.5rem; }
-  .svadmin-playground__foot { border-top: 1px solid var(--border); }
-  .svadmin-playground__foot-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.5rem 1rem;
-    background: var(--muted);
-  }
-  .svadmin-playground__code {
-    margin: 0;
-    padding: 0.75rem 1rem;
-    background: var(--background);
-    font-size: 0.75rem;
-    line-height: 1.45;
-    overflow-x: auto;
-  }
-</style>

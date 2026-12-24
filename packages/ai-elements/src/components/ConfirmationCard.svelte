@@ -82,8 +82,8 @@
       : riskLevel === 'medium'
         ? {
             label: isZh ? '需确认' : 'Medium Risk',
-            cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
-            borderCls: 'border-amber-500/40',
+            cls: 'bg-warning/15 text-warning',
+            borderCls: 'border-warning/40',
           }
         : {
             label: isZh ? '低风险' : 'Low Risk',
@@ -143,7 +143,7 @@
       {#if riskLevel === 'high'}
         <ShieldAlert class="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
       {:else if riskLevel === 'medium'}
-        <AlertTriangle class="mt-0.5 size-4 shrink-0 text-amber-500" aria-hidden="true" />
+        <AlertTriangle class="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
       {:else}
         <ShieldCheck class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
       {/if}
@@ -221,8 +221,10 @@
         {disabled}
         data-testid="ai-confirmation-approve"
         class={cn(
-          'inline-flex h-7 items-center gap-1 rounded-[2px] border-0 px-3 text-xs font-medium text-primary-foreground transition-colors disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
-          riskLevel === 'high' ? 'bg-destructive hover:bg-destructive/90 text-white' : 'bg-primary hover:bg-primary/90',
+          'inline-flex h-7 items-center gap-1 rounded-[2px] border-0 px-3 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
+          riskLevel === 'high'
+            ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
+            : 'bg-primary text-primary-foreground hover:bg-primary/90',
         )}
         onclick={() => decide('approved')}
       >
@@ -235,7 +237,7 @@
         class={cn(
           'inline-flex items-center gap-1 rounded-[2px] px-2 py-1 text-xs font-medium',
           status === 'approved'
-            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+            ? 'bg-success/15 text-success'
             : 'bg-destructive/15 text-destructive',
         )}
       >

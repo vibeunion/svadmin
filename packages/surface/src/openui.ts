@@ -744,3 +744,5 @@ export * from './operational-matrix-definitions.js';
 export * from './openui-stat-array-stdlib.js';
 export * from './telemetry-control-definitions.js';
 export * from './openui-group-date-stdlib.js';
+export * from './incident-governance-definitions.js';
+export * from './openui-set-window-stdlib.js';

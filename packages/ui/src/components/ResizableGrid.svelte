@@ -166,7 +166,7 @@
 
 <div
   bind:this={container}
-  class={cn('svadmin-resizable-grid', className)}
+  class={cn('svadmin-resizable-grid relative w-full', className)}
   data-slot="resizable-grid"
   data-editable={editable ? 'true' : 'false'}
   style={`--svadmin-grid-row: ${rowHeight}px; height: ${height};`}
@@ -175,24 +175,24 @@
 >
   {#each items as entry (entry.id)}
     <div
-      class="svadmin-resizable-grid__item"
+      class="svadmin-resizable-grid__item absolute flex overflow-hidden rounded-[min(var(--radius,0.5rem),0.75rem)] border border-border bg-card text-card-foreground"
       data-grid-id={entry.id}
       style={`left: calc(${entry.x} * (100% + ${gap}px) / ${cols}); width: calc(${entry.w} * (100% + ${gap}px) / ${cols} - ${gap}px); top: calc(${entry.y} * (var(--svadmin-grid-row) + ${gap}px)); height: calc(${entry.h} * var(--svadmin-grid-row) + ${Math.max(entry.h - 1, 0) * gap}px);`}
     >
-      <div class="svadmin-resizable-grid__content">
+      <div class="svadmin-resizable-grid__content min-w-0 flex-1 p-3">
         {#if itemSnippet}{@render itemSnippet(entry)}{:else if children}{@render children()}{/if}
       </div>
       {#if editable}
         <button
           type="button"
-          class="svadmin-resizable-grid__handle svadmin-resizable-grid__handle--move"
+          class="svadmin-resizable-grid__handle svadmin-resizable-grid__handle--move absolute top-0 right-5 size-5 cursor-grab border-0 bg-transparent p-0 text-xs leading-none text-muted-foreground active:cursor-grabbing focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
           aria-label={`Move ${entry.id}`}
           onpointerdown={(event) => startMove(event, entry)}
           onkeydown={(event) => handleKeydown(event, entry, 'move')}
         >⠿</button>
         <button
           type="button"
-          class="svadmin-resizable-grid__handle svadmin-resizable-grid__handle--resize"
+          class="svadmin-resizable-grid__handle svadmin-resizable-grid__handle--resize absolute right-0 bottom-0 size-4 cursor-nwse-resize border-0 bg-[linear-gradient(135deg,transparent_45%,var(--border)_45%,var(--border)_55%,transparent_55%,transparent_70%,var(--border)_70%,var(--border)_80%,transparent_80%)] p-0 text-muted-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
           aria-label={`Resize ${entry.id}`}
           onpointerdown={(event) => startResize(event, entry)}
           onkeydown={(event) => handleKeydown(event, entry, 'resize')}
@@ -201,52 +201,3 @@
     </div>
   {/each}
 </div>
-
-<style>
-  .svadmin-resizable-grid {
-    position: relative;
-    width: 100%;
-  }
-
-  .svadmin-resizable-grid__item {
-    position: absolute;
-    display: flex;
-    overflow: hidden;
-    border: 1px solid var(--border, currentColor);
-    border-radius: min(var(--radius, 0.5rem), 0.75rem);
-    background: var(--card, var(--background, transparent));
-    color: var(--card-foreground, var(--foreground, currentColor));
-  }
-
-  .svadmin-resizable-grid__content { min-width: 0; flex: 1; padding: 0.75rem; }
-
-  .svadmin-resizable-grid__handle {
-    position: absolute;
-    border: 0;
-    padding: 0;
-    background: transparent;
-    color: var(--muted-foreground, currentColor);
-    cursor: pointer;
-  }
-  .svadmin-resizable-grid__handle:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring, currentColor); outline-offset: calc(-1 * var(--svadmin-focus-offset)); }
-
-  .svadmin-resizable-grid__handle--move {
-    top: 0;
-    right: 1.25rem;
-    width: 1.25rem;
-    height: 1.25rem;
-    font-size: 0.75rem;
-    line-height: 1;
-    cursor: grab;
-  }
-  .svadmin-resizable-grid__handle--move:active { cursor: grabbing; }
-
-  .svadmin-resizable-grid__handle--resize {
-    right: 0;
-    bottom: 0;
-    width: 1rem;
-    height: 1rem;
-    background: linear-gradient(135deg, transparent 45%, var(--border, currentColor) 45%, var(--border, currentColor) 55%, transparent 55%, transparent 70%, var(--border, currentColor) 70%, var(--border, currentColor) 80%, transparent 80%);
-    cursor: nwse-resize;
-  }
-</style>

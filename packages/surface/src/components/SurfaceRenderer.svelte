@@ -296,13 +296,16 @@
           widget.type === 'tree-outline' ||
           widget.type === 'range-filter' ||
           widget.type === 'select-filter' ||
-          widget.type === 'log-stream') &&
+          widget.type === 'log-stream' ||
+          widget.type === 'multi-select-filter' ||
+          widget.type === 'approval-gate' ||
+          widget.type === 'runbook-step-list') &&
         typeof p['param'] === 'string' &&
         p['param'].length > 0
       ) {
         return true;
       }
-      if ((widget.type === 'alert-banner' || widget.type === 'command-snippet' || widget.type === 'property-card') && typeof p['actionParam'] === 'string' && p['actionParam'].length > 0) {
+      if ((widget.type === 'alert-banner' || widget.type === 'command-snippet' || widget.type === 'property-card' || widget.type === 'slo-burn-card') && typeof p['actionParam'] === 'string' && p['actionParam'].length > 0) {
         return true;
       }
       if (widget.type === 'empty-placeholder' && typeof p['resetParam'] === 'string' && p['resetParam'].length > 0) {

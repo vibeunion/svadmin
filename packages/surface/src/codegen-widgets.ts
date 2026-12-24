@@ -6,6 +6,7 @@
  */
 import type { SurfaceMutationBinding } from './mutations.js';
 import type { SurfaceParamBindingsSpec } from './reactive-params.js';
+import { renderIncidentGovernanceWidgetMarkup } from './codegen-incident-widgets.js';
 import type {
   JsonObject,
   SurfaceDataSource,
@@ -707,9 +708,14 @@ export function renderSurfaceWidgetMarkup(
     }
     lines.push(`${innerIndent}  </dl></Card.Content></Card.Root>`);
   } else {
-    lines.push(
-      `${innerIndent}  <Card.Root><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header></Card.Root>`,
-    );
+    const incidentLines = renderIncidentGovernanceWidgetMarkup(widget, innerIndent, title);
+    if (incidentLines) {
+      lines.push(...incidentLines);
+    } else {
+      lines.push(
+        `${innerIndent}  <Card.Root><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header></Card.Root>`,
+      );
+    }
   }
 
   lines.push(`${innerIndent}</div>`);

@@ -19,6 +19,7 @@ import WorkflowComparisonSurfaceWidget from './components/WorkflowComparisonSurf
 import ControlInspectionSurfaceWidget from './components/ControlInspectionSurfaceWidget.svelte';
 import OperationalMatrixSurfaceWidget from './components/OperationalMatrixSurfaceWidget.svelte';
 import TelemetryControlSurfaceWidget from './components/TelemetryControlSurfaceWidget.svelte';
+import IncidentGovernanceSurfaceWidget from './components/IncidentGovernanceSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -28,6 +29,7 @@ import { workflowComparisonWidgetDefinitions } from './workflow-comparison-defin
 import { controlInspectionWidgetDefinitions } from './control-inspection-definitions.js';
 import { operationalMatrixWidgetDefinitions } from './operational-matrix-definitions.js';
 import { telemetryControlWidgetDefinitions } from './telemetry-control-definitions.js';
+import { incidentGovernanceWidgetDefinitions } from './incident-governance-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -167,6 +169,9 @@ export function createRichSurfaceCatalog(
   }
   for (const tc of telemetryControlWidgetDefinitions) {
     components.set(tc.type, TelemetryControlSurfaceWidget);
+  }
+  for (const ig of incidentGovernanceWidgetDefinitions) {
+    components.set(ig.type, IncidentGovernanceSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

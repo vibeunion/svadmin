@@ -581,7 +581,12 @@
   const anatomy = $derived(resolveSemanticAnatomy({
     component: 'Upload',
     props: { listType, multiple, drag, disabled, size: resolvedSize, allowPaste: effectiveAllowPaste },
-    baseClasses: { root: 'svadmin-file-upload', dropzone: 'svadmin-file-upload-dropzone', list: 'svadmin-file-upload-list', preview: 'svadmin-file-upload-thumb' },
+    baseClasses: {
+      root: 'svadmin-file-upload',
+      dropzone: 'svadmin-file-upload-dropzone flex items-center justify-center gap-2 py-[50px] px-0 border border-dashed border-[var(--svadmin-upload-dropzone-border-color,var(--border))] rounded-[var(--svadmin-upload-radius,var(--border-radius-small,2px))] bg-[var(--svadmin-upload-dropzone-bg,var(--svadmin-fill-1,var(--muted)))] text-foreground cursor-pointer hover:[&:not([aria-disabled=true])]:border-[var(--svadmin-text-3,var(--border))] hover:[&:not([aria-disabled=true])]:bg-[var(--svadmin-upload-dropzone-hover-bg,var(--svadmin-fill-3,var(--muted)))] data-[drag-over=true]:border-primary data-[drag-over=true]:bg-[var(--primary-light-1,var(--accent))] data-[drag-over=true]:text-primary aria-disabled:cursor-not-allowed aria-disabled:opacity-100 aria-disabled:border-[var(--svadmin-text-4)] aria-disabled:bg-[var(--svadmin-fill-1,var(--muted))] aria-disabled:text-[var(--svadmin-text-4)]',
+      list: 'svadmin-file-upload-list grid gap-3 mt-3 mb-0 p-0 list-none',
+      preview: 'svadmin-file-upload-thumb',
+    },
     configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles: slotStyles,
   }));
 
@@ -630,7 +635,7 @@
 </script>
 
 {#snippet pictureCardTile()}
-  <button type="button" class={`svadmin-file-upload-picture-card-btn inline-flex h-20 w-20 flex-col items-center justify-center gap-1 border border-dashed border-border bg-muted/40 text-xs text-muted-foreground hover:border-primary hover:text-primary cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${listType === 'picture-circle' ? 'rounded-full' : 'rounded-sm'}`}
+  <button type="button" class={`svadmin-file-upload-picture-card-btn inline-flex h-20 w-20 flex-col items-center justify-center gap-1 border border-dashed border-border bg-muted/40 text-xs text-muted-foreground hover:border-primary hover:text-primary data-[drag-over=true]:border-primary data-[drag-over=true]:bg-[var(--primary-light-1,var(--accent))] data-[drag-over=true]:text-primary cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${listType === 'picture-circle' ? 'rounded-full' : 'rounded-sm'}`}
     data-svadmin-upload-picture-trigger data-drag-over={dragOver ? 'true' : undefined} aria-label={ariaLabel ?? i18n.t('upload.selectOrDrop')} aria-describedby={describedby} disabled={disabled || limitReached}
     onclick={() => { if (!disabled && !limitReached) input?.click(); }} ondragenter={handleDragEnter} ondragover={handleDragOver} ondragleave={handleDragLeave} ondrop={handleDrop}>
     <Plus class="size-5" aria-hidden="true" />
@@ -642,7 +647,7 @@
   <input bind:this={input} type="file" {id} name={effectiveUpload ? undefined : name} {accept} {multiple}
     webkitdirectory={directory ? true : undefined} disabled={disabled} required={effectiveUpload ? false : required}
     aria-label={ariaLabel} aria-invalid={invalid || undefined} aria-describedby={describedby}
-    class="svadmin-file-upload-input" onchange={handleInput} />
+    class="svadmin-file-upload-input sr-only" onchange={handleInput} />
   {#if children}
     {#if !hideNonPictureTrigger}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -695,14 +700,22 @@
 
   {#if listVisible && (items.length || isPictureTileMode)}
     <ul
-      class={cn(anatomy.classes.list, listType === 'picture-circle' ? 'svadmin-upload--picture-card svadmin-upload--picture-circle' : listType === 'picture-card' ? 'svadmin-upload--picture-card' : listType === 'picture' || listType === 'picture-list' ? 'svadmin-upload--picture svadmin-upload--picture-list' : '')}
+      class={cn(
+        anatomy.classes.list,
+        isPictureTileMode && 'flex flex-wrap items-center gap-2',
+        listType === 'picture-circle' ? 'svadmin-upload--picture-card svadmin-upload--picture-circle' : listType === 'picture-card' ? 'svadmin-upload--picture-card' : listType === 'picture' || listType === 'picture-list' ? 'svadmin-upload--picture svadmin-upload--picture-list' : '',
+      )}
       style={anatomy.styles.list}
       aria-label={i18n.t('upload.selectedFiles')}
     >
       {#each items as item, idx (item.id)}
         {@const thumb = itemPreviewSrc(item)}
         <li
-          class={anatomy.classes.item || undefined}
+          class={cn(
+            'flex items-center gap-2 min-w-0 box-border py-2 ps-3 pe-2.5 rounded-[var(--svadmin-upload-radius,var(--border-radius-small,2px))] bg-[var(--svadmin-upload-item-bg,var(--svadmin-fill-1,var(--muted)))] text-[length:var(--svadmin-text-body)]',
+            isPictureTileMode && 'relative flex-col justify-center w-20 h-20 p-1 overflow-hidden border border-border',
+            anatomy.classes.item,
+          )}
           style={anatomy.styles.item}
           draggable={sortable && !disabled ? true : undefined}
           data-upload-item-id={item.id}
@@ -728,8 +741,8 @@
             {/if}
             <div class="min-w-0 flex-1 space-y-1">
               <div class="flex items-center gap-2">
-                <span class="svadmin-file-upload-name">{item.file.name}</span>
-                <span class="svadmin-file-upload-status">
+                <span class="svadmin-file-upload-name truncate">{item.file.name}</span>
+                <span class="svadmin-file-upload-status text-sm text-muted-foreground">
                   {#if item.status === 'uploading'}{item.progress}%{:else}{i18n.t(`upload.status.${item.status}`)}{/if}
                 </span>
               </div>
@@ -779,19 +792,3 @@
     {/if}
   {/if}
 </div>
-
-<style>
-  .svadmin-file-upload-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  /* Official drag trigger: 2px radius, dashed neutral border, fill-1, 50px vertical padding. */
-  .svadmin-file-upload-dropzone { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 50px 0; border: 1px dashed var(--svadmin-upload-dropzone-border-color, var(--border)); border-radius: var(--svadmin-upload-radius, var(--border-radius-small, 2px)); background: var(--svadmin-upload-dropzone-bg, var(--svadmin-fill-1, var(--muted))); color: var(--foreground); cursor: pointer; }
-  .svadmin-file-upload-dropzone:hover:not([aria-disabled="true"]) { border-color: var(--svadmin-text-3, var(--border)); background: var(--svadmin-upload-dropzone-hover-bg, var(--svadmin-fill-3, var(--muted))); }
-  .svadmin-file-upload-dropzone[data-drag-over="true"],
-  .svadmin-file-upload-picture-card-btn[data-drag-over="true"] { border-color: var(--primary); background: var(--primary-light-1, var(--accent)); color: var(--primary); }
-  .svadmin-file-upload-dropzone[aria-disabled="true"] { cursor: not-allowed; opacity: 1; border-color: var(--svadmin-text-4); background: var(--svadmin-fill-1, var(--muted)); color: var(--svadmin-text-4); }
-  .svadmin-file-upload-list { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
-  .svadmin-file-upload-list li { display: flex; align-items: center; gap: 8px; min-width: 0; box-sizing: border-box; padding-block: 8px; padding-inline: 12px 10px; border-radius: var(--svadmin-upload-radius, var(--border-radius-small, 2px)); background: var(--svadmin-upload-item-bg, var(--svadmin-fill-1, var(--muted))); font-size: var(--svadmin-text-body); }
-  .svadmin-file-upload-list.svadmin-upload--picture-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .svadmin-file-upload-list.svadmin-upload--picture-card li { position: relative; flex-direction: column; justify-content: center; width: 80px; height: 80px; padding: 4px; overflow: hidden; border: 1px solid var(--border); }
-  .svadmin-file-upload-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .svadmin-file-upload-status { color: var(--muted-foreground); font-size: 0.875rem; }
-</style>

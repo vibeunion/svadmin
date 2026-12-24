@@ -119,12 +119,13 @@
   );
 </script>
 
-<div class="svadmin-block-diff" data-testid="block-gallery-diff-panel">
-  <div class="svadmin-block-diff__toolbar">
-    <div class="svadmin-block-diff__scenarios" role="group" aria-label={isZh ? 'Diff 状态预设' : 'Diff scenario presets'}>
+<div class="svadmin-block-diff flex w-full flex-col gap-2.5" data-testid="block-gallery-diff-panel">
+  <div class="svadmin-block-diff__toolbar flex flex-wrap items-center justify-between gap-2">
+    <div class="svadmin-block-diff__scenarios flex flex-wrap gap-1.5" role="group" aria-label={isZh ? 'Diff 状态预设' : 'Diff scenario presets'}>
       {#if hasExternalHostSnapshot}
         <button
           type="button"
+          class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-2 text-[0.6875rem] text-muted-foreground data-[active=true]:border-primary data-[active=true]:bg-accent data-[active=true]:font-semibold data-[active=true]:text-primary"
           data-diff-preset="host"
           data-active={activePreset === 'host' ? 'true' : undefined}
           onclick={() => {
@@ -144,6 +145,7 @@
       ] as preset (preset.key)}
         <button
           type="button"
+          class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-2 text-[0.6875rem] text-muted-foreground data-[active=true]:border-primary data-[active=true]:bg-accent data-[active=true]:font-semibold data-[active=true]:text-primary"
           data-diff-preset={preset.key}
           data-active={activePreset === preset.key ? 'true' : undefined}
           onclick={() => {
@@ -156,22 +158,23 @@
       {/each}
     </div>
 
-    <div class="svadmin-block-diff__totals" data-testid="block-diff-totals">
-      <span class="svadmin-block-diff__add-stat">+{totalAdded}</span>
-      <span class="svadmin-block-diff__del-stat">-{totalRemoved}</span>
+    <div class="svadmin-block-diff__totals inline-flex items-center gap-2 font-mono text-xs font-semibold" data-testid="block-diff-totals">
+      <span class="svadmin-block-diff__add-stat text-primary">+{totalAdded}</span>
+      <span class="svadmin-block-diff__del-stat text-destructive">-{totalRemoved}</span>
     </div>
   </div>
 
-  <div class="svadmin-block-diff__cmd">
+  <div class="svadmin-block-diff__cmd overflow-x-auto rounded-md border border-border bg-background px-2.5 py-1.5 text-[0.6875rem] text-muted-foreground">
     <code>{diffCliCommand}</code>
   </div>
 
   {#if diffs.length > 1}
-    <div class="svadmin-block-diff__files" role="tablist">
+    <div class="svadmin-block-diff__files flex flex-wrap gap-1.5" role="tablist">
       {#each diffs as item (item.relativePath)}
         <button
           type="button"
           role="tab"
+          class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-2 text-[0.6875rem] text-muted-foreground data-[active=true]:border-primary data-[active=true]:bg-accent data-[active=true]:font-semibold data-[active=true]:text-primary"
           aria-selected={selectedDiff?.relativePath === item.relativePath}
           data-diff-file={item.relativePath}
           data-active={selectedDiff?.relativePath === item.relativePath ? 'true' : undefined}
@@ -180,22 +183,22 @@
           }}
         >
           <span>{item.relativePath}</span>
-          <em data-status={item.status}>{item.status}</em>
+          <em class="rounded bg-muted px-1 py-0.5 text-[0.625rem] not-italic" data-status={item.status}>{item.status}</em>
         </button>
       {/each}
     </div>
   {/if}
 
   {#if selectedDiff}
-    <div class="svadmin-block-diff__meta">
+    <div class="svadmin-block-diff__meta flex flex-wrap items-center gap-2.5 text-[0.6875rem] text-muted-foreground">
       <span
-        class="svadmin-block-diff__status"
+        class="svadmin-block-diff__status rounded-full border border-border bg-background px-2 py-0.5 font-semibold text-foreground data-[diff-status=added]:border-primary data-[diff-status=added]:text-primary data-[diff-status=diverged]:border-destructive data-[diff-status=diverged]:text-destructive data-[diff-status=locally-modified]:border-destructive data-[diff-status=locally-modified]:text-destructive data-[diff-status=registry-updated]:border-primary data-[diff-status=registry-updated]:text-primary"
         data-testid="block-diff-status"
         data-diff-status={selectedDiff.status}
       >
         {statusLabel(selectedDiff.status)}
       </span>
-      <span class="svadmin-block-diff__path">{selectedDiff.relativePath}</span>
+      <span class="svadmin-block-diff__path font-mono text-foreground">{selectedDiff.relativePath}</span>
       <span class="svadmin-block-diff__sha" title={selectedDiff.registrySha256}>
         Registry SHA-256: <code>{selectedDiff.registrySha256.slice(0, 12)}…</code>
       </span>
@@ -206,11 +209,11 @@
       {/if}
     </div>
 
-    <div class="svadmin-block-diff__split">
-      <div class="svadmin-block-diff__editor-pane">
-        <div class="svadmin-block-diff__pane-head">
+    <div class="svadmin-block-diff__split grid grid-cols-1 gap-2.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <div class="svadmin-block-diff__editor-pane flex flex-col overflow-hidden rounded-lg border border-border bg-card">
+        <div class="svadmin-block-diff__pane-head flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-2.5 py-1.5 text-[0.6875rem]">
           <strong>{isZh ? '本地工作区文件缓冲区 (实时编辑触发 LCS Diff)' : 'Local Workspace Buffer (Live LCS Diff)'}</strong>
-          <label class="svadmin-block-diff__missing-toggle">
+          <label class="svadmin-block-diff__missing-toggle inline-flex cursor-pointer items-center gap-1 text-muted-foreground">
             <input
               type="checkbox"
               checked={omitActiveFile}
@@ -230,7 +233,7 @@
           </label>
         </div>
         <textarea
-          class="svadmin-block-diff__textarea"
+          class="svadmin-block-diff__textarea min-h-52 w-full resize-y border-0 bg-card p-2.5 font-mono text-[0.6875rem] leading-[1.45] text-foreground"
           data-testid="block-diff-local-editor"
           spellcheck="false"
           disabled={omitActiveFile}
@@ -247,206 +250,22 @@
         ></textarea>
       </div>
 
-      <div class="svadmin-block-diff__patch-pane">
-        <div class="svadmin-block-diff__pane-head">
+      <div class="svadmin-block-diff__patch-pane flex flex-col overflow-hidden rounded-lg border border-border bg-card">
+        <div class="svadmin-block-diff__pane-head flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-2.5 py-1.5 text-[0.6875rem]">
           <strong>{isZh ? 'Unified Diff 补丁输出 (--diff)' : 'Unified Diff Patch Output (--diff)'}</strong>
           <span>+{selectedDiff.addedLines} / -{selectedDiff.removedLines}</span>
         </div>
         {#if selectedDiff.unifiedDiff.length === 0}
-          <div class="svadmin-block-diff__clean" data-testid="block-diff-clean">
+          <div class="svadmin-block-diff__clean px-3 py-6 text-center text-xs text-muted-foreground" data-testid="block-diff-clean">
             {isZh
               ? '✔ 本地文件 SHA-256 与远程注册表完全一致，无需变更。'
               : '✔ Local file SHA-256 matches registry target verbatim; zero diff hunks.'}
           </div>
         {:else}
-          <pre class="svadmin-block-diff__pre" data-testid="block-diff-unified">{#each selectedDiff.unifiedDiff.trimEnd().split('\n') as line, idx (idx)}<span class="svadmin-block-diff__line" data-kind={diffLineKind(line)}>{line}
+          <pre class="svadmin-block-diff__pre m-0 max-h-64 overflow-auto bg-card p-2.5 font-mono text-[0.6875rem] leading-[1.45]" data-testid="block-diff-unified">{#each selectedDiff.unifiedDiff.trimEnd().split('\n') as line, idx (idx)}<span class="svadmin-block-diff__line block rounded-xs px-1 whitespace-pre data-[kind=add]:bg-accent data-[kind=add]:text-primary data-[kind=del]:text-destructive data-[kind=del]:no-underline data-[kind=header]:font-semibold data-[kind=header]:text-muted-foreground data-[kind=hunk]:bg-muted data-[kind=hunk]:text-primary" data-kind={diffLineKind(line)}>{line}
 </span>{/each}</pre>
         {/if}
       </div>
     </div>
   {/if}
 </div>
-
-<style>
-  .svadmin-block-diff {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 0.625rem;
-  }
-  .svadmin-block-diff__toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-  .svadmin-block-diff__scenarios,
-  .svadmin-block-diff__files {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
-  }
-  .svadmin-block-diff__scenarios button,
-  .svadmin-block-diff__files button {
-    height: 1.75rem;
-    padding: 0 0.5rem;
-    border: 1px solid var(--border);
-    border-radius: 0.375rem;
-    background: var(--background);
-    color: var(--muted-foreground);
-    font-size: 0.6875rem;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-  }
-  .svadmin-block-diff__scenarios button[data-active='true'],
-  .svadmin-block-diff__files button[data-active='true'] {
-    border-color: var(--primary);
-    background: var(--accent);
-    color: var(--primary);
-    font-weight: 600;
-  }
-  .svadmin-block-diff__files em {
-    font-style: normal;
-    padding: 0.05rem 0.3rem;
-    border-radius: 0.25rem;
-    background: var(--muted);
-    font-size: 0.625rem;
-  }
-  .svadmin-block-diff__totals {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.75rem;
-    font-weight: 600;
-  }
-  .svadmin-block-diff__add-stat { color: var(--primary); }
-  .svadmin-block-diff__del-stat { color: var(--destructive); }
-  .svadmin-block-diff__cmd {
-    padding: 0.375rem 0.625rem;
-    border: 1px solid var(--border);
-    border-radius: 0.375rem;
-    background: var(--background);
-    font-size: 0.6875rem;
-    color: var(--muted-foreground);
-    overflow-x: auto;
-  }
-  .svadmin-block-diff__meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.625rem;
-    font-size: 0.6875rem;
-    color: var(--muted-foreground);
-  }
-  .svadmin-block-diff__status {
-    padding: 0.125rem 0.5rem;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    background: var(--background);
-    color: var(--foreground);
-    font-weight: 600;
-  }
-  .svadmin-block-diff__status[data-diff-status='locally-modified'],
-  .svadmin-block-diff__status[data-diff-status='diverged'] {
-    border-color: var(--destructive);
-    color: var(--destructive);
-  }
-  .svadmin-block-diff__status[data-diff-status='added'],
-  .svadmin-block-diff__status[data-diff-status='registry-updated'] {
-    border-color: var(--primary);
-    color: var(--primary);
-  }
-  .svadmin-block-diff__path {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    color: var(--foreground);
-  }
-  .svadmin-block-diff__split {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-    gap: 0.625rem;
-  }
-  @media (max-width: 960px) {
-    .svadmin-block-diff__split { grid-template-columns: 1fr; }
-  }
-  .svadmin-block-diff__editor-pane,
-  .svadmin-block-diff__patch-pane {
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
-    background: var(--card);
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-  }
-  .svadmin-block-diff__pane-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.45rem 0.625rem;
-    border-bottom: 1px solid var(--border);
-    background: var(--background);
-    font-size: 0.6875rem;
-  }
-  .svadmin-block-diff__missing-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    color: var(--muted-foreground);
-    cursor: pointer;
-  }
-  .svadmin-block-diff__textarea {
-    width: 100%;
-    min-height: 13rem;
-    padding: 0.625rem;
-    border: 0;
-    resize: vertical;
-    background: var(--card);
-    color: var(--foreground);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.6875rem;
-    line-height: 1.45;
-  }
-  .svadmin-block-diff__clean {
-    padding: 1.5rem 0.75rem;
-    text-align: center;
-    color: var(--muted-foreground);
-    font-size: 0.75rem;
-  }
-  .svadmin-block-diff__pre {
-    margin: 0;
-    padding: 0.625rem;
-    max-height: 16rem;
-    overflow: auto;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.6875rem;
-    line-height: 1.45;
-    background: var(--card);
-  }
-  .svadmin-block-diff__line {
-    display: block;
-    padding: 0 0.25rem;
-    border-radius: 0.125rem;
-    white-space: pre;
-  }
-  .svadmin-block-diff__line[data-kind='header'] {
-    color: var(--muted-foreground);
-    font-weight: 600;
-  }
-  .svadmin-block-diff__line[data-kind='hunk'] {
-    color: var(--primary);
-    background: var(--muted);
-  }
-  .svadmin-block-diff__line[data-kind='add'] {
-    color: var(--primary);
-    background: var(--accent);
-  }
-  .svadmin-block-diff__line[data-kind='del'] {
-    color: var(--destructive);
-    text-decoration: none;
-  }
-</style>

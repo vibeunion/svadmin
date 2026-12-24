@@ -82,7 +82,7 @@
 </script>
 
 <div
-  class={cn('svadmin-code-editor', className)}
+  class={cn('svadmin-code-editor overflow-hidden rounded-[min(var(--radius,0.5rem),0.5rem)] border border-border bg-card text-card-foreground focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring', className)}
   data-slot="code-editor"
   data-state={editorState}
 >
@@ -90,7 +90,7 @@
     <Editor {...editorProps} />
   {:else}
     <textarea
-      class="svadmin-code-editor__fallback"
+      class="svadmin-code-editor__fallback block min-h-32 w-full resize-y border-0 bg-transparent p-3 font-mono text-[0.8125rem] leading-[1.6] text-inherit focus:outline-none"
       bind:value
       {placeholder}
       {readonly}
@@ -103,43 +103,9 @@
       oninput={(event) => onchange?.((event.currentTarget as HTMLTextAreaElement).value)}
     ></textarea>
     {#if unavailable}
-      <p class="svadmin-code-editor__hint" role="status">
+      <p class="svadmin-code-editor__hint m-0 border-t border-border px-3 py-2 text-xs text-muted-foreground [&_code]:text-foreground" role="status">
         Install <code>svelte-codemirror-editor</code> and <code>codemirror</code> to enable syntax highlighting.
       </p>
     {/if}
   {/if}
 </div>
-
-<style>
-  .svadmin-code-editor {
-    overflow: hidden;
-    border: 1px solid var(--border, currentColor);
-    border-radius: min(var(--radius, 0.5rem), 0.5rem);
-    background: var(--card, var(--background, transparent));
-    color: var(--card-foreground, var(--foreground, currentColor));
-  }
-
-  .svadmin-code-editor:focus-within { outline: var(--svadmin-focus-width) solid var(--ring, currentColor); outline-offset: var(--svadmin-focus-offset); }
-  .svadmin-code-editor__fallback {
-    display: block;
-    width: 100%;
-    min-height: 8rem;
-    border: 0;
-    padding: 0.75rem;
-    background: transparent;
-    color: inherit;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.8125rem;
-    line-height: 1.6;
-    resize: vertical;
-  }
-  .svadmin-code-editor__fallback:focus { outline: none; }
-  .svadmin-code-editor__hint {
-    margin: 0;
-    border-top: 1px solid var(--border, currentColor);
-    padding: 0.5rem 0.75rem;
-    color: var(--muted-foreground, currentColor);
-    font-size: 0.75rem;
-  }
-  .svadmin-code-editor__hint code { color: var(--foreground, currentColor); }
-</style>
