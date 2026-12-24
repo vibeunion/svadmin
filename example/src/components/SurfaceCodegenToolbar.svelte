@@ -96,9 +96,12 @@
   }
 </script>
 
-<div class="codegen-export-dock" data-testid="{testIdPrefix}-codegen-export-bar">
-  <div class="codegen-export-actions">
-    <div class="codegen-btn-group">
+<div
+  class="flex flex-col gap-2 rounded-md border border-border bg-card px-3 py-2.5"
+  data-testid="{testIdPrefix}-codegen-export-bar"
+>
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center gap-1.5">
       <Button
         size="sm"
         variant="outline"
@@ -123,7 +126,7 @@
       </Button>
     </div>
 
-    <div class="codegen-btn-group" role="group" aria-label={isZh ? 'CLI 参数模式切换' : 'CLI flag mode'}>
+    <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label={isZh ? 'CLI 参数模式切换' : 'CLI flag mode'}>
       <Button
         size="sm"
         variant={cliInputKind === 'dsl' ? 'default' : 'outline'}
@@ -173,8 +176,11 @@
   </div>
 
   {#if bundle}
-    <div class="codegen-cli-row">
-      <code class="codegen-cli-code" data-testid="{testIdPrefix}-cli-command-preview">{cliCommand}</code>
+    <div class="flex flex-wrap items-center gap-2">
+      <code
+        class="min-w-0 flex-[1_1_24rem] overflow-x-auto rounded-[var(--radius,4px)] border border-border bg-background px-2.5 py-1.5 font-mono text-xs leading-[1.4] whitespace-nowrap text-foreground"
+        data-testid="{testIdPrefix}-cli-command-preview"
+      >{cliCommand}</code>
       <Button
         size="sm"
         variant={copiedState ? 'default' : 'outline'}
@@ -190,59 +196,8 @@
   {/if}
 
   {#if feedbackText}
-    <p class="codegen-feedback" role="status" aria-live="polite" data-testid="{testIdPrefix}-export-feedback">
+    <p class="m-0 text-xs leading-[1.35] text-primary" role="status" aria-live="polite" data-testid="{testIdPrefix}-export-feedback">
       {feedbackText}
     </p>
   {/if}
 </div>
-
-<style>
-  .codegen-export-dock {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    padding: 0.625rem 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 6px);
-    background: var(--card);
-  }
-  .codegen-export-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-  .codegen-btn-group {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.375rem;
-  }
-  .codegen-cli-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  .codegen-cli-code {
-    flex: 1 1 24rem;
-    min-width: 0;
-    padding: 0.4375rem 0.625rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 4px);
-    background: var(--background);
-    color: var(--foreground);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.75rem;
-    line-height: 1.4;
-    overflow-x: auto;
-    white-space: nowrap;
-  }
-  .codegen-feedback {
-    margin: 0;
-    color: var(--primary);
-    font-size: 0.75rem;
-    line-height: 1.35;
-  }
-</style>

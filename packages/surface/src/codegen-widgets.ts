@@ -11,6 +11,7 @@ import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-t
 import { renderIncidentGovernanceWidgetMarkup } from './codegen-incident-widgets.js';
 import { renderRolloutSchemaCostBreadcrumbWidgetMarkup } from './codegen-rollout-schema-widgets.js';
 import { renderTimelineAuditRateLimitEnvWidgetMarkup } from './codegen-timeline-audit-widgets.js';
+import { renderKanbanPostmortemFlagApiWidgetMarkup } from './codegen-kanban-postmortem-widgets.js';
 import { renderOpsCohortTopologyWidgetMarkup } from './codegen-ops-cohort-widgets.js';
 import { renderPivotCheckCascaderSlaWidgetMarkup } from './codegen-pivot-check-widgets.js';
 import type {
@@ -721,7 +722,8 @@ export function renderSurfaceWidgetMarkup(
       renderPivotCheckCascaderSlaWidgetMarkup(widget, innerIndent, title) ??
       renderGanttTransferDiffPermissionWidgetMarkup(widget, innerIndent, title) ??
       renderRolloutSchemaCostBreadcrumbWidgetMarkup(widget, innerIndent, title) ??
-      renderTimelineAuditRateLimitEnvWidgetMarkup(widget, innerIndent, title);
+      renderTimelineAuditRateLimitEnvWidgetMarkup(widget, innerIndent, title) ??
+      renderKanbanPostmortemFlagApiWidgetMarkup(widget, innerIndent, title);
     if (extraLines) {
       lines.push(...extraLines);
     } else {

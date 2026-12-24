@@ -1,34 +1,34 @@
 @layer theme, base, components, utilities;
 
-@layer theme.sv-surface{
+@layer theme.sv-surface {
   .svadmin-surface-editor {
-    --svsurface-colors-background: var(--card, #FFFFFF);
-    --svsurface-colors-foreground: var(--foreground, #1D2129);
-    --svsurface-colors-muted: var(--muted-foreground, #4E5969);
-    --svsurface-colors-border: var(--border, #E5E6EB);
-    --svsurface-colors-primary: var(--primary, #165DFF);
-    --svsurface-colors-on-primary: var(--primary-foreground, #FFFFFF);
-    --svsurface-colors-destructive: var(--destructive, #F53F3F);
+    --svsurface-colors-background: var(--card, Canvas);
+    --svsurface-colors-foreground: var(--foreground, CanvasText);
+    --svsurface-colors-muted: var(--muted-foreground, currentColor);
+    --svsurface-colors-border: var(--border, currentColor);
+    --svsurface-colors-primary: var(--primary, Highlight);
+    --svsurface-colors-on-primary: var(--primary-foreground, HighlightText);
+    --svsurface-colors-destructive: var(--destructive, currentColor);
     --svsurface-spacing-sm: 0.5rem;
     --svsurface-spacing-md: 0.75rem;
     --svsurface-spacing-lg: 1rem;
     --svsurface-radii-control: 0.25rem;
     --svsurface-radii-panel: 0.5rem;
-}
-:is(.dark, [data-color-scheme="dark"]) .svadmin-surface-editor {
-    --svsurface-colors-background: var(--card, #232324);
-    --svsurface-colors-foreground: var(--foreground, #E6E6E6);
-    --svsurface-colors-muted: var(--muted-foreground, #B3B3B3);
-    --svsurface-colors-border: var(--border, #484849);
-    --svsurface-colors-primary: var(--primary, #3C7EFF);
-    --svsurface-colors-on-primary: var(--primary-foreground, #FFFFFF);
-    --svsurface-colors-destructive: var(--destructive, #F76965);
-}
+  }
+
+  :is(.dark, [data-color-scheme="dark"]) .svadmin-surface-editor {
+    --svsurface-colors-background: var(--card, Canvas);
+    --svsurface-colors-foreground: var(--foreground, CanvasText);
+    --svsurface-colors-muted: var(--muted-foreground, currentColor);
+    --svsurface-colors-border: var(--border, currentColor);
+    --svsurface-colors-primary: var(--primary, Highlight);
+    --svsurface-colors-on-primary: var(--primary-foreground, HighlightText);
+    --svsurface-colors-destructive: var(--destructive, currentColor);
+  }
 }
 
-@layer components.sv-surface{
-  @layer _base{
-
+@layer components.sv-surface {
+  @layer _base {
     .svsurface-surface-editor {
       border: 1px solid;
       border-color: var(--svsurface-colors-border);
@@ -39,20 +39,20 @@
       font-family: inherit;
       width: 100%;
       min-width: 0;
-}
+    }
 
     .svsurface-surface-editor [data-part="title"] {
       margin: 0;
       font-size: 1rem;
       font-weight: 600;
       overflow-wrap: anywhere;
-}
+    }
 
     .svsurface-surface-editor [data-part="status"] {
       margin: 0.25rem 0 0;
       color: var(--svsurface-colors-muted);
       font-size: 0.875rem;
-}
+    }
 
     .svsurface-surface-editor [data-part="error"] {
       border: 1px solid;
@@ -62,7 +62,7 @@
       color: var(--svsurface-colors-destructive);
       overflow-wrap: anywhere;
       margin-bottom: var(--svsurface-spacing-lg);
-}
+    }
 
     .svsurface-surface-editor [data-part="toolbar"] {
       gap: var(--svsurface-spacing-md);
@@ -71,18 +71,18 @@
       align-items: center;
       justify-content: space-between;
       margin-bottom: var(--svsurface-spacing-lg);
-}
+    }
 
     .svsurface-surface-editor [data-part="actions"] {
       gap: var(--svsurface-spacing-sm);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-}
+    }
 
     .svsurface-surface-editor [data-part="viewport"] {
       min-width: 0;
-}
+    }
 
     .svsurface-surface-editor-button {
       border: 1px solid;
@@ -98,19 +98,19 @@
       white-space: normal;
       min-height: 2.5rem;
       max-width: 100%;
-}
+    }
 
     .svsurface-surface-editor-button:is(:disabled, [disabled], [data-disabled], [aria-disabled=true]) {
       opacity: 0.5;
       cursor: not-allowed;
-}
+    }
 
     .svsurface-surface-editor-button:is(:focus-visible, [data-focus-visible]) {
       outline: 2px solid;
       outline-color: var(--svsurface-colors-primary);
       outline-offset: 2px;
-}
-}
+    }
+  }
 
   .svsurface-surface-editor {
     padding: var(--svsurface-spacing-lg);
@@ -119,11 +119,11 @@
   .svsurface-surface-editor-button--variant_secondary {
     background-color: var(--svsurface-colors-background);
     color: var(--svsurface-colors-foreground);
-}
+  }
 
   .svsurface-surface-editor-button--variant_primary {
     border-color: var(--svsurface-colors-primary);
     background-color: var(--svsurface-colors-primary);
     color: var(--svsurface-colors-on-primary);
-}
+  }
 }

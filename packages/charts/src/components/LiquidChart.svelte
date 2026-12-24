@@ -120,8 +120,8 @@
       </defs>
       <circle {cx} {cy} {r} fill="var(--muted)" stroke={fillColor} stroke-width="3" />
       <g clip-path={`url(#liquid-clip-${uid})`}>
-        <path d={wavePath} fill={fillColor} fill-opacity="0.4" class={animate ? 'svadmin-liquid-wave-back' : ''} />
-        <path d={wavePath} fill={fillColor} fill-opacity="0.78" class={animate ? 'svadmin-liquid-wave-front' : ''} />
+        <path d={wavePath} fill={fillColor} fill-opacity="0.4" class={animate ? 'animate-sv-liquid-wave-back motion-reduce:animate-none' : ''} />
+        <path d={wavePath} fill={fillColor} fill-opacity="0.78" class={animate ? 'animate-sv-liquid-wave-front motion-reduce:animate-none' : ''} />
       </g>
       <rect
         x={cx - Math.min(r * 0.9, 46)}
@@ -153,17 +153,3 @@
     {/if}
   {/if}
 </div>
-
-<style>
-  @keyframes svadmin-liquid-shift {
-    0% { transform: translateX(0); }
-    50% { transform: translateX(12%); }
-    100% { transform: translateX(0); }
-  }
-  .svadmin-liquid-wave-front {
-    animation: svadmin-liquid-shift 4s ease-in-out infinite;
-  }
-  .svadmin-liquid-wave-back {
-    animation: svadmin-liquid-shift 6s ease-in-out infinite reverse;
-  }
-</style>

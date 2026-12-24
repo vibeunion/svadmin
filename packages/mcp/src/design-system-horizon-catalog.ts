@@ -650,6 +650,21 @@ export const HORIZON_COMPONENT_CATALOG: readonly HorizonDesignSpec[] = [
     ['batchId', 'title', 'subtitle', 'items', 'defaultSelectedIds', 'allowAuditNote', 'collapsible', 'defaultExpanded', 'onConfirmBatch', 'onRejectAll', 'onSelectionChange', 'computeToolApprovalBatchSummary'],
     [], [], ['root', 'header', 'summary', 'toolbar', 'list', 'item', 'note', 'actions'], '--svadmin-ai-',
     ['Use `ToolApprovalBatchCard` when an agent turn proposes multiple parallel MCP/function tool calls so operators can approve safe read/low-risk calls selectively or reject destructive calls in one auditable batch.']),
+  spec('KanbanPostmortemFlagApiWidgets', '@svadmin/surface', '@svadmin/surface/rich', SURFACE_STYLE, 'generative-surface',
+    'Zero-`<style>` pure-Tailwind in-canvas OpenUI WIP-governed Kanban swimlane board, SRE incident postmortem & RCA card, progressive feature-flag & canary governance table, and REST/RPC endpoint inventory catalog (`KanbanSwimlane` + `computeKanbanSwimlaneSummary`, `IncidentPostmortemCard` + `computeIncidentPostmortemSummary`, `FeatureFlagTable` + `computeFeatureFlagSummary`, `ApiEndpointCatalog` + `computeApiEndpointSummary`) across Rich/Chat catalogs (91 Rich / 103 total surface widgets), Svelte 5 codegen, and 8-channel IM compilers.',
+    ['KanbanSwimlane', 'IncidentPostmortemCard', 'FeatureFlagTable', 'ApiEndpointCatalog', 'lanes', 'wipLimit', 'incidentId', 'rootCause', 'actionItems', 'flags', 'rolloutPercent', 'endpoints', 'param', 'actionParam'],
+    [], [], ['surface', 'kanban-swimlane', 'incident-postmortem-card', 'feature-flag-table', 'api-endpoint-catalog'], '--svadmin-surface-',
+    ['Use `KanbanSwimlane` for WIP-governed sprint delivery lanes, document incident RCAs and action completion via `IncidentPostmortemCard`, govern canary rollouts and stale flags with `FeatureFlagTable`, and filter service OpenAPI routes via `ApiEndpointCatalog`.']),
+  spec('OpenUIUriSemverHhiStdlib', '@svadmin/surface', '@svadmin/surface/openui', SURFACE_STYLE, 'generative-surface',
+    'Zero-eval OpenUI URI parser, SemVer range constraint matcher, zero-safe multiplier ratio formatter, Herfindahl-Hirschman concentration index (HHI), immutable TopN sorter, non-empty coalescing, boolean display formatter & middle-ellipsis ID/path truncator stdlib (`@ParseUri`, `@SemverSatisfies`, `@FormatRatio`, `@HhiIndex`, `@TopN`, `@CoalesceEmpty`, `@FormatBool`, `@TruncateMiddle` — reaching 125 built-in extended stdlib functions) in `BUILTIN_URI_STAT_STDLIB_FUNCTIONS`.',
+    ['@ParseUri', '@SemverSatisfies', '@FormatRatio', '@HhiIndex', '@TopN', '@CoalesceEmpty', '@FormatBool', '@TruncateMiddle'],
+    [], [], ['surface', 'expression'], '--svadmin-surface-',
+    ['Use `@ParseUri(uri)`, `@SemverSatisfies(ver, "^2.1.0")`, `@FormatRatio(cur, base)`, `@HhiIndex(rows, "revenue", 10000)`, `@TopN(rows, 5, "latencyMs")`, `@CoalesceEmpty(draft, fallback)`, `@FormatBool(flag, "Active", "Paused")`, and `@TruncateMiddle(traceId, 14)` inside zero-eval OpenUI expressions.']),
+  spec('ModelRoutingCard', '@svadmin/ai-elements', '@svadmin/ai-elements', AI_STYLE, 'ai-workspace',
+    'Zero-`<style>` pure-Tailwind enterprise multi-model router, latency/cost tier & circuit-breaker fallback inspector card (`latency-first | cost-first | quality-tier | fallback-chain | canary-hedge` strategies, `selected | standby | rate-limited | circuit-open | skipped` statuses, `computeModelRoutingSummary`, TTFT & cost telemetry, one-click `onPinModel`, `onRetryFallback`, and `AIProvider` telemetry).',
+    ['requestId', 'title', 'subtitle', 'strategy', 'intentLabel', 'candidates', 'allowManualPin', 'collapsible', 'defaultExpanded', 'onPinModel', 'onRetryFallback', 'computeModelRoutingSummary'],
+    [], [], ['root', 'header', 'summary', 'routes', 'candidate', 'actions'], '--svadmin-ai-',
+    ['Mount `ModelRoutingCard` in multi-gateway AI workbenches so operators can inspect TTFT/cost trade-offs, see why 429 or circuit-breaker fallback engaged, and pin an alternate model inline.']),
 ];
 
 export const HORIZON_SEMANTIC_GUIDANCE: readonly string[] = [

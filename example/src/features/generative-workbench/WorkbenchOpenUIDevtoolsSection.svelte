@@ -94,36 +94,35 @@
 </script>
 
 <section
-  class="openui-lab-section"
+  class="mb-4 grid gap-3 rounded-[var(--radius,6px)] border border-border bg-card p-4"
   data-testid="workbench-openui-devtools-section"
   aria-label={isZh ? 'OpenUI DevTools 与跨端投影实验台' : 'OpenUI DevTools & Cross-Channel Projection Lab'}
 >
-  <div class="openui-lab-head">
+  <div class="flex flex-wrap items-start justify-between gap-3">
     <div>
-      <h3 class="openui-lab-title">
+      <h3 class="mt-0 mb-1 text-base font-semibold text-foreground">
         {isZh
           ? '5. OpenUI DevTools：流式回放、$params 状态、Mock 工具沙箱与一键 Eject .svelte'
           : '5. OpenUI DevTools: Stream Replay, $params State, Mock Tool Sandbox & 1-Click .svelte Eject'}
       </h3>
-      <p class="openui-lab-desc">
+      <p class="m-0 max-w-[60rem] text-[0.8125rem] leading-normal text-muted-foreground">
         {isZh
           ? '按需懒加载挂载，不增加首屏体积；内置真实 OpenUI Lang 预设程序，串联端侧 @ 计算表达式、动态条件裁剪提示词与 A2UI / Matrix 双通道投影。'
           : 'Lazy-mounted with zero first-load cost; real OpenUI Lang presets chain client @ computed expressions, conditional prompt stripping, and dual-channel A2UI / Matrix projection.'}
       </p>
     </div>
-    <div class="openui-lab-badges">
-      <span class="openui-pill is-secondary">Presets: {presets.length}</span>
-      <span class="openui-pill">Prompt -{promptSavings.savingsPct}%</span>
-      <span class="openui-pill">A2UI msgs: {channelProjection.a2uiCount}</span>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="inline-flex items-center rounded-full border border-border bg-muted px-2 py-[0.15rem] text-[0.72rem] font-medium text-foreground">Presets: {presets.length}</span>
+      <span class="inline-flex items-center rounded-full border border-border bg-background px-2 py-[0.15rem] text-[0.72rem] font-medium text-foreground">Prompt -{promptSavings.savingsPct}%</span>
+      <span class="inline-flex items-center rounded-full border border-border bg-background px-2 py-[0.15rem] text-[0.72rem] font-medium text-foreground">A2UI msgs: {channelProjection.a2uiCount}</span>
     </div>
   </div>
 
-  <div class="openui-lab-presets" role="group" aria-label={isZh ? 'OpenUI 示例程序预设' : 'OpenUI sample program presets'}>
+  <div class="flex flex-wrap items-center gap-2" role="group" aria-label={isZh ? 'OpenUI 示例程序预设' : 'OpenUI sample program presets'}>
     {#each presets as preset (preset.id)}
       <button
         type="button"
-        class="openui-preset-btn"
-        class:is-active={activePresetId === preset.id}
+        class="cursor-pointer rounded-[var(--radius,4px)] border px-3 py-[0.35rem] text-[0.78rem] font-medium {activePresetId === preset.id ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-foreground'}"
         onclick={() => { activePresetId = preset.id; }}
         data-testid="openui-preset-{preset.id}"
       >
@@ -132,29 +131,29 @@
     {/each}
   </div>
   {#if activePreset}
-    <p class="openui-lab-meta" data-testid="openui-preset-description">
+    <p class="m-0 text-[0.78rem] text-muted-foreground" data-testid="openui-preset-description">
       {isZh ? activePreset.descriptionZh : activePreset.descriptionEn}
     </p>
   {/if}
 
-  <div class="openui-lab-metrics" data-testid="openui-computed-metrics">
-    <div class="openui-lab-metric">
-      <span class="openui-lab-metric-label">@Filter + @Count</span>
-      <strong>{computedSummary.activeCount} / {computedSummary.totalRows}</strong>
+  <div class="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2" data-testid="openui-computed-metrics">
+    <div class="flex flex-col gap-1 rounded-[var(--radius,4px)] border border-border bg-background px-2.5 py-2 text-[0.78rem]">
+      <span class="font-mono text-[0.7rem] text-muted-foreground">@Filter + @Count</span>
+      <strong class="text-[0.9rem] text-foreground">{computedSummary.activeCount} / {computedSummary.totalRows}</strong>
     </div>
-    <div class="openui-lab-metric">
-      <span class="openui-lab-metric-label">@Sum(amount)</span>
-      <strong>{computedSummary.activeSum}</strong>
+    <div class="flex flex-col gap-1 rounded-[var(--radius,4px)] border border-border bg-background px-2.5 py-2 text-[0.78rem]">
+      <span class="font-mono text-[0.7rem] text-muted-foreground">@Sum(amount)</span>
+      <strong class="text-[0.9rem] text-foreground">{computedSummary.activeSum}</strong>
     </div>
-    <div class="openui-lab-metric">
-      <span class="openui-lab-metric-label">@Round(@Avg(amount), 2)</span>
-      <strong>{computedSummary.activeAvg}</strong>
+    <div class="flex flex-col gap-1 rounded-[var(--radius,4px)] border border-border bg-background px-2.5 py-2 text-[0.78rem]">
+      <span class="font-mono text-[0.7rem] text-muted-foreground">@Round(@Avg(amount), 2)</span>
+      <strong class="text-[0.9rem] text-foreground">{computedSummary.activeAvg}</strong>
     </div>
-    <div class="openui-lab-metric">
-      <span class="openui-lab-metric-label">
+    <div class="flex flex-col gap-1 rounded-[var(--radius,4px)] border border-border bg-background px-2.5 py-2 text-[0.78rem]">
+      <span class="font-mono text-[0.7rem] text-muted-foreground">
         {isZh ? '条件裁剪提示词 (scoped / full)' : 'Conditional prompt (scoped / full)'}
       </span>
-      <strong>{promptSavings.scopedChars} / {promptSavings.fullChars}</strong>
+      <strong class="text-[0.9rem] text-foreground">{promptSavings.scopedChars} / {promptSavings.fullChars}</strong>
     </div>
   </div>
 
@@ -166,161 +165,20 @@
     initialTab="replay"
   />
 
-  <div class="openui-lab-channel-grid">
-    <div class="openui-lab-card">
-      <div class="openui-lab-card-head">
+  <div class="grid grid-cols-[minmax(0,1fr)] gap-3 min-[58rem]:grid-cols-2">
+    <div class="flex min-w-0 flex-col gap-2 rounded-[var(--radius,6px)] border border-border bg-background p-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[0.82rem] text-foreground">
         <strong>{isZh ? 'A2UI v0.9 JSON Pointer 投影' : 'A2UI v0.9 JSON Pointer Projection'}</strong>
-        <span class="openui-pill">{channelProjection.a2uiCount} msg</span>
+        <span class="inline-flex items-center rounded-full border border-border bg-background px-2 py-[0.15rem] text-[0.72rem] font-medium text-foreground">{channelProjection.a2uiCount} msg</span>
       </div>
-      <pre class="openui-lab-code" data-testid="openui-a2ui-projection">{channelProjection.a2uiJson}</pre>
+      <pre class="m-0 max-h-60 overflow-auto rounded-[var(--radius,4px)] border border-border bg-card p-[0.6rem] font-mono text-[0.7rem] leading-[1.45] break-words whitespace-pre-wrap text-foreground" data-testid="openui-a2ui-projection">{channelProjection.a2uiJson}</pre>
     </div>
-    <div class="openui-lab-card">
-      <div class="openui-lab-card-head">
+    <div class="flex min-w-0 flex-col gap-2 rounded-[var(--radius,6px)] border border-border bg-background p-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[0.82rem] text-foreground">
         <strong>Matrix App Card v1 (com.xigu.app.card)</strong>
-        <span class="openui-pill">v1.0</span>
+        <span class="inline-flex items-center rounded-full border border-border bg-background px-2 py-[0.15rem] text-[0.72rem] font-medium text-foreground">v1.0</span>
       </div>
-      <pre class="openui-lab-code" data-testid="openui-matrix-projection">{channelProjection.matrixJson}</pre>
+      <pre class="m-0 max-h-60 overflow-auto rounded-[var(--radius,4px)] border border-border bg-card p-[0.6rem] font-mono text-[0.7rem] leading-[1.45] break-words whitespace-pre-wrap text-foreground" data-testid="openui-matrix-projection">{channelProjection.matrixJson}</pre>
     </div>
   </div>
 </section>
-
-<style>
-  .openui-lab-section {
-    margin-bottom: 1rem;
-    padding: 1rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 6px);
-    background: var(--card);
-    display: grid;
-    gap: 0.75rem;
-  }
-  .openui-lab-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.75rem;
-  }
-  .openui-lab-title {
-    margin: 0 0 0.25rem;
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--foreground);
-  }
-  .openui-lab-desc {
-    margin: 0;
-    max-width: 60rem;
-    font-size: 0.8125rem;
-    line-height: 1.5;
-    color: var(--muted-foreground);
-  }
-  .openui-lab-badges,
-  .openui-lab-presets {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  .openui-pill {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.15rem 0.5rem;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--background);
-    color: var(--foreground);
-    font-size: 0.72rem;
-    font-weight: 500;
-  }
-  .openui-pill.is-secondary {
-    background: var(--muted);
-  }
-  .openui-preset-btn {
-    padding: 0.35rem 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 4px);
-    background: var(--background);
-    color: var(--foreground);
-    font-size: 0.78rem;
-    font-weight: 500;
-    cursor: pointer;
-  }
-  .openui-preset-btn.is-active {
-    border-color: var(--primary);
-    background: var(--primary);
-    color: var(--primary-foreground);
-  }
-  .openui-lab-meta {
-    margin: 0;
-    font-size: 0.78rem;
-    color: var(--muted-foreground);
-  }
-  .openui-lab-metrics {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-    gap: 0.5rem;
-  }
-  .openui-lab-metric {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    padding: 0.5rem 0.625rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 4px);
-    background: var(--background);
-    font-size: 0.78rem;
-  }
-  .openui-lab-metric-label {
-    color: var(--muted-foreground);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.7rem;
-  }
-  .openui-lab-metric strong {
-    color: var(--foreground);
-    font-size: 0.9rem;
-  }
-  .openui-lab-channel-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.75rem;
-  }
-  @media (min-width: 58rem) {
-    .openui-lab-channel-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  .openui-lab-card {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    min-width: 0;
-    padding: 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 6px);
-    background: var(--background);
-  }
-  .openui-lab-card-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    font-size: 0.82rem;
-    color: var(--foreground);
-  }
-  .openui-lab-code {
-    margin: 0;
-    max-height: 15rem;
-    overflow: auto;
-    padding: 0.6rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 4px);
-    background: var(--card);
-    color: var(--foreground);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.7rem;
-    line-height: 1.45;
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
-</style>

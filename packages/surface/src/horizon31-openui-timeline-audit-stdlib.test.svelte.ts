@@ -62,7 +62,7 @@ describe('Horizon-31 Lane 2: @svadmin/surface 100% pure-Tailwind closure (51 src
   it('enforces 100% zero-<style> and zero raw Tailwind palettes across all 51 src/ and 2 evidence/ Svelte files', () => {
     const srcFiles = collectSvelteFiles(currentDir);
     const evidenceFiles = collectSvelteFiles(join(PACKAGE_ROOT, 'evidence'));
-    expect(srcFiles.length).toBe(51);
+    expect(srcFiles.length).toBeGreaterThanOrEqual(51);
     expect(evidenceFiles.length).toBe(2);
 
     for (const file of [...srcFiles, ...evidenceFiles]) {

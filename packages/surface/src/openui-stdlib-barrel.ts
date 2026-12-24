@@ -18,6 +18,7 @@ import { BUILTIN_STAT_ARRAY_STDLIB_FUNCTIONS } from './openui-stat-array-stdlib.
 import { BUILTIN_STDLIB_FUNCTIONS } from './openui-stdlib-functions.js';
 import { BUILTIN_STRING_PREDICATE_STDLIB_FUNCTIONS } from './openui-string-predicate-stdlib.js';
 import { BUILTIN_TIMESERIES_URL_STDLIB_FUNCTIONS } from './openui-timeseries-url-stdlib.js';
+import { BUILTIN_URI_STAT_STDLIB_FUNCTIONS } from './openui-uri-semver-hhi-stdlib.js';
 
 export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] = [
   ...BUILTIN_ANALYTICS_FUNCTIONS,
@@ -35,4 +36,5 @@ export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] 
   ...BUILTIN_SEMVER_SECURITY_STDLIB_FUNCTIONS,
   ...BUILTIN_NETWORK_SCHEMA_STDLIB_FUNCTIONS,
   ...BUILTIN_HASH_POINTER_STDLIB_FUNCTIONS,
+  ...BUILTIN_URI_STAT_STDLIB_FUNCTIONS,
 ];

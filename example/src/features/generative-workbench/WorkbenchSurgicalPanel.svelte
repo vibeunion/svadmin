@@ -251,25 +251,25 @@
 {/snippet}
 
 <section
-  class="workbench-surgical-card"
+  class="mb-4 rounded-[var(--radius,4px)] border border-border bg-card p-4"
   aria-label={isZh ? 'Point-and-Ask @widget 对话局部增量改图工作流' : 'Point-and-Ask @widget Surgical Chat Workflow'}
   data-testid="workbench-surgical-panel"
 >
-  <div class="workbench-surgical-head">
+  <div class="flex flex-wrap items-start justify-between gap-3">
     <div>
       <strong>
         {isZh
           ? 'Point-and-Ask (@widget:<id>) 对话局部增量 Patch 与检查点回退闭环'
           : 'Point-and-Ask (@widget:<id>) ChatDialog Surgical Patch & Checkpoint Loop'}
       </strong>
-      <p class="workbench-surgical-desc">
+      <p class="mt-1 mb-0 max-w-[54rem] text-[0.8125rem] leading-[1.45] text-muted-foreground">
         {isZh
           ? '点击画布任一组件的 @widget:<id> 徽标自动唤起 ChatDialog 并预填指令；发送后仅针对目标节点执行流式局部增量 Patch（同时输出内联 Mini-Surface 预览与检查点快照）。'
           : 'Click any @widget:<id> badge on SurfaceRenderer to open ChatDialog with a prefilled prompt, streaming a Fail-Closed surgical patch and checkpoint.'}
       </p>
     </div>
 
-    <div class="workbench-surgical-toolbar">
+    <div class="flex flex-wrap items-center gap-2">
       <Badge variant="secondary" data-testid="workbench-checkpoint-badge">
         {`${activeCheckpointId} (${checkpoints.length} rev)`}
       </Badge>
@@ -325,62 +325,13 @@
   </div>
 
   {#if slicedWidgetContext}
-    <details class="workbench-surgical-details svadmin-collapsible">
-      <summary>
+    <details class="svadmin-collapsible mt-2.5 text-[0.8125rem]">
+      <summary class="cursor-pointer text-primary">
         {isZh
           ? `查看 @widget:${activeTargetId} 的 O(1) 局部切片上下文 (buildSurgicalWidgetContext)`
           : `Inspect O(1) Sliced Context for @widget:${activeTargetId}`}
       </summary>
-      <pre class="workbench-surgical-pre" data-testid="workbench-surgical-context">{slicedWidgetContext}</pre>
+      <pre class="mt-2 mb-0 overflow-x-auto rounded-[var(--radius,4px)] border border-border bg-background p-2.5 text-xs leading-[1.45] whitespace-pre-wrap" data-testid="workbench-surgical-context">{slicedWidgetContext}</pre>
     </details>
   {/if}
 </section>
-
-<style>
-  .workbench-surgical-card {
-    margin-bottom: 1rem;
-    padding: 1rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 4px);
-    background: var(--card);
-  }
-  .workbench-surgical-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.75rem;
-  }
-  .workbench-surgical-desc {
-    margin: 0.25rem 0 0;
-    color: var(--muted-foreground);
-    font-size: 0.8125rem;
-    line-height: 1.45;
-    max-width: 54rem;
-  }
-  .workbench-surgical-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  .workbench-surgical-details {
-    margin-top: 0.625rem;
-    font-size: 0.8125rem;
-  }
-  .workbench-surgical-details summary {
-    cursor: pointer;
-    color: var(--primary);
-  }
-  .workbench-surgical-pre {
-    margin: 0.5rem 0 0;
-    padding: 0.625rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius, 4px);
-    background: var(--background);
-    font-size: 0.75rem;
-    line-height: 1.45;
-    overflow-x: auto;
-    white-space: pre-wrap;
-  }
-</style>

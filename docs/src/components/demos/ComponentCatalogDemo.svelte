@@ -81,14 +81,23 @@
   }
 </script>
 
-<div class="sv-cat not-content layout-clean-flat" data-sv-demo="component-catalog">
-  <div class="sv-cat__head">
-    <h4>{isZh ? '逐组件交互演练、16 语种切换与 AI 上下文卡片' : 'Interactive Workbench, 16-Locale Switcher & AI Context Card'}</h4>
-    <div class="sv-cat__controls">
+<div
+  class="not-content layout-clean-flat my-5 grid gap-4 rounded-lg border border-[var(--sl-color-hairline)] bg-[var(--sl-color-bg-nav,var(--sl-color-bg))] p-4"
+  data-sv-demo="component-catalog"
+>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h4 class="m-0 text-[0.95rem] font-semibold">
+      {isZh ? '逐组件交互演练、16 语种切换与 AI 上下文卡片' : 'Interactive Workbench, 16-Locale Switcher & AI Context Card'}
+    </h4>
+    <div class="flex flex-wrap items-center gap-2">
       <SegmentedControl options={tabOptions} bind:value={active} size="small" ariaLabel="Select component demo" />
-      <label class="sv-cat__locale">
+      <label class="inline-flex items-center gap-1.5 text-[0.78rem]">
         <span>{isZh ? '语言' : 'Locale'}:</span>
-        <select bind:value={previewLocale} aria-label={isZh ? '切换组件语言包' : 'Switch component locale'}>
+        <select
+          class="rounded-[0.35rem] border border-border bg-background px-2 py-1 text-[0.78rem] text-foreground"
+          bind:value={previewLocale}
+          aria-label={isZh ? '切换组件语言包' : 'Switch component locale'}
+        >
           {#each SUPPORTED_COMPONENT_LOCALES as code (code)}
             <option value={code}>{code}</option>
           {/each}
@@ -102,9 +111,9 @@
 
   <div dir={previewDir}>
     <ConfigProvider locale={previewLocale} direction={previewDir}>
-      <div class="sv-cat__stage">
+      <div class="rounded-[var(--radius)] border border-border bg-background p-4">
         {#if active === 'Button'}
-          <div class="sv-cat__row">
+          <div class="flex flex-wrap items-center gap-3">
             <Button>{isZh ? '主按钮' : 'Primary'}</Button>
             <Button variant="secondary">{isZh ? '次按钮' : 'Secondary'}</Button>
             <Button variant="outline">{isZh ? '线框按钮' : 'Outline'}</Button>
@@ -113,13 +122,13 @@
             <Button status="danger">{isZh ? '危险操作' : 'Danger'}</Button>
           </div>
         {:else if active === 'Input'}
-          <div class="sv-cat__col">
+          <div class="grid gap-3">
             <Input placeholder={isZh ? '默认灰底填充输入框（聚焦后转白底主色框）' : 'Default filled input (white + primary ring on focus)'} allowClear />
             <Input variant="outlined" placeholder={isZh ? '显式 outlined 描边变体' : 'Explicit outlined variant'} />
             <Input status="error" value={isZh ? '校验错误态' : 'Validation error state'} />
           </div>
         {:else if active === 'QueryFilter'}
-          <div class="sv-cat__col">
+          <div class="grid gap-3">
             <SegmentedControl
               options={[
                 { value: 'vertical-split' as const, label: isZh ? '竖向分割右侧堆叠' : 'Vertical Split' },
@@ -142,12 +151,12 @@
               <Tabs.Trigger value="activity">{isZh ? '变更日志' : 'Activity'}</Tabs.Trigger>
               <Tabs.Trigger value="permissions">{isZh ? '权限矩阵' : 'Permissions'}</Tabs.Trigger>
             </Tabs.List>
-            <Tabs.Content value="overview"><p class="sv-cat__note">{isZh ? '线性页签内置 GPU 滑动指示条（ink-bar）。' : 'Line tabs animate a GPU sliding ink-bar across active triggers.'}</p></Tabs.Content>
-            <Tabs.Content value="activity"><p class="sv-cat__note">{isZh ? '支持水平与垂直方向自适应重测。' : 'Automatically re-measures on resize and orientation changes.'}</p></Tabs.Content>
-            <Tabs.Content value="permissions"><p class="sv-cat__note">{isZh ? '可通过 ConfigProvider.themeConfig.components.Tabs 定制全部颜色。' : 'Customize colors via ConfigProvider.themeConfig.components.Tabs.'}</p></Tabs.Content>
+            <Tabs.Content value="overview"><p class="mt-3 mb-0 text-sm text-muted-foreground">{isZh ? '线性页签内置 GPU 滑动指示条（ink-bar）。' : 'Line tabs animate a GPU sliding ink-bar across active triggers.'}</p></Tabs.Content>
+            <Tabs.Content value="activity"><p class="mt-3 mb-0 text-sm text-muted-foreground">{isZh ? '支持水平与垂直方向自适应重测。' : 'Automatically re-measures on resize and orientation changes.'}</p></Tabs.Content>
+            <Tabs.Content value="permissions"><p class="mt-3 mb-0 text-sm text-muted-foreground">{isZh ? '可通过 ConfigProvider.themeConfig.components.Tabs 定制全部颜色。' : 'Customize colors via ConfigProvider.themeConfig.components.Tabs.'}</p></Tabs.Content>
           </Tabs.Root>
         {:else if active === 'EmptyState'}
-          <div class="sv-cat__col">
+          <div class="grid gap-3">
             <SegmentedControl
               options={[
                 { value: 'default' as const, label: isZh ? '默认空态插画' : 'Default' },
@@ -158,13 +167,13 @@
               size="small"
               ariaLabel="EmptyState illustration"
             />
-            <div class="sv-cat__split">
+            <div class="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] items-center gap-4">
               <EmptyState illustration={emptyKind} />
               <Result status="404" />
             </div>
           </div>
         {:else}
-          <div class="sv-cat__row">
+          <div class="flex flex-wrap items-center gap-3">
             <FileUpload listType="picture-circle" maxFiles={1} />
             <FileUpload listType="picture-card" maxFiles={3} />
           </div>
@@ -174,33 +183,33 @@
   </div>
 
   {#if showAiContext && activeDocPayload}
-    <div class="sv-cat__ai">
-      <div class="sv-cat__ai-head">
+    <div class="grid gap-2 rounded-[var(--radius)] border border-border bg-background p-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[0.82rem]">
         <strong>{activeDocPayload.displayName} — AI Context Prompt & Svelte 5 Starter</strong>
         <Button size="sm" variant="secondary" onclick={copyAiPrompt}>
           {copiedAiPrompt ? (isZh ? '已复制提示词' : 'Copied Prompt') : (isZh ? '一键复制 AI 提示词' : 'Copy AI Prompt')}
         </Button>
       </div>
-      <pre class="sv-cat__pre">{activeDocPayload.aiContextPrompt}</pre>
+      <pre class="m-0 max-h-56 overflow-auto rounded-[0.35rem] bg-card p-2.5 text-[0.74rem] leading-[1.45] whitespace-pre-wrap text-foreground">{activeDocPayload.aiContextPrompt}</pre>
     </div>
   {/if}
 
   {#if activeTokens.length > 0}
-    <div class="sv-cat__tokens">
-      <table>
+    <div class="overflow-x-auto">
+      <table class="w-full border-collapse text-[0.8rem]">
         <thead>
           <tr>
-            <th>Token</th>
-            <th>CSS Variable</th>
-            <th>{isZh ? '说明' : 'Description'}</th>
+            <th class="border-b border-[var(--sl-color-hairline)] px-2.5 py-2 text-start">Token</th>
+            <th class="border-b border-[var(--sl-color-hairline)] px-2.5 py-2 text-start">CSS Variable</th>
+            <th class="border-b border-[var(--sl-color-hairline)] px-2.5 py-2 text-start">{isZh ? '说明' : 'Description'}</th>
           </tr>
         </thead>
         <tbody>
           {#each activeTokens as entry (entry.cssVar)}
             <tr>
-              <td><code>{entry.token}</code></td>
-              <td><code>{entry.cssVar}</code></td>
-              <td>{isZh ? entry.descriptionZh : entry.description}</td>
+              <td class="border-b border-[var(--sl-color-hairline)] px-2.5 py-2 text-start"><code>{entry.token}</code></td>
+              <td class="border-b border-[var(--sl-color-hairline)] px-2.5 py-2 text-start"><code>{entry.cssVar}</code></td>
+              <td class="border-b border-[var(--sl-color-hairline)] px-2.5 py-2 text-start">{isZh ? entry.descriptionZh : entry.description}</td>
             </tr>
           {/each}
         </tbody>
@@ -208,23 +217,3 @@
     </div>
   {/if}
 </div>
-
-<style>
-  .sv-cat { margin: 1.25rem 0; padding: 1rem; border: 1px solid var(--sl-color-hairline); border-radius: 0.5rem; background: var(--sl-color-bg-nav, var(--sl-color-bg)); display: grid; gap: 1rem; }
-  .sv-cat__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
-  .sv-cat__head h4 { margin: 0; font-size: 0.95rem; font-weight: 600; }
-  .sv-cat__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-  .sv-cat__locale { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.78rem; }
-  .sv-cat__locale select { padding: 0.2rem 0.45rem; border: 1px solid var(--border); border-radius: 0.35rem; background: var(--background); color: var(--foreground); font-size: 0.78rem; }
-  .sv-cat__stage { padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--background); }
-  .sv-cat__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
-  .sv-cat__col { display: grid; gap: 0.75rem; }
-  .sv-cat__split { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; align-items: center; }
-  .sv-cat__note { margin: 0.75rem 0 0; font-size: 0.875rem; color: var(--muted-foreground); }
-  .sv-cat__ai { padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--background); display: grid; gap: 0.5rem; }
-  .sv-cat__ai-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.82rem; }
-  .sv-cat__pre { margin: 0; max-height: 14rem; overflow: auto; padding: 0.65rem; border-radius: 0.35rem; background: var(--card); color: var(--foreground); font-size: 0.74rem; line-height: 1.45; white-space: pre-wrap; }
-  .sv-cat__tokens { overflow-x: auto; }
-  .sv-cat__tokens table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
-  .sv-cat__tokens th, .sv-cat__tokens td { text-align: start; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--sl-color-hairline); }
-</style>

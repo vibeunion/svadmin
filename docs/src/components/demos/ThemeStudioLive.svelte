@@ -35,9 +35,9 @@
   ] as const;
 
   const SHADOW_PRESETS = {
-    none: { surface: 'none', overlay: '0 0 0 1px rgb(15 23 42 / 0.08)' },
-    subtle: { surface: '0 1px 2px rgb(15 23 42 / 0.05)', overlay: '0 4px 12px rgb(15 23 42 / 0.09)' },
-    elevated: { surface: '0 4px 14px rgb(15 23 42 / 0.09)', overlay: '0 12px 28px rgb(15 23 42 / 0.16)' },
+    none: { surface: 'none', overlay: '0 0 0 1px color-mix(in srgb, currentColor 8%, transparent)' },
+    subtle: { surface: '0 1px 2px color-mix(in srgb, currentColor 5%, transparent)', overlay: '0 4px 12px color-mix(in srgb, currentColor 9%, transparent)' },
+    elevated: { surface: '0 4px 14px color-mix(in srgb, currentColor 9%, transparent)', overlay: '0 12px 28px color-mix(in srgb, currentColor 16%, transparent)' },
   } as const;
 
   const FONT_STACKS: Record<FontFamilyPreset, string> = {
@@ -237,21 +237,24 @@
   }
 </script>
 
-<div class="sv-live-ts not-content" data-sv-theme-studio-live>
-  <div class="sv-live-ts__header">
+<div
+  class="not-content my-6 rounded-[10px] border border-[var(--sl-color-hairline)] bg-[var(--sl-color-bg-nav,var(--sl-color-bg))] p-5"
+  data-sv-theme-studio-live
+>
+  <div class="mb-4 flex flex-wrap justify-between gap-4">
     <div>
-      <h4>{isZh ? '实时交互式主题工作台（@svadmin/ui）' : 'Live Theme Studio (@svadmin/ui Runtime)'}</h4>
-      <p>
+      <h4 class="m-0 mb-1 text-base font-semibold">{isZh ? '实时交互式主题工作台（@svadmin/ui）' : 'Live Theme Studio (@svadmin/ui Runtime)'}</h4>
+      <p class="m-0 text-[0.85rem] text-[var(--sl-color-gray-2)]">
         {isZh
           ? '完整调节品牌色、语义状态色、圆角、间距、阴影、字体与密度令牌，并实时对比 Light / Dark 真实组件渲染与 WCAG 对比度。'
           : 'Tune brand, semantic status, radius, spacing, elevation shadow, typography, and density tokens with live Light & Dark previews and WCAG scoring.'}
       </p>
     </div>
-    <div class="sv-live-ts__presets">
+    <div class="flex flex-wrap items-center gap-2">
       {#each PRESETS as preset (preset.hex)}
         <button
           type="button"
-          class="sv-live-ts__swatch"
+          class="size-6 cursor-pointer rounded-full border-2 border-[var(--sl-color-hairline)]"
           style:background-color={preset.hex}
           aria-label={isZh ? preset.zh : preset.name}
           title={`${isZh ? preset.zh : preset.name} (${preset.hex})`}
@@ -264,43 +267,43 @@
     </div>
   </div>
 
-  <div class="sv-live-ts__controls">
-    <label class="sv-live-ts__slider"><span>{isZh ? `OKLCH 色相 (${hue}°)` : `OKLCH Hue (${hue}°)`}</span><input type="range" min="0" max="360" step="1" bind:value={hue} oninput={() => { importedBrandHex = null; }} /></label>
-    <label class="sv-live-ts__slider"><span>{isZh ? `彩度 (${chroma.toFixed(2)})` : `Chroma (${chroma.toFixed(2)})`}</span><input type="range" min="0.04" max="0.28" step="0.01" bind:value={chroma} oninput={() => { importedBrandHex = null; }} /></label>
-    <label class="sv-live-ts__slider"><span>{isZh ? `亮度 (${lightness.toFixed(2)})` : `Lightness (${lightness.toFixed(2)})`}</span><input type="range" min="0.35" max="0.78" step="0.01" bind:value={lightness} oninput={() => { importedBrandHex = null; }} /></label>
-    <label class="sv-live-ts__slider"><span>{isZh ? `按钮圆角 (${buttonRadiusPx}px)` : `Button Radius (${buttonRadiusPx}px)`}</span><input type="range" min="0" max="12" step="1" bind:value={buttonRadiusPx} /></label>
-    <label class="sv-live-ts__slider"><span>{isZh ? `卡片内边距 (${cardPaddingPx}px)` : `Card Padding (${cardPaddingPx}px)`}</span><input type="range" min="8" max="28" step="2" bind:value={cardPaddingPx} /></label>
-    <label class="sv-live-ts__slider"><span>{isZh ? `表格行高 (${tableRowHeightPx}px)` : `Table Row Height (${tableRowHeightPx}px)`}</span><input type="range" min="32" max="56" step="2" bind:value={tableRowHeightPx} /></label>
+  <div class="mb-3.5 grid grid-cols-[repeat(auto-fit,minmax(175px,1fr))] gap-x-4 gap-y-3">
+    <label class="flex flex-col gap-1 text-[0.78rem]"><span>{isZh ? `OKLCH 色相 (${hue}°)` : `OKLCH Hue (${hue}°)`}</span><input type="range" min="0" max="360" step="1" bind:value={hue} oninput={() => { importedBrandHex = null; }} /></label>
+    <label class="flex flex-col gap-1 text-[0.78rem]"><span>{isZh ? `彩度 (${chroma.toFixed(2)})` : `Chroma (${chroma.toFixed(2)})`}</span><input type="range" min="0.04" max="0.28" step="0.01" bind:value={chroma} oninput={() => { importedBrandHex = null; }} /></label>
+    <label class="flex flex-col gap-1 text-[0.78rem]"><span>{isZh ? `亮度 (${lightness.toFixed(2)})` : `Lightness (${lightness.toFixed(2)})`}</span><input type="range" min="0.35" max="0.78" step="0.01" bind:value={lightness} oninput={() => { importedBrandHex = null; }} /></label>
+    <label class="flex flex-col gap-1 text-[0.78rem]"><span>{isZh ? `按钮圆角 (${buttonRadiusPx}px)` : `Button Radius (${buttonRadiusPx}px)`}</span><input type="range" min="0" max="12" step="1" bind:value={buttonRadiusPx} /></label>
+    <label class="flex flex-col gap-1 text-[0.78rem]"><span>{isZh ? `卡片内边距 (${cardPaddingPx}px)` : `Card Padding (${cardPaddingPx}px)`}</span><input type="range" min="8" max="28" step="2" bind:value={cardPaddingPx} /></label>
+    <label class="flex flex-col gap-1 text-[0.78rem]"><span>{isZh ? `表格行高 (${tableRowHeightPx}px)` : `Table Row Height (${tableRowHeightPx}px)`}</span><input type="range" min="32" max="56" step="2" bind:value={tableRowHeightPx} /></label>
   </div>
 
-  <div class="sv-live-ts__semantic-colors">
-    <label class="sv-live-ts__color-pick"><span>--success</span><input type="color" bind:value={semanticSuccess} /></label>
-    <label class="sv-live-ts__color-pick"><span>--warning</span><input type="color" bind:value={semanticWarning} /></label>
-    <label class="sv-live-ts__color-pick"><span>--destructive</span><input type="color" bind:value={semanticDestructive} /></label>
-    <label class="sv-live-ts__color-pick"><span>--info</span><input type="color" bind:value={semanticInfo} /></label>
+  <div class="mb-3.5 flex flex-wrap gap-x-5 gap-y-3 text-[0.78rem]">
+    <label class="inline-flex items-center gap-1.5 font-mono"><span>--success</span><input type="color" bind:value={semanticSuccess} /></label>
+    <label class="inline-flex items-center gap-1.5 font-mono"><span>--warning</span><input type="color" bind:value={semanticWarning} /></label>
+    <label class="inline-flex items-center gap-1.5 font-mono"><span>--destructive</span><input type="color" bind:value={semanticDestructive} /></label>
+    <label class="inline-flex items-center gap-1.5 font-mono"><span>--info</span><input type="color" bind:value={semanticInfo} /></label>
   </div>
 
-  <div class="sv-live-ts__segmented">
-    <div class="sv-live-ts__seg-group"><span>{isZh ? '基础圆角' : 'Base Radius'}</span><SegmentedControl options={radiusOptions} bind:value={radiusPx} size="small" ariaLabel="Base radius" /></div>
-    <div class="sv-live-ts__seg-group"><span>{isZh ? '基础间距步长' : 'Spacing Unit'}</span><SegmentedControl options={spacingOptions} bind:value={spacingUnitPx} size="small" ariaLabel="Spacing unit" /></div>
-    <div class="sv-live-ts__seg-group"><span>{isZh ? '阴影层级' : 'Shadow'}</span><SegmentedControl options={shadowOptions} bind:value={shadowPreset} size="small" ariaLabel="Shadow preset" /></div>
-    <div class="sv-live-ts__seg-group"><span>{isZh ? '基础字号' : 'Base Font'}</span><SegmentedControl options={fontSizeOptions} bind:value={fontSizePx} size="small" ariaLabel="Base font size" /></div>
-    <div class="sv-live-ts__seg-group"><span>{isZh ? '字体族' : 'Typography'}</span><SegmentedControl options={fontOptions} bind:value={fontFamilyPreset} size="small" ariaLabel="Font family" /></div>
-    <div class="sv-live-ts__seg-group"><span>{isZh ? '密度预设' : 'Density'}</span><SegmentedControl options={densityOptions} bind:value={densityPreset} size="small" ariaLabel="Density preset" /></div>
+  <div class="mb-4 flex flex-wrap gap-x-5 gap-y-3">
+    <div class="flex flex-col gap-1 text-xs font-semibold"><span>{isZh ? '基础圆角' : 'Base Radius'}</span><SegmentedControl options={radiusOptions} bind:value={radiusPx} size="small" ariaLabel="Base radius" /></div>
+    <div class="flex flex-col gap-1 text-xs font-semibold"><span>{isZh ? '基础间距步长' : 'Spacing Unit'}</span><SegmentedControl options={spacingOptions} bind:value={spacingUnitPx} size="small" ariaLabel="Spacing unit" /></div>
+    <div class="flex flex-col gap-1 text-xs font-semibold"><span>{isZh ? '阴影层级' : 'Shadow'}</span><SegmentedControl options={shadowOptions} bind:value={shadowPreset} size="small" ariaLabel="Shadow preset" /></div>
+    <div class="flex flex-col gap-1 text-xs font-semibold"><span>{isZh ? '基础字号' : 'Base Font'}</span><SegmentedControl options={fontSizeOptions} bind:value={fontSizePx} size="small" ariaLabel="Base font size" /></div>
+    <div class="flex flex-col gap-1 text-xs font-semibold"><span>{isZh ? '字体族' : 'Typography'}</span><SegmentedControl options={fontOptions} bind:value={fontFamilyPreset} size="small" ariaLabel="Font family" /></div>
+    <div class="flex flex-col gap-1 text-xs font-semibold"><span>{isZh ? '密度预设' : 'Density'}</span><SegmentedControl options={densityOptions} bind:value={densityPreset} size="small" ariaLabel="Density preset" /></div>
   </div>
 
-  <div class="sv-live-ts__wcag">
-    <span class="sv-live-ts__chip">{isZh ? '主色 Hex' : 'Primary'}: <code>{brandHex}</code></span>
-    <span class="sv-live-ts__chip">#FFF / Primary: <strong>{whiteContrast}:1</strong> ({whiteContrast >= 4.5 ? 'AA' : whiteContrast >= 3 ? 'AA18' : 'Low'})</span>
-    <span class="sv-live-ts__chip">Light Surface: <strong>{surfaceContrastLight}:1</strong></span>
-    <span class="sv-live-ts__chip">Dark Surface: <strong>{surfaceContrastDark}:1</strong></span>
+  <div class="mb-4 flex flex-wrap gap-2 text-[0.78rem]">
+    <span class="rounded-md border border-[var(--sl-color-hairline)] px-2 py-1">{isZh ? '主色 Hex' : 'Primary'}: <code>{brandHex}</code></span>
+    <span class="rounded-md border border-[var(--sl-color-hairline)] px-2 py-1">#FFF / Primary: <strong>{whiteContrast}:1</strong> ({whiteContrast >= 4.5 ? 'AA' : whiteContrast >= 3 ? 'AA18' : 'Low'})</span>
+    <span class="rounded-md border border-[var(--sl-color-hairline)] px-2 py-1">Light Surface: <strong>{surfaceContrastLight}:1</strong></span>
+    <span class="rounded-md border border-[var(--sl-color-hairline)] px-2 py-1">Dark Surface: <strong>{surfaceContrastDark}:1</strong></span>
   </div>
 
-  <div class="sv-live-ts__previews">
+  <div class="mb-4 grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-4">
     {#each ['light', 'dark'] as mode (mode)}
       <ConfigProvider theme={mode as 'light' | 'dark'} density={densityPreset === 'compact' ? 'compact' : 'default'} cssOverrides={liveCssOverrides} {locale}>
         <section
-          class="sv-live-ts__surface"
+          class="flex flex-col gap-3 rounded-lg border border-[var(--sl-color-hairline)] p-4 {mode === 'dark' ? 'dark bg-background text-foreground' : 'bg-background text-foreground'}"
           data-mode={mode}
           style:border-radius={`${radiusPx}px`}
           style:font-size={`${fontSizePx}px`}
@@ -309,17 +312,17 @@
           style:box-shadow={SHADOW_PRESETS[shadowPreset].surface}
           style:gap={`${spacingUnitPx * 2}px`}
         >
-          <header class="sv-live-ts__surface-head">
+          <header class="flex flex-wrap items-center justify-between gap-2">
             <Badge variant={mode === 'light' ? 'secondary' : 'outline'}>
               {mode === 'light' ? (isZh ? '浅色模式' : 'Light Mode') : (isZh ? '深色模式' : 'Dark Mode')}
             </Badge>
-            <div class="sv-live-ts__tags">
+            <div class="flex flex-wrap gap-1.5">
               <Tag color="green">success</Tag>
               <Tag color="orange">warning</Tag>
               <Tag color="red">danger</Tag>
             </div>
           </header>
-          <div class="sv-live-ts__row">
+          <div class="flex flex-wrap items-center gap-2">
             <Button type="button" style={`border-radius:${buttonRadiusPx}px;`}>{isZh ? '主要按钮' : 'Primary'}</Button>
             <Button type="button" variant="outline" style={`border-radius:${buttonRadiusPx}px;`}>{isZh ? '次要按钮' : 'Outline'}</Button>
             <Button type="button" variant="destructive" style={`border-radius:${buttonRadiusPx}px;`}>{isZh ? '危险' : 'Danger'}</Button>
@@ -329,7 +332,7 @@
           <Slider bind:value={sliderSample} min={0} max={100} />
           <Progress percent={sliderSample} showInfo />
           <Card.Root title={isZh ? '排版与阴影卡片预览' : 'Typography & Elevation Preview'} size={densityPreset === 'compact' ? 'sm' : 'default'}>
-            <div class="sv-live-ts__preview-row" style:min-height={`${tableRowHeightPx}px`} style:border-radius={`${radiusPx}px`}>
+            <div class="flex items-center justify-between border border-[var(--sl-color-hairline)] px-2.5 text-[0.78em]" style:min-height={`${tableRowHeightPx}px`} style:border-radius={`${radiusPx}px`}>
               <span>--svadmin-table-row-height · {fontFamilyPreset}</span>
               <code>{tableRowHeightPx}px</code>
             </div>
@@ -344,22 +347,23 @@
     {/each}
   </div>
 
-  <div class="sv-live-ts__export">
-    <div class="sv-live-ts__export-bar">
+  <div>
+    <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
       <SegmentedControl bind:value={exportFormat} options={formatOptions} size="small" ariaLabel="Theme export format" />
       <Button type="button" variant="outline" size="sm" onclick={copyOutput}>
         {copied ? (isZh ? '已复制' : 'Copied') : (isZh ? '复制输出' : 'Copy Output')}
       </Button>
     </div>
-    <pre class="sv-live-ts__code"><code>{tokenPayload}</code></pre>
-    <div class="sv-live-ts__import">
+    <pre class="max-h-56 overflow-auto rounded-md border border-[var(--sl-color-hairline)] p-3 text-[0.78rem]"><code>{tokenPayload}</code></pre>
+    <div class="mt-3 flex flex-col gap-1.5">
       <textarea
         rows="2"
+        class="w-full rounded-md border border-[var(--sl-color-hairline)] bg-transparent p-2 font-mono text-[0.78rem] text-inherit"
         bind:value={importText}
         aria-label={isZh ? '导入主题配置 JSON' : 'Import theme token JSON'}
         placeholder={isZh ? '粘贴 W3C DTCG JSON / Preferences JSON 导入…' : 'Paste W3C DTCG JSON or Preferences JSON to import…'}
       ></textarea>
-      <div class="sv-live-ts__import-actions">
+      <div class="flex items-center justify-between text-[0.78rem]">
         <span>{importStatus}</span>
         <Button type="button" variant="outline" size="sm" onclick={applyImported}>
           {isZh ? '应用导入' : 'Apply Import'}
@@ -368,32 +372,3 @@
     </div>
   </div>
 </div>
-
-<style>
-  .sv-live-ts { margin: 1.5rem 0; padding: 1.25rem; border: 1px solid var(--sl-color-hairline); border-radius: 10px; background: var(--sl-color-bg-nav, var(--sl-color-bg)); }
-  .sv-live-ts__header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
-  .sv-live-ts__header h4 { margin: 0 0 0.25rem; font-size: 1rem; }
-  .sv-live-ts__header p { margin: 0; font-size: 0.85rem; color: var(--sl-color-gray-2); }
-  .sv-live-ts__presets { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-  .sv-live-ts__swatch { width: 1.5rem; height: 1.5rem; border-radius: 999px; border: 2px solid var(--sl-color-hairline); cursor: pointer; }
-  .sv-live-ts__controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.75rem 1rem; margin-bottom: 0.875rem; }
-  .sv-live-ts__slider { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.78rem; }
-  .sv-live-ts__semantic-colors { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin-bottom: 0.875rem; font-size: 0.78rem; }
-  .sv-live-ts__color-pick { display: inline-flex; align-items: center; gap: 0.4rem; font-family: ui-monospace, monospace; }
-  .sv-live-ts__segmented { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin-bottom: 1rem; }
-  .sv-live-ts__seg-group { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; }
-  .sv-live-ts__wcag { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; font-size: 0.78rem; }
-  .sv-live-ts__chip { padding: 0.2rem 0.55rem; border-radius: 6px; border: 1px solid var(--sl-color-hairline); }
-  .sv-live-ts__previews { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
-  .sv-live-ts__surface { display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem; border-radius: 8px; border: 1px solid var(--sl-color-hairline); background: var(--background); color: var(--foreground); }
-  .sv-live-ts__surface[data-mode='dark'] { background: #17171A; color: #F5F5F7; }
-  .sv-live-ts__surface-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
-  .sv-live-ts__tags { display: flex; gap: 0.35rem; flex-wrap: wrap; }
-  .sv-live-ts__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-  .sv-live-ts__preview-row { display: flex; align-items: center; justify-content: space-between; padding: 0 0.65rem; border: 1px solid var(--sl-color-hairline); font-size: 0.78em; }
-  .sv-live-ts__export-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
-  .sv-live-ts__code { max-height: 220px; overflow: auto; padding: 0.75rem; border-radius: 6px; border: 1px solid var(--sl-color-hairline); font-size: 0.78rem; }
-  .sv-live-ts__import { margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.4rem; }
-  .sv-live-ts__import textarea { width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--sl-color-hairline); background: transparent; color: inherit; font-family: ui-monospace, monospace; font-size: 0.78rem; }
-  .sv-live-ts__import-actions { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; }
-</style>

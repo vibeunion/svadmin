@@ -42,20 +42,20 @@
   ]);
 </script>
 
-<div class="sv-demo-card not-content" data-sv-demo="controls">
-  <div class="sv-demo-header">
-    <h4>{isZh ? '控件交互演练（@svadmin/ui 真实运行时）' : 'Controls Playground (Live @svadmin/ui Runtime)'}</h4>
+<div class="not-content my-5 rounded-[10px] border border-[var(--sl-color-hairline)] bg-[var(--sl-color-bg-nav,var(--sl-color-bg))] p-4 text-[var(--sl-color-text)]" data-sv-demo="controls">
+  <div class="mb-3.5 flex items-center justify-between gap-3">
+    <h4 class="m-0 text-[0.95rem] font-semibold">{isZh ? '控件交互演练（@svadmin/ui 真实运行时）' : 'Controls Playground (Live @svadmin/ui Runtime)'}</h4>
     <Tag color="blue">{pickedTime || '00:00:00'}</Tag>
   </div>
 
-  <div class="sv-demo-grid">
-    <div class="sv-demo-block">
-      <div class="sv-demo-label">{isZh ? 'SpaceCompact 紧凑拼接' : 'SpaceCompact Toolbar'}</div>
+  <div class="grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-3.5">
+    <div class="grid content-start gap-2 rounded-lg border border-[var(--sl-color-hairline)] bg-[var(--sl-color-bg)] p-3">
+      <div class="text-xs font-semibold text-[var(--sl-color-gray-2,var(--sl-color-text))]">{isZh ? 'SpaceCompact 紧凑拼接' : 'SpaceCompact Toolbar'}</div>
       <SpaceCompact>
         <Input bind:value={host} aria-label={isZh ? '服务域名' : 'Service host'} />
         <Button type="button">{isZh ? '检查' : 'Ping'}</Button>
       </SpaceCompact>
-      <div class="sv-demo-label">{isZh ? 'AutoComplete 本地分组选项' : 'AutoComplete Local Options'}</div>
+      <div class="text-xs font-semibold text-[var(--sl-color-gray-2,var(--sl-color-text))]">{isZh ? 'AutoComplete 本地分组选项' : 'AutoComplete Local Options'}</div>
       <AutoComplete
         options={serviceOptions}
         bind:value={selectedService}
@@ -65,53 +65,18 @@
       <code class="sv-demo-readout">https://{host}/{selectedService ?? 'default'}</code>
     </div>
 
-    <div class="sv-demo-block">
-      <div class="sv-demo-label">{isZh ? 'DigitRangeInput 与 TimePicker' : 'DigitRangeInput & TimePicker'}</div>
+    <div class="grid content-start gap-2 rounded-lg border border-[var(--sl-color-hairline)] bg-[var(--sl-color-bg)] p-3">
+      <div class="text-xs font-semibold text-[var(--sl-color-gray-2,var(--sl-color-text))]">{isZh ? 'DigitRangeInput 与 TimePicker' : 'DigitRangeInput & TimePicker'}</div>
       <DigitRangeInput bind:value={digitRange} min={0} max={10000} />
       <TimePicker bind:value={pickedTime} use12Hours={false} />
-      <div class="sv-demo-muted">{isZh ? `区间：${digitRange[0] ?? '—'} ~ ${digitRange[1] ?? '—'}` : `Range: ${digitRange[0] ?? '—'} ~ ${digitRange[1] ?? '—'}`}</div>
+      <div class="text-xs text-[var(--sl-color-gray-3,var(--sl-color-text))]">{isZh ? `区间：${digitRange[0] ?? '—'} ~ ${digitRange[1] ?? '—'}` : `Range: ${digitRange[0] ?? '—'} ~ ${digitRange[1] ?? '—'}`}</div>
     </div>
 
-    <div class="sv-demo-block">
-      <div class="sv-demo-label">{isZh ? '多选日期、TagsInput 与 CheckboxGroup' : 'Multi DatePicker, TagsInput & CheckboxGroup'}</div>
+    <div class="grid content-start gap-2 rounded-lg border border-[var(--sl-color-hairline)] bg-[var(--sl-color-bg)] p-3">
+      <div class="text-xs font-semibold text-[var(--sl-color-gray-2,var(--sl-color-text))]">{isZh ? '多选日期、TagsInput 与 CheckboxGroup' : 'Multi DatePicker, TagsInput & CheckboxGroup'}</div>
       <DatePicker multiple maxTagCount={2} bind:values={pickedDates} ariaLabel={isZh ? '排班日期' : 'Schedule dates'} />
       <TagsInput bind:value={tags} maxTagCount={2} allowClear placeholder={isZh ? '输入标签回车…' : 'Add tag…'} />
       <CheckboxGroup options={channelOptions} bind:value={channels} showSelectAll selectAllLabel={isZh ? '全选' : 'All'} />
     </div>
   </div>
 </div>
-
-<style>
-  .sv-demo-card {
-    margin: 1.25rem 0;
-    padding: 1rem;
-    border: 1px solid var(--sl-color-hairline);
-    border-radius: 0.625rem;
-    background: var(--sl-color-bg-nav, var(--sl-color-bg));
-    color: var(--sl-color-text);
-  }
-  .sv-demo-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    margin-bottom: 0.875rem;
-  }
-  .sv-demo-header h4 { margin: 0; font-size: 0.95rem; font-weight: 600; }
-  .sv-demo-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-    gap: 0.875rem;
-  }
-  .sv-demo-block {
-    display: grid;
-    gap: 0.55rem;
-    align-content: start;
-    padding: 0.75rem;
-    border: 1px solid var(--sl-color-hairline);
-    border-radius: 0.5rem;
-    background: var(--sl-color-bg);
-  }
-  .sv-demo-label { font-size: 0.75rem; font-weight: 600; color: var(--sl-color-gray-2, var(--sl-color-text)); }
-  .sv-demo-readout, .sv-demo-muted { font-size: 0.75rem; color: var(--sl-color-gray-3, var(--sl-color-text)); }
-</style>
