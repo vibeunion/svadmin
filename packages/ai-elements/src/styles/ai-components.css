@@ -268,6 +268,127 @@
     to { transform: translateY(0); opacity: 1; }
   }
 
+  @keyframes svadmin-ai-terminal-cursor {
+    50% { opacity: 0; }
+  }
+
+  @keyframes svadmin-ai-terminal-pulse {
+    50% { opacity: 0.35; }
+  }
+
+  @keyframes svadmin-ai-shimmer {
+    to { background-position: -100% center, center; }
+  }
+
+  @keyframes svadmin-ai-connection-dash {
+    to { stroke-dashoffset: -10; }
+  }
+
+  .svadmin-ai-canvas.svelte-flow {
+    min-width: 0;
+    min-height: 12rem;
+    color: var(--foreground, currentColor);
+    --xy-background-color: var(--sidebar, var(--muted, transparent));
+    --xy-background-pattern-dots-color-default: var(--border, currentColor);
+    --xy-edge-stroke-default: var(--border, currentColor);
+    --xy-edge-stroke-selected-default: var(--primary, currentColor);
+    --xy-connectionline-stroke-default: var(--ring, currentColor);
+    --xy-node-color-default: var(--card-foreground, var(--foreground, currentColor));
+    --xy-node-border-default: 1px solid var(--border, currentColor);
+    --xy-node-background-color-default: var(--card, var(--background, transparent));
+    --xy-handle-background-color-default: var(--primary, currentColor);
+    --xy-handle-border-color-default: var(--background, transparent);
+    --xy-selection-background-color-default: color-mix(in oklch, var(--primary, currentColor) 10%, transparent);
+    --xy-selection-border-default: 1px dotted var(--primary, currentColor);
+    --xy-controls-button-background-color-default: var(--card, var(--background, transparent));
+    --xy-controls-button-background-color-hover-default: var(--secondary, var(--muted, transparent));
+    --xy-controls-button-color-default: var(--foreground, currentColor);
+    --xy-controls-button-color-hover-default: var(--foreground, currentColor);
+    --xy-controls-button-border-color-default: var(--border, currentColor);
+  }
+
+  .svadmin-ai-controls.svelte-flow__controls {
+    display: flex;
+    gap: 1px;
+    overflow: hidden;
+    padding: 0.25rem;
+    border: 1px solid var(--border, currentColor);
+    border-radius: min(var(--radius, 0.5rem), 0.5rem);
+    background: var(--card, var(--background, transparent));
+    box-shadow: none;
+  }
+
+  .svadmin-ai-controls.svelte-flow__controls button {
+    border: 0;
+    border-radius: min(var(--radius, 0.5rem), 0.375rem);
+    background: transparent;
+    color: var(--foreground, currentColor);
+  }
+
+  .svadmin-ai-controls.svelte-flow__controls button:hover:not(:disabled) {
+    background: var(--secondary, var(--muted, transparent));
+  }
+
+  .svadmin-ai-controls.svelte-flow__controls button:focus-visible {
+    outline: 2px solid var(--ring, currentColor);
+    outline-offset: -2px;
+  }
+
+  .svadmin-ai-node {
+    width: min(20rem, 100%);
+    min-width: 12rem;
+    border: 1px solid var(--border, currentColor);
+    border-radius: min(var(--radius, 0.5rem), 0.5rem);
+    background: var(--card, var(--background, transparent));
+    color: var(--card-foreground, var(--foreground, currentColor));
+    box-shadow: 0 1px 2px color-mix(in oklch, var(--foreground, currentColor) 7%, transparent);
+  }
+
+  .svadmin-ai-node .svelte-flow__handle {
+    width: 0.625rem;
+    height: 0.625rem;
+    border: 2px solid var(--background, transparent);
+    background: var(--primary, currentColor);
+  }
+
+  .svadmin-ai-panel.svelte-flow__panel {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    overflow: hidden;
+    margin: 1rem;
+    padding: 0.25rem;
+    border: 1px solid var(--border, currentColor);
+    border-radius: min(var(--radius, 0.5rem), 0.5rem);
+    background: var(--card, var(--background, transparent));
+    color: var(--card-foreground, var(--foreground, currentColor));
+  }
+
+  .svadmin-ai-toolbar.svelte-flow__node-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.375rem;
+    border: 1px solid var(--border, currentColor);
+    border-radius: min(var(--radius, 0.5rem), 0.375rem);
+    background: var(--background, transparent);
+    color: var(--foreground, currentColor);
+  }
+
+  .svadmin-ai-connection path.animated {
+    stroke-dasharray: 5 5;
+    animation: svadmin-ai-connection-dash 0.8s linear infinite;
+  }
+
+  .svadmin-ai-edge-animated {
+    stroke: var(--border, currentColor);
+  }
+
+  .svadmin-ai-edge-temporary {
+    stroke: var(--ring, currentColor);
+    stroke-width: 1;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .svadmin-ai__button,
     .svadmin-ai__icon-button {
@@ -275,6 +396,12 @@
     }
     .svadmin-ai__icon-button:active:not(:disabled) {
       transform: none;
+    }
+    .svadmin-ai-connection path.animated {
+      animation: none;
+    }
+    .svadmin-ai-edge-animated__marker animateMotion {
+      display: none;
     }
   }
 }

@@ -41,6 +41,8 @@ describe('cross-package design system', () => {
 
   it('accepts complete host colors in Editor instead of wrapping them in hsl()', () => {
     const css = read('packages/editor/src/styles/editor.css');
+    expect(css).toContain('@layer components');
+    expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\s*\(/);
     expect(css).not.toContain('hsl(var(');
     expect(css).toContain('--editor-primary: var(--primary);');
     expect(css).toContain('prefers-reduced-motion: reduce');
@@ -50,9 +52,13 @@ describe('cross-package design system', () => {
 
   it('retains Flow overrides before host semantics and standalone fallbacks', () => {
     const css = read('packages/flow/src/flow.css');
-    expect(css).toContain('var(--svadmin-flow-accent, var(--primary, #165DFF))');
-    expect(css).toContain('var(--svadmin-flow-control-background, var(--card, #fff))');
-    expect(css).toContain('var(--svadmin-flow-border, var(--border, #E5E6EB))');
+    expect(css).toContain('@layer components');
+    expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\s*\(/);
+    expect(css).toContain('var(--svadmin-flow-accent, var(--primary, Highlight))');
+    expect(css).toContain('var(--svadmin-flow-control-background, var(--card, Canvas))');
+    expect(css).toContain(
+      'var(--svadmin-flow-border, var(--border, color-mix(in oklab, CanvasText 14%, Canvas)))',
+    );
     expect(css).toContain('text-align: start;');
   });
 

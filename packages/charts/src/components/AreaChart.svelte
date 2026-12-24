@@ -468,7 +468,7 @@
 
 <div
   bind:this={containerEl}
-  class={cn('svadmin-area-chart relative space-y-2', className)}
+  class={cn('svadmin-area-chart relative w-full space-y-2 text-foreground', className)}
   data-svadmin-component="AreaChart"
   data-slot="area-chart"
   data-smooth={smooth ? 'true' : undefined}
@@ -514,7 +514,7 @@
         tabindex="0"
         aria-label={rawSeries.map((s) => s.name).join(', ') || 'Area chart'}
         preserveAspectRatio="none"
-        class="touch-pan-y"
+        class="block h-auto w-full touch-pan-y"
         onpointermove={handlePointerMove}
         onpointerdown={handlePointerDown}
         onpointerup={handlePointerUp}
@@ -676,8 +676,3 @@
     {#if !tableOpen}<ChartDataTable columns={exportColumns} rows={exportRows} {locale} />{/if}
   {/if}
 </div>
-
-<style>
-  .svadmin-area-chart { width: 100%; color: var(--foreground, currentColor); }
-  .svadmin-area-chart svg { display: block; width: 100%; height: auto; }
-</style>

@@ -286,7 +286,7 @@
 
 <div
   bind:this={containerEl}
-  class={cn('svadmin-scatter-chart relative space-y-2', className)}
+  class={cn('svadmin-scatter-chart relative w-full space-y-2 text-foreground', className)}
   data-svadmin-component="ScatterChart"
   data-slot="scatter-chart"
   data-canvas-fast-path={useCanvas ? 'true' : undefined}
@@ -342,6 +342,7 @@
         role="img"
         aria-label={[yLabel ?? 'Y', xLabel ?? 'X'].join(' by ')}
         preserveAspectRatio="none"
+        class="block h-auto w-full"
         onpointerdown={handlePointerDown}
         onpointermove={handlePointerMove}
         onpointerup={handlePointerUp}
@@ -478,8 +479,3 @@
     {#if !tableOpen}<ChartDataTable columns={exportColumns} rows={exportRows} {locale} />{/if}
   {/if}
 </div>
-
-<style>
-  .svadmin-scatter-chart { width: 100%; color: var(--foreground, currentColor); }
-  .svadmin-scatter-chart svg { display: block; width: 100%; height: auto; }
-</style>

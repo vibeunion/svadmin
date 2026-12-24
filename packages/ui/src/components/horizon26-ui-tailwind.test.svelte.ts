@@ -62,9 +62,7 @@ describe('Horizon-26 Lane 1: Final Unconstrained <style> Elimination & Zero-Pale
 
     for (const file of svelteFiles) {
       const src = readFileSync(join(entDir, file), 'utf8');
-      if (file !== 'PrintableReportLayout.svelte') {
-        expect(src, `${file} unexpected <style>`).not.toContain('<style');
-      }
+      expect(src, `${file} unexpected <style>`).not.toContain('<style');
       const templateWithoutStyle = (src.split('</script>').at(-1) ?? '').split('<style')[0] ?? '';
       expect(templateWithoutStyle, `${file} template rgba`).not.toMatch(/\brgba?\(/iu);
       expect(templateWithoutStyle, `${file} template raw palette`).not.toMatch(RAW_PALETTE_RE);

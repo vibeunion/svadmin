@@ -80,14 +80,6 @@
   class="svadmin-ai-edge-animated"
 />
 
-<circle class="svadmin-ai-edge-animated__marker" fill="var(--primary, currentColor)" r="4">
+<circle class="svadmin-ai-edge-animated__marker pointer-events-none" fill="var(--primary, currentColor)" r="4">
   <animateMotion dur="2s" path={path} repeatCount="indefinite" />
 </circle>
-
-<style>
-  :global(.svadmin-ai-edge-animated) { stroke: var(--border, currentColor); }
-  .svadmin-ai-edge-animated__marker { pointer-events: none; }
-  @media (prefers-reduced-motion: reduce) {
-    .svadmin-ai-edge-animated__marker animateMotion { display: none; }
-  }
-</style>
