@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.163.0](https://github.com/vibeunion/svadmin/compare/ui-v0.162.0...ui-v0.163.0) (2026-12-24)
+
+
+### 🚀 Features
+
+* **horizon-34:** non-XYFlow zero-style closure, @layer/rgba cleanup (418 components), OpenUI cert/cron/migration/risk (99 Rich / 141 stdlib) & ContextCacheMetricsCard ([#1062](https://github.com/vibeunion/svadmin/issues/1062)) ([76f0d03](https://github.com/vibeunion/svadmin/commit/76f0d0365899817e99c39d2023d6dc4737d306b8))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/ai-elements bumped to 0.31.0
+
 ## [0.162.0](https://github.com/vibeunion/svadmin/compare/ui-v0.161.0...ui-v0.162.0) (2026-12-24)
 
 
