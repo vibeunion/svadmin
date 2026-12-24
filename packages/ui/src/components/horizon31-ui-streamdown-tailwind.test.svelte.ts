@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync, mount, unmount, type Component, type ComponentProps } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import Marquee from './Marquee.svelte';
 import Menu from './Menu.svelte';
@@ -48,9 +48,10 @@ function collectSvelteFiles(dir: string): string[] {
 describe('Horizon-31 pure-Tailwind v4 closure across @svadmin/ui, create-svadmin, surface/evidence & streamdown', () => {
   const mounted: Array<{ instance: Record<string, unknown>; host: HTMLElement }> = [];
 
-  function render<T extends Record<string, unknown>>(
-    Component: Parameters<typeof mount>[0],
-    props: T,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- helper accepts arbitrary Svelte component props
+  function render<C extends Component<any, any, any>>(
+    Component: C,
+    props: ComponentProps<C>,
   ): HTMLElement {
     const host = document.createElement('div');
     document.body.appendChild(host);
@@ -147,7 +148,7 @@ describe('Horizon-31 pure-Tailwind v4 closure across @svadmin/ui, create-svadmin
     expect(sliderHost.querySelector('[role="slider"]')?.getAttribute('aria-valuenow')).toBe('40');
 
     const rangeHost = render(RangeSlider, {
-      value: [20, 80],
+      value: { min: 20, max: 80 },
       min: 0,
       max: 100,
     });
