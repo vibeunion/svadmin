@@ -178,13 +178,13 @@
           aria-hidden="true"
         >
           <span
-            class="svadmin-table-sort-caret svadmin-table-sort-caret--up"
+            class="svadmin-table-sort-caret svadmin-table-sort-caret--up mb-0.5 block size-0 border-x-[3.5px] border-b-[4.5px] border-x-transparent border-b-muted-foreground"
             data-sort-caret="up"
             data-active={sortDirection === 'asc' ? 'true' : undefined}
             style={sortDirection === 'asc' ? 'border-bottom-color: var(--primary);' : undefined}
           ></span>
           <span
-            class="svadmin-table-sort-caret svadmin-table-sort-caret--down"
+            class="svadmin-table-sort-caret svadmin-table-sort-caret--down block size-0 border-x-[3.5px] border-t-[4.5px] border-x-transparent border-t-muted-foreground"
             data-sort-caret="down"
             data-active={sortDirection === 'desc' ? 'true' : undefined}
             style={sortDirection === 'desc' ? 'border-top-color: var(--primary);' : undefined}
@@ -247,27 +247,10 @@
       data-slot="table-column-resizer"
       data-column-resizer={columnId}
       data-resizing={resizing ? 'true' : undefined}
-      class="svadmin-table-resizer"
+      class="svadmin-table-resizer cursor-col-resize"
       style="cursor: col-resize;"
       onpointerdown={startPointerResize}
       ondblclick={handleAutoFit}
     ></span>
   {/if}
 </span>
-
-<style>
-  .svadmin-table-sort-caret {
-    display: block;
-    width: 0;
-    height: 0;
-    border-left: 3.5px solid transparent;
-    border-right: 3.5px solid transparent;
-  }
-  .svadmin-table-sort-caret--up {
-    border-bottom: 4.5px solid var(--muted-foreground);
-    margin-bottom: 2px;
-  }
-  .svadmin-table-sort-caret--down {
-    border-top: 4.5px solid var(--muted-foreground);
-  }
-</style>

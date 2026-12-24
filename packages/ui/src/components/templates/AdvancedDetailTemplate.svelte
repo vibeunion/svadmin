@@ -71,7 +71,7 @@
 {/snippet}
 
 {#snippet dataDetails()}
-  <div class="svadmin-template-stack">
+  <div class="svadmin-template-stack grid min-w-0 gap-[var(--svadmin-space-4)]">
     {#if fields?.length}
       <ProDescriptions items={toProDescriptionItems(fields)} columns={2} bordered />
     {/if}
@@ -89,7 +89,7 @@
 {/snippet}
 
 {#snippet secondaryContent()}
-  <div class="svadmin-template-stack">
+  <div class="svadmin-template-stack grid min-w-0 gap-[var(--svadmin-space-4)]">
     {#if activity}
       {@render activity()}
     {:else if activityItems?.length}
@@ -121,7 +121,3 @@
   primaryLabel={isZh ? '记录详情' : 'Record details'}
   secondaryLabel={isZh ? '动态与关联记录' : 'Activity and related records'}
 />
-
-<style>
-  .svadmin-template-stack { display: grid; gap: var(--svadmin-space-4); min-width: 0; }
-</style>

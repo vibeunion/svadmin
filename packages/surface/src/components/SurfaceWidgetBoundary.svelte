@@ -104,7 +104,7 @@
 </script>
 
 <div
-  class="surface-boundary-shell"
+  class="surface-boundary-shell box-border w-full min-w-0"
   style:min-height={minHeightPx > 0 ? `${minHeightPx}px` : undefined}
   data-surface-boundary={widgetId}
   data-surface-min-height={minHeightPx > 0 ? String(minHeightPx) : undefined}
@@ -115,111 +115,36 @@
       {#snippet failed(error, reset)}
         {#if isStreaming}
           <div
-            class="surface-boundary-streaming-placeholder"
+            class="surface-boundary-streaming-placeholder box-border flex min-h-inherit flex-col justify-center gap-2 rounded-[4px] border border-dashed border-border bg-card px-4 py-3.5 forced-colors:border-[CanvasText]"
             role="status"
             aria-busy="true"
             data-testid="surface-boundary-streaming-{widgetId}"
           >
-            <div class="surface-boundary-shimmer-title"></div>
-            <div class="surface-boundary-shimmer-body"></div>
+            <div class="surface-boundary-shimmer-title h-3.5 w-[36%] rounded-[2px] bg-muted"></div>
+            <div class="surface-boundary-shimmer-body h-6 w-[78%] rounded-[2px] bg-muted"></div>
           </div>
         {:else}
           <div
-            class="surface-boundary-fallback"
+            class="surface-boundary-fallback box-border flex min-h-inherit flex-col justify-center gap-2 rounded-[4px] border border-destructive bg-card px-4 py-3.5 text-foreground forced-colors:border-[CanvasText]"
             role="alert"
             data-surface-widget-error={widgetId}
             data-testid="surface-widget-error-{widgetId}"
           >
-            <div class="surface-boundary-fallback__head">
-              <strong class="surface-boundary-fallback__title">{widgetId} ({widgetType})</strong>
+            <div class="surface-boundary-fallback__head flex items-center justify-between gap-2">
+              <strong class="surface-boundary-fallback__title text-[13px] text-destructive">{widgetId} ({widgetType})</strong>
               <button
                 type="button"
-                class="surface-boundary-fallback__retry"
+                class="surface-boundary-fallback__retry cursor-pointer rounded-[2px] border border-border bg-background px-2.5 py-0.5 text-xs font-medium text-foreground hover:bg-muted forced-colors:border-[ButtonText]"
                 onclick={() => {
                   resetBoundaryRef = reset;
                   retryWidget();
                 }}
               >Retry</button>
             </div>
-            <p class="surface-boundary-fallback__msg">{lastErrorMessage ?? formatErrorMessage(error)}</p>
+            <p class="surface-boundary-fallback__msg m-0 text-xs break-words text-muted-foreground">{lastErrorMessage ?? formatErrorMessage(error)}</p>
           </div>
         {/if}
       {/snippet}
     </svelte:boundary>
   {/key}
 </div>
-
-<style>
-  .surface-boundary-shell {
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-  }
-  .surface-boundary-streaming-placeholder,
-  .surface-boundary-fallback {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.5rem;
-    min-height: inherit;
-    padding: 0.875rem 1rem;
-    border-radius: 0.5rem;
-    background: var(--card);
-    box-sizing: border-box;
-  }
-  .surface-boundary-streaming-placeholder {
-    border: 1px dashed var(--border);
-  }
-  .surface-boundary-shimmer-title,
-  .surface-boundary-shimmer-body {
-    border-radius: 0.25rem;
-    background: var(--muted, rgba(127, 127, 127, 0.14));
-  }
-  .surface-boundary-shimmer-title {
-    width: 36%;
-    height: 0.875rem;
-  }
-  .surface-boundary-shimmer-body {
-    width: 78%;
-    height: 1.5rem;
-  }
-  .surface-boundary-fallback {
-    border: 1px solid var(--destructive);
-    color: var(--foreground);
-  }
-  .surface-boundary-fallback__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-  .surface-boundary-fallback__title {
-    font-size: 0.8125rem;
-    color: var(--destructive);
-  }
-  .surface-boundary-fallback__retry {
-    border: 1px solid var(--border);
-    border-radius: 0.375rem;
-    background: var(--background);
-    color: var(--foreground);
-    padding: 0.1875rem 0.625rem;
-    font-size: 0.75rem;
-    font-weight: 500;
-    cursor: pointer;
-  }
-  .surface-boundary-fallback__msg {
-    margin: 0;
-    font-size: 0.75rem;
-    color: var(--muted-foreground);
-    word-break: break-word;
-  }
-  @media (forced-colors: active) {
-    .surface-boundary-fallback,
-    .surface-boundary-streaming-placeholder {
-      border: 1px solid CanvasText;
-    }
-    .surface-boundary-fallback__retry {
-      border: 1px solid ButtonText;
-    }
-  }
-</style>

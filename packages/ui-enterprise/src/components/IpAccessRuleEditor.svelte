@@ -179,19 +179,19 @@
   }
 </script>
 
-<section class="ip-editor {className}" data-svadmin-component="IpAccessRuleEditor" aria-labelledby={`${uid}-title`} aria-busy={pending}>
-  <header class="ip-header">
-    <h2 id={`${uid}-title`}><ShieldCheck size={20} aria-hidden="true" /> IP Access Control Rules</h2>
-    <span class="ip-mode">{mode === 'WHITELIST' ? 'Whitelist Mode' : 'Blacklist Mode'}</span>
+<section class="ip-editor min-w-0 bg-card text-[length:var(--svadmin-text-body,0.875rem)] text-foreground {className}" data-svadmin-component="IpAccessRuleEditor" aria-labelledby={`${uid}-title`} aria-busy={pending}>
+  <header class="ip-header flex flex-wrap items-start gap-3 border-b border-border pb-4 sm:items-center">
+    <h2 id={`${uid}-title`} class="m-0 flex items-center gap-2 text-[length:var(--svadmin-text-section,1rem)] font-medium"><ShieldCheck size={20} aria-hidden="true" /> IP Access Control Rules</h2>
+    <span class="ip-mode me-auto text-[length:var(--svadmin-text-caption,0.75rem)] text-muted-foreground">{mode === 'WHITELIST' ? 'Whitelist Mode' : 'Blacklist Mode'}</span>
     <Button size="sm" onclick={() => openRule()} disabled={pending}><Plus size={16} aria-hidden="true" />Add IP Rule</Button>
   </header>
-  <div class="ip-client">
-    <span><MapPin size={16} aria-hidden="true" />Current IP: <strong>{clientIp || 'Unavailable'}</strong></span>
+  <div class="ip-client flex flex-wrap items-center gap-3 py-4">
+    <span class="me-auto flex min-w-0 flex-wrap items-center gap-2"><MapPin size={16} aria-hidden="true" />Current IP: <strong class="font-medium break-words [overflow-wrap:anywhere]">{clientIp || 'Unavailable'}</strong></span>
     {#if resolveClientIp}<Button variant="outline" size="sm" disabled={pending} onclick={detectClientIp}>Detect IP</Button>{/if}
     <Button variant="outline" size="sm" disabled={pending || !currentIpValid} onclick={trustCurrentIp}>Trust My IP</Button>
   </div>
-  {#if errorMessage && !modalOpen}<p role="alert" class="ip-error">{errorMessage}</p>{/if}
-  <div class="ip-filters">
+  {#if errorMessage && !modalOpen}<p role="alert" class="ip-error text-[length:var(--svadmin-text-label,0.875rem)] leading-normal text-destructive [overflow-wrap:anywhere]">{errorMessage}</p>{/if}
+  <div class="ip-filters mb-4 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(160px,1fr)_repeat(2,minmax(120px,160px))]">
     <Input aria-label="Search IP rules" placeholder="Filter by IP, CIDR or description..." bind:value={searchQuery} />
     <select aria-label="Rule type filter" bind:value={typeFilter} class="svadmin-select">
       <option value="ALL">All Types</option><option value="SINGLE">Single IP</option><option value="CIDR">CIDR Subnet</option><option value="RANGE">IP Range</option>
@@ -201,90 +201,56 @@
     </select>
   </div>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (键盘用户需要滚动宽表格。) -->
-  <div class="ip-table-scroll" tabindex="0" role="region" aria-label="IP access rules">
-    <table>
-      <thead><tr><th scope="col">Status</th><th scope="col">IP / CIDR Pattern</th><th scope="col">Type</th><th scope="col">Action</th><th scope="col">Validity</th><th scope="col">Description</th><th scope="col">Operations</th></tr></thead>
+  <div class="ip-table-scroll max-w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" tabindex="0" role="region" aria-label="IP access rules">
+    <table class="w-full border-collapse text-start text-[length:var(--svadmin-text-label,0.875rem)]">
+      <thead><tr><th scope="col" class="border-b border-border bg-muted p-3 font-medium whitespace-nowrap sm:px-4">Status</th><th scope="col" class="border-b border-border bg-muted p-3 font-medium whitespace-nowrap sm:px-4">IP / CIDR Pattern</th><th scope="col" class="border-b border-border bg-muted p-3 font-medium whitespace-nowrap sm:px-4">Type</th><th scope="col" class="border-b border-border bg-muted p-3 font-medium whitespace-nowrap sm:px-4">Action</th><th scope="col" class="border-b border-border bg-muted p-3 font-medium whitespace-nowrap sm:px-4">Validity</th><th scope="col" class="border-b border-border bg-muted p-3 font-medium whitespace-nowrap sm:px-4">Description</th><th scope="col" class="border-b border-border bg-muted p-3 font-medium whitespace-nowrap sm:px-4">Operations</th></tr></thead>
       <tbody>
         {#each filteredRules as rule (rule.id)}
-          <tr>
-            <td><button type="button" role="switch" class="svadmin-switch" data-state={rule.enabled ? 'checked' : 'unchecked'}
+          <tr class="hover:bg-accent">
+            <td class="border-b border-border p-3 align-middle sm:px-4"><button type="button" role="switch" class="svadmin-switch" data-state={rule.enabled ? 'checked' : 'unchecked'}
               aria-checked={rule.enabled} disabled={pending} aria-label={`Toggle ${rule.value}`} onclick={() => toggleRule(rule)}>
-              <span class="svadmin-switch-thumb"></span></button><span class="ip-state">{ipRuleState(rule, now)}</span></td>
-            <td class="ip-pattern">{rule.value}</td><td>{rule.type}</td>
-            <td><Badge variant={rule.action === 'ALLOW' ? 'subtle-success' : 'subtle-destructive'}>{rule.action}</Badge></td>
-            <td class="ip-validity"><span>{countdown(rule)}</span>{#if rule.expiresAt}<time datetime={rule.expiresAt}>{new Date(rule.expiresAt).toLocaleString()}</time>{/if}</td>
-            <td class="ip-description">{rule.description || '-'}</td>
-            <td><div class="ip-actions">
+              <span class="svadmin-switch-thumb"></span></button><span class="ip-state mt-1 block text-[length:var(--svadmin-text-caption,0.75rem)] text-muted-foreground">{ipRuleState(rule, now)}</span></td>
+            <td class="ip-pattern min-w-[140px] border-b border-border p-3 align-middle font-mono tracking-normal [overflow-wrap:anywhere] sm:px-4">{rule.value}</td><td class="border-b border-border p-3 align-middle sm:px-4">{rule.type}</td>
+            <td class="border-b border-border p-3 align-middle sm:px-4"><Badge variant={rule.action === 'ALLOW' ? 'subtle-success' : 'subtle-destructive'}>{rule.action}</Badge></td>
+            <td class="ip-validity min-w-[170px] border-b border-border p-3 align-middle tabular-nums sm:px-4"><span>{countdown(rule)}</span>{#if rule.expiresAt}<time class="mt-1 block text-[length:var(--svadmin-text-caption,0.75rem)] text-muted-foreground" datetime={rule.expiresAt}>{new Date(rule.expiresAt).toLocaleString()}</time>{/if}</td>
+            <td class="ip-description max-w-[240px] min-w-[120px] border-b border-border p-3 align-middle [overflow-wrap:anywhere] sm:px-4">{rule.description || '-'}</td>
+            <td class="border-b border-border p-3 align-middle sm:px-4"><div class="ip-actions flex flex-nowrap items-center gap-1">
               <Button variant="text" size="icon-sm" aria-label={`Edit ${rule.value}`} title="Edit rule" disabled={pending} onclick={() => openRule(rule)}><Pencil size={16} aria-hidden="true" /></Button>
               <Button variant="text" size="icon-sm" aria-label={`Delete ${rule.value}`} title="Delete rule" disabled={pending} onclick={() => { void commitRules(rules.filter(current => current.id !== rule.id)); }}><Trash2 size={16} aria-hidden="true" /></Button>
             </div></td>
           </tr>
-        {:else}<tr><td colspan="7" class="ip-empty">No IP access rules found.</td></tr>{/each}
+        {:else}<tr><td colspan="7" class="ip-empty px-4 py-10 text-center text-muted-foreground">No IP access rules found.</td></tr>{/each}
       </tbody>
     </table>
   </div>
 </section>
 
-<Sheet bind:open={modalOpen} class="svadmin-ip-rule-modal" role="dialog" aria-modal="true"
+<Sheet bind:open={modalOpen} class="svadmin-ip-rule-modal !inset-[50%_auto_auto_50%] !h-auto !max-h-[calc(100dvh-32px)] !w-[min(520px,calc(100vw-32px))] !max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[var(--radius)] border border-border !p-0" role="dialog" aria-modal="true"
   closeOnOverlayClick={false}
   aria-labelledby={`${uid}-modal-title`} aria-describedby={`${uid}-modal-description`}
   closeLabel="Close rule editor" onCloseRequest={close => { if (!pending) close(); }}>
   <form onsubmit={saveRule}>
-    <header class="ip-modal-header"><h3 id={`${uid}-modal-title`}>{editId ? 'Edit IP Access Rule' : 'Add IP Access Rule'}</h3>
-      <p id={`${uid}-modal-description`}>IPv4 / IPv6</p></header>
-    <fieldset disabled={pending}>
-      <label for={`${uid}-type`}>Rule Type</label>
+    <header class="ip-modal-header border-b border-border pt-5 pe-12 pb-4 ps-6"><h3 id={`${uid}-modal-title`} class="m-0 text-[length:var(--svadmin-text-section,1rem)] font-medium">{editId ? 'Edit IP Access Rule' : 'Add IP Access Rule'}</h3>
+      <p id={`${uid}-modal-description`} class="mt-2 mb-0 text-[length:var(--svadmin-text-caption,0.75rem)] text-muted-foreground">IPv4 / IPv6</p></header>
+    <fieldset class="m-0 grid min-w-0 gap-2 border-0 px-6 py-5" disabled={pending}>
+      <label class="mt-1 text-[length:var(--svadmin-text-label,0.875rem)]" for={`${uid}-type`}>Rule Type</label>
       <select id={`${uid}-type`} bind:value={editType} class="svadmin-select"><option value="SINGLE">Single IP</option><option value="CIDR">CIDR Subnet</option><option value="RANGE">IP Range</option></select>
-      <label for={`${uid}-pattern`}>IP / Pattern Value</label>
+      <label class="mt-1 text-[length:var(--svadmin-text-label,0.875rem)]" for={`${uid}-pattern`}>IP / Pattern Value</label>
       <Input id={`${uid}-pattern`} bind:ref={patternInput} bind:value={editValue} aria-invalid={!!validationError} aria-describedby={validationError ? `${uid}-validation` : undefined} />
-      {#if validationError}<p id={`${uid}-validation`} class="ip-error" role="alert">{validationError}</p>{/if}
-      <label for={`${uid}-action`}>Action</label>
+      {#if validationError}<p id={`${uid}-validation`} class="ip-error text-[length:var(--svadmin-text-label,0.875rem)] leading-normal text-destructive [overflow-wrap:anywhere]" role="alert">{validationError}</p>{/if}
+      <label class="mt-1 text-[length:var(--svadmin-text-label,0.875rem)]" for={`${uid}-action`}>Action</label>
       <select id={`${uid}-action`} bind:value={editAction} class="svadmin-select"><option value="ALLOW">ALLOW</option><option value="DENY">DENY</option></select>
-      <label for={`${uid}-activation`}>Activation Time</label>
+      <label class="mt-1 text-[length:var(--svadmin-text-label,0.875rem)]" for={`${uid}-activation`}>Activation Time</label>
       <Input id={`${uid}-activation`} type="datetime-local" step="0.001" bind:value={editStartsAt} />
-      <label for={`${uid}-expiration`}>Expiration Period</label>
+      <label class="mt-1 text-[length:var(--svadmin-text-label,0.875rem)]" for={`${uid}-expiration`}>Expiration Period</label>
       <select id={`${uid}-expiration`} bind:value={editExpiration} class="svadmin-select">
         {#if editId}<option value="KEEP">Keep existing expiration</option>{/if}
         <option value="PERMANENT">Permanent</option><option value="2H">2 Hours</option><option value="24H">24 Hours</option><option value="7D">7 Days</option>
       </select>
-      <label for={`${uid}-description`}>Description</label><Input id={`${uid}-description`} bind:value={editDescription} />
+      <label class="mt-1 text-[length:var(--svadmin-text-label,0.875rem)]" for={`${uid}-description`}>Description</label><Input id={`${uid}-description`} bind:value={editDescription} />
     </fieldset>
-    {#if errorMessage}<p role="alert" class="ip-error ip-save-error">{errorMessage}</p>{/if}
-    <footer><Button variant="outline" disabled={pending} onclick={() => { modalOpen = false; }}>Cancel</Button>
+    {#if errorMessage}<p role="alert" class="ip-error ip-save-error m-0 px-6 pb-4 text-[length:var(--svadmin-text-label,0.875rem)] leading-normal text-destructive [overflow-wrap:anywhere]">{errorMessage}</p>{/if}
+    <footer class="flex justify-end gap-3 border-t border-border px-6 py-4"><Button variant="outline" disabled={pending} onclick={() => { modalOpen = false; }}>Cancel</Button>
       <Button type="submit" disabled={pending}>{pending ? 'Saving...' : 'Save Rule'}</Button></footer>
   </form>
 </Sheet>
-
-<style>
-  .ip-editor { min-width: 0; color: var(--foreground); background: var(--card); font-size: var(--svadmin-text-body); }
-  .ip-header, .ip-client, .ip-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .ip-header { padding-bottom: 16px; border-bottom: 1px solid var(--border); }
-  h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--svadmin-text-section); font-weight: 500; }
-  .ip-mode { margin-inline-end: auto; color: var(--muted-foreground); font-size: var(--svadmin-text-caption); }
-  .ip-client { padding: 16px 0; }
-  .ip-client > span { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-inline-end: auto; min-width: 0; }
-  strong { font-weight: 500; overflow-wrap: anywhere; }
-  .ip-filters { display: grid; grid-template-columns: minmax(160px, 1fr) repeat(2, minmax(120px, 160px)); gap: 12px; margin-bottom: 16px; }
-  .ip-table-scroll { max-width: 100%; overflow-x: auto; }
-  .ip-table-scroll:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
-  table { width: 100%; border-collapse: collapse; text-align: start; font-size: var(--svadmin-text-label); }
-  th { font-weight: 500; background: var(--muted); white-space: nowrap; }
-  th, td { padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-  tr:hover td { background: var(--accent); }
-  .ip-pattern { font-family: monospace; letter-spacing: 0; overflow-wrap: anywhere; min-width: 140px; }
-  .ip-state, .ip-validity time { display: block; color: var(--muted-foreground); font-size: var(--svadmin-text-caption); margin-top: 4px; }
-  .ip-validity { min-width: 170px; font-variant-numeric: tabular-nums; }
-  .ip-description { min-width: 120px; max-width: 240px; overflow-wrap: anywhere; }
-  .ip-actions { gap: 4px; flex-wrap: nowrap; }
-  .ip-error { color: var(--destructive); font-size: var(--svadmin-text-label); line-height: 1.5; overflow-wrap: anywhere; }
-  .ip-empty { padding: 40px 16px; color: var(--muted-foreground); text-align: center; }
-  :global(.svadmin-ip-rule-modal.svadmin-sheet-panel) { inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 32px)); max-width: calc(100vw - 32px); height: auto; max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow-y: auto; }
-  .ip-modal-header { padding: 20px 48px 16px 24px; border-bottom: 1px solid var(--border); }
-  h3 { margin: 0; font-size: var(--svadmin-text-section); font-weight: 500; }
-  .ip-modal-header p { margin: 8px 0 0; color: var(--muted-foreground); font-size: var(--svadmin-text-caption); }
-  fieldset { display: grid; gap: 8px; margin: 0; padding: 20px 24px; border: 0; min-width: 0; }
-  label { margin-top: 4px; font-size: var(--svadmin-text-label); }
-  footer { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--border); }
-  .ip-save-error { margin: 0; padding: 0 24px 16px; }
-  @media (max-width: 600px) { .ip-filters { grid-template-columns: 1fr; } .ip-header { align-items: flex-start; } th, td { padding: 12px; } }
-</style>

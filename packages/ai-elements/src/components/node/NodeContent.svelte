@@ -7,10 +7,6 @@
   let { class: className = '', children, ...rest }: Props = $props();
 </script>
 
-<div {...rest} class={cn('svadmin-ai-node__content', className)} data-slot="node-content">
+<div {...rest} class={cn('svadmin-ai-node__content min-w-0 p-3', className)} data-slot="node-content">
   {@render children?.()}
 </div>
-
-<style>
-  .svadmin-ai-node__content { min-width: 0; padding: 0.75rem; }
-</style>

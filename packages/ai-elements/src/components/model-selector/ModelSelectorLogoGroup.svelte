@@ -9,14 +9,13 @@
   let { class: className = '', children, ...rest }: ModelSelectorLogoGroupProps = $props();
 </script>
 
-<div {...rest} class={cn('svadmin-ai-model-selector-logo-group', className)} data-slot="model-selector-logo-group">
+<div
+  {...rest}
+  class={cn(
+    'svadmin-ai-model-selector-logo-group flex flex-none items-center [&_img]:box-content [&_img]:rounded-full [&_img]:bg-background [&_img]:p-px [&_img]:outline [&_img]:outline-1 [&_img]:outline-border dark:[&_img]:bg-card [&_img+img]:-ms-1',
+    className,
+  )}
+  data-slot="model-selector-logo-group"
+>
   {@render children?.()}
 </div>
-
-<style>
-  .svadmin-ai-model-selector-logo-group { display: flex; flex: none; align-items: center; }
-  .svadmin-ai-model-selector-logo-group :global(img + img) { margin-inline-start: -.25rem; }
-  .svadmin-ai-model-selector-logo-group :global(img) { box-sizing: content-box; border-radius: 999px; padding: 1px; background: var(--background, transparent); outline: 1px solid var(--border, currentColor); }
-  :global(.dark) .svadmin-ai-model-selector-logo-group :global(img),
-  :global([data-color-scheme="dark"]) .svadmin-ai-model-selector-logo-group :global(img) { background: var(--card, #232324); }
-</style>

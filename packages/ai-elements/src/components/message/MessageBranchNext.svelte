@@ -15,13 +15,6 @@
   }
 </script>
 
-<button {...rest} {type} class={cn('svadmin-ai-message-branch-button', className)} data-slot="message-branch-next" aria-label="Next branch" disabled={disabled || branch.totalBranches <= 1} onclick={next}>
+<button {...rest} {type} class={cn('svadmin-ai-message-branch-button inline-flex w-8 h-8 items-center justify-center border-0 rounded-md bg-transparent text-muted-foreground cursor-pointer enabled:hover:bg-muted enabled:hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[1px]', className)} data-slot="message-branch-next" aria-label="Next branch" disabled={disabled || branch.totalBranches <= 1} onclick={next}>
   {#if children}{@render children()}{:else}<ChevronRight size={14} aria-hidden="true" />{/if}
 </button>
-
-<style>
-  .svadmin-ai-message-branch-button { display: inline-flex; width: 2rem; height: 2rem; align-items: center; justify-content: center; border: 0; border-radius: min(var(--radius, 0.5rem), 0.375rem); background: transparent; color: var(--muted-foreground, currentColor); cursor: pointer; }
-  .svadmin-ai-message-branch-button:hover:not(:disabled) { background: var(--muted, transparent); color: var(--foreground, currentColor); }
-  .svadmin-ai-message-branch-button:disabled { cursor: not-allowed; opacity: 0.5; }
-  .svadmin-ai-message-branch-button:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 1px; }
-</style>

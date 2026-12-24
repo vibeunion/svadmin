@@ -5,7 +5,7 @@
 </script>
 
 {#if value?.length}
-  <div class="field-images">
+  <div class="field-images flex flex-wrap gap-2">
     {#each value as image, index (index)}
       <ImageField value={image} />
     {/each}
@@ -13,11 +13,3 @@
 {:else}
   <ImageField value={null} />
 {/if}
-
-<style>
-  .field-images {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-</style>

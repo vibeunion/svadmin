@@ -28,18 +28,7 @@
   }: ArtifactCloseProps = $props();
 </script>
 
-<button {...rest} {type} class={cn('svadmin-ai-artifact-part__icon-button', className)} aria-label={label} title={title ?? label} data-slot="artifact-close" data-size={size} data-variant={variant}>
+<button {...rest} {type} class={cn('svadmin-ai-artifact-part__icon-button inline-flex w-8 h-8 items-center justify-center border border-transparent rounded-lg bg-transparent text-muted-foreground cursor-pointer data-[size=lg]:w-10 data-[size=lg]:h-10 data-[size=default]:w-auto data-[size=default]:px-2.5 data-[variant=outline]:border-border data-[variant=default]:border-primary data-[variant=default]:bg-primary data-[variant=default]:text-[var(--primary-foreground,_Canvas)] enabled:hover:border-border enabled:hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50', className)} aria-label={label} title={title ?? label} data-slot="artifact-close" data-size={size} data-variant={variant}>
   {#if children}{@render children()}{:else}<X size={16} aria-hidden="true" />{/if}
   <span class="svadmin-ai__sr-only">{label}</span>
 </button>
-
-<style>
-  .svadmin-ai-artifact-part__icon-button { display: inline-flex; width: 2rem; height: 2rem; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: min(var(--radius, .5rem), .5rem); background: transparent; color: var(--muted-foreground, currentColor); cursor: pointer; }
-  .svadmin-ai-artifact-part__icon-button[data-size='lg'] { width: 2.5rem; height: 2.5rem; }
-  .svadmin-ai-artifact-part__icon-button[data-size='default'] { width: auto; padding-inline: .625rem; }
-  .svadmin-ai-artifact-part__icon-button[data-variant='outline'] { border-color: var(--border, currentColor); }
-  .svadmin-ai-artifact-part__icon-button[data-variant='default'] { border-color: var(--primary, currentColor); background: var(--primary, currentColor); color: var(--primary-foreground, Canvas); }
-  .svadmin-ai-artifact-part__icon-button:hover:not(:disabled) { border-color: var(--border, currentColor); color: var(--foreground, currentColor); }
-  .svadmin-ai-artifact-part__icon-button:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-  .svadmin-ai-artifact-part__icon-button:disabled { cursor: not-allowed; opacity: .5; }
-</style>

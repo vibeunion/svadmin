@@ -18,7 +18,7 @@ describe('WorkflowDesigner', () => {
     expect(screen.getByText('直属主管审批')).toBeTruthy();
     expect(screen.getByText('由一级主管审批')).toBeTruthy();
     expect(screen.getByText('completed')).toBeTruthy();
-    expect(screen.getByText('流程结束')).toBeTruthy();
+    expect(screen.getByText('End of Flow')).toBeTruthy();
   });
 
 
@@ -49,7 +49,7 @@ describe('WorkflowDesigner', () => {
     await fireEvent.click(screen.getByTestId('custom-approver-actions'));
     expect(onnodeclick).toHaveBeenCalledWith(expect.objectContaining({ id: '2' }));
 
-    await fireEvent.click(screen.getByRole('button', { name: '删除 直属主管审批' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Delete 直属主管审批' }));
     expect(ondeletenode).toHaveBeenCalledWith('2');
   });
 
@@ -67,7 +67,7 @@ describe('WorkflowDesigner', () => {
     const ondeletenode = vi.fn();
     render(WorkflowDesigner, { nodes, ondeletenode });
 
-    const deleteBtn = screen.getByRole('button', { name: '删除 直属主管审批' });
+    const deleteBtn = screen.getByRole('button', { name: 'Delete 直属主管审批' });
     await fireEvent.click(deleteBtn);
 
     expect(ondeletenode).toHaveBeenCalledWith('2');
@@ -77,12 +77,12 @@ describe('WorkflowDesigner', () => {
     const onaddnode = vi.fn();
     render(WorkflowDesigner, { nodes, onaddnode });
 
-    const addButtons = screen.getAllByRole('button', { name: '添加节点' });
+    const addButtons = screen.getAllByRole('button', { name: 'Add node' });
     const firstAddButton = addButtons[0];
     if (!firstAddButton) throw new Error('Expected an add-node button');
     await fireEvent.click(firstAddButton);
 
-    const addApprover = screen.getByText('审批人节点');
+    const addApprover = screen.getByText('Approver Node');
     await fireEvent.click(addApprover);
 
     expect(onaddnode).toHaveBeenCalledWith('1', 'approver');

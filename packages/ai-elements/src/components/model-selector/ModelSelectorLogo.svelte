@@ -38,12 +38,6 @@
   {width}
   {height}
   {loading}
-  class={cn('svadmin-ai-model-selector-logo', className)}
+  class={cn('svadmin-ai-model-selector-logo w-3 h-3 flex-none object-contain dark:invert', className)}
   data-slot="model-selector-logo"
 />
-
-<style>
-  .svadmin-ai-model-selector-logo { width: .75rem; height: .75rem; flex: none; object-fit: contain; }
-  :global(.dark) .svadmin-ai-model-selector-logo,
-  :global([data-color-scheme="dark"]) .svadmin-ai-model-selector-logo { filter: invert(1); }
-</style>

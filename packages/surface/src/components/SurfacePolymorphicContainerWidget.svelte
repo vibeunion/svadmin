@@ -76,24 +76,27 @@
       selectSlide(slides.length - 1);
     }
   }
+
+  const containerShellClass = 'flex min-w-0 flex-col gap-3 rounded-[4px] border border-border bg-card px-4 py-3.5';
 </script>
 
 {#if widgetType === 'stack-container'}
   {@const dir = stackProps.direction ?? 'column'}
   {@const gap = stackProps.gap ?? 'md'}
+  {@const gapClass = gap === 'sm' ? 'gap-2' : gap === 'lg' ? 'gap-5' : 'gap-3.5'}
   {@const minW = stackProps.minChildWidth}
   <div
-    class="svadmin-surface-stack svadmin-surface-stack--{gap}"
+    class="svadmin-surface-stack svadmin-surface-stack--{gap} {containerShellClass}"
     data-surface-widget="stack-container"
     data-widget-id={widgetId}
     data-direction={dir}
   >
     {#if stackProps.title}
-      <h3 class="svadmin-surface-container__title">{stackProps.title}</h3>
+      <h3 class="svadmin-surface-container__title m-0 text-[15px] font-semibold text-foreground">{stackProps.title}</h3>
     {/if}
     {#if renderChildWidgets && stackProps.widgetIds.length > 0}
       <div
-        class="svadmin-surface-stack__body"
+        class="svadmin-surface-stack__body {gapClass} [&_.surface-grid]:contents"
         data-auto-grid={dir === 'row' && minW ? 'true' : undefined}
         style={dir === 'row' && minW
           ? `display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,${minW}px),1fr));`
@@ -105,25 +108,25 @@
   </div>
 {:else if widgetType === 'accordion-container'}
   {@const items = accordionProps.items ?? []}
-  <div class="svadmin-surface-accordion" data-surface-widget="accordion-container" data-widget-id={widgetId}>
+  <div class="svadmin-surface-accordion {containerShellClass}" data-surface-widget="accordion-container" data-widget-id={widgetId}>
     {#if accordionProps.title}
-      <h3 class="svadmin-surface-container__title">{accordionProps.title}</h3>
+      <h3 class="svadmin-surface-container__title m-0 text-[15px] font-semibold text-foreground">{accordionProps.title}</h3>
     {/if}
     {#each items as item (item.key)}
       {@const isOpen = openAccordionKeys.includes(item.key)}
-      <div class="svadmin-surface-accordion__item" data-accordion-item={item.key} data-open={isOpen ? 'true' : 'false'}>
+      <div class="svadmin-surface-accordion__item overflow-hidden rounded-[4px] border border-border" data-accordion-item={item.key} data-open={isOpen ? 'true' : 'false'}>
         <button
           type="button"
-          class="svadmin-surface-accordion__trigger"
+          class="svadmin-surface-accordion__trigger flex w-full cursor-pointer items-center justify-between border-0 bg-[var(--svadmin-fill-1,var(--muted))] px-3.5 py-2.5 text-start text-[13px] text-foreground hover:bg-muted"
           id="{widgetId}-acc-btn-{item.key}"
           aria-expanded={isOpen}
           aria-controls="{widgetId}-acc-panel-{item.key}"
           onclick={() => toggleAccordion(item.key)}
         >
-          <span class="svadmin-surface-accordion__heading">
+          <span class="svadmin-surface-accordion__heading flex flex-col gap-0.5">
             <strong>{item.title}</strong>
             {#if item.subtitle}
-              <small>{item.subtitle}</small>
+              <small class="text-xs text-muted-foreground">{item.subtitle}</small>
             {/if}
           </span>
           <span aria-hidden="true">{isOpen ? '−' : '+'}</span>
@@ -133,7 +136,7 @@
             role="region"
             id="{widgetId}-acc-panel-{item.key}"
             aria-labelledby="{widgetId}-acc-btn-{item.key}"
-            class="svadmin-surface-accordion__panel"
+            class="svadmin-surface-accordion__panel p-3"
           >
             {#if renderChildWidgets && item.widgetIds && item.widgetIds.length > 0}
               {@render renderChildWidgets(item.widgetIds)}
@@ -147,30 +150,31 @@
   {@const steps = stepsProps.steps ?? []}
   {@const safeIdx = Math.min(Math.max(0, activeStepIndex), Math.max(0, steps.length - 1))}
   {@const currentStep = steps[safeIdx]}
-  <div class="svadmin-surface-steps" data-surface-widget="steps-container" data-widget-id={widgetId}>
+  <div class="svadmin-surface-steps {containerShellClass}" data-surface-widget="steps-container" data-widget-id={widgetId}>
     {#if stepsProps.title}
-      <h3 class="svadmin-surface-container__title">{stepsProps.title}</h3>
+      <h3 class="svadmin-surface-container__title m-0 text-[15px] font-semibold text-foreground">{stepsProps.title}</h3>
     {/if}
-    <div class="svadmin-surface-steps__rail" role="tablist" aria-label={stepsProps.title ?? 'Workflow steps'}>
+    <div class="svadmin-surface-steps__rail flex flex-wrap gap-2 border-b border-border pb-2.5" role="tablist" aria-label={stepsProps.title ?? 'Workflow steps'}>
       {#each steps as step, idx (step.key)}
+        {@const active = idx === safeIdx}
         <button
           type="button"
           role="tab"
-          aria-selected={idx === safeIdx}
+          aria-selected={active}
           data-step-key={step.key}
-          class="svadmin-surface-steps__btn"
-          data-active={idx === safeIdx ? 'true' : undefined}
+          class="svadmin-surface-steps__btn inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs transition-colors {active ? 'border-primary font-semibold text-primary' : 'border-border bg-transparent text-muted-foreground hover:text-foreground'}"
+          data-active={active ? 'true' : undefined}
           onclick={() => selectStep(idx)}
         >
-          <span class="svadmin-surface-steps__index">{idx + 1}</span>
+          <span class="svadmin-surface-steps__index inline-flex size-5 items-center justify-center rounded-full bg-muted text-[11px]">{idx + 1}</span>
           <span>{step.title}</span>
         </button>
       {/each}
     </div>
     {#if currentStep}
-      <div class="svadmin-surface-steps__body" role="tabpanel" data-active-step={currentStep.key}>
+      <div class="svadmin-surface-steps__body flex flex-col gap-2" role="tabpanel" data-active-step={currentStep.key}>
         {#if currentStep.description}
-          <p class="svadmin-surface-container__caption">{currentStep.description}</p>
+          <p class="svadmin-surface-container__caption m-0 text-[13px] text-muted-foreground">{currentStep.description}</p>
         {/if}
         {#if renderChildWidgets && currentStep.widgetIds && currentStep.widgetIds.length > 0}
           {@render renderChildWidgets(currentStep.widgetIds)}
@@ -184,7 +188,7 @@
   {@const activeSlide = slides[safeSlideIdx]}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
   <div
-    class="svadmin-surface-carousel"
+    class="svadmin-surface-carousel {containerShellClass}"
     data-surface-widget="carousel-container"
     data-widget-id={widgetId}
     role="region"
@@ -193,25 +197,25 @@
     tabindex="0"
     onkeydown={handleCarouselKeydown}
   >
-    <div class="svadmin-surface-carousel__head">
+    <div class="svadmin-surface-carousel__head flex items-center justify-between gap-2">
       {#if carouselProps.title}
-        <h3 class="svadmin-surface-container__title">{carouselProps.title}</h3>
+        <h3 class="svadmin-surface-container__title m-0 text-[15px] font-semibold text-foreground">{carouselProps.title}</h3>
       {/if}
       {#if slides.length > 1}
-        <div class="svadmin-surface-carousel__controls">
-          <button type="button" aria-label="Previous slide" onclick={() => selectSlide(safeSlideIdx - 1)}>‹</button>
-          <span class="svadmin-surface-carousel__counter">{safeSlideIdx + 1} / {slides.length}</span>
-          <button type="button" aria-label="Next slide" onclick={() => selectSlide(safeSlideIdx + 1)}>›</button>
+        <div class="svadmin-surface-carousel__controls inline-flex items-center gap-1.5 text-xs">
+          <button type="button" class="size-[26px] cursor-pointer rounded-[2px] border border-border bg-background text-foreground hover:bg-muted" aria-label="Previous slide" onclick={() => selectSlide(safeSlideIdx - 1)}>‹</button>
+          <span class="svadmin-surface-carousel__counter tabular-nums text-muted-foreground">{safeSlideIdx + 1} / {slides.length}</span>
+          <button type="button" class="size-[26px] cursor-pointer rounded-[2px] border border-border bg-background text-foreground hover:bg-muted" aria-label="Next slide" onclick={() => selectSlide(safeSlideIdx + 1)}>›</button>
         </div>
       {/if}
     </div>
     {#if activeSlide}
-      <div class="svadmin-surface-carousel__slide" data-slide-key={activeSlide.key}>
+      <div class="svadmin-surface-carousel__slide flex flex-col gap-2.5" data-slide-key={activeSlide.key}>
         {#if activeSlide.title}
-          <strong class="svadmin-surface-carousel__slide-title">{activeSlide.title}</strong>
+          <strong class="svadmin-surface-carousel__slide-title text-sm text-foreground">{activeSlide.title}</strong>
         {/if}
         {#if activeSlide.caption}
-          <p class="svadmin-surface-container__caption">{activeSlide.caption}</p>
+          <p class="svadmin-surface-container__caption m-0 text-[13px] text-muted-foreground">{activeSlide.caption}</p>
         {/if}
         {#if renderChildWidgets && activeSlide.widgetIds.length > 0}
           {@render renderChildWidgets(activeSlide.widgetIds)}
@@ -220,130 +224,3 @@
     {/if}
   </div>
 {/if}
-
-<style>
-  .svadmin-surface-stack,
-  .svadmin-surface-accordion,
-  .svadmin-surface-steps,
-  .svadmin-surface-carousel {
-    padding: 0.875rem 1rem;
-    border: 1px solid var(--border);
-    border-radius: 0.75rem;
-    background: var(--card);
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    min-width: 0;
-  }
-  .svadmin-surface-container__title {
-    margin: 0;
-    color: var(--foreground);
-    font-size: 0.9375rem;
-    font-weight: 600;
-  }
-  .svadmin-surface-container__caption {
-    margin: 0;
-    color: var(--muted-foreground);
-    font-size: 0.8125rem;
-  }
-  .svadmin-surface-stack--sm .svadmin-surface-stack__body { gap: 0.5rem; }
-  .svadmin-surface-stack--md .svadmin-surface-stack__body { gap: 0.875rem; }
-  .svadmin-surface-stack--lg .svadmin-surface-stack__body { gap: 1.25rem; }
-  .svadmin-surface-stack__body :global(.surface-grid) {
-    display: contents;
-  }
-  .svadmin-surface-accordion__item {
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
-    overflow: hidden;
-  }
-  .svadmin-surface-accordion__trigger {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.625rem 0.875rem;
-    border: 0;
-    background: var(--muted);
-    color: var(--foreground);
-    font-size: 0.8125rem;
-    cursor: pointer;
-    text-align: start;
-  }
-  .svadmin-surface-accordion__heading {
-    display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
-  }
-  .svadmin-surface-accordion__heading small {
-    color: var(--muted-foreground);
-    font-size: 0.75rem;
-  }
-  .svadmin-surface-accordion__panel {
-    padding: 0.75rem;
-  }
-  .svadmin-surface-steps__rail {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 0.625rem;
-  }
-  .svadmin-surface-steps__btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    padding: 0.375rem 0.625rem;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: transparent;
-    color: var(--muted-foreground);
-    font-size: 0.75rem;
-    cursor: pointer;
-  }
-  .svadmin-surface-steps__btn[data-active='true'] {
-    border-color: var(--primary);
-    color: var(--primary);
-    font-weight: 600;
-  }
-  .svadmin-surface-steps__index {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.25rem;
-    height: 1.25rem;
-    border-radius: 999px;
-    background: var(--muted);
-    font-size: 0.6875rem;
-  }
-  .svadmin-surface-carousel__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-  .svadmin-surface-carousel__controls {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    font-size: 0.75rem;
-  }
-  .svadmin-surface-carousel__controls button {
-    width: 1.625rem;
-    height: 1.625rem;
-    border: 1px solid var(--border);
-    border-radius: 0.375rem;
-    background: var(--background);
-    color: var(--foreground);
-    cursor: pointer;
-  }
-  .svadmin-surface-carousel__slide {
-    display: flex;
-    flex-direction: column;
-    gap: 0.625rem;
-  }
-  .svadmin-surface-carousel__slide-title {
-    font-size: 0.875rem;
-    color: var(--foreground);
-  }
-</style>

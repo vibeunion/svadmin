@@ -294,13 +294,18 @@
           widget.type === 'search-box' ||
           widget.type === 'toggle-card' ||
           widget.type === 'tree-outline' ||
-          widget.type === 'range-filter') &&
+          widget.type === 'range-filter' ||
+          widget.type === 'select-filter' ||
+          widget.type === 'log-stream' ||
+          widget.type === 'multi-select-filter' ||
+          widget.type === 'approval-gate' ||
+          widget.type === 'runbook-step-list' || widget.type === 'trace-span-waterfall' || widget.type === 'decision-matrix-card' || widget.type === 'date-preset-bar' || widget.type === 'filter-chip-bar' || widget.type === 'cohort-heatmap-card' || widget.type === 'dependency-graph-card') &&
         typeof p['param'] === 'string' &&
         p['param'].length > 0
       ) {
         return true;
       }
-      if ((widget.type === 'alert-banner' || widget.type === 'command-snippet') && typeof p['actionParam'] === 'string' && p['actionParam'].length > 0) {
+      if ((widget.type === 'alert-banner' || widget.type === 'command-snippet' || widget.type === 'property-card' || widget.type === 'slo-burn-card' || widget.type === 'quota-usage-card' || widget.type === 'anomaly-alert-card') && typeof p['actionParam'] === 'string' && p['actionParam'].length > 0) {
         return true;
       }
       if (widget.type === 'empty-placeholder' && typeof p['resetParam'] === 'string' && p['resetParam'].length > 0) {

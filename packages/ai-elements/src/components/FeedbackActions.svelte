@@ -145,7 +145,7 @@
   {#if copyText !== undefined}
     <button
       type="button"
-      class={cn(btnBaseClass, copied && 'text-emerald-600 dark:text-emerald-400')}
+      class={cn(btnBaseClass, copied && 'text-success')}
       style={semantic.styles['button']}
       aria-label={aiContext.messages.bubble.copy}
       data-slot="feedback-actions-copy"

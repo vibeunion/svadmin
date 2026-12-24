@@ -7,10 +7,6 @@
   let { class: className = '', children, ...rest }: Props = $props();
 </script>
 
-<div {...rest} class={cn('svadmin-ai-node__action', className)} data-slot="node-action">
+<div {...rest} class={cn('svadmin-ai-node__action absolute top-2 right-2 inline-flex items-center gap-1', className)} data-slot="node-action">
   {@render children?.()}
 </div>
-
-<style>
-  .svadmin-ai-node__action { position: absolute; top: 0.5rem; right: 0.5rem; display: inline-flex; align-items: center; gap: 0.25rem; }
-</style>

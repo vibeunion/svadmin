@@ -478,7 +478,12 @@
     </div>
   {:else if useComposableChildren}
     <ul
-      class={cn('svadmin-item-list m-0 p-0 list-none', grid && 'grid p-3', hasScrollContainer && 'overflow-y-auto')}
+      class={cn(
+        'svadmin-item-list m-0 list-none p-0',
+        grid &&
+          'grid grid-cols-[repeat(var(--il-cols,1),minmax(0,1fr))] p-3 sm:grid-cols-[repeat(var(--il-cols-sm,var(--il-cols,2)),minmax(0,1fr))] md:grid-cols-[repeat(var(--il-cols-md,var(--il-cols-sm,2)),minmax(0,1fr))] lg:grid-cols-[repeat(var(--il-cols-lg,var(--il-cols-md,3)),minmax(0,1fr))] xl:grid-cols-[repeat(var(--il-cols-xl,var(--il-cols-lg,3)),minmax(0,1fr))] 2xl:grid-cols-[repeat(var(--il-cols-2xl,var(--il-cols-xl,3)),minmax(0,1fr))]',
+        hasScrollContainer && 'overflow-y-auto',
+      )}
       data-list-composable="true"
       data-grid={grid ? 'true' : undefined}
       data-list-scrollable={hasScrollContainer ? 'true' : undefined}
@@ -525,7 +530,12 @@
     </div>
   {:else}
     <ul
-      class={cn('svadmin-item-list m-0 p-0 list-none', grid && 'grid p-3', hasScrollContainer && 'overflow-y-auto')}
+      class={cn(
+        'svadmin-item-list m-0 list-none p-0',
+        grid &&
+          'grid grid-cols-[repeat(var(--il-cols,1),minmax(0,1fr))] p-3 sm:grid-cols-[repeat(var(--il-cols-sm,var(--il-cols,2)),minmax(0,1fr))] md:grid-cols-[repeat(var(--il-cols-md,var(--il-cols-sm,2)),minmax(0,1fr))] lg:grid-cols-[repeat(var(--il-cols-lg,var(--il-cols-md,3)),minmax(0,1fr))] xl:grid-cols-[repeat(var(--il-cols-xl,var(--il-cols-lg,3)),minmax(0,1fr))] 2xl:grid-cols-[repeat(var(--il-cols-2xl,var(--il-cols-xl,3)),minmax(0,1fr))]',
+        hasScrollContainer && 'overflow-y-auto',
+      )}
       data-grid={grid ? 'true' : undefined}
       data-list-scrollable={hasScrollContainer ? 'true' : undefined}
       style={listContainerStyle}
@@ -580,12 +590,3 @@
     <div class={cn('px-4 py-3 text-xs text-muted-foreground', split && 'border-t border-border')}>{@render footer()}</div>
   {/if}
 </div>
-
-<style>
-  .svadmin-item-list[data-grid='true'] { display: grid; grid-template-columns: repeat(var(--il-cols, 1), minmax(0, 1fr)); }
-  @media (min-width: 640px) { .svadmin-item-list[data-grid='true'] { grid-template-columns: repeat(var(--il-cols-sm, var(--il-cols, 2)), minmax(0, 1fr)); } }
-  @media (min-width: 768px) { .svadmin-item-list[data-grid='true'] { grid-template-columns: repeat(var(--il-cols-md, var(--il-cols-sm, 2)), minmax(0, 1fr)); } }
-  @media (min-width: 1024px) { .svadmin-item-list[data-grid='true'] { grid-template-columns: repeat(var(--il-cols-lg, var(--il-cols-md, 3)), minmax(0, 1fr)); } }
-  @media (min-width: 1280px) { .svadmin-item-list[data-grid='true'] { grid-template-columns: repeat(var(--il-cols-xl, var(--il-cols-lg, 3)), minmax(0, 1fr)); } }
-  @media (min-width: 1536px) { .svadmin-item-list[data-grid='true'] { grid-template-columns: repeat(var(--il-cols-2xl, var(--il-cols-xl, 3)), minmax(0, 1fr)); } }
-</style>

@@ -265,6 +265,119 @@ function summarizeWidgetLines(widgets: readonly SurfaceWidget[]): {
       const cmd = typeof p['command'] === 'string' ? p['command'] : '';
       markdownLines.push(`**${title}**: \`${cmd}\``);
       htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: <code>${escapeNotificationHtml(cmd)}</code>`);
+    } else if (w.type === 'select-filter') {
+      const opts = Array.isArray(p['options']) ? p['options'] : [];
+      const labels = opts
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => String(it['label'] ?? it['value'] ?? ''));
+      markdownLines.push(`**${title}**: [${labels.join(' | ')}]`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: [${escapeNotificationHtml(labels.join(' | '))}]`);
+    } else if (w.type === 'log-stream') {
+      const entries = Array.isArray(p['entries']) ? p['entries'] : [];
+      const lines = entries
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .slice(0, 4)
+        .map((it) => `[${String(it['level'] ?? 'info').toUpperCase()}] ${String(it['message'] ?? '')}`);
+      markdownLines.push(`**${title}** — ${lines.join(' · ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(lines.join(' · '))}`);
+    } else if (w.type === 'score-gauge') {
+      const val = typeof p['value'] === 'number' ? p['value'] : 0;
+      const unit = typeof p['unit'] === 'string' ? p['unit'] : '';
+      const targetStr = typeof p['target'] === 'number' ? ` (target ${p['target']}${unit})` : '';
+      markdownLines.push(`**${title}**: ${val}${unit}${targetStr}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: ${escapeNotificationHtml(`${val}${unit}${targetStr}`)}`);
+    } else if (w.type === 'property-card') {
+      const fields = Array.isArray(p['fields']) ? p['fields'] : [];
+      const pairs = fields
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => `${String(it['label'] ?? '')}: ${String(it['value'] ?? '—')}`);
+      markdownLines.push(`**${title}** — ${pairs.join(' | ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(pairs.join(' | '))}`);
+    } else if (w.type === 'multi-select-filter') {
+      const opts = Array.isArray(p['options']) ? p['options'] : [];
+      const labels = opts
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => String(it['label'] ?? it['value'] ?? ''));
+      markdownLines.push(`**${title}** (Multi): [${labels.join(' | ')}]`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> (Multi): [${escapeNotificationHtml(labels.join(' | '))}]`);
+    } else if (w.type === 'approval-gate') {
+      const risk = typeof p['riskLevel'] === 'string' ? p['riskLevel'].toUpperCase() : 'MEDIUM';
+      const summary = typeof p['summary'] === 'string' && p['summary'] ? ` — ${p['summary']}` : '';
+      markdownLines.push(`**[${risk}] ${title}**${summary}`);
+      htmlLines.push(`<b>[${escapeNotificationHtml(risk)}] ${escapeNotificationHtml(title)}</b>${escapeNotificationHtml(summary)}`);
+      derivedActions.push(
+        { id: `approve_${w.id}`, label: String(p['approveLabel'] ?? 'Approve').slice(0, 20), primary: true },
+        { id: `reject_${w.id}`, label: String(p['rejectLabel'] ?? 'Reject').slice(0, 20) },
+      );
+    } else if (w.type === 'slo-burn-card') {
+      const target = typeof p['sloTargetPercent'] === 'number' ? `${p['sloTargetPercent']}%` : '99.9%';
+      const budget = typeof p['budgetRemainingPercent'] === 'number' ? `${p['budgetRemainingPercent']}%` : '100%';
+      const b1 = typeof p['burnRate1h'] === 'number' ? `${p['burnRate1h']}x` : '0x';
+      markdownLines.push(`**${title}** — SLO ${target} · Budget ${budget} · 1h Burn ${b1}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — SLO ${escapeNotificationHtml(target)} · Budget ${escapeNotificationHtml(budget)} · 1h Burn ${escapeNotificationHtml(b1)}`);
+    } else if (w.type === 'runbook-step-list') {
+      const steps = Array.isArray(p['steps']) ? p['steps'] : [];
+      const items = steps
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it, idx) => `${idx + 1}. [${String(it['status'] ?? 'pending')}] ${String(it['title'] ?? '')}`);
+      markdownLines.push(`**${title}** — ${items.join(' · ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(items.join(' · '))}`);
+    } else if (w.type === 'quota-usage-card') {
+      const items = Array.isArray(p['items']) ? p['items'] : [];
+      const meters = items
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => `${String(it['label'] ?? '')}: ${String(it['used'] ?? 0)}/${String(it['limit'] ?? 0)}${typeof it['unit'] === 'string' && it['unit'] ? ` ${it['unit']}` : ''}`);
+      markdownLines.push(`**${title}** — ${meters.join(' | ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(meters.join(' | '))}`);
+    } else if (w.type === 'trace-span-waterfall') {
+      const spans = Array.isArray(p['spans']) ? p['spans'] : [];
+      const summarySpans = spans
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .slice(0, 4)
+        .map((it) => `${String(it['name'] ?? '')} (${String(it['durationMs'] ?? 0)}ms)`);
+      markdownLines.push(`**${title}** — ${summarySpans.join(' -> ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(summarySpans.join(' -> '))}`);
+    } else if (w.type === 'decision-matrix-card') {
+      const opts = Array.isArray(p['options']) ? p['options'] : [];
+      const names = opts
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => String(it['label'] ?? ''));
+      markdownLines.push(`**${title}** — Options: ${names.join(' vs ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — Options: ${escapeNotificationHtml(names.join(' vs '))}`);
+    } else if (w.type === 'date-preset-bar') {
+      const presets = Array.isArray(p['presets']) ? p['presets'] : [];
+      const labels = presets
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => String(it['label'] ?? it['value'] ?? ''));
+      markdownLines.push(`**${title}**: [${labels.join(' | ')}]`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: [${escapeNotificationHtml(labels.join(' | '))}]`);
+    } else if (w.type === 'filter-chip-bar') {
+      const chips = Array.isArray(p['chips']) ? p['chips'] : [];
+      const labels = chips
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => String(it['label'] ?? ''));
+      markdownLines.push(`**${title}**: ${labels.join(' · ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b>: ${escapeNotificationHtml(labels.join(' · '))}`);
+    } else if (w.type === 'cohort-heatmap-card') {
+      const rows = Array.isArray(p['rows']) ? p['rows'] : [];
+      const unit = typeof p['unit'] === 'string' ? p['unit'] : '';
+      const rowSummaries = rows
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => `${String(it['label'] ?? '')} [${(Array.isArray(it['values']) ? it['values'] : []).map((v) => `${String(v)}${unit}`).join('/')}]`);
+      markdownLines.push(`**${title}** — ${rowSummaries.join(' · ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(rowSummaries.join(' · '))}`);
+    } else if (w.type === 'dependency-graph-card') {
+      const nodes = Array.isArray(p['nodes']) ? p['nodes'] : [];
+      const nodeSummaries = nodes
+        .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+        .map((it) => `${String(it['label'] ?? '')} (${String(it['status'] ?? 'healthy')})`);
+      markdownLines.push(`**${title}** — ${nodeSummaries.join(' -> ')}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(nodeSummaries.join(' -> '))}`);
+    } else if (w.type === 'anomaly-alert-card') {
+      const metric = typeof p['metric'] === 'string' ? p['metric'] : '';
+      const unit = typeof p['unit'] === 'string' ? p['unit'] : '';
+      markdownLines.push(`**${title}** (${metric}): ${String(p['observed'] ?? 0)}${unit} vs expected ${String(p['expected'] ?? 0)}${unit}`);
+      htmlLines.push(`<b>${escapeNotificationHtml(title)}</b> (${escapeNotificationHtml(metric)}): ${escapeNotificationHtml(`${p['observed'] ?? 0}${unit} vs expected ${p['expected'] ?? 0}${unit}`)}`);
     } else if (w.type === 'segmented-filter' || w.type === 'filter-pills') {
       const opts = Array.isArray(p['options']) ? p['options'] : [];
       const labels = opts

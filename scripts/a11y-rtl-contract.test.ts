@@ -55,7 +55,7 @@ describe('Horizon-8 ARIA, Forced-Colors & RTL Logical Geometry Contracts (h8-9 &
     );
     expect(auditMarkupAriaContracts(b2bWidget).passed).toBe(true);
     expect(auditMarkupAriaContracts(boundaryWidget).passed).toBe(true);
-    expect(b2bWidget).toContain('@media (forced-colors: active)');
+    expect(b2bWidget).toContain('forced-colors:border-[CanvasText]');
     expect(boundaryWidget).toContain('<svelte:boundary');
   });
 

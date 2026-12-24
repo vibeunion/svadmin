@@ -478,24 +478,24 @@
     <table bind:this={tableRoot} role="treegrid" aria-label={ariaLabel ?? i18n.t('treeTable.label')}
       aria-rowcount={flattenedRows.length + 1} aria-colcount={cellCount}
       aria-multiselectable={selectable ? 'true' : undefined} aria-disabled={disabled}
-      class="w-full text-start text-xs border-collapse">
-      <thead class="sticky top-0 z-10 bg-muted/50 border-b border-border/60 font-semibold text-muted-foreground" data-header-depth={compiledHeaders.maxDepth}>
+      class={cn('w-full border-collapse text-start text-xs', virtualized && 'table-fixed border-separate border-spacing-0')}>
+      <thead class={cn('sticky top-0 z-10 border-b border-border/60 bg-muted/50 font-semibold text-muted-foreground', virtualized && 'z-1 bg-background')} data-header-depth={compiledHeaders.maxDepth}>
         {#each compiledHeaders.headerRows as hRow, hRowIdx (`hrow:${hRowIdx}`)}
           <tr>
             {#if selectable && hRowIdx === 0}
-              <th rowspan={compiledHeaders.maxDepth > 1 ? compiledHeaders.maxDepth : undefined} class="w-8 px-3 py-2 text-center"></th>
+              <th rowspan={compiledHeaders.maxDepth > 1 ? compiledHeaders.maxDepth : undefined} class={cn('w-8 px-3 py-2 text-center', virtualized && 'box-border h-[var(--tree-row-height)] overflow-hidden py-0 whitespace-nowrap')}></th>
             {/if}
             {#each hRow as hCell (`${hRowIdx}:${hCell.key}`)}
               {@const col = hCell.column}
               <th
-                class="px-3 py-2 {hCell.colSpan > 1 ? 'text-center border-b border-border/50' : ''}"
+                class={cn('px-3 py-2', hCell.colSpan > 1 && 'border-b border-border/50 text-center', virtualized && 'box-border h-[var(--tree-row-height)] overflow-hidden py-0 whitespace-nowrap')}
                 colspan={hCell.colSpan > 1 ? hCell.colSpan : undefined}
                 rowspan={hCell.rowSpan > 1 ? hCell.rowSpan : undefined}
                 style={hCell.isLeaf && col.width ? `width: ${col.width}` : ''}
                 aria-sort={hCell.isLeaf && sort?.key === col.key ? (sort.direction === 'asc' ? 'ascending' : 'descending') : hCell.isLeaf && col.sortable ? 'none' : undefined}
               >
                 {#if hCell.isLeaf && col.sortable}
-                  <button class="tree-sort" type="button" disabled={!available || disabled} onclick={() => cycleSort(col)}
+                  <button class="tree-sort inline-flex items-center gap-1" type="button" disabled={!available || disabled} onclick={() => cycleSort(col)}
                     title={i18n.t('treeTable.sortColumn', { column: col.label })}
                     aria-label={i18n.t('treeTable.sortColumn', { column: col.label })}>
                     {col.label}
@@ -509,14 +509,14 @@
               </th>
             {/each}
             {#if rowActions && hRowIdx === 0}
-              <th rowspan={compiledHeaders.maxDepth > 1 ? compiledHeaders.maxDepth : undefined} class="w-20 px-3 py-2 text-end">{i18n.t('common.actions')}</th>
+              <th rowspan={compiledHeaders.maxDepth > 1 ? compiledHeaders.maxDepth : undefined} class={cn('w-20 px-3 py-2 text-end', virtualized && 'box-border h-[var(--tree-row-height)] overflow-hidden py-0 whitespace-nowrap')}>{i18n.t('common.actions')}</th>
             {/if}
           </tr>
         {/each}
       </thead>
       <tbody class="divide-y divide-border/40">
         {#if virtualized && windowStart > 0}
-          <tr aria-hidden="true" class="tree-spacer"><td colspan={cellCount}
+          <tr aria-hidden="true" class="tree-spacer"><td colspan={cellCount} class="border-0 p-0"
             style={`height: ${windowStart * normalizedRowHeight}px;`}></td></tr>
         {/if}
         {#key scopeKey}
@@ -533,8 +533,8 @@
             onfocus={() => { focusedKey = row.id; }} onkeydown={event => handleKeydown(event, row)}
             class="hover:bg-muted/30 transition-colors {isSelected ? 'bg-primary/5' : ''}">
             {#if selectable}
-              <td class="w-8 px-3 py-2 text-center">
-                <div class="tree-cell">
+              <td class={cn('w-8 px-3 py-2 text-center', virtualized && 'border-0 p-0')}>
+                <div class={cn('tree-cell', virtualized && 'box-border flex h-[var(--tree-row-height)] items-center gap-1 overflow-hidden px-3 whitespace-nowrap [&>[role=alert]]:min-w-0 [&>[role=alert]]:truncate [&>button]:max-h-[var(--tree-row-height)] [&>button]:shrink-0')}>
                 <Checkbox
                   checked={isSelected}
                   indeterminate={partial}
@@ -551,17 +551,17 @@
               {#if !mergeSpec?.skip}
               {@const val = row.record[col.key]}
               <td
-                class="px-3 py-2"
+                class={cn('px-3 py-2', virtualized && 'border-0 p-0')}
                 rowspan={mergeSpec && mergeSpec.rowSpan > 1 ? mergeSpec.rowSpan : undefined}
                 colspan={mergeSpec && mergeSpec.colSpan > 1 ? mergeSpec.colSpan : undefined}
                 data-merged-rowspan={mergeSpec && mergeSpec.rowSpan > 1 ? mergeSpec.rowSpan : undefined}
                 data-merged-colspan={mergeSpec && mergeSpec.colSpan > 1 ? mergeSpec.colSpan : undefined}
               >
-                <div class="tree-cell">
+                <div class={cn('tree-cell', virtualized && 'box-border flex h-[var(--tree-row-height)] items-center gap-1 overflow-hidden px-3 whitespace-nowrap [&>[role=alert]]:min-w-0 [&>[role=alert]]:truncate [&>button]:max-h-[var(--tree-row-height)] [&>button]:shrink-0')}>
                 {#if colIdx === 0}
                   <!-- Primary tree node column with indent -->
                   <div
-                    class="tree-node-content flex items-center gap-1.5"
+                    class={cn('tree-node-content flex items-center gap-1.5', virtualized && 'min-w-0 overflow-hidden')}
                     style="padding-inline-start: {row.level * 20}px;"
                   >
                     {#if row.hasChildren}
@@ -614,8 +614,8 @@
             {/each}
 
             {#if rowActions}
-              <td class="w-20 px-3 py-2 text-end">
-                <div class="tree-cell">
+              <td class={cn('w-20 px-3 py-2 text-end', virtualized && 'border-0 p-0')}>
+                <div class={cn('tree-cell', virtualized && 'box-border flex h-[var(--tree-row-height)] items-center gap-1 overflow-hidden px-3 whitespace-nowrap [&>[role=alert]]:min-w-0 [&>[role=alert]]:truncate [&>button]:max-h-[var(--tree-row-height)] [&>button]:shrink-0')}>
                 {@render rowActions({ record: row.record, id: row.id })}
                 </div>
               </td>
@@ -630,7 +630,7 @@
         {/each}
         {/key}
         {#if virtualized && windowEnd < flattenedRows.length}
-          <tr aria-hidden="true" class="tree-spacer"><td colspan={cellCount}
+          <tr aria-hidden="true" class="tree-spacer"><td colspan={cellCount} class="border-0 p-0"
             style={`height: ${(flattenedRows.length - windowEnd) * normalizedRowHeight}px;`}></td></tr>
         {/if}
       </tbody>
@@ -638,62 +638,3 @@
   </div>
   {/if}
 </div>
-
-<style>
-  .tree-sort {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .tree-table-virtual .tree-node-content {
-    display: flex;
-    align-items: center;
-    min-width: 0;
-    overflow: hidden;
-  }
-  .tree-table-virtual .tree-cell > [role='alert'] {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .tree-table-virtual .tree-cell > :global(button) {
-    flex-shrink: 0;
-    max-height: var(--tree-row-height);
-  }
-  .tree-table-virtual table {
-    table-layout: fixed;
-    border-collapse: separate;
-    border-spacing: 0;
-  }
-  .tree-table-virtual thead {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background: var(--background, white);
-  }
-  .tree-table-virtual th {
-    height: var(--tree-row-height);
-    box-sizing: border-box;
-    padding-block: 0;
-    overflow: hidden;
-    white-space: nowrap;
-  }
-  .tree-table-virtual td {
-    padding: 0;
-    border: 0;
-  }
-  .tree-table-virtual .tree-cell {
-    height: var(--tree-row-height);
-    box-sizing: border-box;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding-inline: 12px;
-    white-space: nowrap;
-  }
-  .tree-spacer td {
-    padding: 0;
-    border: 0;
-  }
-</style>

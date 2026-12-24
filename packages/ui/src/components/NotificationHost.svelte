@@ -45,7 +45,7 @@
 {#each groups as group (group.placement)}
   {@const isStacked = stackThreshold !== null && group.items.length > stackThreshold && !expandedPlacements[group.placement]}
   <div
-    class="svadmin-notification-host"
+    class="svadmin-notification-host pointer-events-none fixed top-5 end-5 z-[calc(var(--svadmin-z-index-base,1000)+3)] grid w-[min(var(--svadmin-notification-width,340px),calc(100vw-40px))] {isStacked ? 'gap-0' : 'gap-5'} data-[placement=top-left]:start-5 data-[placement=top-left]:end-auto data-[placement=bottom-right]:top-auto data-[placement=bottom-right]:bottom-5 data-[placement=bottom-left]:top-auto data-[placement=bottom-left]:bottom-5 data-[placement=bottom-left]:start-5 data-[placement=bottom-left]:end-auto data-[placement=top]:left-1/2 data-[placement=top]:right-auto data-[placement=top]:-translate-x-1/2 data-[placement=bottom]:top-auto data-[placement=bottom]:bottom-5 data-[placement=bottom]:left-1/2 data-[placement=bottom]:right-auto data-[placement=bottom]:-translate-x-1/2"
     role="region"
     data-placement={group.placement}
     data-stacked={isStacked ? 'true' : undefined}
@@ -56,17 +56,20 @@
     onmouseleave={() => { if (stackThreshold !== null) expandedPlacements = { ...expandedPlacements, [group.placement]: false }; }}
   >
     {#each group.items as item, itemIdx (item.id)}
+      {@const depth = isStacked ? Math.min(itemIdx, 3) : 0}
+      {@const progressToneClass = item.tone === 'success' ? 'bg-success' : item.tone === 'warning' ? 'bg-warning' : item.tone === 'danger' ? 'bg-destructive' : 'bg-primary'}
+      {@const iconToneClass = item.tone === 'success' ? 'text-success' : item.tone === 'warning' ? 'text-warning' : item.tone === 'danger' ? 'text-destructive' : 'text-info'}
       <section
-        class="svadmin-notification-host__item"
+        class="svadmin-notification-host__item group pointer-events-auto relative grid w-[var(--svadmin-notification-width,340px)] max-w-full grid-cols-[auto_minmax(0,1fr)_auto] gap-2.5 overflow-hidden rounded-[var(--svadmin-notification-radius,var(--radius))] border border-[var(--svadmin-notification-border-color,var(--border))] bg-[var(--svadmin-notification-bg,var(--card))] p-[var(--svadmin-notification-padding,20px)] text-foreground shadow-lg transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none {depth === 1 ? '-mt-[4.25rem] scale-[0.96] opacity-90' : depth === 2 ? '-mt-[4.25rem] scale-[0.92] opacity-80' : depth >= 3 ? 'pointer-events-none -mt-[4.25rem] scale-[0.88] opacity-0' : ''}"
         data-tone={item.tone}
         data-key={item.key}
-        data-stack-depth={isStacked ? Math.min(itemIdx, 3) : undefined}
+        data-stack-depth={isStacked ? depth : undefined}
         data-show-progress={item.showProgress && item.duration > 0 ? 'true' : undefined}
         role="status"
         onmouseenter={() => { if (item.pauseOnHover) controller.pauseTimer(item.id); }}
         onmouseleave={() => { if (item.pauseOnHover) controller.resumeTimer(item.id); }}
       >
-        <span class="svadmin-notification-host__icon mt-0.5 shrink-0" aria-hidden="true">
+        <span class="svadmin-notification-host__icon mt-0.5 shrink-0 {iconToneClass}" aria-hidden="true">
           {#if item.icon}
             {@render item.icon()}
           {:else if item.tone === 'success'}
@@ -79,28 +82,28 @@
             <Info size={16} class="text-primary" />
           {/if}
         </span>
-        <div class="svadmin-notification-host__content">
+        <div class="svadmin-notification-host__content min-w-0">
           {#if item.onClick}
             <button
               type="button"
               class="svadmin-notification-host__trigger block w-full cursor-pointer border-0 bg-transparent p-0 text-start"
               onclick={() => item.onClick?.()}
             >
-              <div class="svadmin-notification-host__title">
+              <div class="svadmin-notification-host__title mb-1 text-[length:var(--svadmin-text-section)] font-medium">
                 {#if typeof item.title === 'string'}{item.title}{:else}{@render item.title()}{/if}
               </div>
               {#if item.description}
-                <div class="svadmin-notification-host__description">
+                <div class="svadmin-notification-host__description m-0 text-[length:var(--svadmin-text-body)] leading-[1.5715] text-foreground">
                   {#if typeof item.description === 'string'}{item.description}{:else}{@render item.description()}{/if}
                 </div>
               {/if}
             </button>
           {:else}
-            <div class="svadmin-notification-host__title">
+            <div class="svadmin-notification-host__title mb-1 text-[length:var(--svadmin-text-section)] font-medium">
               {#if typeof item.title === 'string'}{item.title}{:else}{@render item.title()}{/if}
             </div>
             {#if item.description}
-              <div class="svadmin-notification-host__description">
+              <div class="svadmin-notification-host__description m-0 text-[length:var(--svadmin-text-body)] leading-[1.5715] text-foreground">
                 {#if typeof item.description === 'string'}{item.description}{:else}{@render item.description()}{/if}
               </div>
             {/if}
@@ -108,17 +111,26 @@
           {#if item.btn}
             <div class="mt-2">{@render item.btn(() => controller.close(item.id))}</div>
           {:else if item.actionLabel && item.onAction}
-            <button type="button" class="svadmin-notification-host__action" onclick={() => { item.onAction?.(); controller.close(item.id); }}>{item.actionLabel}</button>
+            <button
+              type="button"
+              class="svadmin-notification-host__action mt-[var(--svadmin-space-2)] cursor-pointer border-0 bg-transparent p-0 text-[length:var(--svadmin-text-body)] font-medium text-primary hover:underline"
+              onclick={() => { item.onAction?.(); controller.close(item.id); }}
+            >{item.actionLabel}</button>
           {/if}
         </div>
         {#if item.closable !== false}
-          <button type="button" class="svadmin-notification-host__close" aria-label={closeLabel} onclick={() => controller.close(item.id)}>
+          <button
+            type="button"
+            class="svadmin-notification-host__close inline-flex size-6 cursor-pointer items-center justify-center self-start rounded-[var(--radius-sm)] border-0 bg-transparent p-0 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-ring"
+            aria-label={closeLabel}
+            onclick={() => controller.close(item.id)}
+          >
             <X size={14} aria-hidden="true" />
           </button>
         {/if}
         {#if item.showProgress && item.duration > 0}
           <span
-            class="svadmin-notification-host__progress"
+            class="svadmin-notification-host__progress absolute inset-x-0 bottom-0 h-0.5 origin-left transition-transform ease-linear {progressToneClass}"
             data-svadmin-notification-progress
             aria-hidden="true"
             style={`--svadmin-notice-duration: ${item.duration}ms;`}
@@ -128,35 +140,3 @@
     {/each}
   </div>
 {/each}
-
-<style>
-  .svadmin-notification-host { position: fixed; z-index: calc(var(--svadmin-z-index-base, 1000) + 3); inset-block-start: 20px; inset-inline-end: 20px; display: grid; width: min(var(--svadmin-notification-width, 340px), calc(100vw - 40px)); gap: 20px; pointer-events: none; }
-  .svadmin-notification-host[data-placement='top-left'] { inset-inline-start: 20px; inset-inline-end: auto; }
-  .svadmin-notification-host[data-placement='bottom-right'] { inset-block-start: auto; inset-block-end: 20px; }
-  .svadmin-notification-host[data-placement='bottom-left'] { inset-block-start: auto; inset-block-end: 20px; inset-inline-start: 20px; inset-inline-end: auto; }
-  .svadmin-notification-host[data-placement='top'] { left: 50%; right: auto; transform: translateX(-50%); }
-  .svadmin-notification-host[data-placement='bottom'] { inset-block-start: auto; inset-block-end: 20px; left: 50%; right: auto; transform: translateX(-50%); }
-  .svadmin-notification-host__item { position: relative; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; width: var(--svadmin-notification-width, 340px); max-width: 100%; padding: var(--svadmin-notification-padding, 20px); border: 1px solid var(--svadmin-notification-border-color, var(--border)); border-radius: var(--svadmin-notification-radius, var(--radius)); background: var(--svadmin-notification-bg, var(--card)); color: var(--foreground); box-shadow: var(--svadmin-shadow-notification, 0 4px 12px rgb(0 0 0 / 0.15)); pointer-events: auto; transition: transform var(--svadmin-duration-2, 200ms) var(--svadmin-easing-standard, ease-out), opacity var(--svadmin-duration-2, 200ms) var(--svadmin-easing-standard, ease-out); animation: svadmin-notification-enter 200ms var(--svadmin-motion-easing, cubic-bezier(0.16, 1, 0.3, 1)); }
-  .svadmin-notification-host[data-stacked='true'] { gap: 0; }
-  .svadmin-notification-host[data-stacked='true'] .svadmin-notification-host__item[data-stack-depth='1'] { margin-top: -4.25rem; transform: scale(0.96); opacity: 0.9; }
-  .svadmin-notification-host[data-stacked='true'] .svadmin-notification-host__item[data-stack-depth='2'] { margin-top: -4.25rem; transform: scale(0.92); opacity: 0.78; }
-  .svadmin-notification-host[data-stacked='true'] .svadmin-notification-host__item[data-stack-depth='3'] { margin-top: -4.25rem; transform: scale(0.88); opacity: 0; pointer-events: none; }
-  .svadmin-notification-host__progress { position: absolute; inset-block-end: 0; inset-inline-start: 0; width: 100%; height: 2px; background: var(--primary); transform-origin: left center; animation: svadmin-notification-progress var(--svadmin-notice-duration, 3000ms) linear forwards; }
-  .svadmin-notification-host__item[data-tone='success'] .svadmin-notification-host__progress { background: var(--success); }
-  .svadmin-notification-host__item[data-tone='warning'] .svadmin-notification-host__progress { background: var(--warning); }
-  .svadmin-notification-host__item[data-tone='danger'] .svadmin-notification-host__progress { background: var(--destructive); }
-  .svadmin-notification-host__item:hover .svadmin-notification-host__progress { animation-play-state: paused; }
-  @keyframes svadmin-notification-progress { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-  @keyframes svadmin-notification-enter { from { opacity: 0; transform: translateY(-8px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
-  @media (prefers-reduced-motion: reduce) { .svadmin-notification-host__item, .svadmin-notification-host__progress { animation: none; } }
-  .svadmin-notification-host__item[data-tone='info'] .svadmin-notification-host__icon { color: var(--info); }
-  .svadmin-notification-host__item[data-tone='success'] .svadmin-notification-host__icon { color: var(--success); }
-  .svadmin-notification-host__item[data-tone='warning'] .svadmin-notification-host__icon { color: var(--warning); }
-  .svadmin-notification-host__item[data-tone='danger'] .svadmin-notification-host__icon { color: var(--destructive); }
-  .svadmin-notification-host__title { margin: 0 0 4px; font-size: var(--svadmin-text-section); font-weight: 500; }
-  .svadmin-notification-host__description { margin: 0; color: var(--foreground); font-size: var(--svadmin-text-body); line-height: 1.5715; }
-  .svadmin-notification-host__action { margin-block-start: var(--svadmin-space-2); padding: 0; border: 0; background: transparent; color: var(--primary); font-size: var(--svadmin-text-body); font-weight: 500; cursor: pointer; }
-  .svadmin-notification-host__close { align-self: start; width: 1.5rem; height: 1.5rem; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted-foreground); cursor: pointer; }
-  .svadmin-notification-host__close:hover { background: var(--muted); color: var(--foreground); }
-  .svadmin-notification-host__close:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
-</style>

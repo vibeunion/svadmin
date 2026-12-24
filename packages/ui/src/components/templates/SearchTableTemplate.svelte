@@ -210,7 +210,7 @@
 {/snippet}
 
 {#snippet toolbar()}
-  <div class="svadmin-search-table-template__toolbar">
+  <div class="svadmin-search-table-template__toolbar flex min-w-0 flex-1 flex-wrap items-center justify-between gap-[var(--svadmin-space-3)]">
     {#if filters}
       {@render filters()}
     {:else if filterItems?.length}
@@ -295,7 +295,7 @@
       {/if}
     {/if}
     {#if bulkActions || (selectable && selectedRowKeys.length > 0)}
-      <div class="svadmin-search-table-template__bulk">
+      <div class="svadmin-search-table-template__bulk flex flex-wrap gap-[var(--svadmin-space-2)]">
         {#if selectable && selectedRowKeys.length > 0}
           <Badge variant="secondary">
             {isZh ? `已选 ${selectedRowKeys.length} 项` : `${selectedRowKeys.length} selected`}
@@ -419,7 +419,7 @@
 {/snippet}
 
 {#snippet footerContent()}
-  <div class="svadmin-search-table-template__footer">
+  <div class="svadmin-search-table-template__footer flex min-w-0 flex-1 flex-wrap items-center justify-between gap-[var(--svadmin-space-3)]">
     {#if pagination}
       {@render pagination()}
     {:else if hasBuiltInPagination}
@@ -448,9 +448,3 @@
   {width}
   primaryLabel={isZh ? '查询结果' : 'Search results'}
 />
-
-<style>
-  .svadmin-search-table-template__toolbar { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--svadmin-space-3); min-width: 0; }
-  .svadmin-search-table-template__bulk { display: flex; flex-wrap: wrap; gap: var(--svadmin-space-2); }
-  .svadmin-search-table-template__footer { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--svadmin-space-3); min-width: 0; }
-</style>

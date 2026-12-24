@@ -12,11 +12,7 @@
 </script>
 
 {#if context.visibleCount === 0}
-  <p {...rest} class={cn('svadmin-ai-model-selector-empty', className)} data-slot="model-selector-empty" role="status">
+  <p {...rest} class={cn('svadmin-ai-model-selector-empty m-0 py-4 px-2 text-muted-foreground text-[length:.8125rem] text-center', className)} data-slot="model-selector-empty" role="status">
     {#if children}{@render children()}{:else}No models found.{/if}
   </p>
 {/if}
-
-<style>
-  .svadmin-ai-model-selector-empty { margin: 0; padding: 1rem .5rem; color: var(--muted-foreground, currentColor); font-size: .8125rem; text-align: center; }
-</style>

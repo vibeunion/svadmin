@@ -687,7 +687,7 @@
     <CopilotPanelArtifactDock open={enableArtifactStudio && artifactStudioOpen} artifacts={extractedArtifacts} onClose={() => { artifactStudioOpen = false; }} />
 
     {#if provider}
-      <form class={cn('svadmin-copilot-composer border-t border-border p-4', slotMap.classes.composer)} style={slotMap.styles.composer} data-slot="copilot-panel-composer" onsubmit={(e) => { e.preventDefault(); submitDraft(); }}>
+      <form class={cn('svadmin-copilot-composer flex flex-col gap-1.5 border-t border-border bg-card p-4', slotMap.classes.composer)} style={slotMap.styles.composer} data-slot="copilot-panel-composer" onsubmit={(e) => { e.preventDefault(); submitDraft(); }}>
         <CopilotReferenceDrawer
           bind:open={referenceDrawerOpen}
           {references}
@@ -710,16 +710,16 @@
           <PromptSlotBar slots={slotPack.slots} bind:values={slotValues} disabled={false} />
           <div class="flex flex-wrap gap-1" data-testid="copilot-inline-slot-inserters">
             {#each slotPack.slots as slotDef (slotDef.key)}
-              <button type="button" class="svadmin-copilot-slot-pill" data-insert-inline-slot={slotDef.key} onclick={() => { followUpDraft = insertInlineSlotToken(followUpDraft, slotDef.key, slotValues[slotDef.key]); caretPos = followUpDraft.length; }}>+[{slotDef.key}]</button>
+              <button type="button" class="svadmin-copilot-slot-pill cursor-pointer rounded border border-dashed border-border bg-transparent px-1.5 py-0.5 font-mono text-[0.625rem] text-muted-foreground transition-colors hover:border-primary hover:text-primary" data-insert-inline-slot={slotDef.key} onclick={() => { followUpDraft = insertInlineSlotToken(followUpDraft, slotDef.key, slotValues[slotDef.key]); caretPos = followUpDraft.length; }}>+[{slotDef.key}]</button>
             {/each}
           </div>
         {/if}
         {#if inlineChips.length > 0}
           <div class="flex flex-wrap gap-1.5" data-testid="copilot-inline-slot-chips">
             {#each inlineChips as chip (chip.key)}
-              <label class="svadmin-copilot-inline-fill">
+              <label class="svadmin-copilot-inline-fill inline-flex items-center gap-1 rounded border border-border bg-muted px-1.5 py-0.5 text-[0.6875rem] text-foreground">
                 <span>{chip.label}:</span>
-                <input type="text" aria-label="Fill inline token {chip.key}" value={chip.resolvedValue} oninput={(e) => { followUpDraft = updateInlineSlotTokenValue(followUpDraft, chip.key, (e.currentTarget as HTMLInputElement).value); }} />
+                <input type="text" class="w-[5.5rem] border-0 bg-transparent font-mono text-[0.6875rem] text-primary outline-none" aria-label="Fill inline token {chip.key}" value={chip.resolvedValue} oninput={(e) => { followUpDraft = updateInlineSlotTokenValue(followUpDraft, chip.key, (e.currentTarget as HTMLInputElement).value); }} />
               </label>
             {/each}
           </div>
@@ -730,17 +730,17 @@
         {#if draftAttachments.length > 0}
           <div class="flex flex-wrap items-center gap-1.5" data-testid="copilot-attachments-bar">
             {#each draftAttachments as att (att.id)}
-              <span class="svadmin-copilot-att-chip" data-copilot-attachment={att.name}>
-                {#if att.imageDataUrl}<img src={att.imageDataUrl} alt={att.name} class="svadmin-copilot-att-mini-thumb" />{/if}
+              <span class="svadmin-copilot-att-chip inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2 py-0.5 text-[0.6875rem] text-foreground" data-copilot-attachment={att.name}>
+                {#if att.imageDataUrl}<img src={att.imageDataUrl} alt={att.name} class="svadmin-copilot-att-mini-thumb size-[1.125rem] rounded-[3px] object-cover" />{/if}
                 <span class="truncate max-w-[8rem]">{att.name}</span>
                 <button type="button" aria-label="Remove {att.name}" onclick={() => { draftAttachments = draftAttachments.filter((i) => i.id !== att.id); }}>×</button>
               </span>
             {/each}
           </div>
         {/if}
-        <div class="svadmin-copilot-input-row">
+        <div class="svadmin-copilot-input-row flex items-center gap-1.5">
           {#if providerDefaults.allowAttachments}
-            <label class="svadmin-copilot-btn px-2" title="Attach context file">
+            <label class="svadmin-copilot-btn inline-flex h-8 cursor-pointer items-center justify-center rounded border border-border bg-card px-2 text-xs font-medium text-foreground transition-colors hover:bg-[var(--fill-2,var(--muted))]" title="Attach context file">
               <input type="file" multiple class="sr-only" aria-label="Attach file" data-testid="copilot-attach-input" onchange={(e) => { const inp = e.currentTarget as HTMLInputElement; void ingestFiles(Array.from(inp.files ?? [])).then(() => { inp.value = ''; }); }} />
               <Paperclip size={13} aria-hidden="true" />
             </label>
@@ -748,7 +748,7 @@
           <input
             bind:this={composerInputEl}
             type="text"
-            class="svadmin-copilot-input"
+            class="svadmin-copilot-input h-8 min-w-0 flex-1 rounded border border-[var(--fill-2,var(--border))] bg-[var(--fill-2,var(--muted))] px-2.5 text-[0.8125rem] text-foreground outline-none transition-colors focus:border-primary focus:bg-card"
             aria-label="Ask Copilot"
             placeholder={hasActiveStream ? 'Type to queue next follow-up…' : 'Ask, type / or @, or paste screenshot…'}
             bind:value={followUpDraft}
@@ -763,16 +763,16 @@
           {#if maxContextTokens > 0}
             {@const budget = estimateContextTokenBudget({ draftText: followUpDraft, historyTexts: turns.map((t) => { const br = activeBranchOfTurn(t); return br ? `${br.prompt}\n${br.text}` : ''; }), attachmentCount: draftAttachments.length, maxTokens: maxContextTokens })}
             <span
-              class="svadmin-copilot-budget"
+              class="svadmin-copilot-budget inline-flex h-6 items-center rounded-full border border-border px-1.5 font-mono text-[0.6875rem] text-muted-foreground tabular-nums data-[budget-status=critical]:border-destructive data-[budget-status=critical]:text-destructive data-[budget-status=warning]:border-warning data-[budget-status=warning]:text-warning"
               data-testid="copilot-token-budget"
               data-budget-status={budget.status}
               title={`${budget.usedTokens.toLocaleString()} / ${budget.maxTokens.toLocaleString()} tokens (${budget.percent}%)`}
             >{budget.percent}%</span>
           {/if}
           {#if hasActiveStream}
-            <button type="button" class="svadmin-copilot-btn" aria-label="Stop active stream" data-testid="copilot-stop-active" onclick={() => controllerPool.cancelSession(activeSessionId)}><Square size={12} aria-hidden="true" /></button>
+            <button type="button" class="svadmin-copilot-btn inline-flex h-8 cursor-pointer items-center justify-center rounded border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-[var(--fill-2,var(--muted))] disabled:cursor-not-allowed disabled:opacity-50" aria-label="Stop active stream" data-testid="copilot-stop-active" onclick={() => controllerPool.cancelSession(activeSessionId)}><Square size={12} aria-hidden="true" /></button>
           {/if}
-          <button type="submit" class="svadmin-copilot-btn svadmin-copilot-btn--primary" aria-label="Send copilot query"><Send size={14} aria-hidden="true" /></button>
+          <button type="submit" class="svadmin-copilot-btn svadmin-copilot-btn--primary inline-flex h-8 cursor-pointer items-center justify-center rounded border border-primary bg-primary px-2.5 text-xs font-medium text-primary-foreground transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50" aria-label="Send copilot query"><Send size={14} aria-hidden="true" /></button>
         </div>
       </form>
     {/if}

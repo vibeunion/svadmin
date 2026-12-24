@@ -39,7 +39,7 @@
     {...rest}
     {type}
     {title}
-    class={cn('svadmin-ai-message-action', className)}
+    class={cn('svadmin-ai-message-action inline-flex min-h-8 items-center justify-center gap-1.5 border border-transparent rounded-md py-1.5 px-2.5 bg-transparent text-muted-foreground [font:inherit] text-[length:0.8125rem] cursor-pointer data-[size=xs]:min-h-6 data-[size=xs]:py-[0.2rem] data-[size=xs]:px-[0.4rem] data-[size=xs]:text-xs data-[size=lg]:min-h-10 data-[size=lg]:px-4 data-[size^=icon]:w-8 data-[size^=icon]:p-0 data-[size=icon-xs]:w-6 data-[size=icon-xs]:min-h-6 data-[size=icon-lg]:w-10 data-[size=icon-lg]:min-h-10 data-[variant=outline]:border-border data-[variant=default]:bg-primary data-[variant=default]:text-[var(--primary-foreground,_Canvas)] data-[variant=secondary]:bg-secondary data-[variant=secondary]:text-secondary-foreground data-[variant=destructive]:bg-destructive data-[variant=destructive]:text-[var(--destructive-foreground,_Canvas)] data-[variant=link]:px-0 data-[variant=link]:text-primary data-[variant=link]:underline data-[variant=link]:underline-offset-[0.2rem] data-[variant=ghost]:enabled:hover:bg-muted data-[variant=ghost]:enabled:hover:text-foreground data-[variant=outline]:enabled:hover:bg-muted data-[variant=outline]:enabled:hover:text-foreground data-[variant=default]:enabled:hover:bg-[color-mix(in_oklch,_var(--primary,_currentColor)_88%,_var(--background,_Canvas))] data-[variant=default]:enabled:hover:text-[var(--primary-foreground,_Canvas)] data-[variant=secondary]:enabled:hover:bg-[color-mix(in_oklch,_var(--secondary,_var(--muted,_transparent))_80%,_var(--foreground,_currentColor))] data-[variant=secondary]:enabled:hover:text-secondary-foreground data-[variant=destructive]:enabled:hover:bg-[color-mix(in_oklch,_var(--destructive,_currentColor)_88%,_var(--background,_Canvas))] data-[variant=destructive]:enabled:hover:text-[var(--destructive-foreground,_Canvas)] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2', className)}
     data-slot="message-action"
     data-size={size}
     data-variant={variant}
@@ -50,23 +50,3 @@
   </button>
   {/snippet}
 </Tooltip>
-
-<style>
-  .svadmin-ai-message-action { display: inline-flex; min-height: 2rem; align-items: center; justify-content: center; gap: 0.375rem; border: 1px solid transparent; border-radius: min(var(--radius, 0.5rem), 0.375rem); padding: 0.375rem 0.625rem; background: transparent; color: var(--muted-foreground, currentColor); font: inherit; font-size: 0.8125rem; cursor: pointer; }
-  .svadmin-ai-message-action[data-size='xs'] { min-height: 1.5rem; padding: 0.2rem 0.4rem; font-size: 0.75rem; }
-  .svadmin-ai-message-action[data-size='lg'] { min-height: 2.5rem; padding-inline: 1rem; }
-  .svadmin-ai-message-action[data-size^='icon'] { width: 2rem; padding: 0; }
-  .svadmin-ai-message-action[data-size='icon-xs'] { width: 1.5rem; min-height: 1.5rem; }
-  .svadmin-ai-message-action[data-size='icon-lg'] { width: 2.5rem; min-height: 2.5rem; }
-  .svadmin-ai-message-action[data-variant='outline'] { border-color: var(--border, currentColor); }
-  .svadmin-ai-message-action[data-variant='default'] { background: var(--primary, currentColor); color: var(--primary-foreground, Canvas); }
-  .svadmin-ai-message-action[data-variant='secondary'] { background: var(--secondary, var(--muted, transparent)); color: var(--secondary-foreground, var(--foreground, currentColor)); }
-  .svadmin-ai-message-action[data-variant='destructive'] { background: var(--destructive, currentColor); color: var(--destructive-foreground, Canvas); }
-  .svadmin-ai-message-action[data-variant='link'] { padding-inline: 0; color: var(--primary, currentColor); text-decoration: underline; text-underline-offset: 0.2rem; }
-  .svadmin-ai-message-action[data-variant='ghost']:hover:not(:disabled), .svadmin-ai-message-action[data-variant='outline']:hover:not(:disabled) { background: var(--muted, transparent); color: var(--foreground, currentColor); }
-  .svadmin-ai-message-action[data-variant='default']:hover:not(:disabled) { background: color-mix(in oklch, var(--primary, currentColor) 88%, var(--background, Canvas)); color: var(--primary-foreground, Canvas); }
-  .svadmin-ai-message-action[data-variant='secondary']:hover:not(:disabled) { background: color-mix(in oklch, var(--secondary, var(--muted, transparent)) 80%, var(--foreground, currentColor)); color: var(--secondary-foreground, var(--foreground, currentColor)); }
-  .svadmin-ai-message-action[data-variant='destructive']:hover:not(:disabled) { background: color-mix(in oklch, var(--destructive, currentColor) 88%, var(--background, Canvas)); color: var(--destructive-foreground, Canvas); }
-  .svadmin-ai-message-action:disabled { cursor: not-allowed; opacity: 0.5; }
-  .svadmin-ai-message-action:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-</style>

@@ -489,3 +489,53 @@ export {
   type SubagentTaskSemanticSlot,
   type SubagentTaskStatus,
 } from './components/SubagentTaskCard.svelte';
+
+// Horizon-24 Lane 3: pure-Tailwind McpServerStatusCard.
+export {
+  default as McpServerStatusCard,
+  computeMcpFleetSummary,
+  type McpFleetSummary,
+  type McpServerConnectionStatus,
+  type McpServerEntry,
+  type McpServerSemanticSlot,
+  type McpServerStatusCardProps,
+  type McpServerTransportKind,
+} from './components/McpServerStatusCard.svelte';
+
+// Horizon-25 Lane 3: pure-Tailwind GuardrailPolicyCard.
+export {
+  default as GuardrailPolicyCard,
+  computeGuardrailVerdictSummary,
+  type GuardrailInspectionStage,
+  type GuardrailPolicyCardProps,
+  type GuardrailPolicyCategory,
+  type GuardrailPolicyRuleEntry,
+  type GuardrailRuleVerdict,
+  type GuardrailSemanticSlot,
+  type GuardrailVerdictSummary,
+} from './components/GuardrailPolicyCard.svelte';
+
+// Horizon-26 Lane 3: pure-Tailwind RetrievalProvenanceCard.
+export {
+  default as RetrievalProvenanceCard,
+  computeRetrievalProvenanceSummary,
+  type RetrievalChunkEntry,
+  type RetrievalGroundingStatus,
+  type RetrievalProvenanceCardProps,
+  type RetrievalProvenanceSemanticSlot,
+  type RetrievalProvenanceSummary,
+  type RetrievalStrategyKind,
+} from './components/RetrievalProvenanceCard.svelte';
+
+// Horizon-27 Lane 3: pure-Tailwind EvalScorecard.
+export {
+  default as EvalScorecard,
+  computeEvalScorecardSummary,
+  type EvalDimensionEntry,
+  type EvalFailureCaseEntry,
+  type EvalRubricCategory,
+  type EvalScorecardProps,
+  type EvalScorecardSemanticSlot,
+  type EvalScorecardSummary,
+  type EvalVerdictStatus,
+} from './components/EvalScorecard.svelte';

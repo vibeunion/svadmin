@@ -54,14 +54,14 @@
 </script>
 
 {#snippet toolbar()}
-  <div class="svadmin-card-list-template__toolbar">
+  <div class="svadmin-card-list-template__toolbar flex min-w-0 flex-1 flex-wrap items-center justify-between gap-[var(--svadmin-space-3)]">
     {#if tabs}{@render tabs()}{/if}
     {#if filters}{@render filters()}{/if}
   </div>
 {/snippet}
 
 {#snippet content()}
-  <div class="svadmin-card-list-template__content">
+  <div class="svadmin-card-list-template__content grid min-w-0 gap-[var(--svadmin-space-4)]">
     {#if addCard}
       {@render addCard()}
     {:else if onAddCard && items}
@@ -143,8 +143,3 @@
   {width}
   primaryLabel={isZh ? '卡片列表' : 'Cards'}
 />
-
-<style>
-  .svadmin-card-list-template__toolbar { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--svadmin-space-3); min-width: 0; }
-  .svadmin-card-list-template__content { display: grid; gap: var(--svadmin-space-4); min-width: 0; }
-</style>

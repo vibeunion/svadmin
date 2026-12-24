@@ -336,16 +336,17 @@
 
 <div
   class={cn(
-    'relative select-none rounded-md border border-border bg-card p-3 shadow-md transition-all',
-    isShaking && 'animate-shake',
+    'relative select-none rounded-[4px] border border-border bg-card p-3 shadow-sm transition-all duration-150',
+    isShaking && 'border-destructive ring-1 ring-destructive/30',
     className
   )}
   style="width: {width + 26}px;"
   data-svadmin-component="SliderCaptcha"
+  data-shaking={isShaking ? 'true' : undefined}
 >
   <!-- 拼图展示区 -->
   <div
-    class="relative overflow-hidden rounded-lg border border-border/80 bg-muted"
+    class="relative overflow-hidden rounded-[4px] border border-border/80 bg-muted"
     style="width: {width}px; height: {height}px;"
   >
     <!-- 背景 Canvas -->
@@ -368,7 +369,7 @@
     <!-- 刷新按钮 -->
     <button
       type="button"
-      class="absolute top-2 right-2 rounded-md bg-black/40 p-1.5 text-white/90 backdrop-blur-sm hover:bg-black/60 hover:text-white transition-all disabled:opacity-40"
+      class="absolute top-2 right-2 cursor-pointer rounded-[2px] border border-border/70 bg-card/85 p-1.5 text-foreground backdrop-blur-sm transition-colors hover:bg-card disabled:opacity-40"
       onclick={handleRefreshClick}
       title={t('captcha.refresh', '换一张')}
       aria-label="Refresh Captcha"
@@ -381,7 +382,7 @@
 
   <!-- 滑动轨道 -->
   <div
-    class="relative mt-3 h-10 w-full overflow-hidden rounded-lg border border-border bg-muted/60 text-xs text-muted-foreground flex items-center justify-center font-medium"
+    class="relative mt-3 flex h-10 w-full items-center justify-center overflow-hidden rounded-[2px] border border-border bg-[var(--svadmin-fill-2,var(--muted))] text-xs font-medium text-muted-foreground"
   >
     <!-- 已经滑过的进度背景 -->
     <div
@@ -422,12 +423,12 @@
       aria-valuemax={maxSlide}
       aria-valuenow={currentX}
       class={cn(
-        'absolute top-0 bottom-0 flex items-center justify-center rounded-md border shadow-sm cursor-grab active:cursor-grabbing transition-colors z-20',
+        'absolute top-0 bottom-0 z-20 flex cursor-grab items-center justify-center rounded-[2px] border shadow-xs transition-colors active:cursor-grabbing',
         status === 'success'
           ? 'bg-primary text-primary-foreground border-primary'
           : status === 'fail'
             ? 'bg-destructive text-destructive-foreground border-destructive'
-            : 'bg-background text-foreground border-border hover:bg-muted active:scale-95',
+            : 'bg-card text-foreground border-border hover:bg-muted active:scale-95',
         disabled && 'cursor-not-allowed opacity-50'
       )}
       style="left: {currentX}px; width: {handleWidth}px;"
@@ -445,14 +446,3 @@
     </div>
   </div>
 </div>
-
-<style>
-  @keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    20%, 60% { transform: translateX(-6px); }
-    40%, 80% { transform: translateX(6px); }
-  }
-  .animate-shake {
-    animation: shake 0.4s ease-in-out;
-  }
-</style>

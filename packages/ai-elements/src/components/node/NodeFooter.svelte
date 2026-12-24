@@ -7,10 +7,6 @@
   let { class: className = '', children, ...rest }: Props = $props();
 </script>
 
-<footer {...rest} class={cn('svadmin-ai-node__footer', className)} data-slot="node-footer">
+<footer {...rest} class={cn('svadmin-ai-node__footer flex min-w-0 items-center gap-2 p-3 border-t border-border rounded-[0_0_min(var(--radius,_0.5rem),_0.5rem)_min(var(--radius,_0.5rem),_0.5rem)] bg-secondary', className)} data-slot="node-footer">
   {@render children?.()}
 </footer>
-
-<style>
-  .svadmin-ai-node__footer { display: flex; min-width: 0; align-items: center; gap: 0.5rem; padding: 0.75rem; border-top: 1px solid var(--border, currentColor); border-radius: 0 0 min(var(--radius, 0.5rem), 0.5rem) min(var(--radius, 0.5rem), 0.5rem); background: var(--secondary, var(--muted, transparent)); }
-</style>

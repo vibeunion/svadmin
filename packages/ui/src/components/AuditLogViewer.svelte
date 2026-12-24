@@ -213,7 +213,7 @@
 {#if drawerOpen && drawerLog}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <div class="fixed inset-0 z-[100] flex justify-end bg-black/40 backdrop-blur-sm" onclick={closeSnapshot}>
+  <div class="fixed inset-0 z-[100] flex justify-end bg-[var(--svadmin-mask,color-mix(in_oklab,var(--foreground)_40%,transparent))] backdrop-blur-sm" onclick={closeSnapshot}>
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <div class="bg-card shadow-[var(--shadow-overlay)] w-full max-w-2xl h-full flex flex-col animate-in slide-in-from-right duration-300" onclick={(e) => e.stopPropagation()}>

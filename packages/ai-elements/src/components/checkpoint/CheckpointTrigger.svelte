@@ -30,39 +30,10 @@
   {...rest}
   {type}
   title={title ?? tooltip}
-  class={cn('svadmin-ai svadmin-ai-checkpoint-trigger', className)}
+  class={cn('svadmin-ai svadmin-ai-checkpoint-trigger inline-flex min-h-8 flex-none items-center justify-center border border-transparent rounded-md py-1.5 px-2.5 bg-transparent text-muted-foreground [font:inherit] text-[length:0.8125rem] cursor-pointer data-[variant=outline]:border-border data-[variant=default]:bg-primary data-[variant=default]:text-[var(--primary-foreground,_Canvas)] data-[variant=secondary]:bg-secondary data-[variant=secondary]:text-secondary-foreground data-[variant=destructive]:bg-destructive data-[variant=destructive]:text-[var(--destructive-foreground,_Canvas)] data-[variant=link]:text-primary data-[variant=link]:underline data-[size=lg]:min-h-10 data-[size=lg]:px-3.5 data-[size=icon]:w-9 data-[size=icon]:p-0 enabled:hover:bg-secondary enabled:hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2', className)}
   data-slot="checkpoint-trigger"
   data-variant={variant}
   data-size={size}
 >
   {@render children?.()}
 </button>
-
-<style>
-  .svadmin-ai-checkpoint-trigger {
-    display: inline-flex;
-    min-height: 2rem;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid transparent;
-    border-radius: min(var(--radius, 0.5rem), 0.375rem);
-    padding: 0.375rem 0.625rem;
-    background: transparent;
-    color: var(--muted-foreground, currentColor);
-    font: inherit;
-    font-size: 0.8125rem;
-    cursor: pointer;
-  }
-
-  .svadmin-ai-checkpoint-trigger[data-variant='outline'] { border-color: var(--border, currentColor); }
-  .svadmin-ai-checkpoint-trigger[data-variant='default'] { background: var(--primary, currentColor); color: var(--primary-foreground, Canvas); }
-  .svadmin-ai-checkpoint-trigger[data-variant='secondary'] { background: var(--secondary, var(--muted, transparent)); color: var(--secondary-foreground, var(--foreground, currentColor)); }
-  .svadmin-ai-checkpoint-trigger[data-variant='destructive'] { background: var(--destructive, currentColor); color: var(--destructive-foreground, Canvas); }
-  .svadmin-ai-checkpoint-trigger[data-variant='link'] { color: var(--primary, currentColor); text-decoration: underline; }
-  .svadmin-ai-checkpoint-trigger[data-size='lg'] { min-height: 2.5rem; padding-inline: 0.875rem; }
-  .svadmin-ai-checkpoint-trigger[data-size='icon'] { width: 2.25rem; padding: 0; }
-  .svadmin-ai-checkpoint-trigger:hover:not(:disabled) { background: var(--secondary, var(--muted, transparent)); color: var(--foreground, currentColor); }
-  .svadmin-ai-checkpoint-trigger:disabled { cursor: not-allowed; opacity: 0.5; }
-  .svadmin-ai-checkpoint-trigger:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-</style>

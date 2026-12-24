@@ -393,7 +393,7 @@ function evaluateOpenUILexerSnapshot(
     widgetsByVar.set(stmt.lhs, createdNode);
     orderedWidgetVars.push(stmt.lhs);
     const boundParamRaw =
-      createdNode.type === 'alert-banner' || createdNode.type === 'command-snippet'
+      createdNode.type === 'alert-banner' || createdNode.type === 'command-snippet' || createdNode.type === 'property-card' || createdNode.type === 'slo-burn-card' || createdNode.type === 'quota-usage-card' || createdNode.type === 'anomaly-alert-card'
         ? createdNode.props['actionParam']
         : createdNode.type === 'empty-placeholder'
           ? createdNode.props['resetParam']
@@ -406,7 +406,12 @@ function evaluateOpenUILexerSnapshot(
               createdNode.type === 'search-box' ||
               createdNode.type === 'toggle-card' ||
               createdNode.type === 'tree-outline' ||
-              createdNode.type === 'range-filter'
+              createdNode.type === 'range-filter' ||
+              createdNode.type === 'select-filter' ||
+              createdNode.type === 'log-stream' ||
+              createdNode.type === 'multi-select-filter' ||
+              createdNode.type === 'approval-gate' ||
+              createdNode.type === 'runbook-step-list' || createdNode.type === 'trace-span-waterfall' || createdNode.type === 'decision-matrix-card' || createdNode.type === 'date-preset-bar' || createdNode.type === 'filter-chip-bar' || createdNode.type === 'cohort-heatmap-card' || createdNode.type === 'dependency-graph-card'
             ? createdNode.props['param']
             : undefined;
     if (typeof boundParamRaw === 'string') {

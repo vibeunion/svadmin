@@ -11,10 +11,6 @@
   let { class: className = '', children, ...rest }: Props = $props();
 </script>
 
-<div {...rest} class={cn('svadmin-ai-artifact-part__header', className)} data-slot="artifact-header">
+<div {...rest} class={cn('svadmin-ai-artifact-part__header flex items-center justify-between gap-3 border-b border-border py-3 px-4 bg-muted', className)} data-slot="artifact-header">
   {@render children?.()}
 </div>
-
-<style>
-  .svadmin-ai-artifact-part__header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; border-bottom: 1px solid var(--border, currentColor); padding: .75rem 1rem; background: var(--muted, transparent); }
-</style>

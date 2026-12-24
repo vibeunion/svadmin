@@ -1,3 +1,2 @@
 <script lang="ts">import type { Snippet } from 'svelte'; import type { HTMLAttributes } from 'svelte/elements'; import { cn } from '../../utils.js'; interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class'> { class?: string; children?: Snippet; } let { class: className = '', children, ...rest }: Props = $props();</script>
-<div {...rest} class={cn('svadmin-ai-schema-part__header', className)} data-slot="schema-display-header">{@render children?.()}</div>
-<style>.svadmin-ai-schema-part__header { display: flex; align-items: center; gap: .75rem; border-bottom: 1px solid var(--border, currentColor); padding: .75rem; }</style>
+<div {...rest} class={cn('svadmin-ai-schema-part__header flex items-center gap-3 border-b border-border p-3', className)} data-slot="schema-display-header">{@render children?.()}</div>

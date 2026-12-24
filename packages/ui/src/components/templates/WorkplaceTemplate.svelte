@@ -87,7 +87,7 @@
 {/snippet}
 
 {#snippet dataPrimary()}
-  <div class="svadmin-workplace-template__primary">
+  <div class="svadmin-workplace-template__primary grid min-w-0 gap-[var(--svadmin-space-4)]">
     {#if projects?.length}
       <div class="grid gap-4 sm:grid-cols-2">
         {#each projects as project (project.id)}
@@ -102,7 +102,7 @@
 {/snippet}
 
 {#snippet context()}
-  <div class="svadmin-workplace-template__context">
+  <div class="svadmin-workplace-template__context grid min-w-0 gap-[var(--svadmin-space-4)]">
     {#if secondary}{@render secondary()}{/if}
     {#if contentPercentage}{@render contentPercentage()}{/if}
     {#if media}{@render media()}{/if}
@@ -155,8 +155,3 @@
   primaryLabel={isZh ? '工作区' : 'Work area'}
   secondaryLabel={isZh ? '上下文' : 'Context'}
 />
-
-<style>
-  .svadmin-workplace-template__primary,
-  .svadmin-workplace-template__context { display: grid; gap: var(--svadmin-space-4); min-width: 0; }
-</style>

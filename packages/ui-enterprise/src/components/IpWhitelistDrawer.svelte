@@ -61,34 +61,24 @@
   }
 </script>
 
-<Sheet bind:open {...(onClose ? { onClose } : {})} closeLabel="Close IP whitelist drawer" class="svadmin-ip-drawer {className}"
+<Sheet bind:open {...(onClose ? { onClose } : {})} closeLabel="Close IP whitelist drawer" class="svadmin-ip-drawer flex !w-[min(1040px,100vw)] !max-w-[100vw] flex-col !p-0 {className}"
   onCloseRequest={close => { if (!pending && !editorBusy) close(); }}>
-  <div data-svadmin-component="IpWhitelistDrawer" role="dialog" aria-modal="true" aria-labelledby={`${uid}-title`}>
-  <header><h2 id={`${uid}-title`}>Network Security &amp; IP Access Rules</h2></header>
-  <div class="ip-mode-bar">
-    <label for={`${uid}-mode`}>Enforcement Mode</label>
-    <select id={`${uid}-mode`} class="svadmin-select" value={mode} onchange={changeMode} disabled={pending || editorBusy}>
-      <option value="WHITELIST">Whitelist Only</option><option value="BLACKLIST">Blacklist Block</option>
-    </select>
-    <span>Active rules: {activeCount} / {rules.length}</span>
-  </div>
-  {#if modeError}<p class="ip-mode-error" role="alert">{modeError}</p>{/if}
-  <div class="ip-drawer-body" inert={pending}>
-    <IpAccessRuleEditor bind:rules bind:busy={editorBusy} {mode} currentClientIp={clientIp}
-      {...(resolveClientIp ? { resolveClientIp: resolveIp } : {})}
-      {...(onChange ? { onChange } : {})} {...(onAddMyIp ? { onAddMyIp } : {})} />
-  </div>
+  <div class="flex min-h-0 flex-1 flex-col" data-svadmin-component="IpWhitelistDrawer" role="dialog" aria-modal="true" aria-labelledby={`${uid}-title`}>
+    <header class="border-b border-border py-5 ps-6 pe-12">
+      <h2 id={`${uid}-title`} class="m-0 text-[length:var(--svadmin-text-section,1rem)] font-medium text-foreground">Network Security &amp; IP Access Rules</h2>
+    </header>
+    <div class="ip-mode-bar flex flex-wrap items-center gap-3 border-b border-border p-4 text-[length:var(--svadmin-text-label,0.875rem)] sm:px-6 sm:py-4">
+      <label for={`${uid}-mode`}>Enforcement Mode</label>
+      <select id={`${uid}-mode`} class="svadmin-select w-auto max-w-full" value={mode} onchange={changeMode} disabled={pending || editorBusy}>
+        <option value="WHITELIST">Whitelist Only</option><option value="BLACKLIST">Blacklist Block</option>
+      </select>
+      <span class="ms-auto text-muted-foreground">Active rules: {activeCount} / {rules.length}</span>
+    </div>
+    {#if modeError}<p class="ip-mode-error m-0 px-6 py-4 text-[length:var(--svadmin-text-label,0.875rem)] text-destructive" role="alert">{modeError}</p>{/if}
+    <div class="ip-drawer-body min-h-0 overflow-y-auto p-4 sm:p-6" inert={pending}>
+      <IpAccessRuleEditor bind:rules bind:busy={editorBusy} {mode} currentClientIp={clientIp}
+        {...(resolveClientIp ? { resolveClientIp: resolveIp } : {})}
+        {...(onChange ? { onChange } : {})} {...(onAddMyIp ? { onAddMyIp } : {})} />
+    </div>
   </div>
 </Sheet>
-
-<style>
-  :global(.svadmin-ip-drawer.svadmin-sheet-panel) { display: flex; flex-direction: column; width: min(1040px, 100vw); max-width: 100vw; padding: 0; }
-  header { padding-block: 20px; padding-inline: 24px 48px; border-bottom: 1px solid var(--border); }
-  h2 { margin: 0; color: var(--foreground); font-size: var(--svadmin-text-section); font-weight: 500; }
-  .ip-mode-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 16px 24px; border-bottom: 1px solid var(--border); font-size: var(--svadmin-text-label); }
-  .ip-mode-bar select { width: auto; max-width: 100%; }
-  .ip-mode-bar span { margin-inline-start: auto; color: var(--muted-foreground); }
-  .ip-drawer-body { min-height: 0; overflow-y: auto; padding: 24px; }
-  .ip-mode-error { margin: 0; padding: 16px 24px; color: var(--destructive); font-size: var(--svadmin-text-label); }
-  @media (max-width: 600px) { .ip-drawer-body { padding: 16px; } .ip-mode-bar { padding: 16px; } }
-</style>

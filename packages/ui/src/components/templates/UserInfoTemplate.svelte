@@ -64,9 +64,9 @@
 </script>
 
 {#snippet content()}
-  <div class="svadmin-user-info-template">
+  <div class="svadmin-user-info-template grid min-w-0 gap-[var(--svadmin-space-5)]">
     {#if hasHeader}
-      <section class="svadmin-user-info-template__header" aria-label={isZh ? '个人资料头部' : 'Profile header'}>
+      <section class="svadmin-user-info-template__header min-w-0" aria-label={isZh ? '个人资料头部' : 'Profile header'}>
         {#if header}
           {@render header()}
         {:else if profile}
@@ -102,9 +102,11 @@
         {/if}
       </section>
     {/if}
-    <div class="svadmin-user-info-template__body" class:has-aside={hasAside}>
+    <div
+      class="svadmin-user-info-template__body grid min-w-0 gap-[var(--svadmin-space-5)] {hasAside ? 'has-aside grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)] md:items-start' : ''}"
+    >
       {#if hasProjects}
-        <section class="svadmin-user-info-template__projects" aria-label={isZh ? '参与项目' : 'Projects'}>
+        <section class="svadmin-user-info-template__projects grid min-w-0 gap-[var(--svadmin-space-4)]" aria-label={isZh ? '参与项目' : 'Projects'}>
           {#if projects}
             {@render projects()}
           {:else if projectItems?.length}
@@ -117,7 +119,7 @@
         </section>
       {/if}
       {#if hasAside}
-        <aside class="svadmin-user-info-template__aside">
+        <aside class="svadmin-user-info-template__aside grid min-w-0 gap-[var(--svadmin-space-4)]">
           {#if news}
             {@render news()}
           {:else if newsItems?.length}
@@ -144,15 +146,3 @@
   {width}
   primaryLabel={isZh ? '用户信息' : 'User information'}
 />
-
-<style>
-  .svadmin-user-info-template { display: grid; gap: var(--svadmin-space-5); min-width: 0; }
-  .svadmin-user-info-template__header { min-width: 0; }
-  .svadmin-user-info-template__body { display: grid; gap: var(--svadmin-space-5); min-width: 0; }
-  .svadmin-user-info-template__body.has-aside { grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); align-items: start; }
-  .svadmin-user-info-template__projects,
-  .svadmin-user-info-template__aside { display: grid; gap: var(--svadmin-space-4); min-width: 0; }
-  @media (max-width: 48rem) {
-    .svadmin-user-info-template__body.has-aside { grid-template-columns: minmax(0, 1fr); }
-  }
-</style>

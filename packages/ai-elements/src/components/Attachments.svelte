@@ -165,7 +165,7 @@
             'group/att relative flex min-w-[176px] max-w-[240px] shrink-0 flex-col gap-1 rounded-[4px] border px-2.5 py-2 text-xs transition-colors',
             overflow === 'scrollY' && 'max-w-none w-full',
             isError
-              ? 'border-destructive/50 bg-[var(--danger-light-1,rgba(239,68,68,0.08))] text-destructive'
+              ? 'border-destructive/50 bg-[var(--danger-light-1,color-mix(in_oklab,var(--destructive)_10%,transparent))] text-destructive'
               : 'border-border bg-card text-foreground hover:bg-[var(--svadmin-fill-1,var(--muted))]/40',
             semantic.classes['item'],
           )}

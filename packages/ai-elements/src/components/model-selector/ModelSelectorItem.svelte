@@ -74,7 +74,7 @@
   {type}
   disabled={isDisabled}
   hidden={!visible}
-  class={cn('svadmin-ai-model-selector-item', context.activeId === id && 'svadmin-ai-model-selector-item--active', className)}
+  class={cn('svadmin-ai-model-selector-item flex w-full min-w-0 items-center gap-2 p-2 border-0 rounded-md bg-transparent text-foreground [font:inherit] text-[length:.8125rem] text-left cursor-pointer enabled:hover:bg-muted disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2', context.activeId === id && 'svadmin-ai-model-selector-item--active bg-muted', className)}
   data-slot="model-selector-item"
   role="option"
   tabindex="-1"
@@ -85,10 +85,3 @@
 >
   {@render children?.()}
 </button>
-
-<style>
-  .svadmin-ai-model-selector-item { display: flex; width: 100%; min-width: 0; align-items: center; gap: .5rem; padding: .5rem; border: 0; border-radius: min(var(--radius, .5rem), .375rem); background: transparent; color: var(--foreground, currentColor); font: inherit; font-size: .8125rem; text-align: left; cursor: pointer; }
-  .svadmin-ai-model-selector-item:hover:not(:disabled), .svadmin-ai-model-selector-item--active { background: var(--muted, transparent); }
-  .svadmin-ai-model-selector-item:disabled { cursor: not-allowed; opacity: .45; }
-  .svadmin-ai-model-selector-item:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
-</style>

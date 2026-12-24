@@ -593,7 +593,7 @@
           class={cn(
             'tree-select-control',
             'svadmin-tree-select-trigger',
-            'group/trigger flex min-h-8 w-full items-center justify-between rounded-[2px] border px-2.5 py-1 text-sm placeholder:text-muted-foreground focus-within:border-[var(--ring)] focus-within:bg-card disabled:cursor-not-allowed text-start transition-colors',
+            'group/trigger relative isolate min-w-0 flex min-h-8 w-full items-center justify-between rounded-[2px] border px-2.5 py-1 text-sm placeholder:text-muted-foreground focus-within:border-[var(--ring)] focus-within:bg-card disabled:cursor-not-allowed text-start transition-colors',
             variant === 'outlined'
               ? 'border-input bg-card'
               : variant === 'borderless'
@@ -615,6 +615,7 @@
               : open
                 ? 'border-warning bg-card'
                 : 'border-transparent bg-[var(--warning-light-1)] hover:bg-[var(--warning-light-2)] focus-within:border-warning focus-within:bg-card'),
+            disabled && 'opacity-100 cursor-not-allowed bg-[var(--svadmin-fill-2,var(--muted))] text-[var(--svadmin-text-4)] border-border',
             slotMap.classes.trigger,
           )}
           style={slotMap.styles.trigger}
@@ -630,7 +631,7 @@
             data-state={open ? 'open' : 'closed'}
             data-invalid={invalid || status === 'error' || undefined}
             {disabled}
-            class="tree-select-trigger"
+            class="tree-select-trigger absolute inset-0 z-0 h-full w-full cursor-pointer rounded-[inherit] border-0 bg-transparent focus-visible:[outline:var(--svadmin-input-focus-ring-width,0px)_solid_var(--ring)] disabled:cursor-not-allowed"
           >
             <span class="sr-only">
               {selectedLabels.length ? selectedLabels.join(', ') : selectPlaceholderText}
@@ -639,7 +640,7 @@
           <div
             use:observeContainerInlineWidth={(w) => { treeDisplayWidthPx = w; }}
             data-responsive-tags={maxTagCount === 'responsive' ? 'true' : undefined}
-            class="tree-select-display flex flex-wrap items-center gap-1 min-w-0 flex-1"
+            class="tree-select-display pointer-events-none relative z-1 flex min-w-0 flex-1 flex-wrap items-center gap-1 [&_[data-slot=badge]]:h-[22px] [&_[data-slot=badge]]:max-h-[22px] [&_[data-slot=badge]]:py-0.5 [&_[data-slot=badge]]:leading-[18px]"
           >
             {#if selectedValues.length === 0}
               <span class="text-muted-foreground">
@@ -666,7 +667,7 @@
                     <button type="button" tabindex="0"
                       aria-label={i18n.t('tree.removeSelection', { label: lbl })}
                       title={i18n.t('tree.removeSelection', { label: lbl })}
-                      class="tree-select-action text-muted-foreground hover:text-foreground cursor-pointer"
+                      class="tree-select-action pointer-events-auto inline-flex cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-muted-foreground hover:text-foreground focus-visible:[outline:var(--svadmin-focus-width)_solid_var(--ring)] focus-visible:[outline-offset:var(--svadmin-focus-offset)]"
                       onclick={(e) => removeSingle(val, e)}
                     >
                       <X class="h-3 w-3" />
@@ -701,7 +702,7 @@
             {/if}
           </div>
 
-          <div class="tree-select-display relative flex size-4 items-center justify-center shrink-0 ms-1 text-muted-foreground">
+          <div class="tree-select-display pointer-events-none relative z-1 flex size-4 items-center justify-center shrink-0 ms-1 text-muted-foreground">
             {#if loading || searchLoading}
               <Loader2 class="h-3.5 w-3.5 animate-spin opacity-60" aria-hidden="true" />
             {:else}
@@ -709,7 +710,7 @@
                 <button type="button" tabindex="0"
                   aria-label={i18n.t('common.clearSelection')}
                   title={i18n.t('common.clearSelection')}
-                  class="tree-select-action absolute inset-0 z-10 inline-flex size-4 items-center justify-center rounded-full opacity-0 transition-opacity hover:text-foreground group-hover/trigger:opacity-100 group-focus-within/trigger:opacity-100 focus-visible:opacity-100 cursor-pointer"
+                  class="tree-select-action pointer-events-auto absolute inset-0 z-10 inline-flex size-4 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-inherit opacity-0 transition-opacity hover:text-foreground group-hover/trigger:opacity-100 group-focus-within/trigger:opacity-100 focus-visible:opacity-100 focus-visible:[outline:var(--svadmin-focus-width)_solid_var(--ring)] focus-visible:[outline-offset:var(--svadmin-focus-offset)]"
                   onclick={clearAll}
                 >
                   <X class="h-3.5 w-3.5" />
@@ -767,24 +768,3 @@
     />
   </Popover.Root>
 </div>
-
-<style>
-  .tree-select-control { position: relative; isolation: isolate; min-inline-size: 0; }
-  .tree-select-trigger {
-    position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%;
-    border: 0; border-radius: inherit; background: transparent; cursor: pointer;
-  }
-  .tree-select-trigger:focus-visible { outline: var(--svadmin-input-focus-ring-width, 0px) solid var(--ring); }
-  .tree-select-action:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
-  .tree-select-control[data-variant='filled'] { background: var(--svadmin-fill-2, var(--muted)); border-color: transparent; }
-  .tree-select-control[data-variant='borderless'] { background: transparent; border-color: transparent; }
-  .tree-select-control[data-variant='underlined'] { background: transparent; border-width: 0 0 1px 0; border-radius: 0; padding-inline: 0; }
-  .tree-select-control[data-disabled] { opacity: 1; cursor: not-allowed; background: var(--svadmin-fill-2, var(--muted)); color: var(--svadmin-text-4); border-color: var(--border); }
-  .tree-select-trigger:disabled { cursor: not-allowed; }
-  .tree-select-display { position: relative; z-index: 1; pointer-events: none; min-inline-size: 0; }
-  .tree-select-display :global([data-slot="badge"]) { height: 22px; max-height: 22px; padding-block: 2px; line-height: 18px; }
-  .tree-select-action {
-    pointer-events: auto; display: inline-flex; align-items: center; justify-content: center;
-    padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer;
-  }
-</style>

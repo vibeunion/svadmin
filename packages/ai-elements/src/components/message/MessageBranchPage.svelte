@@ -8,10 +8,6 @@
   const branch = useMessageBranch('MessageBranchPage');
 </script>
 
-<span {...rest} class={cn('svadmin-ai-message-branch-page', className)} data-slot="message-branch-page" aria-live="polite">
+<span {...rest} class={cn('svadmin-ai-message-branch-page inline-flex min-h-8 items-center px-1.5 text-muted-foreground text-xs tabular-nums', className)} data-slot="message-branch-page" aria-live="polite">
   {branch.currentBranch + 1} of {branch.totalBranches}
 </span>
-
-<style>
-  .svadmin-ai-message-branch-page { display: inline-flex; min-height: 2rem; align-items: center; padding-inline: 0.375rem; color: var(--muted-foreground, currentColor); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
-</style>

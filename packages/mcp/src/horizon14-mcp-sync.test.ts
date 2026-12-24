@@ -254,5 +254,17 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('StatusMatrix').components.some((c) => c.name === 'OperationalMatrixWidgets')).toBe(true);
     expect(searchCatalog('@Percentile').components.some((c) => c.name === 'OpenUIStatArrayStdlib')).toBe(true);
     expect(searchCatalog('SubagentTaskCard').components.some((c) => c.name === 'SubagentTaskCard')).toBe(true);
+    expect(searchCatalog('LogStream').components.some((c) => c.name === 'TelemetryControlWidgets')).toBe(true);
+    expect(searchCatalog('@CountBy').components.some((c) => c.name === 'OpenUIGroupDateStdlib')).toBe(true);
+    expect(searchCatalog('McpServerStatusCard').components.some((c) => c.name === 'McpServerStatusCard')).toBe(true);
+    expect(searchCatalog('ApprovalGate').components.some((c) => c.name === 'IncidentGovernanceWidgets')).toBe(true);
+    expect(searchCatalog('@ZScore').components.some((c) => c.name === 'OpenUISetWindowStdlib')).toBe(true);
+    expect(searchCatalog('GuardrailPolicyCard').components.some((c) => c.name === 'GuardrailPolicyCard')).toBe(true);
+    expect(searchCatalog('TraceSpanWaterfall').components.some((c) => c.name === 'FinOpsTraceDecisionWidgets')).toBe(true);
+    expect(searchCatalog('@WeightedAvg').components.some((c) => c.name === 'OpenUIMathTextStdlib')).toBe(true);
+    expect(searchCatalog('RetrievalProvenanceCard').components.some((c) => c.name === 'RetrievalProvenanceCard')).toBe(true);
+    expect(searchCatalog('CohortHeatmapCard').components.some((c) => c.name === 'OpsCohortTopologyWidgets')).toBe(true);
+    expect(searchCatalog('@Ema').components.some((c) => c.name === 'OpenUITimeseriesUrlStdlib')).toBe(true);
+    expect(searchCatalog('EvalScorecard').components.some((c) => c.name === 'EvalScorecard')).toBe(true);
   });
 });

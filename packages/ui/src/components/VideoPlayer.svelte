@@ -84,7 +84,13 @@
   });
 </script>
 
-<figure class={cn('svadmin-video-player', className)} data-media={media}>
+<figure
+  class={cn(
+    'svadmin-video-player m-0 grid w-full gap-2 overflow-hidden rounded-[var(--radius)] border border-border bg-card [&_media-player]:w-full [&_media-player]:[--media-border-radius:var(--radius)] [&_media-player]:[--media-brand:var(--primary)] [&_media-player]:[--media-focus-ring-color:var(--ring)]',
+    className,
+  )}
+  data-media={media}
+>
   {#if ready}
     <media-player
       bind:this={player}
@@ -117,44 +123,16 @@
       {/if}
     </media-player>
   {:else}
-    <div class="svadmin-video-player__fallback" style={media === 'video' ? `aspect-ratio:${aspectRatio};` : ''}>
+    <div class="svadmin-video-player__fallback w-full bg-muted" style={media === 'video' ? `aspect-ratio:${aspectRatio};` : ''}>
       {#if media === 'video'}
         <!-- svelte-ignore a11y_media_has_caption -->
-        <video controls {src} {poster} aria-label={title}></video>
+        <video class="block h-full w-full" controls {src} {poster} aria-label={title}></video>
       {:else}
-        <audio controls {src} aria-label={title}></audio>
+        <audio class="block h-full w-full" controls {src} aria-label={title}></audio>
       {/if}
     </div>
   {/if}
   {#if error}
-    <p class="svadmin-video-player__error" role="alert">{error}</p>
+    <p class="svadmin-video-player__error m-0 px-3 pb-3 text-[length:var(--svadmin-text-label,0.875rem)] text-destructive" role="alert">{error}</p>
   {/if}
 </figure>
-
-<style>
-  .svadmin-video-player {
-    display: grid;
-    gap: 0.5rem;
-    width: 100%;
-    margin: 0;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    overflow: hidden;
-    background: var(--card);
-  }
-  .svadmin-video-player__fallback { width: 100%; background: var(--muted); }
-  .svadmin-video-player__fallback video,
-  .svadmin-video-player__fallback audio { display: block; width: 100%; height: 100%; }
-  .svadmin-video-player__error {
-    margin: 0;
-    padding: 0 0.75rem 0.75rem;
-    color: var(--destructive);
-    font-size: var(--svadmin-text-label, 0.875rem);
-  }
-  .svadmin-video-player :global(media-player) {
-    width: 100%;
-    --media-brand: var(--primary);
-    --media-focus-ring-color: var(--ring);
-    --media-border-radius: var(--radius);
-  }
-</style>

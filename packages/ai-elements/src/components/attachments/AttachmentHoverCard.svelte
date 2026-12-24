@@ -84,10 +84,6 @@
   $effect(() => () => clearTimers());
 </script>
 
-<div {...rest} class={cn('svadmin-ai-attachment-hover-card', className)} data-slot="attachment-hover-card" data-state={currentOpen ? 'open' : 'closed'}>
+<div {...rest} class={cn('svadmin-ai-attachment-hover-card relative inline-flex', className)} data-slot="attachment-hover-card" data-state={currentOpen ? 'open' : 'closed'}>
   {@render children?.()}
 </div>
-
-<style>
-  .svadmin-ai-attachment-hover-card { position: relative; display: inline-flex; }
-</style>

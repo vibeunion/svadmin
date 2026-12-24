@@ -64,16 +64,21 @@
 
 {#if widgetType === 'steps-progress'}
   {@const sp = props as unknown as StepsProgressWidgetProps}
-  <section class="svadmin-ent-widget" data-surface-widget="steps-progress" data-widget-id={widgetId}>
-    {#if sp.title}<h3 class="svadmin-ent-widget__title">{sp.title}</h3>{/if}
-    <ol class="svadmin-ent-steps">
+  <section class="svadmin-ent-widget rounded-[4px] border border-border bg-card px-4 py-3.5 text-foreground" data-surface-widget="steps-progress" data-widget-id={widgetId}>
+    {#if sp.title}<h3 class="svadmin-ent-widget__title mt-0 mb-2 text-sm font-semibold">{sp.title}</h3>{/if}
+    <ol class="svadmin-ent-steps m-0 flex list-none flex-wrap gap-3 p-0">
       {#each sp.steps as step, idx (step.key)}
         {@const status = step.status ?? (idx < sp.currentStep ? 'finish' : idx === sp.currentStep ? 'process' : 'wait')}
-        <li class="svadmin-ent-steps__item" data-step-status={status}>
-          <span class="svadmin-ent-steps__badge">{idx + 1}</span>
-          <div class="svadmin-ent-steps__body">
-            <strong class="svadmin-ent-steps__label">{step.label}</strong>
-            {#if step.description}<span class="svadmin-ent-steps__desc">{step.description}</span>{/if}
+        {@const badgeClass = status === 'error'
+          ? 'border-destructive bg-destructive text-destructive-foreground'
+          : status === 'process' || status === 'finish'
+            ? 'border-primary bg-primary text-primary-foreground'
+            : 'border-border bg-transparent text-foreground'}
+        <li class="svadmin-ent-steps__item flex flex-[1_1_8rem] items-start gap-2" data-step-status={status}>
+          <span class="svadmin-ent-steps__badge inline-grid size-[22px] shrink-0 place-items-center rounded-full border text-xs font-semibold {badgeClass}">{idx + 1}</span>
+          <div class="svadmin-ent-steps__body flex flex-col gap-0.5 text-xs">
+            <strong class="svadmin-ent-steps__label font-medium text-foreground">{step.label}</strong>
+            {#if step.description}<span class="svadmin-ent-steps__desc text-muted-foreground">{step.description}</span>{/if}
           </div>
         </li>
       {/each}
@@ -89,18 +94,18 @@
     detail: tl.actorField && r[tl.actorField] ? String(r[tl.actorField]) : undefined,
     tone: 'neutral' as const,
   }))}
-  <section class="svadmin-ent-widget" data-surface-widget="audit-timeline" data-widget-id={widgetId}>
-    {#if tl.title}<h3 class="svadmin-ent-widget__title">{tl.title}</h3>{/if}
-    <ul class="svadmin-ent-timeline">
+  <section class="svadmin-ent-widget rounded-[4px] border border-border bg-card px-4 py-3.5 text-foreground" data-surface-widget="audit-timeline" data-widget-id={widgetId}>
+    {#if tl.title}<h3 class="svadmin-ent-widget__title mt-0 mb-2 text-sm font-semibold">{tl.title}</h3>{/if}
+    <ul class="svadmin-ent-timeline m-0 flex list-none flex-col gap-2 p-0">
       {#each items as ev (ev.id)}
-        <li class="svadmin-ent-timeline__item" data-tone={ev.tone ?? 'neutral'}>
-          <span class="svadmin-ent-timeline__dot" aria-hidden="true"></span>
-          <div class="svadmin-ent-timeline__content">
-            <div class="svadmin-ent-timeline__row">
+        <li class="svadmin-ent-timeline__item flex items-start gap-2 text-[13px]" data-tone={ev.tone ?? 'neutral'}>
+          <span class="svadmin-ent-timeline__dot mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
+          <div class="svadmin-ent-timeline__content min-w-0 flex-1">
+            <div class="svadmin-ent-timeline__row flex justify-between gap-2">
               <strong>{ev.title}</strong>
-              <time class="svadmin-ent-timeline__time">{ev.timestamp}</time>
+              <time class="svadmin-ent-timeline__time mt-0.5 text-xs text-muted-foreground">{ev.timestamp}</time>
             </div>
-            {#if ev.detail}<p class="svadmin-ent-timeline__detail">{ev.detail}</p>{/if}
+            {#if ev.detail}<p class="svadmin-ent-timeline__detail mt-0.5 mb-0 text-xs text-muted-foreground">{ev.detail}</p>{/if}
           </div>
         </li>
       {/each}
@@ -119,9 +124,9 @@
   })).filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y))}
   {@const xDom = computePaddedDomain(pts.map((p) => p.x), padRatio)}
   {@const yDom = computePaddedDomain(pts.map((p) => p.y), padRatio)}
-  <section class="svadmin-ent-widget" data-surface-widget="scatter-chart" data-widget-id={widgetId} data-domain-padding={padRatio}>
-    <h3 class="svadmin-ent-widget__title">{sc.title}</h3>
-    <svg viewBox="0 0 360 180" class="svadmin-ent-svg" role="img" aria-label={sc.title}>
+  <section class="svadmin-ent-widget rounded-[4px] border border-border bg-card px-4 py-3.5 text-foreground" data-surface-widget="scatter-chart" data-widget-id={widgetId} data-domain-padding={padRatio}>
+    <h3 class="svadmin-ent-widget__title mt-0 mb-2 text-sm font-semibold">{sc.title}</h3>
+    <svg viewBox="0 0 360 180" class="svadmin-ent-svg block h-auto w-full" role="img" aria-label={sc.title}>
       <rect x="24" y="12" width="320" height="144" fill="none" stroke="var(--border)" stroke-width="1" />
       {#each pts as pt (pt.idx)}
         {@const cx = 24 + ((pt.x - xDom.min) / xDom.span) * 320}
@@ -130,7 +135,7 @@
           {cx}
           {cy}
           r="5"
-          class="svadmin-ent-scatter-pt"
+          class="svadmin-ent-scatter-pt cursor-pointer fill-primary opacity-85 transition-opacity hover:opacity-100"
           data-scatter-point={pt.idx}
           role="button"
           tabindex="0"
@@ -155,9 +160,9 @@
   })}
   {@const linePts = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ')}
   {@const polyPts = coords.length > 0 ? `20,154 ${linePts} ${coords.at(-1)?.x.toFixed(1) ?? '340'},154` : ''}
-  <section class="svadmin-ent-widget" data-surface-widget="area-chart" data-widget-id={widgetId}>
-    <h3 class="svadmin-ent-widget__title">{ac.title}</h3>
-    <svg viewBox="0 0 360 170" class="svadmin-ent-svg" role="img" aria-label={ac.title}>
+  <section class="svadmin-ent-widget rounded-[4px] border border-border bg-card px-4 py-3.5 text-foreground" data-surface-widget="area-chart" data-widget-id={widgetId}>
+    <h3 class="svadmin-ent-widget__title mt-0 mb-2 text-sm font-semibold">{ac.title}</h3>
+    <svg viewBox="0 0 360 170" class="svadmin-ent-svg block h-auto w-full" role="img" aria-label={ac.title}>
       {#if polyPts}
         <polygon points={polyPts} fill="var(--primary)" fill-opacity={ac.fillOpacity ?? 0.2} />
         <polyline points={linePts} fill="none" stroke="var(--primary)" stroke-width="2" />
@@ -182,17 +187,17 @@
   {@const sb = props as unknown as StackedBarChartWidgetProps}
   {@const totals = rows.map((r) => sb.seriesFields.reduce((acc, f) => acc + Math.max(0, Number(r[f] ?? 0)), 0))}
   {@const maxTotal = Math.max(1, ...totals)}
-  <section class="svadmin-ent-widget" data-surface-widget="stacked-bar-chart" data-widget-id={widgetId}>
-    <h3 class="svadmin-ent-widget__title">{sb.title}</h3>
-    <div class="svadmin-ent-stacked">
+  <section class="svadmin-ent-widget rounded-[4px] border border-border bg-card px-4 py-3.5 text-foreground" data-surface-widget="stacked-bar-chart" data-widget-id={widgetId}>
+    <h3 class="svadmin-ent-widget__title mt-0 mb-2 text-sm font-semibold">{sb.title}</h3>
+    <div class="svadmin-ent-stacked flex flex-col gap-1.5">
       {#each rows as row, rIdx (rIdx)}
-        <button type="button" class="svadmin-ent-stacked__row" onclick={() => onSelectRecord?.(row)}>
-          <span class="svadmin-ent-stacked__cat">{String(row[sb.categoryField] ?? rIdx)}</span>
-          <span class="svadmin-ent-stacked__bar">
+        <button type="button" class="svadmin-ent-stacked__row flex cursor-pointer items-center gap-2 border-0 bg-transparent py-0.5 text-start text-inherit" onclick={() => onSelectRecord?.(row)}>
+          <span class="svadmin-ent-stacked__cat w-22 truncate text-xs">{String(row[sb.categoryField] ?? rIdx)}</span>
+          <span class="svadmin-ent-stacked__bar flex h-3.5 flex-1 overflow-hidden rounded-[2px] bg-muted">
             {#each sb.seriesFields as sf, sIdx (sf)}
               {@const pct = (Math.max(0, Number(row[sf] ?? 0)) / maxTotal) * 100}
               <span
-                class="svadmin-ent-stacked__seg"
+                class="svadmin-ent-stacked__seg h-full bg-primary"
                 data-series={sf}
                 style="width:{pct.toFixed(2)}%;opacity:{Math.max(0.35, 1 - sIdx * 0.18)};"
               ></span>
@@ -205,17 +210,17 @@
 
 {:else if widgetType === 'inline-editable-table'}
   {@const et = props as unknown as InlineEditableTableWidgetProps}
-  <section class="svadmin-ent-widget" data-surface-widget="inline-editable-table" data-widget-id={widgetId}>
-    <div class="svadmin-ent-edit__head">
-      <h3 class="svadmin-ent-widget__title">{et.title}</h3>
-      <button type="button" class="svadmin-ent-btn" data-testid="surface-editable-submit-{widgetId}" onclick={() => submitInlineEdits(et)}>
+  <section class="svadmin-ent-widget rounded-[4px] border border-border bg-card px-4 py-3.5 text-foreground" data-surface-widget="inline-editable-table" data-widget-id={widgetId}>
+    <div class="svadmin-ent-edit__head flex items-center justify-between gap-2">
+      <h3 class="svadmin-ent-widget__title m-0 text-sm font-semibold">{et.title}</h3>
+      <button type="button" class="svadmin-ent-btn cursor-pointer rounded-[2px] border border-border bg-muted px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted/80" data-testid="surface-editable-submit-{widgetId}" onclick={() => submitInlineEdits(et)}>
         {et.submitLabel ?? 'Save Changes'}
       </button>
     </div>
-    <div class="svadmin-ent-edit__wrap">
-      <table class="svadmin-ent-edit__table">
+    <div class="svadmin-ent-edit__wrap mt-1.5 overflow-x-auto">
+      <table class="svadmin-ent-edit__table w-full border-collapse text-xs">
         <thead>
-          <tr>{#each et.columns as col (col.field)}<th>{col.label}</th>{/each}</tr>
+          <tr>{#each et.columns as col (col.field)}<th class="border-b border-border px-2 py-1.5 text-start font-medium text-muted-foreground">{col.label}</th>{/each}</tr>
         </thead>
         <tbody>
           {#each rows as row, rIdx (rIdx)}
@@ -223,11 +228,11 @@
               {#each et.columns as col (col.field)}
                 {@const cellKey = `${rIdx}:${col.field}`}
                 {@const val = cellDrafts[cellKey] ?? String(row[col.field] ?? '')}
-                <td>
+                <td class="border-b border-border px-2 py-1.5 text-start">
                   {#if col.editable !== false}
                     <input
                       type={col.kind === 'number' ? 'number' : 'text'}
-                      class="svadmin-ent-edit__input"
+                      class="svadmin-ent-edit__input w-full min-w-18 rounded-[2px] border border-border bg-background px-1.5 py-0.5 text-xs text-foreground focus:border-primary focus:outline-none"
                       aria-label="{col.label} row {rIdx + 1}"
                       value={val}
                       oninput={(e) => { cellDrafts = { ...cellDrafts, [cellKey]: (e.currentTarget as HTMLInputElement).value }; }}
@@ -247,17 +252,17 @@
 {:else if widgetType === 'drawer-block' || widgetType === 'modal-block'}
   {@const isDrawer = widgetType === 'drawer-block'}
   {@const ov = props as unknown as DrawerBlockWidgetProps & ModalBlockWidgetProps}
-  <div class="svadmin-ent-drilldown" data-surface-widget={widgetType} data-widget-id={widgetId} data-open={overlayOpen ? 'true' : 'false'}>
-    <div class="svadmin-ent-drilldown__bar">
+  <div class="svadmin-ent-drilldown rounded-[4px] border border-border bg-card px-4 py-3.5 text-foreground" data-surface-widget={widgetType} data-widget-id={widgetId} data-open={overlayOpen ? 'true' : 'false'}>
+    <div class="svadmin-ent-drilldown__bar flex items-center justify-between gap-2">
       <div>
-        <strong class="svadmin-ent-widget__title">{ov.title}</strong>
+        <strong class="svadmin-ent-widget__title text-sm font-semibold">{ov.title}</strong>
         {#if ov.subtitle || ov.description}
-          <p class="svadmin-ent-drilldown__sub">{ov.subtitle ?? ov.description}</p>
+          <p class="svadmin-ent-drilldown__sub mt-0.5 mb-0 text-xs text-muted-foreground">{ov.subtitle ?? ov.description}</p>
         {/if}
       </div>
       <button
         type="button"
-        class="svadmin-ent-btn"
+        class="svadmin-ent-btn cursor-pointer rounded-[2px] border border-border bg-muted px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted/80"
         aria-expanded={overlayOpen}
         data-testid="surface-drilldown-toggle-{widgetId}"
         onclick={() => { overlayOpen = !overlayOpen; }}
@@ -270,7 +275,7 @@
       <div
         role="dialog"
         aria-label={ov.title}
-        class="svadmin-ent-drilldown__panel"
+        class="svadmin-ent-drilldown__panel mt-3 flex flex-col gap-2.5 border-t border-dashed border-border pt-3"
         class:is-drawer={isDrawer}
         data-testid="surface-drilldown-panel-{widgetId}"
       >
@@ -281,38 +286,3 @@
     {/if}
   </div>
 {/if}
-
-<style>
-  .svadmin-ent-widget, .svadmin-ent-drilldown { padding: 0.875rem 1rem; border: 1px solid var(--border); border-radius: 0.625rem; background: var(--card); color: var(--foreground); }
-  .svadmin-ent-widget__title { margin: 0 0 0.5rem; font-size: 0.875rem; font-weight: 600; }
-  .svadmin-ent-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.75rem; }
-  .svadmin-ent-steps__item { display: flex; align-items: flex-start; gap: 0.5rem; flex: 1 1 8rem; }
-  .svadmin-ent-steps__badge { display: inline-grid; place-items: center; width: 1.375rem; height: 1.375rem; border-radius: 999px; border: 1px solid var(--border); font-size: 0.75rem; font-weight: 600; }
-  .svadmin-ent-steps__item[data-step-status='process'] .svadmin-ent-steps__badge,
-  .svadmin-ent-steps__item[data-step-status='finish'] .svadmin-ent-steps__badge { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground, #fff); }
-  .svadmin-ent-steps__item[data-step-status='error'] .svadmin-ent-steps__badge { background: var(--destructive); border-color: var(--destructive); color: #fff; }
-  .svadmin-ent-steps__body { display: flex; flex-direction: column; gap: 0.125rem; font-size: 0.75rem; }
-  .svadmin-ent-steps__desc { color: var(--muted-foreground); }
-  .svadmin-ent-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
-  .svadmin-ent-timeline__item { display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.8125rem; }
-  .svadmin-ent-timeline__dot { width: 0.5rem; height: 0.5rem; margin-top: 0.35rem; border-radius: 999px; background: var(--primary); flex-shrink: 0; }
-  .svadmin-ent-timeline__content { flex: 1; min-width: 0; }
-  .svadmin-ent-timeline__row { display: flex; justify-content: space-between; gap: 0.5rem; }
-  .svadmin-ent-timeline__time, .svadmin-ent-timeline__detail { margin: 0.125rem 0 0; font-size: 0.75rem; color: var(--muted-foreground); }
-  .svadmin-ent-svg { width: 100%; height: auto; display: block; }
-  .svadmin-ent-scatter-pt { fill: var(--primary); fill-opacity: 0.82; cursor: pointer; }
-  .svadmin-ent-scatter-pt:hover { r: 6.5; fill-opacity: 1; }
-  .svadmin-ent-stacked { display: flex; flex-direction: column; gap: 0.375rem; }
-  .svadmin-ent-stacked__row { display: flex; align-items: center; gap: 0.5rem; border: 0; padding: 0.125rem 0; background: transparent; color: inherit; cursor: pointer; text-align: start; }
-  .svadmin-ent-stacked__cat { width: 5.5rem; font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .svadmin-ent-stacked__bar { flex: 1; height: 0.875rem; display: flex; border-radius: 0.25rem; overflow: hidden; background: var(--muted); }
-  .svadmin-ent-stacked__seg { height: 100%; background: var(--primary); }
-  .svadmin-ent-edit__head, .svadmin-ent-drilldown__bar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-  .svadmin-ent-edit__wrap { overflow-x: auto; margin-top: 0.375rem; }
-  .svadmin-ent-edit__table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
-  .svadmin-ent-edit__table th, .svadmin-ent-edit__table td { padding: 0.375rem 0.5rem; border-bottom: 1px solid var(--border); text-align: start; }
-  .svadmin-ent-edit__input { width: 100%; min-width: 4.5rem; padding: 0.1875rem 0.375rem; border: 1px solid var(--border); border-radius: 0.25rem; background: var(--background, transparent); color: var(--foreground); font-size: 0.75rem; }
-  .svadmin-ent-btn { padding: 0.25rem 0.625rem; border: 1px solid var(--border); border-radius: 0.25rem; background: var(--muted); color: var(--foreground); font-size: 0.75rem; font-weight: 500; cursor: pointer; }
-  .svadmin-ent-drilldown__sub { margin: 0.125rem 0 0; font-size: 0.75rem; color: var(--muted-foreground); }
-  .svadmin-ent-drilldown__panel { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px dashed var(--border); display: flex; flex-direction: column; gap: 0.625rem; }
-</style>

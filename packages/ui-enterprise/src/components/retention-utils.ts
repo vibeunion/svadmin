@@ -47,7 +47,8 @@ export function calculateRetentionMetrics(policies: RetentionPolicy[]): Retentio
 /**
  * 检测同一资源是否存在潜在冲突的留存策略（同资源同状态同动作）
  */
-export function detectPolicyConflicts(policies: RetentionPolicy[]): string[] {
+export function detectPolicyConflicts(policies: RetentionPolicy[], locale = 'zh-CN'): string[] {
+  const isZh = locale.toLowerCase().startsWith('zh');
   const warnings: string[] = [];
   const map = new Map<string, RetentionPolicy[]>();
 
@@ -60,7 +61,11 @@ export function detectPolicyConflicts(policies: RetentionPolicy[]): string[] {
 
   for (const [resource, list] of map.entries()) {
     if (list.length > 1) {
-      warnings.push(`资源 "${resource}" 存在 ${list.length} 条并发执行的活跃留存策略，请确保过滤条件互斥。`);
+      warnings.push(
+        isZh
+          ? `资源 "${resource}" 存在 ${list.length} 条并发执行的活跃留存策略，请确保过滤条件互斥。`
+          : `Resource "${resource}" has ${list.length} concurrently active retention policies; ensure filters are mutually exclusive.`,
+      );
     }
   }
 

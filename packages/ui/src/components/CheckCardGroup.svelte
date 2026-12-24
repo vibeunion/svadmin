@@ -96,13 +96,15 @@
 
   const isResponsiveCols = $derived(typeof columns === 'object' && columns !== null);
   const gridClass = $derived.by(() => {
-    if (isResponsiveCols) return 'svadmin-check-card-group-responsive';
+    if (isResponsiveCols) {
+      return 'svadmin-check-card-group-responsive grid-cols-[repeat(var(--ccg-cols-xs,1),minmax(0,1fr))] sm:grid-cols-[repeat(var(--ccg-cols-sm,var(--ccg-cols-xs,1)),minmax(0,1fr))] md:grid-cols-[repeat(var(--ccg-cols-md,var(--ccg-cols-sm,2)),minmax(0,1fr))] lg:grid-cols-[repeat(var(--ccg-cols-lg,var(--ccg-cols-md,3)),minmax(0,1fr))] xl:grid-cols-[repeat(var(--ccg-cols-xl,var(--ccg-cols-lg,4)),minmax(0,1fr))]';
+    }
     const count = typeof columns === 'number' && Number.isFinite(columns) ? Math.max(1, Math.round(columns)) : 2;
     if (count === 1) return 'grid-cols-1';
     if (count === 2) return 'grid-cols-1 sm:grid-cols-2';
     if (count === 3) return 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
     if (count === 4) return 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4';
-    return 'svadmin-check-card-group-custom';
+    return 'svadmin-check-card-group-custom grid-cols-[repeat(var(--ccg-cols,2),minmax(0,1fr))]';
   });
 
   const groupStyle = $derived.by(() => {
@@ -157,32 +159,3 @@
     {@render children()}
   {/if}
 </div>
-
-<style>
-  .svadmin-check-card-group-custom {
-    grid-template-columns: repeat(var(--ccg-cols, 2), minmax(0, 1fr));
-  }
-  .svadmin-check-card-group-responsive {
-    grid-template-columns: repeat(var(--ccg-cols-xs, 1), minmax(0, 1fr));
-  }
-  @media (min-width: 640px) {
-    .svadmin-check-card-group-responsive {
-      grid-template-columns: repeat(var(--ccg-cols-sm, var(--ccg-cols-xs, 1)), minmax(0, 1fr));
-    }
-  }
-  @media (min-width: 768px) {
-    .svadmin-check-card-group-responsive {
-      grid-template-columns: repeat(var(--ccg-cols-md, var(--ccg-cols-sm, 2)), minmax(0, 1fr));
-    }
-  }
-  @media (min-width: 1024px) {
-    .svadmin-check-card-group-responsive {
-      grid-template-columns: repeat(var(--ccg-cols-lg, var(--ccg-cols-md, 3)), minmax(0, 1fr));
-    }
-  }
-  @media (min-width: 1280px) {
-    .svadmin-check-card-group-responsive {
-      grid-template-columns: repeat(var(--ccg-cols-xl, var(--ccg-cols-lg, 4)), minmax(0, 1fr));
-    }
-  }
-</style>

@@ -59,7 +59,7 @@
   {...rest}
   {type}
   {disabled}
-  class={cn('svadmin-ai-snippet-copy', className)}
+  class={cn('svadmin-ai-snippet-copy inline-flex w-8 h-8 flex-none items-center justify-center border-0 rounded-md bg-transparent text-muted-foreground cursor-pointer enabled:hover:bg-muted enabled:hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[1px]', className)}
   data-slot="snippet-copy-button"
   data-copied={copied}
   aria-label={copied ? 'Copied' : 'Copy'}
@@ -68,10 +68,3 @@
 >
   {#if children}{@render children()}{:else if copied}<Check size={14} aria-hidden="true" />{:else}<Copy size={14} aria-hidden="true" />{/if}
 </button>
-
-<style>
-  .svadmin-ai-snippet-copy { display: inline-flex; width: 2rem; height: 2rem; flex: none; align-items: center; justify-content: center; border: 0; border-radius: min(var(--radius, 0.5rem), 0.375rem); background: transparent; color: var(--muted-foreground, currentColor); cursor: pointer; }
-  .svadmin-ai-snippet-copy:hover:not(:disabled) { background: var(--muted, transparent); color: var(--foreground, currentColor); }
-  .svadmin-ai-snippet-copy:disabled { cursor: not-allowed; opacity: 0.5; }
-  .svadmin-ai-snippet-copy:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 1px; }
-</style>

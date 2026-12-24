@@ -18,6 +18,10 @@ import StructuredFeedbackSurfaceWidget from './components/StructuredFeedbackSurf
 import WorkflowComparisonSurfaceWidget from './components/WorkflowComparisonSurfaceWidget.svelte';
 import ControlInspectionSurfaceWidget from './components/ControlInspectionSurfaceWidget.svelte';
 import OperationalMatrixSurfaceWidget from './components/OperationalMatrixSurfaceWidget.svelte';
+import TelemetryControlSurfaceWidget from './components/TelemetryControlSurfaceWidget.svelte';
+import IncidentGovernanceSurfaceWidget from './components/IncidentGovernanceSurfaceWidget.svelte';
+import FinOpsTraceSurfaceWidget from './components/FinOpsTraceSurfaceWidget.svelte';
+import OpsCohortTopologySurfaceWidget from './components/OpsCohortTopologySurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -26,6 +30,10 @@ import { structuredFeedbackWidgetDefinitions } from './structured-feedback-defin
 import { workflowComparisonWidgetDefinitions } from './workflow-comparison-definitions.js';
 import { controlInspectionWidgetDefinitions } from './control-inspection-definitions.js';
 import { operationalMatrixWidgetDefinitions } from './operational-matrix-definitions.js';
+import { telemetryControlWidgetDefinitions } from './telemetry-control-definitions.js';
+import { incidentGovernanceWidgetDefinitions } from './incident-governance-definitions.js';
+import { finopsTraceWidgetDefinitions } from './finops-trace-definitions.js';
+import { opsCohortTopologyWidgetDefinitions } from './ops-cohort-topology-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -162,6 +170,18 @@ export function createRichSurfaceCatalog(
   }
   for (const om of operationalMatrixWidgetDefinitions) {
     components.set(om.type, OperationalMatrixSurfaceWidget);
+  }
+  for (const tc of telemetryControlWidgetDefinitions) {
+    components.set(tc.type, TelemetryControlSurfaceWidget);
+  }
+  for (const ig of incidentGovernanceWidgetDefinitions) {
+    components.set(ig.type, IncidentGovernanceSurfaceWidget);
+  }
+  for (const ft of finopsTraceWidgetDefinitions) {
+    components.set(ft.type, FinOpsTraceSurfaceWidget);
+  }
+  for (const oc of opsCohortTopologyWidgetDefinitions) {
+    components.set(oc.type, OpsCohortTopologySurfaceWidget);
   }
 
   return defineSurfaceCatalog({

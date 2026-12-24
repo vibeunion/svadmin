@@ -70,7 +70,7 @@
   {...rest}
   {type}
   {disabled}
-  class={cn('svadmin-ai-copy-button', className)}
+  class={cn('svadmin-ai-copy-button inline-flex min-h-8 items-center justify-center gap-2 border-0 rounded-md py-1.5 px-2.5 bg-transparent text-muted-foreground [font:inherit] cursor-pointer enabled:hover:bg-muted enabled:hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[1px] data-[status=success]:text-[var(--success,_currentColor)] data-[status=failure]:text-destructive', className)}
   data-status={status}
   data-slot="copy-button"
   aria-label={status === 'success' ? 'Copied' : status === 'failure' ? 'Failed to copy' : 'Copy'}
@@ -82,12 +82,3 @@
   {:else}<Copy size={14} aria-hidden="true" />{/if}
   {@render children?.()}
 </button>
-
-<style>
-  .svadmin-ai-copy-button { display: inline-flex; min-height: 2rem; align-items: center; justify-content: center; gap: .5rem; border: 0; border-radius: min(var(--radius, .5rem), .375rem); padding: .375rem .625rem; background: transparent; color: var(--muted-foreground, currentColor); font: inherit; cursor: pointer; }
-  .svadmin-ai-copy-button:hover:not(:disabled) { background: var(--muted, transparent); color: var(--foreground, currentColor); }
-  .svadmin-ai-copy-button:disabled { cursor: not-allowed; opacity: .5; }
-  .svadmin-ai-copy-button:focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 1px; }
-  .svadmin-ai-copy-button[data-status='success'] { color: var(--success, currentColor); }
-  .svadmin-ai-copy-button[data-status='failure'] { color: var(--destructive, currentColor); }
-</style>

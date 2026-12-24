@@ -5,5 +5,4 @@
   let { src, alt = '', class: className = '', width = 32, height = 32, ...rest }: Props = $props();
   const safeSrc = $derived(safeResourceUrl(src));
 </script>
-{#if safeSrc}<img {...rest} src={safeSrc} {alt} {width} {height} class={cn('svadmin-ai-queue-part__image', className)} data-slot="queue-item-image" />{/if}
-<style>.svadmin-ai-queue-part__image { width: 2rem; height: 2rem; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .4rem); object-fit: cover; }</style>
+{#if safeSrc}<img {...rest} src={safeSrc} {alt} {width} {height} class={cn('svadmin-ai-queue-part__image w-8 h-8 border border-border rounded-[min(var(--radius,_.5rem),_.4rem)] object-cover', className)} data-slot="queue-item-image" />{/if}

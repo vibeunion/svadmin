@@ -87,7 +87,10 @@
   });
 </script>
 
-<div class={'svadmin-file-browser ' + className} data-slot="file-browser">
+<div
+  class={'svadmin-file-browser h-[32rem] min-w-0 max-w-full overflow-hidden [&_.wx-willow-theme]:[--wx-fm-box-shadow:none] [&_.wx-willow-theme]:[--wx-font-family:inherit] ' + className}
+  data-slot="file-browser"
+>
   {#if runtime}
     {@const Willow = runtime.Willow}
     {@const Locale = runtime.Locale}
@@ -98,14 +101,8 @@
       </Locale>
     </Willow>
   {:else if unavailable}
-    <div class="svadmin-file-browser__fallback" role="status">
+    <div class="svadmin-file-browser__fallback p-4 text-sm text-muted-foreground" role="status">
       FileBrowser requires optional peer dependencies @svar-ui/svelte-filemanager and @svar-ui/svelte-core.
     </div>
   {/if}
 </div>
-
-<style>
-  .svadmin-file-browser { height: 32rem; min-width: 0; max-width: 100%; overflow: hidden; }
-  .svadmin-file-browser :global(.wx-willow-theme) { --wx-font-family: inherit; --wx-fm-box-shadow: none; }
-  .svadmin-file-browser__fallback { padding: 1rem; font-size: 0.875rem; color: var(--muted-foreground); }
-</style>

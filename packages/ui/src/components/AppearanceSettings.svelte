@@ -78,7 +78,7 @@
       {#each presets as preset (preset.name)}
         {@const active = currentColor === preset.name}
         {@const label = colorLabel(preset.name, preset.label)}
-        <button class="relative size-9 rounded-full border border-border transition-opacity {active ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : 'opacity-70 hover:opacity-100'}" style="background-color: {preset.color}" onclick={() => setColorTheme(preset.name as Parameters<typeof setColorTheme>[0])} aria-label={label} title={label} aria-pressed={active}>{#if active}<Check class="absolute inset-0 m-auto size-4 text-white drop-shadow-sm" />{/if}</button>
+        <button class="relative size-9 rounded-full border border-border transition-opacity {active ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : 'opacity-70 hover:opacity-100'}" style="background-color: {preset.color}" onclick={() => setColorTheme(preset.name as Parameters<typeof setColorTheme>[0])} aria-label={label} title={label} aria-pressed={active}>{#if active}<Check class="absolute inset-0 m-auto size-4 text-primary-foreground drop-shadow-sm" />{/if}</button>
       {/each}
     </div>
     <ThemeOklchLiveStrip />

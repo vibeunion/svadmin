@@ -83,16 +83,16 @@
     {/if}
   {/if}
   {#if comparison}
-    <section class="svadmin-basic-detail-template__history" aria-label={isZh ? '参数对比' : 'Parameter comparison'}>
+    <section class="svadmin-basic-detail-template__history grid min-w-0 gap-[var(--svadmin-space-4)]" aria-label={isZh ? '参数对比' : 'Parameter comparison'}>
       {@render comparison()}
     </section>
   {/if}
   {#if history}
-    <section class="svadmin-basic-detail-template__history" aria-label={isZh ? '变更历史' : 'Adjustment history'}>
+    <section class="svadmin-basic-detail-template__history grid min-w-0 gap-[var(--svadmin-space-4)]" aria-label={isZh ? '变更历史' : 'Adjustment history'}>
       {@render history()}
     </section>
   {:else if historyItems?.length}
-    <section class="svadmin-basic-detail-template__history" aria-label={isZh ? '变更历史' : 'Adjustment history'}>
+    <section class="svadmin-basic-detail-template__history grid min-w-0 gap-[var(--svadmin-space-4)]" aria-label={isZh ? '变更历史' : 'Adjustment history'}>
       <AuditTimeline items={historyItems} />
     </section>
   {/if}
@@ -112,7 +112,3 @@
   primaryLabel={isZh ? '记录详情' : 'Record details'}
   secondaryLabel={isZh ? '摘要' : 'Summary'}
 />
-
-<style>
-  .svadmin-basic-detail-template__history { display: grid; gap: var(--svadmin-space-4); min-width: 0; }
-</style>

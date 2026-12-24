@@ -197,20 +197,20 @@
 
 <div
   bind:this={element}
-  class={cn('svadmin-resize-box', slotMap.classes.root, className)}
+  class={cn('svadmin-resize-box group/resize-box relative min-w-0 overflow-auto rounded-md border border-border bg-card data-[dragging=true]:select-none', slotMap.classes.root, className)}
   data-slot="resize-box-root"
   data-dragging={dragging ? 'true' : 'false'}
   data-direction={resolvedDirection}
   style={joinInlineStyles(width !== undefined ? `width:${width}px` : undefined, height !== undefined ? `height:${height}px` : undefined, slotMap.styles.root)}
 >
-  <div class={cn('svadmin-resize-box__content', slotMap.classes.content)} style={slotMap.styles.content} data-slot="resize-box-content">{@render children?.()}</div>
+  <div class={cn('svadmin-resize-box__content min-w-0 p-[var(--svadmin-space-3,0.75rem)]', slotMap.classes.content)} style={slotMap.styles.content} data-slot="resize-box-content">{@render children?.()}</div>
   {#if !disabled}
     {#each activeEdges as edge (edge)}
       {@const isVerticalEdge = edge === 'top' || edge === 'bottom'}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
       <div
-        class="svadmin-resize-box__edge"
+        class="svadmin-resize-box__edge absolute z-[2] touch-none data-[resize-edge=bottom]:inset-x-0 data-[resize-edge=bottom]:bottom-0 data-[resize-edge=bottom]:h-1.5 data-[resize-edge=bottom]:cursor-ns-resize data-[resize-edge=left]:inset-y-0 data-[resize-edge=left]:start-0 data-[resize-edge=left]:w-1.5 data-[resize-edge=left]:cursor-ew-resize data-[resize-edge=right]:inset-y-0 data-[resize-edge=right]:end-0 data-[resize-edge=right]:w-1.5 data-[resize-edge=right]:cursor-ew-resize data-[resize-edge=top]:inset-x-0 data-[resize-edge=top]:top-0 data-[resize-edge=top]:h-1.5 data-[resize-edge=top]:cursor-ns-resize"
         data-resize-edge={edge}
         role="separator"
         tabindex="0"
@@ -234,7 +234,7 @@
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
       <div
-        class="svadmin-resize-box__handle"
+        class="svadmin-resize-box__handle absolute end-0 bottom-0 size-4 cursor-nwse-resize touch-none border-0 bg-[linear-gradient(135deg,transparent_45%,var(--border)_45%,var(--border)_55%,transparent_55%)] p-0 group-data-[direction=horizontal]/resize-box:cursor-ew-resize group-data-[direction=vertical]/resize-box:cursor-ns-resize focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         role="separator"
         tabindex="0"
         aria-label={`${label}: use arrow keys to resize, double click to reset`}
@@ -255,36 +255,3 @@
     {/if}
   {/if}
 </div>
-
-<style>
-  .svadmin-resize-box {
-    position: relative;
-    min-width: 0;
-    overflow: auto;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--card);
-  }
-  .svadmin-resize-box__content { min-width: 0; padding: var(--svadmin-space-3); }
-  .svadmin-resize-box[data-dragging='true'] { user-select: none; }
-  .svadmin-resize-box__edge { position: absolute; z-index: 2; touch-action: none; }
-  .svadmin-resize-box__edge[data-resize-edge='right'] { inset-block: 0; inset-inline-end: 0; width: 6px; cursor: ew-resize; }
-  .svadmin-resize-box__edge[data-resize-edge='left'] { inset-block: 0; inset-inline-start: 0; width: 6px; cursor: ew-resize; }
-  .svadmin-resize-box__edge[data-resize-edge='bottom'] { inset-inline: 0; inset-block-end: 0; height: 6px; cursor: ns-resize; }
-  .svadmin-resize-box__edge[data-resize-edge='top'] { inset-inline: 0; inset-block-start: 0; height: 6px; cursor: ns-resize; }
-  .svadmin-resize-box__handle {
-    position: absolute;
-    inset-inline-end: 0;
-    inset-block-end: 0;
-    width: 1rem;
-    height: 1rem;
-    padding: 0;
-    border: 0;
-    background: linear-gradient(135deg, transparent 45%, var(--border) 45%, var(--border) 55%, transparent 55%);
-    cursor: nwse-resize;
-    touch-action: none;
-  }
-  .svadmin-resize-box[data-direction='horizontal'] .svadmin-resize-box__handle { cursor: ew-resize; }
-  .svadmin-resize-box[data-direction='vertical'] .svadmin-resize-box__handle { cursor: ns-resize; }
-  .svadmin-resize-box__handle:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
-</style>

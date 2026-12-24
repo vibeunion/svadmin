@@ -269,13 +269,13 @@
       }
       return val;
     };
-    const xs = formatGridBp(bp.xs);
+    const xs = formatGridBp(bp.xs) ?? 'span 24 / span 24';
     const sm = formatGridBp(bp.sm) ?? xs;
     const md = formatGridBp(bp.md) ?? sm;
     const lg = formatGridBp(bp.lg) ?? md;
     const xl = formatGridBp(bp.xl) ?? lg;
     const xxl = formatGridBp(bp.xxl) ?? xl;
-    const fxs = formatFlexBp(bp.xs);
+    const fxs = formatFlexBp(bp.xs) ?? '100%';
     const fsm = formatFlexBp(bp.sm) ?? fxs;
     const fmd = formatFlexBp(bp.md) ?? fsm;
     const flg = formatFlexBp(bp.lg) ?? fmd;
@@ -461,7 +461,14 @@
   }}
   class={cn(
     'relative flex flex-col transition-all duration-200',
-    !isScalarColSpan && colSpan !== undefined && 'svadmin-procard-responsive-span',
+    !isScalarColSpan &&
+      colSpan !== undefined &&
+      cn(
+        'svadmin-procard-responsive-span',
+        parentSplit === 'vertical'
+          ? 'flex-[0_0_var(--procard-flex-xs,100%)] max-w-[var(--procard-flex-xs,100%)] sm:flex-[0_0_var(--procard-flex-sm,100%)] sm:max-w-[var(--procard-flex-sm,100%)] md:flex-[0_0_var(--procard-flex-md,100%)] md:max-w-[var(--procard-flex-md,100%)] lg:flex-[0_0_var(--procard-flex-lg,100%)] lg:max-w-[var(--procard-flex-lg,100%)] xl:flex-[0_0_var(--procard-flex-xl,100%)] xl:max-w-[var(--procard-flex-xl,100%)] 2xl:flex-[0_0_var(--procard-flex-xxl,100%)] 2xl:max-w-[var(--procard-flex-xxl,100%)]'
+          : '[grid-column:var(--procard-col-xs,span_24/span_24)] sm:[grid-column:var(--procard-col-sm,span_24/span_24)] md:[grid-column:var(--procard-col-md,span_24/span_24)] lg:[grid-column:var(--procard-col-lg,span_24/span_24)] xl:[grid-column:var(--procard-col-xl,span_24/span_24)] 2xl:[grid-column:var(--procard-col-xxl,span_24/span_24)]',
+      ),
     ghost
       ? 'bg-transparent border-0 shadow-none'
       : cn(
@@ -626,48 +633,3 @@
     {/if}
   {/if}
 </div>
-
-<style>
-  .svadmin-procard-responsive-span {
-    grid-column: var(--procard-col-xs, span 24 / span 24);
-  }
-  .svadmin-procard-responsive-span[data-parent-split='vertical'] {
-    flex: 0 0 var(--procard-flex-xs, 100%);
-    max-width: var(--procard-flex-xs, 100%);
-  }
-  @media (min-width: 40rem) {
-    .svadmin-procard-responsive-span { grid-column: var(--procard-col-sm, var(--procard-col-xs, span 24 / span 24)); }
-    .svadmin-procard-responsive-span[data-parent-split='vertical'] {
-      flex: 0 0 var(--procard-flex-sm, var(--procard-flex-xs, 100%));
-      max-width: var(--procard-flex-sm, var(--procard-flex-xs, 100%));
-    }
-  }
-  @media (min-width: 48rem) {
-    .svadmin-procard-responsive-span { grid-column: var(--procard-col-md, var(--procard-col-sm, span 24 / span 24)); }
-    .svadmin-procard-responsive-span[data-parent-split='vertical'] {
-      flex: 0 0 var(--procard-flex-md, var(--procard-flex-sm, var(--procard-flex-xs, 100%)));
-      max-width: var(--procard-flex-md, var(--procard-flex-sm, var(--procard-flex-xs, 100%)));
-    }
-  }
-  @media (min-width: 64rem) {
-    .svadmin-procard-responsive-span { grid-column: var(--procard-col-lg, var(--procard-col-md, span 24 / span 24)); }
-    .svadmin-procard-responsive-span[data-parent-split='vertical'] {
-      flex: 0 0 var(--procard-flex-lg, var(--procard-flex-md, var(--procard-flex-sm, 100%)));
-      max-width: var(--procard-flex-lg, var(--procard-flex-md, var(--procard-flex-sm, 100%)));
-    }
-  }
-  @media (min-width: 80rem) {
-    .svadmin-procard-responsive-span { grid-column: var(--procard-col-xl, var(--procard-col-lg, span 24 / span 24)); }
-    .svadmin-procard-responsive-span[data-parent-split='vertical'] {
-      flex: 0 0 var(--procard-flex-xl, var(--procard-flex-lg, var(--procard-flex-md, 100%)));
-      max-width: var(--procard-flex-xl, var(--procard-flex-lg, var(--procard-flex-md, 100%)));
-    }
-  }
-  @media (min-width: 96rem) {
-    .svadmin-procard-responsive-span { grid-column: var(--procard-col-xxl, var(--procard-col-xl, span 24 / span 24)); }
-    .svadmin-procard-responsive-span[data-parent-split='vertical'] {
-      flex: 0 0 var(--procard-flex-xxl, var(--procard-flex-xl, var(--procard-flex-lg, 100%)));
-      max-width: var(--procard-flex-xxl, var(--procard-flex-xl, var(--procard-flex-lg, 100%)));
-    }
-  }
-</style>

@@ -35,18 +35,10 @@
 
 <div
   {...rest}
-  class={cn('svadmin-ai-attachment', className)}
+  class={cn('svadmin-ai-attachment relative text-foreground data-[variant=grid]:w-[6rem] data-[variant=grid]:h-[6rem] data-[variant=grid]:overflow-hidden data-[variant=grid]:rounded-lg data-[variant=inline]:flex data-[variant=inline]:min-h-8 data-[variant=inline]:items-center data-[variant=inline]:gap-1.5 data-[variant=inline]:py-1 data-[variant=inline]:px-1.5 data-[variant=inline]:border data-[variant=inline]:border-border data-[variant=inline]:rounded-md data-[variant=inline]:text-[length:.8125rem] data-[variant=inline]:font-[550] data-[variant=list]:flex data-[variant=list]:w-full data-[variant=list]:items-center data-[variant=list]:gap-3 data-[variant=list]:p-3 data-[variant=list]:border data-[variant=list]:border-border data-[variant=list]:rounded-lg data-[variant=list]:bg-card data-[variant=inline]:hover:bg-muted data-[variant=list]:hover:bg-muted', className)}
   data-category={mediaCategory}
   data-slot="attachment"
   data-variant={attachments.variant}
 >
   {@render children?.()}
 </div>
-
-<style>
-  .svadmin-ai-attachment { position: relative; color: var(--foreground, currentColor); }
-  .svadmin-ai-attachment[data-variant='grid'] { width: 6rem; height: 6rem; overflow: hidden; border-radius: min(var(--radius, .5rem), .5rem); }
-  .svadmin-ai-attachment[data-variant='inline'] { display: flex; min-height: 2rem; align-items: center; gap: .375rem; padding: .25rem .375rem; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .375rem); font-size: .8125rem; font-weight: 550; }
-  .svadmin-ai-attachment[data-variant='list'] { display: flex; width: 100%; align-items: center; gap: .75rem; padding: .75rem; border: 1px solid var(--border, currentColor); border-radius: min(var(--radius, .5rem), .5rem); background: var(--card, transparent); }
-  .svadmin-ai-attachment[data-variant='inline']:hover, .svadmin-ai-attachment[data-variant='list']:hover { background: var(--muted, transparent); }
-</style>

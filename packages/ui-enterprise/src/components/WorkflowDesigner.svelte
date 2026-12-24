@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
   import { cn } from '../utils';
 
   export interface WorkflowNode {
@@ -34,11 +35,7 @@
   }
 
   let {
-    nodes = [
-      { id: '1', type: 'start', title: '发起人', content: '所有人' },
-      { id: '2', type: 'approver', title: '直属主管审批', content: '主管审批' },
-      { id: '3', type: 'notifier', title: '抄送人', content: '抄送发起人' },
-    ],
+    nodes,
     readonly = false,
     onnodeclick,
     onaddnode,
@@ -48,6 +45,23 @@
     class: className = '',
   }: WorkflowDesignerProps = $props();
 
+  const i18n = useTranslation();
+  const isZh = $derived(i18n.locale.startsWith('zh'));
+
+  const resolvedNodes = $derived<WorkflowNode[]>(
+    nodes ?? (isZh
+      ? [
+          { id: '1', type: 'start', title: '发起人', content: '所有人' },
+          { id: '2', type: 'approver', title: '直属主管审批', content: '主管审批' },
+          { id: '3', type: 'notifier', title: '抄送人', content: '抄送发起人' },
+        ]
+      : [
+          { id: '1', type: 'start', title: 'Initiator', content: 'Everyone' },
+          { id: '2', type: 'approver', title: 'Direct Manager', content: 'Manager Approval' },
+          { id: '3', type: 'notifier', title: 'Notifier', content: 'CC Initiator' },
+        ])
+  );
+
   let activeAddMenuId = $state<string | null>(null);
 
   function getNodeTypeColor(type: WorkflowNode['type']) {
@@ -56,31 +70,31 @@
         return {
           headerBg: 'bg-primary',
           headerText: 'text-primary-foreground',
-          badge: '发起',
+          badge: isZh ? '发起' : 'Start',
         };
       case 'approver':
         return {
           headerBg: 'bg-warning',
           headerText: 'text-warning-foreground',
-          badge: '审批人',
+          badge: isZh ? '审批人' : 'Approver',
         };
       case 'condition':
         return {
           headerBg: 'bg-success',
           headerText: 'text-success-foreground',
-          badge: '条件分支',
+          badge: isZh ? '条件分支' : 'Condition',
         };
       case 'notifier':
         return {
           headerBg: 'bg-info',
           headerText: 'text-info-foreground',
-          badge: '抄送人',
+          badge: isZh ? '抄送人' : 'Notifier',
         };
       default:
         return {
           headerBg: 'bg-muted-foreground',
           headerText: 'text-background',
-          badge: '节点',
+          badge: isZh ? '节点' : 'Node',
         };
     }
   }
@@ -119,7 +133,7 @@
   {/if}
 
   <div class="relative flex flex-col items-center gap-0">
-    {#each nodes as node, index (node.id)}
+    {#each resolvedNodes as node, index (node.id)}
       {@const colors = getNodeTypeColor(node.type)}
       {@const customNode = nodeTypes?.[node.type]}
       {#if customNode}
@@ -128,7 +142,7 @@
             role="button"
             tabindex="0"
             class="w-full text-start focus-visible:outline-none"
-            aria-label={`编辑 ${node.title}`}
+            aria-label={isZh ? `编辑 ${node.title}` : `Edit ${node.title}`}
             onclick={() => onnodeclick?.(node)}
             onkeydown={(event) => {
               if (event.key === 'Enter' || event.key === ' ') {
@@ -143,7 +157,7 @@
           {#if !readonly && node.type !== 'start'}
             <button
               type="button"
-              aria-label={`删除 ${node.title}`}
+              aria-label={isZh ? `删除 ${node.title}` : `Delete ${node.title}`}
               class="absolute end-2 top-2 p-0.5 text-muted-foreground transition-colors hover:text-destructive"
               onclick={(event) => {
                 event.stopPropagation();
@@ -176,8 +190,8 @@
               {#if !readonly && node.type !== 'start'}
                 <button
                   type="button"
-                  aria-label={`删除 ${node.title}`}
-                  class="opacity-0 transition-opacity group-hover/node:opacity-100 p-0.5 text-white/80 hover:text-white"
+                  aria-label={isZh ? `删除 ${node.title}` : `Delete ${node.title}`}
+                  class="opacity-0 transition-opacity group-hover/node:opacity-100 p-0.5 text-primary-foreground/80 hover:text-primary-foreground"
                   onclick={(e) => {
                     e.stopPropagation();
                     ondeletenode?.(node.id);
@@ -199,7 +213,7 @@
             onclick={() => onnodeclick?.(node)}
           >
             <div class="text-xs text-foreground line-clamp-2">
-              {node.content || '请设置节点属性'}
+              {node.content || (isZh ? '请设置节点属性' : 'Configure node properties')}
             </div>
 
             {#if node.assignees && node.assignees.length > 0}
@@ -222,7 +236,7 @@
       {/if}
 
       <!-- Connecting line and Add Button -->
-      {#if index < nodes.length - 1 || !readonly}
+      {#if index < resolvedNodes.length - 1 || !readonly}
         <div class="relative flex h-14 w-full flex-col items-center justify-center">
           <div class="h-full w-[1.5px] bg-border"></div>
 
@@ -230,7 +244,7 @@
             <div class="absolute inset-auto flex items-center justify-center">
               <button
                 type="button"
-                aria-label="添加节点"
+                aria-label={isZh ? '添加节点' : 'Add node'}
                 class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xs transition-transform hover:scale-110 active:scale-95 focus-visible:outline-none"
                 onclick={() => {
                   activeAddMenuId = activeAddMenuId === node.id ? null : node.id;
@@ -251,7 +265,7 @@
                     onclick={() => handleAdd(node.id, 'approver')}
                   >
                     <span class="h-2 w-2 rounded-full bg-warning"></span>
-                    <span>审批人节点</span>
+                    <span>{isZh ? '审批人节点' : 'Approver Node'}</span>
                   </button>
                   <button
                     type="button"
@@ -259,7 +273,7 @@
                     onclick={() => handleAdd(node.id, 'notifier')}
                   >
                     <span class="h-2 w-2 rounded-full bg-info"></span>
-                    <span>抄送人节点</span>
+                    <span>{isZh ? '抄送人节点' : 'Notifier Node'}</span>
                   </button>
                   <button
                     type="button"
@@ -267,7 +281,7 @@
                     onclick={() => handleAdd(node.id, 'condition')}
                   >
                     <span class="h-2 w-2 rounded-full bg-success"></span>
-                    <span>条件分支</span>
+                    <span>{isZh ? '条件分支' : 'Condition Branch'}</span>
                   </button>
                 </div>
               {/if}
@@ -280,7 +294,7 @@
     <!-- End Node -->
     <div class="flex items-center justify-center">
       <div class="rounded-full bg-muted px-4 py-1 text-xs text-muted-foreground select-none">
-        流程结束
+        {isZh ? '流程结束' : 'End of Flow'}
       </div>
     </div>
   </div>

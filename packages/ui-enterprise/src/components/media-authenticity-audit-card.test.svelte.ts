@@ -52,7 +52,7 @@ describe('MediaAuthenticityAuditCard Component', () => {
     expect(root).toBeTruthy();
 
     expect(container.textContent).toContain('20261114_现场查勘照片_车损核定.jpg');
-    expect(container.textContent).toContain('宿主风险等级：安全');
+    expect(container.textContent).toContain('Host Risk: Safe');
     expect(container.textContent).toContain('Apple iPhone 15 Pro Max');
     expect(container.textContent).toContain('北京市东城区东长安街 1 号');
     expect(container.textContent).toContain('TENANT-INSURANCE-009');
@@ -72,7 +72,7 @@ describe('MediaAuthenticityAuditCard Component', () => {
     });
 
     const recheckBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('重新核验')
+      b.textContent?.includes('Recheck')
     );
     expect(recheckBtn).toBeTruthy();
     if (recheckBtn) {
@@ -81,7 +81,7 @@ describe('MediaAuthenticityAuditCard Component', () => {
     }
 
     const exportBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('防伪存证')
+      b.textContent?.includes('Export Evidence')
     );
     expect(exportBtn).toBeTruthy();
     if (exportBtn) {

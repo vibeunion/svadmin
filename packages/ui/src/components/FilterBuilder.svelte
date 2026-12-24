@@ -233,12 +233,12 @@
 </script>
 
 {#snippet groupEditor(group: FilterGroupNode, depth: number, top: boolean)}
-  <fieldset class="filter-group" data-testid={top ? 'filter-builder-root' : 'filter-builder-group'} data-filter-group={group.id} disabled={disabled}>
-    <legend>{filterText(i18n, top ? 'filterBuilder.filters' : 'filterBuilder.group')}</legend>
-    <div class="group-actions">
+  <fieldset class="filter-group mt-2 w-full min-w-0 rounded-[var(--radius,0.5rem)] border border-border p-3" data-testid={top ? 'filter-builder-root' : 'filter-builder-group'} data-filter-group={group.id} disabled={disabled}>
+    <legend class="px-1 text-muted-foreground">{filterText(i18n, top ? 'filterBuilder.filters' : 'filterBuilder.group')}</legend>
+    <div class="group-actions flex flex-wrap items-center gap-2">
       <label for={`${uid}-${group.id}-logic`}>{filterText(i18n, 'filterBuilder.logic')}</label>
       {#if logicalOperators.length === 1}
-        <output id={`${uid}-${group.id}-logic`} aria-label={filterText(i18n, 'filterBuilder.groupLogic')} class="fixed-choice">{filterText(i18n, `filter.${activeLogicalOperator}`)}</output>
+        <output id={`${uid}-${group.id}-logic`} aria-label={filterText(i18n, 'filterBuilder.groupLogic')} class="fixed-choice flex min-h-9 items-center px-3 py-1.5 text-muted-foreground">{filterText(i18n, `filter.${activeLogicalOperator}`)}</output>
       {:else}
       <Select id={`${uid}-${group.id}-logic`} aria-label={filterText(i18n, 'filterBuilder.groupLogic')}
         value={top ? activeLogicalOperator : group.operator}
@@ -264,7 +264,7 @@
     </div>
     {#each group.children as node (node.id)}
       {#if node.kind === 'group'}
-        <div class="nested-group">
+        <div class="nested-group flex items-start gap-1 sm:gap-2">
           {@render groupEditor(node, depth + 1, false)}
           <Button type="button" size="sm" variant="ghost" aria-label={filterText(i18n, 'filterBuilder.removeGroup')} onclick={() => removeNode(group, node.id)}><Trash2 size={14} aria-hidden="true" /></Button>
         </div>
@@ -274,21 +274,21 @@
         {@const collection = isCollectionOperator(node.operator)}
         {@const invalid = issues.some((issue) => issue.path === node.id)}
         {@const describedby = issues.flatMap((issue, index) => issue.path === node.id ? [`${uid}-issue-${index}`] : []).join(' ') || undefined}
-        <div class="filter-rule" data-testid="filter-builder-rule" data-filter-rule={node.id}>
+        <div class="filter-rule mt-3 grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)_auto]" data-testid="filter-builder-rule" data-filter-rule={node.id}>
           {#if node.readonly}
-            <output aria-label={i18n.t('filter.readonly')}>{field?.label || node.field} {filterOperatorText(i18n, node.operator)} {JSON.stringify(node.value)}</output>
+            <output class="sm:col-[1/-2] [overflow-wrap:anywhere]" aria-label={i18n.t('filter.readonly')}>{field?.label || node.field} {filterOperatorText(i18n, node.operator)} {JSON.stringify(node.value)}</output>
           {:else}
-          <div>
-            <label for={`${uid}-${node.id}-field`}>{filterText(i18n, 'filterBuilder.field')}</label>
+          <div class="min-w-0">
+            <label class="mb-1 block text-muted-foreground" for={`${uid}-${node.id}-field`}>{filterText(i18n, 'filterBuilder.field')}</label>
             <Select id={`${uid}-${node.id}-field`} value={node.field} onchange={(event: Event) => { if (event.currentTarget instanceof HTMLSelectElement) changeField(node, event.currentTarget.value); }}>
               {#if !field}<option value={node.field} disabled>{node.field}</option>{/if}
               {#each availableFields as option (option.key)}<option value={option.key}>{option.label || option.key}</option>{/each}
             </Select>
           </div>
-          <div>
-            <label for={`${uid}-${node.id}-operator`}>{filterText(i18n, 'filterBuilder.operator')}</label>
+          <div class="min-w-0">
+            <label class="mb-1 block text-muted-foreground" for={`${uid}-${node.id}-operator`}>{filterText(i18n, 'filterBuilder.operator')}</label>
             {#if allowed.length === 1 && allowed.includes(node.operator)}
-              <output id={`${uid}-${node.id}-operator`} aria-label={filterText(i18n, 'filterBuilder.operator')} class="fixed-choice">{filterOperatorText(i18n, node.operator)}</output>
+              <output id={`${uid}-${node.id}-operator`} aria-label={filterText(i18n, 'filterBuilder.operator')} class="fixed-choice flex min-h-9 items-center px-3 py-1.5 text-muted-foreground">{filterOperatorText(i18n, node.operator)}</output>
             {:else}
             <Select id={`${uid}-${node.id}-operator`} value={node.operator} onchange={(event: Event) => { if (event.currentTarget instanceof HTMLSelectElement) changeOperator(node, event.currentTarget.value as CrudOperator); }}>
               {#if !allowed.includes(node.operator)}<option value={node.operator} disabled>{filterOperatorText(i18n, node.operator)}</option>{/if}
@@ -296,11 +296,11 @@
             </Select>
             {/if}
           </div>
-          <div>
+          <div class="min-w-0">
             {#if collection && field}
-              <span id={`${uid}-${node.id}-value-label`}>{filterText(i18n, 'filterBuilder.value')}</span>
+              <span class="mb-1 block text-muted-foreground" id={`${uid}-${node.id}-value-label`}>{filterText(i18n, 'filterBuilder.value')}</span>
             {:else}
-              <label for={`${uid}-${node.id}-value`}>{filterText(i18n, collection ? 'filterBuilder.jsonValue' : 'filterBuilder.value')}</label>
+              <label class="mb-1 block text-muted-foreground" for={`${uid}-${node.id}-value`}>{filterText(i18n, collection ? 'filterBuilder.jsonValue' : 'filterBuilder.value')}</label>
             {/if}
             {#if isNullOperator(node.operator)}
               <Input id={`${uid}-${node.id}-value`} value={filterText(i18n, 'filterBuilder.noValue')} disabled />
@@ -345,38 +345,19 @@
         </div>
       {/if}
     {:else}
-      <p class="empty">{filterText(i18n, 'filterBuilder.empty')}</p>
+      <p class="empty py-3 text-muted-foreground">{filterText(i18n, 'filterBuilder.empty')}</p>
     {/each}
   </fieldset>
 {/snippet}
 
-<div class={cn('svadmin-filter-builder', className)} data-testid="filter-builder">
-  <div class="builder-header">
-    <span><FilterIcon size={16} aria-hidden="true" /> {i18n.t('common.filterBuilder')}</span>
-    <div class="group-actions">
+<div class={cn('svadmin-filter-builder rounded-[var(--radius,0.5rem)] border border-border bg-card p-3 text-sm text-foreground', className)} data-testid="filter-builder">
+  <div class="builder-header flex flex-wrap items-center justify-between gap-2 pb-3">
+    <span class="inline-flex items-center gap-2 font-semibold"><FilterIcon size={16} aria-hidden="true" /> {i18n.t('common.filterBuilder')}</span>
+    <div class="group-actions flex flex-wrap items-center gap-2">
       <Button type="button" variant="ghost" size="sm" disabled={disabled} data-testid="filter-builder-reset" onclick={reset}><RotateCcw size={14} aria-hidden="true" />{i18n.t('common.reset')}</Button>
       <Button type="button" size="sm" disabled={disabled} data-testid="filter-builder-apply" onclick={apply}><Check size={14} aria-hidden="true" />{i18n.t('common.confirm')}</Button>
     </div>
   </div>
-  {#if issues.length}<div role="alert" class="errors" data-testid="filter-builder-errors">{#each issues as issue, index (`${issue.path}-${issue.code}-${index}`)}<p id={`${uid}-issue-${index}`}>{issue.path}: {message(issue.code)}</p>{/each}</div>{/if}
+  {#if issues.length}<div role="alert" class="errors text-destructive [overflow-wrap:anywhere]" data-testid="filter-builder-errors">{#each issues as issue, index (`${issue.path}-${issue.code}-${index}`)}<p id={`${uid}-issue-${index}`}>{issue.path}: {message(issue.code)}</p>{/each}</div>{/if}
   {#if !loadIssues.length}{@render groupEditor(root, root.wrapped || logicalOperator === 'or' ? 1 : 0, true)}{/if}
 </div>
-
-<style>
-  .fixed-choice { display: flex; align-items: center; min-height: 2.25rem; padding: .375rem .75rem; color: var(--muted-foreground); }
-  .svadmin-filter-builder { color: var(--foreground); background: var(--card, var(--background)); border: 1px solid var(--border); border-radius: var(--radius, .5rem); padding: .75rem; font-size: .875rem; }
-  .builder-header, .group-actions, .nested-group { display: flex; align-items: center; gap: .5rem; }
-  .builder-header { justify-content: space-between; flex-wrap: wrap; padding-block-end: .75rem; }
-  .builder-header > span { display: inline-flex; align-items: center; gap: .5rem; font-weight: 600; }
-  .group-actions { flex-wrap: wrap; }
-  .filter-group { min-width: 0; width: 100%; border: 1px solid var(--border); border-radius: var(--radius, .5rem); padding: .75rem; margin: .5rem 0 0; }
-  legend { padding-inline: .25rem; color: var(--muted-foreground); }
-  .filter-rule { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr) auto; align-items: end; gap: .5rem; margin-block-start: .75rem; }
-  .filter-rule > div { min-width: 0; }
-  .filter-rule > output { grid-column: 1 / -2; overflow-wrap: anywhere; }
-  .filter-rule label, .filter-rule > div > span { display: block; margin-block-end: .25rem; color: var(--muted-foreground); }
-  .empty { padding-block: .75rem; color: var(--muted-foreground); }
-  .errors { color: var(--destructive); overflow-wrap: anywhere; }
-  .nested-group { align-items: flex-start; }
-  @media (max-width: 640px) { .filter-rule { grid-template-columns: minmax(0, 1fr); } .nested-group { gap: .25rem; } }
-</style>

@@ -164,20 +164,22 @@
 </script>
 
 <section
-  class={cn('svadmin-ai svadmin-ai-mermaid', className)}
+  class={cn('svadmin-ai svadmin-ai-mermaid my-2 overflow-hidden rounded-[4px] border border-border bg-card', className)}
   data-testid="svadmin-mermaid-canvas"
   data-streaming={streaming ? 'true' : 'false'}
   data-ready={sourceReady ? 'true' : 'false'}
   data-render-token={lastAcceptedToken}
 >
-  <header class="svadmin-ai-mermaid__toolbar">
-    <div class="svadmin-ai-mermaid__tabs" role="tablist" aria-label="{title} view mode">
+  <header class="svadmin-ai-mermaid__toolbar flex flex-wrap items-center justify-between gap-2 border-b border-border bg-[var(--svadmin-fill-1,var(--muted))] px-2.5 py-1.5 text-xs">
+    <div class="svadmin-ai-mermaid__tabs inline-flex items-center gap-1" role="tablist" aria-label="{title} view mode">
       <button
         type="button"
         role="tab"
         aria-selected={activeTab === 'diagram'}
-        class="svadmin-ai-mermaid__tab"
-        class:is-active={activeTab === 'diagram'}
+        class={cn(
+          'svadmin-ai-mermaid__tab cursor-pointer rounded-[2px] border bg-card px-2 py-0.5 text-[11px] transition-colors',
+          activeTab === 'diagram' ? 'is-active border-primary font-semibold text-primary' : 'border-border text-foreground hover:bg-muted',
+        )}
         data-testid="mermaid-tab-diagram"
         onclick={() => { activeTab = 'diagram'; }}
       >Diagram</button>
@@ -185,38 +187,40 @@
         type="button"
         role="tab"
         aria-selected={activeTab === 'code'}
-        class="svadmin-ai-mermaid__tab"
-        class:is-active={activeTab === 'code'}
+        class={cn(
+          'svadmin-ai-mermaid__tab cursor-pointer rounded-[2px] border bg-card px-2 py-0.5 text-[11px] transition-colors',
+          activeTab === 'code' ? 'is-active border-primary font-semibold text-primary' : 'border-border text-foreground hover:bg-muted',
+        )}
         data-testid="mermaid-tab-code"
         onclick={() => { activeTab = 'code'; }}
       >Code</button>
     </div>
 
-    <div class="svadmin-ai-mermaid__actions">
+    <div class="svadmin-ai-mermaid__actions inline-flex items-center gap-1">
       {#if activeTab === 'diagram' && sourceReady}
-        <button type="button" class="svadmin-ai-mermaid__btn" aria-label="Zoom out" data-testid="mermaid-zoom-out" onclick={zoomOut}>−</button>
-        <span class="svadmin-ai-mermaid__zoom" data-testid="mermaid-zoom-label">{Math.round(zoom * 100)}%</span>
-        <button type="button" class="svadmin-ai-mermaid__btn" aria-label="Zoom in" data-testid="mermaid-zoom-in" onclick={zoomIn}>+</button>
-        <button type="button" class="svadmin-ai-mermaid__btn" data-testid="mermaid-zoom-reset" onclick={resetViewport}>Reset</button>
-        <button type="button" class="svadmin-ai-mermaid__btn" data-testid="mermaid-export-svg" onclick={exportSvg}>Export SVG</button>
+        <button type="button" class="svadmin-ai-mermaid__btn cursor-pointer rounded-[2px] border border-border bg-card px-2 py-0.5 text-[11px] text-foreground hover:bg-muted" aria-label="Zoom out" data-testid="mermaid-zoom-out" onclick={zoomOut}>−</button>
+        <span class="svadmin-ai-mermaid__zoom min-w-11 text-center font-mono text-[11px] tabular-nums text-muted-foreground" data-testid="mermaid-zoom-label">{Math.round(zoom * 100)}%</span>
+        <button type="button" class="svadmin-ai-mermaid__btn cursor-pointer rounded-[2px] border border-border bg-card px-2 py-0.5 text-[11px] text-foreground hover:bg-muted" aria-label="Zoom in" data-testid="mermaid-zoom-in" onclick={zoomIn}>+</button>
+        <button type="button" class="svadmin-ai-mermaid__btn cursor-pointer rounded-[2px] border border-border bg-card px-2 py-0.5 text-[11px] text-foreground hover:bg-muted" data-testid="mermaid-zoom-reset" onclick={resetViewport}>Reset</button>
+        <button type="button" class="svadmin-ai-mermaid__btn cursor-pointer rounded-[2px] border border-border bg-card px-2 py-0.5 text-[11px] text-foreground hover:bg-muted" data-testid="mermaid-export-svg" onclick={exportSvg}>Export SVG</button>
       {/if}
-      <button type="button" class="svadmin-ai-mermaid__btn" data-testid="mermaid-copy-code" onclick={() => void handleCopyCode()}>
+      <button type="button" class="svadmin-ai-mermaid__btn cursor-pointer rounded-[2px] border border-border bg-card px-2 py-0.5 text-[11px] text-foreground hover:bg-muted" data-testid="mermaid-copy-code" onclick={() => void handleCopyCode()}>
         {copied ? 'Copied' : 'Copy'}
       </button>
     </div>
   </header>
 
   {#if activeTab === 'code'}
-    <pre class="svadmin-ai-mermaid__code" data-testid="mermaid-code-view"><code>{code}</code></pre>
+    <pre class="svadmin-ai-mermaid__code m-0 overflow-x-auto p-3 font-mono text-xs text-foreground" data-testid="mermaid-code-view"><code>{code}</code></pre>
   {:else if !sourceReady}
-    <div class="svadmin-ai-mermaid__skeleton" role="status" aria-busy="true" data-testid="mermaid-streaming-skeleton">
-      <div class="svadmin-ai-mermaid__skel-bar" style="width:72%;"></div>
-      <div class="svadmin-ai-mermaid__skel-bar" style="width:54%;"></div>
-      <span class="svadmin-ai-mermaid__skel-caption">Synthesizing diagram topology…</span>
+    <div class="svadmin-ai-mermaid__skeleton flex flex-col gap-2 p-4" role="status" aria-busy="true" data-testid="mermaid-streaming-skeleton">
+      <div class="svadmin-ai-mermaid__skel-bar h-3.5 animate-pulse rounded-[2px] bg-muted" style="width:72%;"></div>
+      <div class="svadmin-ai-mermaid__skel-bar h-3.5 animate-pulse rounded-[2px] bg-muted" style="width:54%;"></div>
+      <span class="svadmin-ai-mermaid__skel-caption text-xs text-muted-foreground">Synthesizing diagram topology…</span>
     </div>
   {:else if effectiveSvg}
     <div
-      class="svadmin-ai-mermaid__viewport"
+      class="svadmin-ai-mermaid__viewport relative grid max-h-[26rem] min-h-44 cursor-grab place-items-center overflow-hidden p-3 active:cursor-grabbing"
       role="img"
       aria-label={title}
       data-testid="mermaid-diagram-viewport"
@@ -227,7 +231,7 @@
       onpointercancel={handlePointerUp}
     >
       <div
-        class="svadmin-ai-mermaid__stage"
+        class="svadmin-ai-mermaid__stage origin-center transition-transform duration-75 ease-linear"
         data-testid="mermaid-diagram-stage"
         style="transform: translate({panX}px, {panY}px) scale({zoom});"
       >
@@ -237,22 +241,6 @@
       </div>
     </div>
   {:else}
-    <pre class="svadmin-ai-mermaid__code" data-testid="mermaid-fallback-code"><code>{code}</code></pre>
+    <pre class="svadmin-ai-mermaid__code m-0 overflow-x-auto p-3 font-mono text-xs text-foreground" data-testid="mermaid-fallback-code"><code>{code}</code></pre>
   {/if}
 </section>
-
-<style>
-  .svadmin-ai-mermaid { border: 1px solid var(--border); border-radius: 0.5rem; background: var(--card); overflow: hidden; margin: 0.5rem 0; }
-  .svadmin-ai-mermaid__toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.375rem 0.625rem; border-bottom: 1px solid var(--border); background: var(--muted, rgba(127, 127, 127, 0.08)); font-size: 0.75rem; }
-  .svadmin-ai-mermaid__tabs, .svadmin-ai-mermaid__actions { display: inline-flex; align-items: center; gap: 0.25rem; }
-  .svadmin-ai-mermaid__tab, .svadmin-ai-mermaid__btn { padding: 0.1875rem 0.5rem; border: 1px solid var(--border); border-radius: 0.25rem; background: var(--card); color: var(--foreground); font-size: 0.6875rem; cursor: pointer; }
-  .svadmin-ai-mermaid__tab.is-active { border-color: var(--primary); color: var(--primary); font-weight: 600; }
-  .svadmin-ai-mermaid__zoom { min-width: 2.75rem; text-align: center; font-family: ui-monospace, monospace; font-size: 0.6875rem; color: var(--muted-foreground); }
-  .svadmin-ai-mermaid__viewport { position: relative; min-height: 11rem; max-height: 26rem; overflow: hidden; cursor: grab; display: grid; place-items: center; padding: 0.75rem; }
-  .svadmin-ai-mermaid__viewport:active { cursor: grabbing; }
-  .svadmin-ai-mermaid__stage { transform-origin: center center; transition: transform 60ms linear; }
-  .svadmin-ai-mermaid__code { margin: 0; padding: 0.75rem; font-family: ui-monospace, monospace; font-size: 0.75rem; overflow-x: auto; color: var(--foreground); }
-  .svadmin-ai-mermaid__skeleton { display: flex; flex-direction: column; gap: 0.45rem; padding: 1rem; }
-  .svadmin-ai-mermaid__skel-bar { height: 0.875rem; border-radius: 0.25rem; background: var(--muted, rgba(127, 127, 127, 0.16)); }
-  .svadmin-ai-mermaid__skel-caption { font-size: 0.75rem; color: var(--muted-foreground); }
-</style>

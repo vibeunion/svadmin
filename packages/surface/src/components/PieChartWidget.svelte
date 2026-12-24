@@ -7,12 +7,12 @@
   const typed = $derived(props as unknown as PieChartWidgetProps);
 
   const PALETTE = [
-    'var(--primary, #165dff)',
-    'var(--success, #00b42a)',
-    'var(--warning, #ff7d00)',
-    'var(--info, #14c9c9)',
-    'var(--destructive, #f53f3f)',
-    '#722ed1',
+    'var(--primary)',
+    'var(--success)',
+    'var(--warning)',
+    'var(--info)',
+    'var(--destructive)',
+    'var(--chart-5, var(--accent-foreground))',
   ] as const;
 
   interface PieSlice {
@@ -69,17 +69,17 @@
   }
 </script>
 
-<div class="svadmin-surface-pie" data-surface-widget="pie-chart" data-widget-id={widgetId}>
-  <h3 class="svadmin-surface-pie__title">{typed.title}</h3>
+<div class="svadmin-surface-pie rounded-[4px] border border-border bg-card p-4" data-surface-widget="pie-chart" data-widget-id={widgetId}>
+  <h3 class="svadmin-surface-pie__title mt-0 mb-3 text-[15px] font-semibold text-foreground">{typed.title}</h3>
   {#if data.status === 'loading'}
-    <p class="svadmin-surface-pie__status" role="status">{messages?.chartLoading ?? 'Loading…'}</p>
+    <p class="svadmin-surface-pie__status m-0 text-[13px] text-muted-foreground" role="status">{messages?.chartLoading ?? 'Loading…'}</p>
   {:else if data.status === 'error'}
-    <p class="svadmin-surface-pie__error" role="alert">{data.error.message}</p>
+    <p class="svadmin-surface-pie__error m-0 text-[13px] text-destructive" role="alert">{data.error.message}</p>
   {:else if slices.length === 0}
-    <p class="svadmin-surface-pie__status">{messages?.chartNoData ?? 'No chart data'}</p>
+    <p class="svadmin-surface-pie__status m-0 text-[13px] text-muted-foreground">{messages?.chartNoData ?? 'No chart data'}</p>
   {:else}
-    <div class="svadmin-surface-pie__body">
-      <svg viewBox="0 0 100 100" class="svadmin-surface-pie__svg" role="img" aria-label={typed.title}>
+    <div class="svadmin-surface-pie__body flex flex-wrap items-center gap-4">
+      <svg viewBox="0 0 100 100" class="svadmin-surface-pie__svg size-30 shrink-0" role="img" aria-label={typed.title}>
         {#each slices as slice (slice.label)}
           <!-- svelte-ignore a11y_click_events_have_key_events -->
           <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -100,24 +100,24 @@
         {/each}
       </svg>
       {#if typed.showLegend !== false}
-        <div class="svadmin-surface-pie__legend">
+        <div class="svadmin-surface-pie__legend flex min-w-40 flex-1 flex-col gap-1.5">
           {#each slices as slice (slice.label)}
             {#if onSelectRecord}
               <button
                 type="button"
-                class="svadmin-surface-pie__legend-btn"
+                class="svadmin-surface-pie__legend-btn flex w-full cursor-pointer items-center gap-2 rounded-[2px] border border-transparent bg-transparent px-2 py-1 text-start text-xs text-foreground hover:border-border hover:bg-muted"
                 data-pie-slice={slice.label}
                 onclick={() => selectSlice(slice)}
               >
-                <span class="svadmin-surface-pie__swatch" style="background:{slice.fill};"></span>
-                <span class="svadmin-surface-pie__label">{slice.label}</span>
-                <span class="svadmin-surface-pie__val">{slice.value} ({slice.percentText})</span>
+                <span class="svadmin-surface-pie__swatch size-2.5 shrink-0 rounded-full" style="background:{slice.fill};"></span>
+                <span class="svadmin-surface-pie__label flex-1 font-medium">{slice.label}</span>
+                <span class="svadmin-surface-pie__val tabular-nums text-muted-foreground">{slice.value} ({slice.percentText})</span>
               </button>
             {:else}
-              <div class="svadmin-surface-pie__legend-row" data-pie-slice={slice.label}>
-                <span class="svadmin-surface-pie__swatch" style="background:{slice.fill};"></span>
-                <span class="svadmin-surface-pie__label">{slice.label}</span>
-                <span class="svadmin-surface-pie__val">{slice.value} ({slice.percentText})</span>
+              <div class="svadmin-surface-pie__legend-row flex w-full items-center gap-2 rounded-[2px] border border-transparent px-2 py-1 text-start text-xs text-foreground" data-pie-slice={slice.label}>
+                <span class="svadmin-surface-pie__swatch size-2.5 shrink-0 rounded-full" style="background:{slice.fill};"></span>
+                <span class="svadmin-surface-pie__label flex-1 font-medium">{slice.label}</span>
+                <span class="svadmin-surface-pie__val tabular-nums text-muted-foreground">{slice.value} ({slice.percentText})</span>
               </div>
             {/if}
           {/each}
@@ -126,65 +126,3 @@
     </div>
   {/if}
 </div>
-
-<style>
-  .svadmin-surface-pie {
-    padding: 1rem;
-    border: 1px solid var(--border);
-    border-radius: 0.75rem;
-    background: var(--card);
-  }
-  .svadmin-surface-pie__title {
-    margin: 0 0 0.75rem;
-    color: var(--foreground);
-    font-size: 0.9375rem;
-    font-weight: 600;
-  }
-  .svadmin-surface-pie__body {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 1rem;
-  }
-  .svadmin-surface-pie__svg {
-    width: 7.5rem;
-    height: 7.5rem;
-    flex-shrink: 0;
-  }
-  .svadmin-surface-pie__legend {
-    display: flex;
-    flex: 1;
-    min-width: 10rem;
-    flex-direction: column;
-    gap: 0.375rem;
-  }
-  .svadmin-surface-pie__legend-row,
-  .svadmin-surface-pie__legend-btn {
-    display: flex;
-    width: 100%;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.25rem 0.5rem;
-    border: 1px solid transparent;
-    border-radius: 0.375rem;
-    background: transparent;
-    color: var(--foreground);
-    font-size: 0.75rem;
-    text-align: start;
-  }
-  .svadmin-surface-pie__legend-btn { cursor: pointer; }
-  .svadmin-surface-pie__legend-btn:hover {
-    border-color: var(--border);
-    background: var(--muted);
-  }
-  .svadmin-surface-pie__swatch {
-    width: 0.625rem;
-    height: 0.625rem;
-    border-radius: 9999px;
-    flex-shrink: 0;
-  }
-  .svadmin-surface-pie__label { flex: 1; font-weight: 500; }
-  .svadmin-surface-pie__val { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
-  .svadmin-surface-pie__status { margin: 0; color: var(--muted-foreground); font-size: 0.8125rem; }
-  .svadmin-surface-pie__error { margin: 0; color: var(--destructive); font-size: 0.8125rem; }
-</style>

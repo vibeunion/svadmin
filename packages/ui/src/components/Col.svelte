@@ -150,7 +150,10 @@
 </script>
 
 <div
-  class={cn('svadmin-col', className)}
+  class={cn(
+    'svadmin-col box-border min-w-0 [display:var(--svadmin-col-display,block)] [flex:0_0_calc(var(--svadmin-col-span,24)/24*100%)] max-w-[calc(var(--svadmin-col-span,24)/24*100%)] ms-[calc(var(--svadmin-col-offset,0)/24*100%)] px-[calc(var(--svadmin-row-col-gap,0px)/2)] sm:[display:var(--svadmin-col-sm-display,var(--svadmin-col-display,block))] sm:[flex:0_0_calc(var(--svadmin-col-sm,var(--svadmin-col-span,24))/24*100%)] sm:max-w-[calc(var(--svadmin-col-sm,var(--svadmin-col-span,24))/24*100%)] sm:ms-[calc(var(--svadmin-col-sm-offset,var(--svadmin-col-offset,0))/24*100%)] md:[display:var(--svadmin-col-md-display,var(--svadmin-col-sm-display,var(--svadmin-col-display,block)))] md:[flex:0_0_calc(var(--svadmin-col-md,var(--svadmin-col-sm,var(--svadmin-col-span,24)))/24*100%)] md:max-w-[calc(var(--svadmin-col-md,var(--svadmin-col-sm,var(--svadmin-col-span,24)))/24*100%)] md:ms-[calc(var(--svadmin-col-md-offset,var(--svadmin-col-sm-offset,var(--svadmin-col-offset,0)))/24*100%)] lg:[display:var(--svadmin-col-lg-display,var(--svadmin-col-md-display,var(--svadmin-col-sm-display,var(--svadmin-col-display,block))))] lg:[flex:0_0_calc(var(--svadmin-col-lg,var(--svadmin-col-md,var(--svadmin-col-sm,var(--svadmin-col-span,24))))/24*100%)] lg:max-w-[calc(var(--svadmin-col-lg,var(--svadmin-col-md,var(--svadmin-col-sm,var(--svadmin-col-span,24))))/24*100%)] lg:ms-[calc(var(--svadmin-col-lg-offset,var(--svadmin-col-md-offset,var(--svadmin-col-sm-offset,var(--svadmin-col-offset,0))))/24*100%)] xl:[display:var(--svadmin-col-xl-display,var(--svadmin-col-lg-display,var(--svadmin-col-md-display,var(--svadmin-col-sm-display,var(--svadmin-col-display,block)))))] xl:[flex:0_0_calc(var(--svadmin-col-xl,var(--svadmin-col-lg,var(--svadmin-col-md,var(--svadmin-col-sm,var(--svadmin-col-span,24)))))/24*100%)] xl:max-w-[calc(var(--svadmin-col-xl,var(--svadmin-col-lg,var(--svadmin-col-md,var(--svadmin-col-sm,var(--svadmin-col-span,24)))))/24*100%)] xl:ms-[calc(var(--svadmin-col-xl-offset,var(--svadmin-col-lg-offset,var(--svadmin-col-md-offset,var(--svadmin-col-sm-offset,var(--svadmin-col-offset,0)))))/24*100%)] 2xl:[display:var(--svadmin-col-xxl-display,var(--svadmin-col-xl-display,block))] 2xl:[flex:0_0_calc(var(--svadmin-col-xxl,var(--svadmin-col-xl,24))/24*100%)] 2xl:max-w-[calc(var(--svadmin-col-xxl,var(--svadmin-col-xl,24))/24*100%)] 2xl:ms-[calc(var(--svadmin-col-xxl-offset,var(--svadmin-col-xl-offset,0))/24*100%)]',
+    className,
+  )}
   {style}
   style:order={hasExplicitOrder ? resolvedOrder : null}
   style:flex={flexStyle ?? null}
@@ -160,55 +163,3 @@
 >
   {@render children?.()}
 </div>
-
-<style>
-  .svadmin-col {
-    box-sizing: border-box;
-    min-width: 0;
-    display: var(--svadmin-col-display, block);
-    flex: 0 0 calc(var(--svadmin-col-span, 24) / 24 * 100%);
-    max-width: calc(var(--svadmin-col-span, 24) / 24 * 100%);
-    margin-inline-start: calc(var(--svadmin-col-offset, 0) / 24 * 100%);
-    padding-inline: calc(var(--svadmin-row-col-gap, 0px) / 2);
-  }
-  @media (min-width: 40rem) {
-    .svadmin-col {
-      display: var(--svadmin-col-sm-display, var(--svadmin-col-display, block));
-      flex: 0 0 calc(var(--svadmin-col-sm, var(--svadmin-col-span, 24)) / 24 * 100%);
-      max-width: calc(var(--svadmin-col-sm, var(--svadmin-col-span, 24)) / 24 * 100%);
-      margin-inline-start: calc(var(--svadmin-col-sm-offset, var(--svadmin-col-offset, 0)) / 24 * 100%);
-    }
-  }
-  @media (min-width: 48rem) {
-    .svadmin-col {
-      display: var(--svadmin-col-md-display, var(--svadmin-col-sm-display, var(--svadmin-col-display, block)));
-      flex: 0 0 calc(var(--svadmin-col-md, var(--svadmin-col-sm, var(--svadmin-col-span, 24))) / 24 * 100%);
-      max-width: calc(var(--svadmin-col-md, var(--svadmin-col-sm, var(--svadmin-col-span, 24))) / 24 * 100%);
-      margin-inline-start: calc(var(--svadmin-col-md-offset, var(--svadmin-col-sm-offset, var(--svadmin-col-offset, 0))) / 24 * 100%);
-    }
-  }
-  @media (min-width: 64rem) {
-    .svadmin-col {
-      display: var(--svadmin-col-lg-display, var(--svadmin-col-md-display, var(--svadmin-col-sm-display, var(--svadmin-col-display, block))));
-      flex: 0 0 calc(var(--svadmin-col-lg, var(--svadmin-col-md, var(--svadmin-col-sm, var(--svadmin-col-span, 24)))) / 24 * 100%);
-      max-width: calc(var(--svadmin-col-lg, var(--svadmin-col-md, var(--svadmin-col-sm, var(--svadmin-col-span, 24)))) / 24 * 100%);
-      margin-inline-start: calc(var(--svadmin-col-lg-offset, var(--svadmin-col-md-offset, var(--svadmin-col-sm-offset, var(--svadmin-col-offset, 0)))) / 24 * 100%);
-    }
-  }
-  @media (min-width: 80rem) {
-    .svadmin-col {
-      display: var(--svadmin-col-xl-display, var(--svadmin-col-lg-display, var(--svadmin-col-md-display, var(--svadmin-col-sm-display, var(--svadmin-col-display, block)))));
-      flex: 0 0 calc(var(--svadmin-col-xl, var(--svadmin-col-lg, var(--svadmin-col-md, var(--svadmin-col-sm, var(--svadmin-col-span, 24))))) / 24 * 100%);
-      max-width: calc(var(--svadmin-col-xl, var(--svadmin-col-lg, var(--svadmin-col-md, var(--svadmin-col-sm, var(--svadmin-col-span, 24))))) / 24 * 100%);
-      margin-inline-start: calc(var(--svadmin-col-xl-offset, var(--svadmin-col-lg-offset, var(--svadmin-col-md-offset, var(--svadmin-col-sm-offset, var(--svadmin-col-offset, 0))))) / 24 * 100%);
-    }
-  }
-  @media (min-width: 96rem) {
-    .svadmin-col {
-      display: var(--svadmin-col-xxl-display, var(--svadmin-col-xl-display, block));
-      flex: 0 0 calc(var(--svadmin-col-xxl, var(--svadmin-col-xl, 24)) / 24 * 100%);
-      max-width: calc(var(--svadmin-col-xxl, var(--svadmin-col-xl, 24)) / 24 * 100%);
-      margin-inline-start: calc(var(--svadmin-col-xxl-offset, var(--svadmin-col-xl-offset, 0)) / 24 * 100%);
-    }
-  }
-</style>

@@ -22,25 +22,9 @@
 
 <div
   {...rest}
-  class={cn('svadmin-ai svadmin-ai-snippet', className)}
+  class={cn('svadmin-ai svadmin-ai-snippet flex w-full min-w-0 min-h-10 items-center overflow-hidden border border-[var(--input,_var(--border,_currentColor))] rounded-lg bg-[var(--background,_transparent)] text-foreground font-mono', className)}
   data-slot="snippet"
   role="group"
 >
   {@render children?.()}
 </div>
-
-<style>
-  .svadmin-ai-snippet {
-    display: flex;
-    width: 100%;
-    min-width: 0;
-    min-height: 2.5rem;
-    align-items: center;
-    overflow: hidden;
-    border: 1px solid var(--input, var(--border, currentColor));
-    border-radius: min(var(--radius, 0.5rem), 0.5rem);
-    background: var(--background, transparent);
-    color: var(--foreground, currentColor);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  }
-</style>

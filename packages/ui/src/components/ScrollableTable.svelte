@@ -129,7 +129,10 @@
 
 {#snippet mirroredScrollbar(placement: ScrollbarPlacement)}
   <div
-    class={cn('svadmin-scrollable-table__scrollbar', placement === 'top' && 'svadmin-scrollable-table__scrollbar--top')}
+    class={cn(
+      'svadmin-scrollable-table__scrollbar sticky z-12 overflow-x-auto overflow-y-hidden border-y border-border bg-card shadow-[0_0.45rem_0.7rem_-0.7rem_color-mix(in_srgb,var(--foreground)_45%,transparent)]',
+      placement === 'top' ? 'svadmin-scrollable-table__scrollbar--top top-2 bottom-auto' : 'bottom-0',
+    )}
     aria-label={listText(i18n, placement === 'top' ? 'scrollableTable.topHorizontalScroll' : 'scrollableTable.horizontalScroll')}
     role="scrollbar"
     aria-controls={scrollRegionId}
@@ -142,7 +145,7 @@
     onscroll={syncViewport}
     onkeydown={moveMirrorScroll}
   >
-    <div style={`width: ${contentWidth}px`}></div>
+    <div class="h-[0.8rem]" style={`width: ${contentWidth}px`}></div>
   </div>
 {/snippet}
 
@@ -150,7 +153,12 @@
   {@render mirroredScrollbar('top')}
 {/if}
 <div
-  class={cn('svadmin-scrollable-table', scrollMode === 'contained' && 'svadmin-scrollable-table--contained', className)}
+  class={cn(
+    'svadmin-scrollable-table w-full min-w-0 overflow-x-auto [scrollbar-width:none] [&>[data-slot=table-container]]:overflow-visible [&::-webkit-scrollbar]:hidden',
+    scrollMode === 'contained' &&
+      'svadmin-scrollable-table--contained max-h-[min(65vh,42rem)] overflow-auto [scrollbar-color:color-mix(in_srgb,var(--muted-foreground)_55%,transparent)_transparent] [scrollbar-width:thin] [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-4 [&_thead_th]:bg-card [&_thead_th]:shadow-[inset_0_-1px_var(--border)] [&::-webkit-scrollbar]:block [&::-webkit-scrollbar]:h-0 [&::-webkit-scrollbar]:w-[0.65rem]',
+    className,
+  )}
   bind:this={viewport}
   id={scrollRegionId}
   data-svadmin-scrollable-table
@@ -160,52 +168,3 @@
 {#if hasOverflow && scrollbarPlacement === 'bottom'}
   {@render mirroredScrollbar('bottom')}
 {/if}
-
-<style>
-  .svadmin-scrollable-table {
-    width: 100%;
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  /* 外层统一负责两轴滚动，避免内层滚动容器阻断表头吸顶。 */
-  .svadmin-scrollable-table > :global([data-slot='table-container']) {
-    overflow: visible;
-  }
-  .svadmin-scrollable-table::-webkit-scrollbar {
-    display: none;
-  }
-  .svadmin-scrollable-table--contained {
-    max-height: min(65vh, 42rem);
-    overflow: auto;
-    scrollbar-color: color-mix(in srgb, var(--muted-foreground) 55%, transparent) transparent;
-    scrollbar-width: thin;
-  }
-  .svadmin-scrollable-table--contained::-webkit-scrollbar {
-    display: block;
-    width: 0.65rem;
-    height: 0;
-  }
-  .svadmin-scrollable-table--contained :global(thead th) {
-    position: sticky;
-    top: 0;
-    z-index: 4;
-    background: var(--card, var(--background));
-    box-shadow: inset 0 -1px var(--border);
-  }
-  .svadmin-scrollable-table__scrollbar {
-    position: sticky;
-    bottom: 0;
-    z-index: 12;
-    overflow-x: auto;
-    overflow-y: hidden;
-    border-block: 1px solid var(--border);
-    background: var(--card, var(--background));
-    box-shadow: 0 0.45rem 0.7rem -0.7rem color-mix(in srgb, var(--foreground) 45%, transparent);
-  }
-  .svadmin-scrollable-table__scrollbar--top {
-    top: 0.5rem;
-    bottom: auto;
-  }
-  .svadmin-scrollable-table__scrollbar > div { height: 0.8rem; }
-</style>

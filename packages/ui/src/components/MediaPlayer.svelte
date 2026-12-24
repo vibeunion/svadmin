@@ -109,12 +109,16 @@
   });
 </script>
 
-<figure class={cn('svadmin-media-player', className)} data-slot="media-player" data-media={media}>
+<figure
+  class={cn('svadmin-media-player m-0 grid gap-2 rounded-[4px] border border-border bg-card p-2 text-card-foreground', className)}
+  data-slot="media-player"
+  data-media={media}
+>
   {#if media === 'video'}
-    <div class="svadmin-media-player__stage" style={`aspect-ratio: ${aspectRatio};`}>
+    <div class="svadmin-media-player__stage overflow-hidden rounded-[2px] bg-muted" style={`aspect-ratio: ${aspectRatio};`}>
       <video
         bind:this={video}
-        class="svadmin-media-player__video"
+        class="svadmin-media-player__video block h-full w-full object-contain"
         src={isHlsSource ? undefined : src}
         {poster}
         {controls}
@@ -128,13 +132,13 @@
         onended={onended}
       ></video>
       {#if hlsError}
-        <p class="svadmin-media-player__error" role="alert">{hlsError}</p>
+        <p class="svadmin-media-player__error mt-2 mb-0 text-[13px] text-destructive" role="alert">{hlsError}</p>
       {/if}
     </div>
   {:else}
-    <div class="svadmin-media-player__audio-stage">
+    <div class="svadmin-media-player__audio-stage p-1">
       <audio
-        class="svadmin-media-player__audio"
+        class="svadmin-media-player__audio w-full"
         {src}
         {controls}
         autoplay={autoplay}
@@ -149,31 +153,9 @@
   {/if}
 
   {#if title || description}
-    <figcaption class="svadmin-media-player__caption">
-      {#if title}<span class="svadmin-media-player__title">{title}</span>{/if}
-      {#if description}<span class="svadmin-media-player__description">{description}</span>{/if}
+    <figcaption class="svadmin-media-player__caption grid gap-0.5 px-1">
+      {#if title}<span class="svadmin-media-player__title text-sm font-semibold text-foreground">{title}</span>{/if}
+      {#if description}<span class="svadmin-media-player__description text-[13px] text-muted-foreground">{description}</span>{/if}
     </figcaption>
   {/if}
 </figure>
-
-<style>
-  .svadmin-media-player {
-    display: grid;
-    gap: 0.5rem;
-    margin: 0;
-    border: 1px solid var(--border, currentColor);
-    border-radius: min(var(--radius, 0.5rem), 0.75rem);
-    padding: 0.5rem;
-    background: var(--card, transparent);
-    color: var(--card-foreground, var(--foreground, currentColor));
-  }
-
-  .svadmin-media-player__stage { overflow: hidden; border-radius: min(var(--radius, 0.5rem), 0.5rem); background: var(--muted, transparent); }
-  .svadmin-media-player__video { display: block; width: 100%; height: 100%; object-fit: contain; }
-  .svadmin-media-player__error { margin: 0.5rem 0 0; color: var(--destructive, currentColor); font-size: 0.8125rem; }
-  .svadmin-media-player__audio-stage { padding: 0.25rem; }
-  .svadmin-media-player__audio { width: 100%; }
-  .svadmin-media-player__caption { display: grid; gap: 0.125rem; padding-inline: 0.25rem; }
-  .svadmin-media-player__title { font-size: 0.875rem; font-weight: 600; }
-  .svadmin-media-player__description { color: var(--muted-foreground, currentColor); font-size: 0.8125rem; }
-</style>

@@ -255,8 +255,8 @@
   }
 
   function statusBadgeMeta(status: AIFileChangeStatus | undefined): { code: string; cls: string } | null {
-    if (status === 'added') return { code: 'A', cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' };
-    if (status === 'modified') return { code: 'M', cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-300' };
+    if (status === 'added') return { code: 'A', cls: 'bg-success/15 text-success' };
+    if (status === 'modified') return { code: 'M', cls: 'bg-warning/15 text-warning' };
     if (status === 'deleted') return { code: 'D', cls: 'bg-destructive/15 text-destructive line-through' };
     return null;
   }
@@ -350,7 +350,7 @@
 
         <span class="flex shrink-0 items-center gap-1 tabular-nums">
           {#if typeof row.node.additions === 'number' && row.node.additions > 0}
-            <span class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+            <span class="text-[11px] font-medium text-success">
               +{row.node.additions}
             </span>
           {/if}

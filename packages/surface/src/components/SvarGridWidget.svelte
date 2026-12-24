@@ -21,14 +21,14 @@
   const Theme = $derived(host?.Theme);
 </script>
 
-<section aria-labelledby="svar-surface-{widgetId}" class="surface-data-grid">
-  <h3 id="svar-surface-{widgetId}">{config.title}</h3>
+<section aria-labelledby="svar-surface-{widgetId}" class="surface-data-grid min-w-0 rounded-[4px] border border-border bg-card p-4 text-foreground">
+  <h3 id="svar-surface-{widgetId}" class="mt-0 mb-3 text-base font-semibold">{config.title}</h3>
   {#if !Grid || !Theme}
-    <p role="alert">{labels.tableEngineUnavailable}</p>
+    <p role="alert" class="text-destructive">{labels.tableEngineUnavailable}</p>
   {:else if data.status === 'error'}
-    <p role="alert">{surfaceErrorMessage(data.error, labels, labels.tableUnavailable, labels.tableInvalidData)}</p>
+    <p role="alert" class="text-destructive">{surfaceErrorMessage(data.error, labels, labels.tableUnavailable, labels.tableInvalidData)}</p>
   {:else if data.status === 'unbound' || (records && !records.ok)}
-    <p role="alert">{labels.tableInvalidData}</p>
+    <p role="alert" class="text-destructive">{labels.tableInvalidData}</p>
   {:else}
     <SvarDataGrid {Grid} {Theme} {columns} items={records?.ok ? records.value : []}
       primaryKey={config.rowKey ?? 'id'} height={config.height ?? 360}
@@ -39,9 +39,3 @@
       selectable={false} />
   {/if}
 </section>
-
-<style>
-  .surface-data-grid { min-width: 0; padding: 1rem; background: var(--card, Canvas); color: var(--foreground, CanvasText); border: 1px solid var(--border, GrayText); border-radius: var(--radius, 8px); }
-  h3 { margin: 0 0 0.75rem; font-size: 1rem; }
-  [role='alert'] { color: var(--destructive, CanvasText); }
-</style>

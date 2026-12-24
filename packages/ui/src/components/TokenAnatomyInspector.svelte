@@ -116,37 +116,37 @@
   }
 </script>
 
-<section class="svadmin-token-inspector" data-svadmin-component="TokenAnatomyInspector" data-testid="token-anatomy-inspector">
-  <header class="svadmin-token-inspector__header">
+<section class="svadmin-token-inspector flex flex-col gap-4 rounded-xl border border-border bg-card p-4 text-foreground" data-svadmin-component="TokenAnatomyInspector" data-testid="token-anatomy-inspector">
+  <header class="svadmin-token-inspector__header flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
     <div>
-      <h3 class="svadmin-token-inspector__title">
+      <h3 class="svadmin-token-inspector__title m-0 text-base font-semibold">
         {isZh ? '实时组件令牌与 DOM 语义槽位检查器' : 'Live Component Token & DOM Anatomy Inspector'}
       </h3>
-      <p class="svadmin-token-inspector__subtitle">
+      <p class="svadmin-token-inspector__subtitle mt-1 mb-0 text-xs text-muted-foreground">
         {isZh
           ? `${groups.length} 个组件组 · ${COMPONENT_TOKEN_REGISTRY.length} 项语义令牌 · 已定制 ${overrideCount} 项`
           : `${groups.length} groups · ${COMPONENT_TOKEN_REGISTRY.length} tokens · ${overrideCount} active overrides`}
       </p>
     </div>
-    <div class="svadmin-token-inspector__toolbar">
-      <label class="svadmin-token-inspector__toggle">
+    <div class="svadmin-token-inspector__toolbar flex items-center gap-3">
+      <label class="svadmin-token-inspector__toggle inline-flex cursor-pointer items-center gap-1.5 text-xs">
         <input type="checkbox" bind:checked={inspectEnabled} data-testid="token-inspector-hover-toggle" />
         <span>{isZh ? '悬停检查 DOM 槽位与对比度' : 'Hover DOM Anatomy & Contrast'}</span>
       </label>
       {#if overrideCount > 0}
-        <button type="button" class="svadmin-token-inspector__btn" data-testid="token-inspector-reset" onclick={resetAllOverrides}>
+        <button type="button" class="svadmin-token-inspector__btn h-[1.875rem] cursor-pointer rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground" data-testid="token-inspector-reset" onclick={resetAllOverrides}>
           {isZh ? '重置全部' : 'Reset All'}
         </button>
       {/if}
     </div>
   </header>
 
-  <div class="svadmin-token-inspector__grid">
+  <div class="svadmin-token-inspector__grid grid grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] gap-4">
     <!-- Left column: component token editor across 47 groups -->
-    <div class="svadmin-token-inspector__panel">
-      <div class="svadmin-token-inspector__filters">
+    <div class="svadmin-token-inspector__panel flex min-w-0 flex-col gap-3">
+      <div class="svadmin-token-inspector__filters flex gap-2">
         <select
-          class="svadmin-token-inspector__select"
+          class="svadmin-token-inspector__select h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground"
           aria-label={isZh ? '筛选组件分组' : 'Filter component group'}
           data-testid="token-inspector-group-select"
           bind:value={selectedGroup}
@@ -158,7 +158,7 @@
         </select>
         <input
           type="search"
-          class="svadmin-token-inspector__search"
+          class="svadmin-token-inspector__search h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs text-foreground"
           placeholder={isZh ? '搜索令牌名 / CSS 变量…' : 'Search token or CSS var…'}
           aria-label={isZh ? '搜索组件令牌' : 'Search component tokens'}
           data-testid="token-inspector-search"
@@ -166,22 +166,22 @@
         />
       </div>
 
-      <div class="svadmin-token-inspector__list" role="list">
+      <div class="svadmin-token-inspector__list flex max-h-96 flex-col gap-1.5 overflow-y-auto pe-1" role="list">
         {#each visibleSpecs as spec (`${spec.component}.${spec.token}`)}
           {@const currentVal = overrides[spec.component]?.[spec.token] ?? ''}
-          <div class="svadmin-token-inspector__row" role="listitem" data-token-var={spec.cssVar}>
-            <div class="svadmin-token-inspector__meta">
-              <div class="svadmin-token-inspector__key">
+          <div class="svadmin-token-inspector__row flex items-center justify-between gap-2 rounded-lg border border-border bg-background p-2" role="listitem" data-token-var={spec.cssVar}>
+            <div class="svadmin-token-inspector__meta flex min-w-0 flex-1 flex-col gap-0.5">
+              <div class="svadmin-token-inspector__key flex flex-wrap items-center gap-1.5 text-xs [&_code]:text-[0.6875rem] [&_code]:text-muted-foreground">
                 <strong>{spec.component}.{spec.token}</strong>
                 <code>{spec.cssVar}</code>
               </div>
-              <span class="svadmin-token-inspector__desc">
+              <span class="svadmin-token-inspector__desc text-[0.6875rem] text-muted-foreground">
                 {isZh ? spec.descriptionZh : spec.description}
               </span>
             </div>
             <input
               type="text"
-              class="svadmin-token-inspector__input"
+              class="svadmin-token-inspector__input h-8 w-38 shrink-0 rounded-md border border-border bg-background px-2 text-xs text-foreground"
               aria-label={`${spec.component}.${spec.token}`}
               placeholder={spec.fallback}
               value={currentVal}
@@ -193,26 +193,26 @@
     </div>
 
     <!-- Right column: live sandbox preview, DOM anatomy/contrast diagnostics, and three-format export -->
-    <div class="svadmin-token-inspector__right">
+    <div class="svadmin-token-inspector__right flex min-w-0 flex-col gap-3">
       <!-- svelte-ignore a11y_mouse_events_have_key_events -->
       <div
-        class="svadmin-token-inspector__sandbox"
+        class="svadmin-token-inspector__sandbox flex flex-col gap-3 rounded-[0.625rem] border border-dashed border-border bg-background p-3.5"
         style={livePreviewStyle}
         role="region"
         aria-label={isZh ? '实时组件预览沙盒' : 'Live component preview sandbox'}
         data-testid="token-inspector-sandbox"
         onmouseover={handleSandboxPointerOver}
       >
-        <div class="svadmin-token-inspector__sandbox-head">
+        <div class="svadmin-token-inspector__sandbox-head text-xs text-muted-foreground">
           <span>{isZh ? '实时预览沙盒（移动鼠标悬停任意元素查看槽位解剖与 WCAG 对比度）' : 'Live Preview Sandbox (Hover elements to inspect slots & WCAG contrast)'}</span>
         </div>
-        <div class="svadmin-token-inspector__sandbox-items">
+        <div class="svadmin-token-inspector__sandbox-items flex flex-wrap items-center gap-2">
           <Button variant="default">{isZh ? '主操作按钮' : 'Primary Action'}</Button>
           <Button variant="outline">{isZh ? '次级操作' : 'Secondary'}</Button>
           <Badge>{isZh ? '生产就绪' : 'Production'}</Badge>
           <Tag closable>{isZh ? '语义令牌 v3' : 'Semantic Token v3'}</Tag>
         </div>
-        <div class="svadmin-token-inspector__sandbox-form">
+        <div class="svadmin-token-inspector__sandbox-form flex flex-col gap-2">
           <Input value="svadmin-enterprise-cluster" addonBefore="env:" />
           <Alert
             title={isZh ? '局部主题与组件令牌实时生效' : 'Scoped Theme & Component Tokens Active'}
@@ -221,65 +221,66 @@
         </div>
       </div>
 
-      <div class="svadmin-token-inspector__anatomy" data-testid="token-inspector-anatomy-card">
-        <div class="svadmin-token-inspector__anatomy-head">
+      <div class="svadmin-token-inspector__anatomy flex flex-col gap-2 rounded-[0.625rem] border border-border bg-background p-3 text-xs" data-testid="token-inspector-anatomy-card">
+        <div class="svadmin-token-inspector__anatomy-head flex items-center justify-between gap-2">
           <strong>{isZh ? 'DOM 语义槽位与 WCAG 2.1 对比度诊断' : 'DOM Slot Anatomy & WCAG 2.1 Contrast'}</strong>
           {#if inspected}
-            <span class="svadmin-token-inspector__wcag" data-level={inspected.contrast.level}>
+            <span class="svadmin-token-inspector__wcag rounded-full bg-muted px-2 py-0.5 text-[0.6875rem] font-semibold data-[level=AA]:bg-success/15 data-[level=AA]:text-success data-[level=AAA]:bg-success/15 data-[level=AAA]:text-success data-[level=Fail]:bg-destructive/15 data-[level=Fail]:text-destructive" data-level={inspected.contrast.level}>
               WCAG {inspected.contrast.level}{inspected.contrast.ratio !== null ? ` (${inspected.contrast.ratio}:1)` : ''}
             </span>
           {/if}
         </div>
         {#if inspected}
-          <div class="svadmin-token-inspector__anatomy-grid">
+          <div class="svadmin-token-inspector__anatomy-grid grid grid-cols-2 gap-1.5 [&_span]:text-muted-foreground">
             <div><span>Tag:</span> <code>&lt;{inspected.tagName}&gt;</code></div>
             <div><span>Component:</span> <code>{inspected.componentName ?? '—'}</code></div>
             <div><span>data-slot:</span> <code>{inspected.slotAttr ?? '—'}</code></div>
             <div><span>Colors:</span> <code>{inspected.foregroundColor} / {inspected.backgroundColor}</code></div>
           </div>
           {#if inspected.availableSemanticSlots.length > 0}
-            <div class="svadmin-token-inspector__slots">
+            <div class="svadmin-token-inspector__slots flex flex-wrap items-center gap-1">
               <span>{isZh ? '可定制语义槽位 (classNames / styles):' : 'Customizable Semantic Slots:'}</span>
               {#each inspected.availableSemanticSlots as slotName (slotName)}
-                <code class="svadmin-token-inspector__slot-chip">{slotName}</code>
+                <code class="svadmin-token-inspector__slot-chip rounded border border-border bg-card px-1.5 py-0.5 text-[0.6875rem]">{slotName}</code>
               {/each}
             </div>
           {/if}
         {:else}
-          <p class="svadmin-token-inspector__hint">
+          <p class="svadmin-token-inspector__hint m-0 text-muted-foreground">
             {isZh ? '将鼠标悬停在上方预览沙盒中的按钮、输入框或提示框上即可查看槽位解剖结构。' : 'Hover any control in the preview sandbox above to inspect its semantic anatomy and contrast ratio.'}
           </p>
         {/if}
       </div>
 
-      <div class="svadmin-token-inspector__anatomy" data-testid="token-inspector-dual-audit">
-        <div class="svadmin-token-inspector__anatomy-head">
+      <div class="svadmin-token-inspector__anatomy flex flex-col gap-2 rounded-[0.625rem] border border-border bg-background p-3 text-xs" data-testid="token-inspector-dual-audit">
+        <div class="svadmin-token-inspector__anatomy-head flex items-center justify-between gap-2">
           <strong>{isZh ? '亮/暗双模式 WCAG 批量巡检与 10 阶色板' : 'Dual-Mode WCAG Contrast Audit & 10-Step Ramp'}</strong>
-          <div style="display:flex;align-items:center;gap:0.5rem;">
+          <div class="flex items-center gap-2">
             <input
               type="color"
+              class="size-6 cursor-pointer border-0 bg-transparent p-0"
               aria-label={isZh ? '品牌种子色' : 'Brand seed color'}
               data-testid="token-inspector-brand-seed"
               bind:value={brandSeedColor}
-              style="width:1.5rem;height:1.5rem;border:0;padding:0;background:transparent;cursor:pointer;"
             />
-            <span class="svadmin-token-inspector__wcag" data-level={dualAudit.failedCount === 0 ? 'AA' : 'Fail'}>
+            <span class="svadmin-token-inspector__wcag rounded-full bg-muted px-2 py-0.5 text-[0.6875rem] font-semibold data-[level=AA]:bg-success/15 data-[level=AA]:text-success data-[level=AAA]:bg-success/15 data-[level=AAA]:text-success data-[level=Fail]:bg-destructive/15 data-[level=Fail]:text-destructive" data-level={dualAudit.failedCount === 0 ? 'AA' : 'Fail'}>
               {dualAudit.passedCount}/{dualAudit.pairs.length} AA ({dualAudit.passRatePct}%)
             </span>
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;" data-testid="token-inspector-tonal-ramp">
+        <div class="grid grid-cols-10 gap-0.5" data-testid="token-inspector-tonal-ramp">
           {#each dualAudit.lightRamp as stepHex, stepIdx (`light-${stepIdx}`)}
             <span
+              class="block h-4 rounded-[2px] border border-border"
               title={`Step ${stepIdx + 1}: ${stepHex}`}
-              style="display:block;height:1rem;border-radius:2px;background:{stepHex};border:1px solid var(--border);"
+              style="background:{stepHex};"
             ></span>
           {/each}
         </div>
-        <div style="display:flex;flex-direction:column;gap:0.25rem;max-height:7.5rem;overflow-y:auto;">
+        <div class="flex max-h-30 flex-col gap-1 overflow-y-auto">
           {#each dualAudit.pairs as pair (pair.id)}
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;font-size:0.6875rem;">
-              <span style="color:var(--muted-foreground);">{pair.component} · {pair.label}</span>
+            <div class="flex items-center justify-between gap-2 text-[0.6875rem]">
+              <span class="text-muted-foreground">{pair.component} · {pair.label}</span>
               <code data-pair-passed={pair.passed ? 'true' : 'false'}>
                 L {pair.lightRatio ?? '—'}:1 ({pair.lightLevel}) / D {pair.darkRatio ?? '—'}:1 ({pair.darkLevel})
               </code>
@@ -288,12 +289,13 @@
         </div>
       </div>
 
-      <div class="svadmin-token-inspector__export">
-        <div class="svadmin-token-inspector__export-bar">
-          <div class="svadmin-token-inspector__tabs" role="tablist">
+      <div class="svadmin-token-inspector__export flex flex-col overflow-hidden rounded-[0.625rem] border border-border">
+        <div class="svadmin-token-inspector__export-bar flex items-center justify-between border-b border-border bg-muted px-2.5 py-1.5">
+          <div class="svadmin-token-inspector__tabs flex gap-1" role="tablist">
             <button
               type="button"
               role="tab"
+              class="cursor-pointer rounded-md border border-transparent bg-transparent px-2 py-1 text-xs text-muted-foreground data-[active=true]:border-border data-[active=true]:bg-card data-[active=true]:font-medium data-[active=true]:text-foreground"
               aria-selected={exportFormat === 'svelte'}
               data-active={exportFormat === 'svelte' ? 'true' : undefined}
               onclick={() => { exportFormat = 'svelte'; }}
@@ -303,6 +305,7 @@
             <button
               type="button"
               role="tab"
+              class="cursor-pointer rounded-md border border-transparent bg-transparent px-2 py-1 text-xs text-muted-foreground data-[active=true]:border-border data-[active=true]:bg-card data-[active=true]:font-medium data-[active=true]:text-foreground"
               aria-selected={exportFormat === 'css'}
               data-active={exportFormat === 'css' ? 'true' : undefined}
               onclick={() => { exportFormat = 'css'; }}
@@ -312,6 +315,7 @@
             <button
               type="button"
               role="tab"
+              class="cursor-pointer rounded-md border border-transparent bg-transparent px-2 py-1 text-xs text-muted-foreground data-[active=true]:border-border data-[active=true]:bg-card data-[active=true]:font-medium data-[active=true]:text-foreground"
               aria-selected={exportFormat === 'dtcg'}
               data-active={exportFormat === 'dtcg' ? 'true' : undefined}
               onclick={() => { exportFormat = 'dtcg'; }}
@@ -319,191 +323,12 @@
               W3C DTCG JSON
             </button>
           </div>
-          <button type="button" class="svadmin-token-inspector__btn" data-testid="token-inspector-copy" onclick={() => void copyExportCode()}>
+          <button type="button" class="svadmin-token-inspector__btn h-[1.875rem] cursor-pointer rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground" data-testid="token-inspector-copy" onclick={() => void copyExportCode()}>
             {copiedFeedback ? (isZh ? '已复制' : 'Copied') : (isZh ? '复制代码' : 'Copy')}
           </button>
         </div>
-        <pre class="svadmin-token-inspector__code" data-testid="token-inspector-export-code">{exportedCode}</pre>
+        <pre class="svadmin-token-inspector__code m-0 max-h-44 overflow-auto bg-background p-2.5 text-[0.6875rem] leading-[1.45]" data-testid="token-inspector-export-code">{exportedCode}</pre>
       </div>
     </div>
   </div>
 </section>
-
-<style>
-  .svadmin-token-inspector {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    padding: 1rem;
-    border: 1px solid var(--border);
-    border-radius: 0.75rem;
-    background: var(--card);
-    color: var(--foreground);
-  }
-  .svadmin-token-inspector__header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid var(--border);
-  }
-  .svadmin-token-inspector__title { margin: 0; font-size: 1rem; font-weight: 600; }
-  .svadmin-token-inspector__subtitle { margin: 0.25rem 0 0; color: var(--muted-foreground); font-size: 0.75rem; }
-  .svadmin-token-inspector__toolbar { display: flex; align-items: center; gap: 0.75rem; }
-  .svadmin-token-inspector__toggle { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; cursor: pointer; }
-  .svadmin-token-inspector__btn {
-    height: 1.875rem;
-    padding: 0 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: 0.375rem;
-    background: var(--background);
-    color: var(--foreground);
-    font-size: 0.75rem;
-    font-weight: 500;
-    cursor: pointer;
-  }
-  .svadmin-token-inspector__grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
-    gap: 1rem;
-  }
-  .svadmin-token-inspector__panel,
-  .svadmin-token-inspector__right {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    min-width: 0;
-  }
-  .svadmin-token-inspector__filters { display: flex; gap: 0.5rem; }
-  .svadmin-token-inspector__select,
-  .svadmin-token-inspector__search,
-  .svadmin-token-inspector__input {
-    height: 2rem;
-    padding: 0 0.5rem;
-    border: 1px solid var(--border);
-    border-radius: 0.375rem;
-    background: var(--background);
-    color: var(--foreground);
-    font-size: 0.75rem;
-  }
-  .svadmin-token-inspector__search { flex: 1; min-width: 0; }
-  .svadmin-token-inspector__list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-    max-height: 24rem;
-    overflow-y: auto;
-    padding-right: 0.25rem;
-  }
-  .svadmin-token-inspector__row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.5rem;
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
-    background: var(--background);
-  }
-  .svadmin-token-inspector__meta { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; flex: 1; }
-  .svadmin-token-inspector__key { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; font-size: 0.75rem; }
-  .svadmin-token-inspector__key code { color: var(--muted-foreground); font-size: 0.6875rem; }
-  .svadmin-token-inspector__desc { color: var(--muted-foreground); font-size: 0.6875rem; }
-  .svadmin-token-inspector__input { width: 9.5rem; flex-shrink: 0; }
-  .svadmin-token-inspector__sandbox {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    padding: 0.875rem;
-    border: 1px dashed var(--border);
-    border-radius: 0.625rem;
-    background: var(--background);
-  }
-  .svadmin-token-inspector__sandbox-head { color: var(--muted-foreground); font-size: 0.75rem; }
-  .svadmin-token-inspector__sandbox-items { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-  .svadmin-token-inspector__sandbox-form { display: flex; flex-direction: column; gap: 0.5rem; }
-  .svadmin-token-inspector__anatomy {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    padding: 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: 0.625rem;
-    background: var(--background);
-    font-size: 0.75rem;
-  }
-  .svadmin-token-inspector__anatomy-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-  .svadmin-token-inspector__wcag {
-    padding: 0.125rem 0.5rem;
-    border-radius: 9999px;
-    background: var(--muted);
-    font-size: 0.6875rem;
-    font-weight: 600;
-  }
-  .svadmin-token-inspector__wcag[data-level='AAA'],
-  .svadmin-token-inspector__wcag[data-level='AA'] {
-    background: color-mix(in oklab, var(--success) 14%, transparent);
-    color: var(--success);
-  }
-  .svadmin-token-inspector__wcag[data-level='Fail'] {
-    background: color-mix(in oklab, var(--destructive) 14%, transparent);
-    color: var(--destructive);
-  }
-  .svadmin-token-inspector__anatomy-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.375rem;
-  }
-  .svadmin-token-inspector__anatomy-grid span { color: var(--muted-foreground); }
-  .svadmin-token-inspector__slots { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
-  .svadmin-token-inspector__slot-chip {
-    padding: 0.125rem 0.375rem;
-    border: 1px solid var(--border);
-    border-radius: 0.25rem;
-    background: var(--card);
-    font-size: 0.6875rem;
-  }
-  .svadmin-token-inspector__hint { margin: 0; color: var(--muted-foreground); }
-  .svadmin-token-inspector__export {
-    display: flex;
-    flex-direction: column;
-    border: 1px solid var(--border);
-    border-radius: 0.625rem;
-    overflow: hidden;
-  }
-  .svadmin-token-inspector__export-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.375rem 0.625rem;
-    border-bottom: 1px solid var(--border);
-    background: var(--muted);
-  }
-  .svadmin-token-inspector__tabs { display: flex; gap: 0.25rem; }
-  .svadmin-token-inspector__tabs button {
-    padding: 0.25rem 0.5rem;
-    border: 1px solid transparent;
-    border-radius: 0.375rem;
-    background: transparent;
-    color: var(--muted-foreground);
-    font-size: 0.75rem;
-    cursor: pointer;
-  }
-  .svadmin-token-inspector__tabs button[data-active='true'] {
-    border-color: var(--border);
-    background: var(--card);
-    color: var(--foreground);
-    font-weight: 500;
-  }
-  .svadmin-token-inspector__code {
-    margin: 0;
-    max-height: 11rem;
-    overflow: auto;
-    padding: 0.625rem;
-    background: var(--background);
-    font-size: 0.6875rem;
-    line-height: 1.45;
-  }
-</style>

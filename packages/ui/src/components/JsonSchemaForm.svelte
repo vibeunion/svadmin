@@ -695,7 +695,7 @@
     <p role="alert" data-testid="schema-form-errors">{labels[!prepared.ok ? 'invalid' : failure ?? 'invalid']}</p>
   {/if}
 
-  <fieldset form={layoutType === 'Embed' || layoutType === 'QueryFilter' || layoutType === 'LightFilter' ? undefined : formId} class="schema-form-fields space-y-4" disabled={locked}>
+  <fieldset form={layoutType === 'Embed' || layoutType === 'QueryFilter' || layoutType === 'LightFilter' ? undefined : formId} class="schema-form-fields m-0 min-w-0 space-y-4 border-0 p-0" disabled={locked}>
   {#if prepared.ok}
     {#if model.node?.kind === 'oneOf'}
       {@render renderField(resolvedSchema as JsonSchema, model.node, [], resolvedSchema?.title ?? '', false)}
@@ -740,7 +740,3 @@
 {:else}
   {@render formElementBlock(true)}
 {/if}
-
-<style>
-  .schema-form-fields { min-width: 0; margin: 0; padding: 0; border: 0; }
-</style>

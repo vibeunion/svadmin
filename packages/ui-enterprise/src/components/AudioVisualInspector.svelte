@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
   import {
     Play,
     Pause,
@@ -89,6 +90,8 @@
   let selectedMarkerId = $state<string | null>(null);
   let newMarkerTitle = $state('');
   let newMarkerLevel = $state<InspectionViolationLevel>('minor');
+  const i18n = useTranslation();
+  const isZh = $derived(i18n.locale.startsWith('zh'));
 
   // 生成默认平滑波形数据（若未传入）
   const computedWaveform = $derived.by(() => {
@@ -145,22 +148,40 @@
   function getLevelConfig(level: InspectionViolationLevel) {
     switch (level) {
       case 'critical':
-        return { label: '合规红线 / 严重', class: 'bg-destructive/15 text-destructive border-destructive/30 dark:text-destructive' };
+        return {
+          label: isZh ? '合规红线 / 严重' : 'Critical Compliance',
+          class: 'bg-destructive/15 text-destructive border-destructive/30 dark:text-destructive',
+        };
       case 'major':
-        return { label: '业务违规 / 中度', class: 'bg-warning/15 text-warning border-warning/30 dark:text-warning' };
+        return {
+          label: isZh ? '业务违规 / 中度' : 'Major Violation',
+          class: 'bg-warning/15 text-warning border-warning/30 dark:text-warning',
+        };
       default:
-        return { label: '话术瑕疵 / 轻微', class: 'bg-info/15 text-info border-info/30 dark:text-info' };
+        return {
+          label: isZh ? '话术瑕疵 / 轻微' : 'Minor Issue',
+          class: 'bg-info/15 text-info border-info/30 dark:text-info',
+        };
     }
   }
 
   function getResultConfig(result: InspectionOverallResult) {
     switch (result) {
       case 'passed':
-        return { label: '质检合格', class: 'bg-success/15 text-success border-success/30 dark:text-success' };
+        return {
+          label: isZh ? '质检合格' : 'Passed',
+          class: 'bg-success/15 text-success border-success/30 dark:text-success',
+        };
       case 'rework':
-        return { label: '待复核整改', class: 'bg-warning/15 text-warning border-warning/30 dark:text-warning' };
+        return {
+          label: isZh ? '待复核整改' : 'Needs Review',
+          class: 'bg-warning/15 text-warning border-warning/30 dark:text-warning',
+        };
       default:
-        return { label: '质检不合格', class: 'bg-destructive/15 text-destructive border-destructive/30 dark:text-destructive' };
+        return {
+          label: isZh ? '质检不合格' : 'Failed',
+          class: 'bg-destructive/15 text-destructive border-destructive/30 dark:text-destructive',
+        };
     }
   }
 
@@ -191,16 +212,18 @@
             {media.format || (media.mediaType === 'video' ? 'MP4' : 'WAV')}
           </span>
           {#if media.operatorName}
-            <span class="text-xs text-muted-foreground">坐席：{media.operatorName}</span>
+            <span class="text-xs text-muted-foreground">
+              {isZh ? `坐席：${media.operatorName}` : `Agent: ${media.operatorName}`}
+            </span>
           {/if}
         </div>
         <div class="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-          <span>总时长：{formatTime(media.durationSeconds)}</span>
+          <span>{isZh ? `总时长：${formatTime(media.durationSeconds)}` : `Duration: ${formatTime(media.durationSeconds)}`}</span>
           {#if media.fileSizeMb}
-            <span>大小：{media.fileSizeMb} MB</span>
+            <span>{isZh ? `大小：${media.fileSizeMb} MB` : `Size: ${media.fileSizeMb} MB`}</span>
           {/if}
           {#if media.sampleRateOrResolution}
-            <span>规格：{media.sampleRateOrResolution}</span>
+            <span>{isZh ? `规格：${media.sampleRateOrResolution}` : `Spec: ${media.sampleRateOrResolution}`}</span>
           {/if}
         </div>
       </div>
@@ -210,7 +233,7 @@
     <div class="flex items-center gap-3">
       <div class="flex flex-col items-end">
         <div class="flex items-center gap-2">
-          <span class="text-xs text-muted-foreground">质检综合评分</span>
+          <span class="text-xs text-muted-foreground">{isZh ? '质检综合评分' : 'QA Score'}</span>
           <span class="text-lg font-black tracking-tight text-foreground font-mono">
             {scoring.finalScore}
             <span class="text-xs font-normal text-muted-foreground">/ {maxScore}</span>
@@ -246,11 +269,15 @@
           type="button"
           class={cn(
             'absolute -bottom-1 z-20 -translate-x-1/2 flex items-center justify-center rounded-full transition-transform hover:scale-125',
-            v.level === 'critical' ? 'bg-destructive text-white h-4 w-4 text-[10px]' : 'bg-warning text-white h-3.5 w-3.5 text-[9px]'
+            v.level === 'critical'
+              ? 'bg-destructive text-destructive-foreground h-4 w-4 text-[10px]'
+              : 'bg-warning text-primary-foreground h-3.5 w-3.5 text-[9px]'
           )}
           style="left: {posPercent}%;"
           onclick={() => handleSeekTo(v.timestampSeconds)}
-          title="{v.title} ({formatTime(v.timestampSeconds)}) - 扣 {v.deduction} 分"
+          title={isZh
+            ? `${v.title} (${formatTime(v.timestampSeconds)}) - 扣 ${v.deduction} 分`
+            : `${v.title} (${formatTime(v.timestampSeconds)}) - -${v.deduction} pts`}
         >
           !
         </button>
@@ -290,7 +317,7 @@
           class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
           onclick={handleTogglePlay}
           disabled={!onPlayChange}
-          aria-label={isPlaying ? '暂停' : '播放'}
+          aria-label={isPlaying ? (isZh ? '暂停' : 'Pause') : (isZh ? '播放' : 'Play')}
         >
           {#if isPlaying}
             <Pause class="h-4 w-4" />
@@ -303,7 +330,7 @@
           type="button"
           class="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           onclick={() => handleSeekTo(0)}
-          title="重置到片头"
+          title={isZh ? '重置到片头' : 'Reset to start'}
         >
           <RotateCcw class="h-3.5 w-3.5" />
         </button>
@@ -339,7 +366,7 @@
           class="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors hover:bg-muted"
           disabled={!onMuteChange}
           onclick={() => onMuteChange?.(!isMuted)}
-          aria-label={isMuted ? '取消静音' : '静音'}
+          aria-label={isMuted ? (isZh ? '取消静音' : 'Unmute') : (isZh ? '静音' : 'Mute')}
         >
           {#if isMuted}
             <VolumeX class="h-3.5 w-3.5 text-destructive" />
@@ -356,8 +383,12 @@
     <!-- 违规标记列表 (7 列) -->
     <div class="flex flex-col gap-2 p-4 lg:col-span-7">
       <div class="flex items-center justify-between">
-        <span class="font-semibold text-foreground">质检违规扣分点 ({violations.length})</span>
-        <span class="text-destructive dark:text-destructive font-mono">累计扣分：-{scoring.totalDeduction} 分</span>
+        <span class="font-semibold text-foreground">
+          {isZh ? `质检违规扣分点 (${violations.length})` : `Violation Markers (${violations.length})`}
+        </span>
+        <span class="text-destructive dark:text-destructive font-mono">
+          {isZh ? `累计扣分：-${scoring.totalDeduction} 分` : `Total Deduction: -${scoring.totalDeduction} pts`}
+        </span>
       </div>
 
       <div class="flex flex-col gap-1.5 pt-1">
@@ -394,7 +425,7 @@
                 {levelBadge.label}
               </span>
               <span class="font-mono font-semibold text-destructive dark:text-destructive">
-                -{v.deduction}分
+                {isZh ? `-${v.deduction}分` : `-${v.deduction}`}
               </span>
             </div>
           </button>
@@ -403,7 +434,7 @@
         {#if violations.length === 0}
           <div class="flex flex-col items-center justify-center py-8 text-center text-muted-foreground">
             <CheckCircle2 class="h-6 w-6 text-success mb-1" />
-            <span>未发现违规扣分项，质检表现良好</span>
+            <span>{isZh ? '未发现违规扣分项，质检表现良好' : 'No violations found. QA quality is good.'}</span>
           </div>
         {/if}
       </div>
@@ -411,9 +442,13 @@
 
     <!-- 右侧：添加质检违规标记 (5 列) -->
     <div class="flex flex-col gap-3 p-4 bg-muted/10 lg:col-span-5">
-      <div class="font-semibold text-foreground">快速打标时间点</div>
+      <div class="font-semibold text-foreground">{isZh ? '快速打标时间点' : 'Quick Timestamp Marker'}</div>
       <p class="text-muted-foreground text-[11px]">
-        定位当前播放进度 <code class="font-mono font-semibold text-foreground">{formatTime(currentTime)}</code>，为音视频添加合规扣分标记。
+        {#if isZh}
+          定位当前播放进度 <code class="font-mono font-semibold text-foreground">{formatTime(currentTime)}</code>，为音视频添加合规扣分标记。
+        {:else}
+          Add a compliance marker at current timestamp <code class="font-mono font-semibold text-foreground">{formatTime(currentTime)}</code>.
+        {/if}
       </p>
 
       {#if !readonly}
@@ -421,7 +456,7 @@
           <input
             type="text"
             class="h-8 rounded-md border border-input bg-background px-3 text-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            placeholder="违规事项（如：违规承诺收益率）..."
+            placeholder={isZh ? '违规事项（如：违规承诺收益率）...' : 'Violation note (e.g. Unverified guarantee)...'}
             bind:value={newMarkerTitle}
             onkeydown={(e) => {
               if (e.key === 'Enter') handleAddMarker();
@@ -433,9 +468,9 @@
               class="h-8 flex-1 rounded-md border border-input bg-background px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               bind:value={newMarkerLevel}
             >
-              <option value="minor">轻微瑕疵 (-5 分)</option>
-              <option value="major">业务违规 (-15 分)</option>
-              <option value="critical">合规红线 (-30 分)</option>
+              <option value="minor">{isZh ? '轻微瑕疵 (-5 分)' : 'Minor (-5 pts)'}</option>
+              <option value="major">{isZh ? '业务违规 (-15 分)' : 'Major (-15 pts)'}</option>
+              <option value="critical">{isZh ? '合规红线 (-30 分)' : 'Critical (-30 pts)'}</option>
             </select>
 
             <button
@@ -444,13 +479,13 @@
               onclick={handleAddMarker}
             >
               <Tag class="h-3 w-3" />
-              打标
+              {isZh ? '打标' : 'Add Marker'}
             </button>
           </div>
         </div>
       {:else}
         <div class="rounded-md border border-border bg-card p-3 text-center text-muted-foreground">
-          只读质检查看态，不可编辑扣分记录
+          {isZh ? '只读质检查看态，不可编辑扣分记录' : 'Read-only inspection mode'}
         </div>
       {/if}
     </div>

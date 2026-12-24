@@ -9,10 +9,6 @@
   let { class: className = '', children, ...rest }: ModelSelectorShortcutProps = $props();
 </script>
 
-<span {...rest} class={cn('svadmin-ai-model-selector-shortcut', className)} data-slot="model-selector-shortcut">
+<span {...rest} class={cn('svadmin-ai-model-selector-shortcut ms-auto text-muted-foreground text-xs tracking-normal', className)} data-slot="model-selector-shortcut">
   {@render children?.()}
 </span>
-
-<style>
-  .svadmin-ai-model-selector-shortcut { margin-inline-start: auto; color: var(--muted-foreground, currentColor); font-size: .75rem; letter-spacing: 0; }
-</style>

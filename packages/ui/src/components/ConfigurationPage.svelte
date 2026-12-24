@@ -32,41 +32,12 @@
   {width}
   class={className}
 >
-  <div class="configuration-page__content">
+  <div class="configuration-page__content grid gap-6">
     {@render children()}
   </div>
   {#if footer}
-    <footer class="configuration-page__footer">
+    <footer class="configuration-page__footer mt-6 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-background py-3 max-sm:justify-stretch max-sm:[&_button]:flex-1">
       {@render footer()}
     </footer>
   {/if}
 </ContentPageShell>
-
-<style>
-  .configuration-page__content {
-    display: grid;
-    gap: 24px;
-  }
-
-  .configuration-page__footer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 24px;
-    padding: 12px 0;
-    border-top: 1px solid var(--border);
-    background: var(--background);
-  }
-
-  @media (max-width: 640px) {
-    .configuration-page__footer {
-      justify-content: stretch;
-    }
-
-    .configuration-page__footer :global(button) {
-      flex: 1;
-    }
-  }
-</style>

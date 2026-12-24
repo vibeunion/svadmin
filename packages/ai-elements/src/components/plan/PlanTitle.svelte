@@ -7,5 +7,4 @@
   let { class: className = '', children, ...rest }: Props = $props();
   const plan = usePlanContext('PlanTitle');
 </script>
-<h3 {...rest} class={cn('svadmin-ai-plan-part__title', plan.isStreaming && 'svadmin-ai__streaming', className)} data-slot="plan-title">{@render children?.()}</h3>
-<style>.svadmin-ai-plan-part__title { margin: 0; font-size: .95rem; font-weight: 650; }</style>
+<h3 {...rest} class={cn('svadmin-ai-plan-part__title m-0 text-[length:.95rem] font-semibold', plan.isStreaming && 'svadmin-ai__streaming', className)} data-slot="plan-title">{@render children?.()}</h3>

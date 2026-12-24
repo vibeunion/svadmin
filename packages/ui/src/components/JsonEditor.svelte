@@ -109,17 +109,17 @@
 </script>
 
 <div
-  class={cn('svadmin-json-editor', className)}
+  class={cn('svadmin-json-editor overflow-hidden rounded-[min(var(--radius,0.5rem),0.5rem)] border border-border bg-card text-card-foreground focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring', className)}
   data-slot="json-editor"
   data-state={editorState}
 >
   {#if Editor}
-    <div class="svadmin-json-editor__surface" style={`height: ${height};`}>
+    <div class="svadmin-json-editor__surface w-full" style={`height: ${height};`}>
       <Editor {...editorProps} />
     </div>
   {:else}
     <textarea
-      class="svadmin-json-editor__fallback"
+      class="svadmin-json-editor__fallback block w-full resize-y border-0 bg-transparent p-3 font-mono text-[0.8125rem] leading-[1.6] text-inherit focus:outline-none"
       style={`min-height: ${height};`}
       bind:value={text}
       {readonly}
@@ -131,52 +131,11 @@
       aria-describedby={error ? errorId : undefined}
       oninput={(event) => handleFallbackInput((event.currentTarget as HTMLTextAreaElement).value)}
     ></textarea>
-    {#if error}<p id={errorId} class="svadmin-json-editor__error" role="alert">{error}</p>{/if}
+    {#if error}<p id={errorId} class="svadmin-json-editor__error m-0 border-t border-destructive px-3 py-2 text-xs text-destructive" role="alert">{error}</p>{/if}
     {#if unavailable}
-      <p class="svadmin-json-editor__hint" role="status">
+      <p class="svadmin-json-editor__hint m-0 border-t border-border px-3 py-2 text-xs text-muted-foreground [&_code]:text-foreground" role="status">
         Install <code>svelte-jsoneditor</code> to enable the structured editor.
       </p>
     {/if}
   {/if}
 </div>
-
-<style>
-  .svadmin-json-editor {
-    overflow: hidden;
-    border: 1px solid var(--border, currentColor);
-    border-radius: min(var(--radius, 0.5rem), 0.5rem);
-    background: var(--card, var(--background, transparent));
-    color: var(--card-foreground, var(--foreground, currentColor));
-  }
-
-  .svadmin-json-editor:focus-within { outline: var(--svadmin-focus-width) solid var(--ring, currentColor); outline-offset: var(--svadmin-focus-offset); }
-  .svadmin-json-editor__surface { width: 100%; }
-  .svadmin-json-editor__fallback {
-    display: block;
-    width: 100%;
-    border: 0;
-    padding: 0.75rem;
-    background: transparent;
-    color: inherit;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.8125rem;
-    line-height: 1.6;
-    resize: vertical;
-  }
-  .svadmin-json-editor__fallback:focus { outline: none; }
-  .svadmin-json-editor__error {
-    margin: 0;
-    border-top: 1px solid var(--destructive, currentColor);
-    padding: 0.5rem 0.75rem;
-    color: var(--destructive, currentColor);
-    font-size: 0.75rem;
-  }
-  .svadmin-json-editor__hint {
-    margin: 0;
-    border-top: 1px solid var(--border, currentColor);
-    padding: 0.5rem 0.75rem;
-    color: var(--muted-foreground, currentColor);
-    font-size: 0.75rem;
-  }
-  .svadmin-json-editor__hint code { color: var(--foreground, currentColor); }
-</style>

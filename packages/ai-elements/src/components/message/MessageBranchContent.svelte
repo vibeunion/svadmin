@@ -22,14 +22,10 @@
   $effect(() => branch.setTotalBranches(branchCount));
 </script>
 
-<div {...rest} class={cn('svadmin-ai-message-branch-content', className)} data-slot="message-branch-content" data-branch={branch.currentBranch}>
+<div {...rest} class={cn('svadmin-ai-message-branch-content grid gap-2 overflow-hidden', className)} data-slot="message-branch-content" data-branch={branch.currentBranch}>
   {#if selectedBranch}
     {@render selectedBranch()}
   {:else}
     {@render children?.(branch.currentBranch)}
   {/if}
 </div>
-
-<style>
-  .svadmin-ai-message-branch-content { display: grid; gap: 0.5rem; overflow: hidden; }
-</style>

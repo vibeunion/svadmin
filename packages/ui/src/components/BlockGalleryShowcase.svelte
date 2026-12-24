@@ -343,44 +343,44 @@
 </script>
 
 <section
-  class="svadmin-block-gallery"
+  class="svadmin-block-gallery flex flex-col gap-3.5 rounded-xl border border-border bg-card p-4 text-foreground"
   data-svadmin-component="BlockGalleryShowcase"
   data-testid="block-gallery-showcase"
   data-registry-name={activeManifest.name}
   data-registry-schema={activeManifest.$schemaVersion}
   data-dev-bridge={bridgeConnected ? 'connected' : 'offline'}
 >
-  <header class="svadmin-block-gallery__head">
+  <header class="svadmin-block-gallery__head flex flex-wrap items-start justify-between gap-3">
     <div>
-      <div class="svadmin-block-gallery__title-row">
-        <h3 class="svadmin-block-gallery__title">
+      <div class="svadmin-block-gallery__title-row flex flex-wrap items-center gap-2">
+        <h3 class="svadmin-block-gallery__title m-0 text-base font-semibold">
           {isZh ? '企业级页面区块物料市场 (Block Gallery)' : 'Enterprise Page Block Gallery'}
         </h3>
-        <span class="svadmin-block-gallery__schema-pill" data-testid="block-gallery-schema-badge">
+        <span class="svadmin-block-gallery__schema-pill rounded-full border border-border bg-background px-2 py-0.5 font-mono text-[0.6875rem] text-muted-foreground" data-testid="block-gallery-schema-badge">
           {BLOCK_REGISTRY_SCHEMA_VERSION} · {activeManifest.name} ({activeManifest.blocks.length})
         </span>
         {#if bridgeConnected}
-          <span class="svadmin-block-gallery__status-pill" data-testid="block-gallery-bridge-pill">
+          <span class="svadmin-block-gallery__status-pill rounded-full border border-primary bg-background px-2 py-0.5 font-mono text-[0.6875rem] text-primary" data-testid="block-gallery-bridge-pill">
             {isZh ? '本地 Vite 工程桥已连接' : 'Vite Workspace Bridge Connected'}
           </span>
         {/if}
         {#if loadingRegistry}
-          <span class="svadmin-block-gallery__status-pill" data-testid="block-gallery-loading">
+          <span class="svadmin-block-gallery__status-pill rounded-full border border-primary bg-background px-2 py-0.5 font-mono text-[0.6875rem] text-primary" data-testid="block-gallery-loading">
             {isZh ? '正在拉取静态清单…' : 'Fetching manifest…'}
           </span>
         {/if}
       </div>
-      <p class="svadmin-block-gallery__sub">
+      <p class="svadmin-block-gallery__sub mt-1 mb-0 text-xs text-muted-foreground">
         {isZh
           ? '直连 @svadmin/create 远程/静态 JSON Schema 清单，支持 SHA-256 完整性校验、requires 拓扑解析与实时 --diff 预览'
           : 'Powered by @svadmin/create svadmin-block-registry/v1 JSON Schema with SHA-256 verification, DAG resolution, and live --diff preview'}
       </p>
     </div>
 
-    <div class="svadmin-block-gallery__controls">
+    <div class="svadmin-block-gallery__controls flex flex-wrap items-center gap-2">
       <button
         type="button"
-        class="svadmin-block-gallery__action-btn"
+        class="svadmin-block-gallery__action-btn h-[1.875rem] cursor-pointer rounded-md border border-border bg-background px-2.5 text-xs text-foreground"
         data-testid="block-gallery-json-toggle"
         onclick={() => {
           showJsonDrawer = !showJsonDrawer;
@@ -394,7 +394,7 @@
       {#if registryUrl}
         <button
           type="button"
-          class="svadmin-block-gallery__action-btn"
+          class="svadmin-block-gallery__action-btn h-[1.875rem] cursor-pointer rounded-md border border-border bg-background px-2.5 text-xs text-foreground"
           data-testid="block-gallery-reload-btn"
           onclick={() => {
             customPastedManifest = null;
@@ -405,7 +405,7 @@
         </button>
       {/if}
 
-      <div class="svadmin-block-gallery__seg" role="group" aria-label="Viewport size">
+      <div class="svadmin-block-gallery__seg flex flex-wrap gap-1.5" role="group" aria-label="Viewport size">
         {#each [
           { key: 'desktop' as const, label: isZh ? '桌面端' : 'Desktop' },
           { key: 'tablet' as const, label: isZh ? '平板 (768px)' : 'Tablet' },
@@ -413,6 +413,7 @@
         ] as vp (vp.key)}
           <button
             type="button"
+            class="h-[1.875rem] cursor-pointer rounded-md border border-border bg-background px-2.5 text-xs text-muted-foreground data-[active=true]:border-primary data-[active=true]:bg-accent data-[active=true]:font-semibold data-[active=true]:text-primary"
             data-viewport-btn={vp.key}
             data-active={viewport === vp.key ? 'true' : undefined}
             onclick={() => {
@@ -427,14 +428,14 @@
   </header>
 
   {#if effectiveError}
-    <div class="svadmin-block-gallery__alert" role="alert" data-testid="block-gallery-error">
+    <div class="svadmin-block-gallery__alert rounded-lg border border-destructive bg-background px-3 py-2 text-xs text-destructive" role="alert" data-testid="block-gallery-error">
       <strong>{isZh ? '注册表清单校验异常：' : 'Registry validation error: '}</strong>
       <span>{effectiveError}</span>
     </div>
   {/if}
 
   {#if installedNotice}
-    <div class="svadmin-block-gallery__status-pill" role="status" data-testid="block-gallery-installed-notice">
+    <div class="svadmin-block-gallery__status-pill rounded-full border border-primary bg-background px-2 py-0.5 font-mono text-[0.6875rem] text-primary" role="status" data-testid="block-gallery-installed-notice">
       {installedNotice}
     </div>
   {/if}
@@ -457,12 +458,13 @@
     />
   {/if}
 
-  <div class="svadmin-block-gallery__filter-bar">
-    <div class="svadmin-block-gallery__cats" role="tablist">
+  <div class="svadmin-block-gallery__filter-bar flex flex-wrap items-center justify-between gap-2">
+    <div class="svadmin-block-gallery__cats flex flex-wrap gap-1.5" role="tablist">
       {#each visibleCategories as cat (cat.key)}
         <button
           type="button"
           role="tab"
+          class="h-[1.875rem] cursor-pointer rounded-md border border-border bg-background px-2.5 text-xs text-muted-foreground data-[active=true]:border-primary data-[active=true]:bg-accent data-[active=true]:font-semibold data-[active=true]:text-primary"
           aria-selected={activeCategory === cat.key}
           data-block-cat={cat.key}
           data-active={activeCategory === cat.key ? 'true' : undefined}
@@ -477,42 +479,42 @@
 
     <input
       type="search"
-      class="svadmin-block-gallery__search"
+      class="svadmin-block-gallery__search h-[1.875rem] min-w-56 rounded-md border border-border bg-background px-2.5 text-xs text-foreground"
       data-testid="block-gallery-search"
       placeholder={isZh ? '搜索区块名、标题或依赖包…' : 'Filter blocks by name, title, or dependency…'}
       bind:value={searchQuery}
     />
   </div>
 
-  <div class="svadmin-block-gallery__layout">
-    <div class="svadmin-block-gallery__list" data-testid="block-gallery-list">
+  <div class="svadmin-block-gallery__layout grid grid-cols-1 gap-4 min-[861px]:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]">
+    <div class="svadmin-block-gallery__list flex max-h-120 flex-col gap-2 overflow-y-auto pe-1" data-testid="block-gallery-list">
       {#each filteredBlocks as blk (blk.name)}
         <div
-          class="svadmin-block-gallery__item"
+          class="svadmin-block-gallery__item rounded-lg border border-border bg-background p-2.5 data-[selected=true]:border-primary"
           data-block-card={blk.name}
           data-selected={activeBlock?.name === blk.name ? 'true' : undefined}
         >
           <button
             type="button"
-            class="svadmin-block-gallery__pick"
+            class="svadmin-block-gallery__pick flex w-full cursor-pointer flex-col gap-1 border-0 bg-transparent p-0 text-start text-inherit [&_span]:text-[0.6875rem] [&_span]:text-muted-foreground [&_strong]:text-[0.8125rem]"
             onclick={() => {
               selectedBlockName = blk.name;
               selectedFilePath = blk.files[0]?.path ?? '';
             }}
           >
-            <div class="svadmin-block-gallery__pick-top">
+            <div class="svadmin-block-gallery__pick-top flex items-center justify-between gap-1.5">
               <strong>{blk.displayTitle}</strong>
-              <span class="svadmin-block-gallery__ver">v{blk.version}</span>
+              <span class="svadmin-block-gallery__ver font-mono !text-[0.625rem] text-muted-foreground">v{blk.version}</span>
             </div>
             <span>{blk.displaySummary}</span>
           </button>
-          <div class="svadmin-block-gallery__cmd-row">
-            <code>{cliCommandFor(blk.name)}</code>
-            <div class="svadmin-block-gallery__cmd-btns">
+          <div class="svadmin-block-gallery__cmd-row mt-2 flex items-center justify-between gap-2 border-t border-dashed border-border pt-1.5">
+            <code class="truncate text-[0.6875rem] text-muted-foreground">{cliCommandFor(blk.name)}</code>
+            <div class="svadmin-block-gallery__cmd-btns inline-flex shrink-0 gap-1">
               {#if bridgeConnected}
                 <button
                   type="button"
-                  class="svadmin-block-gallery__copy svadmin-block-gallery__copy--primary"
+                  class="svadmin-block-gallery__copy svadmin-block-gallery__copy--primary h-6 shrink-0 cursor-pointer rounded border border-primary bg-primary px-2 text-[0.6875rem] text-primary-foreground"
                   data-install-block={blk.name}
                   disabled={installingBlock === blk.name}
                   onclick={() => {
@@ -527,7 +529,7 @@
               {/if}
               <button
                 type="button"
-                class="svadmin-block-gallery__copy"
+                class="svadmin-block-gallery__copy h-6 shrink-0 cursor-pointer rounded border border-border bg-card px-2 text-[0.6875rem] text-foreground"
                 data-diff-jump={blk.name}
                 onclick={() => {
                   selectedBlockName = blk.name;
@@ -539,7 +541,7 @@
               </button>
               <button
                 type="button"
-                class="svadmin-block-gallery__copy"
+                class="svadmin-block-gallery__copy h-6 shrink-0 cursor-pointer rounded border border-border bg-card px-2 text-[0.6875rem] text-foreground"
                 data-copy-block={blk.name}
                 onclick={() => void copyText(blk.name, cliCommandFor(blk.name))}
               >
@@ -552,8 +554,8 @@
     </div>
 
     {#if activeBlock}
-      <div class="svadmin-block-gallery__stage-col">
-        <div class="svadmin-block-gallery__stage-tabs" role="tablist">
+      <div class="svadmin-block-gallery__stage-col flex min-w-0 flex-col gap-2.5">
+        <div class="svadmin-block-gallery__stage-tabs flex flex-wrap gap-1.5" role="tablist">
           {#each [
             { key: 'preview' as const, label: isZh ? '视口与 DAG 拓扑预览' : 'Viewport & DAG Preview' },
             { key: 'files' as const, label: isZh ? `物料源码 (${activeBlock.files.length})` : `Registry Files (${activeBlock.files.length})` },
@@ -562,6 +564,7 @@
             <button
               type="button"
               role="tab"
+              class="h-[1.875rem] cursor-pointer rounded-md border border-border bg-background px-2.5 text-xs text-muted-foreground data-[active=true]:border-primary data-[active=true]:bg-accent data-[active=true]:font-semibold data-[active=true]:text-primary"
               aria-selected={stageTab === tab.key}
               data-stage-tab={tab.key}
               data-active={stageTab === tab.key ? 'true' : undefined}
@@ -574,42 +577,42 @@
           {/each}
         </div>
 
-        <div class="svadmin-block-gallery__stage-wrap">
+        <div class="svadmin-block-gallery__stage-wrap flex items-start justify-center rounded-[0.625rem] border border-dashed border-border bg-muted p-3">
           {#if stageTab === 'preview'}
             <div
-              class="svadmin-block-gallery__viewport"
+              class="svadmin-block-gallery__viewport w-full overflow-hidden rounded-lg border border-border bg-card transition-[max-width] duration-180 ease-out"
               data-testid="block-gallery-viewport"
               data-viewport={viewport}
               style={viewportWidthStyle}
             >
-              <div class="svadmin-block-gallery__chrome">
-                <span class="svadmin-block-gallery__badge">{activeBlock.resolvedCategory.toUpperCase()}</span>
+              <div class="svadmin-block-gallery__chrome flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-3 py-2 text-xs">
+                <span class="svadmin-block-gallery__badge rounded bg-muted px-1.5 py-0.5 text-[0.6875rem] text-muted-foreground">{activeBlock.resolvedCategory.toUpperCase()}</span>
                 <strong>{activeBlock.displayTitle} ({activeBlock.name})</strong>
-                <span class="svadmin-block-gallery__vp-tag">v{activeBlock.version} · ui {activeBlock.peerRange} · {viewport}</span>
+                <span class="svadmin-block-gallery__vp-tag rounded bg-muted px-1.5 py-0.5 text-[0.6875rem] text-muted-foreground">v{activeBlock.version} · ui {activeBlock.peerRange} · {viewport}</span>
               </div>
-              <div class="svadmin-block-gallery__wireframe">
-                <p class="svadmin-block-gallery__wf-desc">{activeBlock.displaySummary}</p>
-                <div class="svadmin-block-gallery__wf-grid">
-                  <div class="svadmin-block-gallery__wf-box">KPI / Toolbar ({activeBlock.files.length} file{activeBlock.files.length > 1 ? 's' : ''})</div>
-                  <div class="svadmin-block-gallery__wf-box">Schema / Query Controls</div>
-                  <div class="svadmin-block-gallery__wf-box svadmin-block-gallery__wf-box--wide">
+              <div class="svadmin-block-gallery__wireframe flex flex-col gap-3 p-4">
+                <p class="svadmin-block-gallery__wf-desc m-0 text-xs text-muted-foreground">{activeBlock.displaySummary}</p>
+                <div class="svadmin-block-gallery__wf-grid grid grid-cols-2 gap-2">
+                  <div class="svadmin-block-gallery__wf-box rounded-md border border-border bg-background p-3 text-center text-xs text-muted-foreground">KPI / Toolbar ({activeBlock.files.length} file{activeBlock.files.length > 1 ? 's' : ''})</div>
+                  <div class="svadmin-block-gallery__wf-box rounded-md border border-border bg-background p-3 text-center text-xs text-muted-foreground">Schema / Query Controls</div>
+                  <div class="svadmin-block-gallery__wf-box svadmin-block-gallery__wf-box--wide col-span-full grid min-h-20 place-items-center rounded-md border border-border bg-background p-3 text-center text-xs font-medium text-foreground">
                     Primary Workspace ({activeBlock.files[0]?.path ?? activeBlock.name})
                   </div>
                 </div>
                 {#if activeBlock.requires.length > 0}
-                  <div class="svadmin-block-gallery__deps" data-testid="block-gallery-requires">
+                  <div class="svadmin-block-gallery__deps text-[0.6875rem] text-muted-foreground" data-testid="block-gallery-requires">
                     {isZh ? '声明依赖 (requires): ' : 'Declared requires: '}
                     <code>{activeBlock.requires.join(', ')}</code>
                   </div>
                 {/if}
                 {#if resolvedDag}
-                  <div class="svadmin-block-gallery__deps" data-testid="block-gallery-dag-order">
+                  <div class="svadmin-block-gallery__deps text-[0.6875rem] text-muted-foreground" data-testid="block-gallery-dag-order">
                     {isZh ? '拓扑安装顺序 (DAG blockOrder): ' : 'Topological install order: '}
                     <code>{resolvedDag.blockOrder.map((b) => `${b.name}@${b.version}`).join(' -> ')}</code>
                   </div>
                 {/if}
                 {#if activeBlock.registrationHint}
-                  <div class="svadmin-block-gallery__deps">
+                  <div class="svadmin-block-gallery__deps text-[0.6875rem] text-muted-foreground">
                     {isZh ? '路由挂载提示: ' : 'Registration hint: '}
                     <span>{activeBlock.registrationHint}</span>
                   </div>
@@ -617,11 +620,12 @@
               </div>
             </div>
           {:else if stageTab === 'files'}
-            <div class="svadmin-block-gallery__files-view" data-testid="block-gallery-files-view">
-              <div class="svadmin-block-gallery__file-tabs">
+            <div class="svadmin-block-gallery__files-view flex w-full flex-col gap-2" data-testid="block-gallery-files-view">
+              <div class="svadmin-block-gallery__file-tabs flex flex-wrap gap-1.5">
                 {#each activeBlock.files as f (f.path)}
                   <button
                     type="button"
+                    class="h-[1.875rem] cursor-pointer rounded-md border border-border bg-background px-2.5 text-xs text-muted-foreground data-[active=true]:border-primary data-[active=true]:bg-accent data-[active=true]:font-semibold data-[active=true]:text-primary"
                     data-registry-file-tab={f.path}
                     data-active={activeFile?.path === f.path ? 'true' : undefined}
                     onclick={() => {
@@ -633,17 +637,17 @@
                 {/each}
               </div>
               {#if activeFile}
-                <div class="svadmin-block-gallery__file-meta">
+                <div class="svadmin-block-gallery__file-meta flex flex-wrap items-center justify-between gap-2 text-[0.6875rem] text-muted-foreground">
                   <span>SHA-256: <code data-testid="block-gallery-file-sha">{activeFile.sha256}</code></span>
                   <button
                     type="button"
-                    class="svadmin-block-gallery__copy"
+                    class="svadmin-block-gallery__copy h-6 shrink-0 cursor-pointer rounded border border-border bg-card px-2 text-[0.6875rem] text-foreground"
                     onclick={() => void copyText(`file:${activeFile.path}`, activeFile.content)}
                   >
                     {copiedKey === `file:${activeFile.path}` ? (isZh ? '已复制源码' : 'Copied') : (isZh ? '复制源码' : 'Copy Source')}
                   </button>
                 </div>
-                <pre class="svadmin-block-gallery__code" data-testid="block-gallery-file-source"><code>{activeFile.content}</code></pre>
+                <pre class="svadmin-block-gallery__code m-0 max-h-72 overflow-auto rounded-lg border border-border bg-card p-3 font-mono text-[0.6875rem] leading-[1.45]" data-testid="block-gallery-file-source"><code>{activeFile.content}</code></pre>
               {/if}
             </div>
           {:else}
@@ -661,109 +665,3 @@
     {/if}
   </div>
 </section>
-
-<style>
-  .svadmin-block-gallery {
-    display: flex; flex-direction: column; gap: 0.875rem; padding: 1rem;
-    border: 1px solid var(--border); border-radius: 0.75rem; background: var(--card); color: var(--foreground);
-  }
-  .svadmin-block-gallery__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
-  .svadmin-block-gallery__title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-  .svadmin-block-gallery__title { margin: 0; font-size: 1rem; font-weight: 600; }
-  .svadmin-block-gallery__schema-pill,
-  .svadmin-block-gallery__status-pill {
-    padding: 0.125rem 0.5rem; border: 1px solid var(--border); border-radius: 999px;
-    background: var(--background); color: var(--muted-foreground);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.6875rem;
-  }
-  .svadmin-block-gallery__status-pill { color: var(--primary); border-color: var(--primary); }
-  .svadmin-block-gallery__sub { margin: 0.25rem 0 0; color: var(--muted-foreground); font-size: 0.75rem; }
-  .svadmin-block-gallery__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-  .svadmin-block-gallery__action-btn {
-    height: 1.875rem; padding: 0 0.625rem; border: 1px solid var(--border); border-radius: 0.375rem;
-    background: var(--background); color: var(--foreground); font-size: 0.75rem; cursor: pointer;
-  }
-  .svadmin-block-gallery__alert {
-    padding: 0.5rem 0.75rem; border: 1px solid var(--destructive); border-radius: 0.5rem;
-    background: var(--background); color: var(--destructive); font-size: 0.75rem;
-  }
-  .svadmin-block-gallery__filter-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
-  .svadmin-block-gallery__search {
-    height: 1.875rem; min-width: 14rem; padding: 0 0.625rem; border: 1px solid var(--border);
-    border-radius: 0.375rem; background: var(--background); color: var(--foreground); font-size: 0.75rem;
-  }
-  .svadmin-block-gallery__seg,
-  .svadmin-block-gallery__cats,
-  .svadmin-block-gallery__stage-tabs,
-  .svadmin-block-gallery__file-tabs { display: flex; flex-wrap: wrap; gap: 0.375rem; }
-  .svadmin-block-gallery__seg button,
-  .svadmin-block-gallery__cats button,
-  .svadmin-block-gallery__stage-tabs button,
-  .svadmin-block-gallery__file-tabs button {
-    height: 1.875rem; padding: 0 0.625rem; border: 1px solid var(--border); border-radius: 0.375rem;
-    background: var(--background); color: var(--muted-foreground); font-size: 0.75rem; cursor: pointer;
-  }
-  .svadmin-block-gallery__seg button[data-active='true'],
-  .svadmin-block-gallery__cats button[data-active='true'],
-  .svadmin-block-gallery__stage-tabs button[data-active='true'],
-  .svadmin-block-gallery__file-tabs button[data-active='true'] {
-    border-color: var(--primary); background: var(--accent); color: var(--primary); font-weight: 600;
-  }
-  .svadmin-block-gallery__layout { display: grid; grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr); gap: 1rem; }
-  @media (max-width: 860px) { .svadmin-block-gallery__layout { grid-template-columns: 1fr; } }
-  .svadmin-block-gallery__list { display: flex; flex-direction: column; gap: 0.5rem; max-height: 30rem; overflow-y: auto; padding-inline-end: 0.25rem; }
-  .svadmin-block-gallery__item { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.625rem; background: var(--background); }
-  .svadmin-block-gallery__item[data-selected='true'] { border-color: var(--primary); }
-  .svadmin-block-gallery__pick {
-    display: flex; width: 100%; flex-direction: column; gap: 0.2rem; border: 0; padding: 0;
-    background: transparent; color: inherit; text-align: start; cursor: pointer;
-  }
-  .svadmin-block-gallery__pick-top { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; }
-  .svadmin-block-gallery__pick strong { font-size: 0.8125rem; }
-  .svadmin-block-gallery__ver { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.625rem; color: var(--muted-foreground); }
-  .svadmin-block-gallery__pick span { color: var(--muted-foreground); font-size: 0.6875rem; }
-  .svadmin-block-gallery__cmd-row {
-    margin-top: 0.5rem; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
-    padding-top: 0.375rem; border-top: 1px dashed var(--border);
-  }
-  .svadmin-block-gallery__cmd-row code { font-size: 0.6875rem; color: var(--muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .svadmin-block-gallery__cmd-btns { display: inline-flex; gap: 0.25rem; flex-shrink: 0; }
-  .svadmin-block-gallery__copy {
-    height: 1.5rem; padding: 0 0.45rem; border: 1px solid var(--border); border-radius: 0.25rem;
-    background: var(--card); color: var(--foreground); font-size: 0.6875rem; cursor: pointer; flex-shrink: 0;
-  }
-  .svadmin-block-gallery__copy--primary {
-    border-color: var(--primary); background: var(--primary); color: var(--primary-foreground);
-  }
-  .svadmin-block-gallery__stage-col { display: flex; flex-direction: column; gap: 0.625rem; min-width: 0; }
-  .svadmin-block-gallery__stage-wrap {
-    display: flex; justify-content: center; align-items: flex-start; padding: 0.75rem;
-    border: 1px dashed var(--border); border-radius: 0.625rem; background: var(--muted);
-  }
-  .svadmin-block-gallery__viewport {
-    width: 100%; border: 1px solid var(--border); border-radius: 0.5rem;
-    background: var(--card); overflow: hidden; transition: max-width 180ms ease;
-  }
-  .svadmin-block-gallery__chrome {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem;
-    padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); background: var(--background); font-size: 0.75rem;
-  }
-  .svadmin-block-gallery__badge,
-  .svadmin-block-gallery__vp-tag { padding: 0.1rem 0.4rem; border-radius: 0.25rem; background: var(--muted); font-size: 0.6875rem; color: var(--muted-foreground); }
-  .svadmin-block-gallery__wireframe { padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
-  .svadmin-block-gallery__wf-desc { margin: 0; font-size: 0.75rem; color: var(--muted-foreground); }
-  .svadmin-block-gallery__wf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
-  .svadmin-block-gallery__wf-box {
-    padding: 0.75rem; border: 1px solid var(--border); border-radius: 0.375rem;
-    background: var(--background); font-size: 0.75rem; text-align: center; color: var(--muted-foreground);
-  }
-  .svadmin-block-gallery__wf-box--wide { grid-column: 1 / -1; min-height: 5rem; display: grid; place-items: center; font-weight: 500; color: var(--foreground); }
-  .svadmin-block-gallery__deps { font-size: 0.6875rem; color: var(--muted-foreground); }
-  .svadmin-block-gallery__files-view { width: 100%; display: flex; flex-direction: column; gap: 0.5rem; }
-  .svadmin-block-gallery__file-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.6875rem; color: var(--muted-foreground); }
-  .svadmin-block-gallery__code {
-    margin: 0; padding: 0.75rem; max-height: 18rem; overflow: auto; border: 1px solid var(--border);
-    border-radius: 0.5rem; background: var(--card); font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.6875rem; line-height: 1.45;
-  }
-</style>

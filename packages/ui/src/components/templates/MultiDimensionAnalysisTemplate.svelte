@@ -139,11 +139,11 @@
     {@render chart()}
   {/if}
   {#if breakdown}
-    <section class="svadmin-multi-dimension__breakdown" aria-label={isZh ? '维度拆解' : 'Dimension breakdown'}>
+    <section class="svadmin-multi-dimension__breakdown grid min-w-0 gap-[var(--svadmin-space-4)]" aria-label={isZh ? '维度拆解' : 'Dimension breakdown'}>
       {@render breakdown()}
     </section>
   {:else if dimensionItems?.length}
-    <section class="svadmin-multi-dimension__breakdown" aria-label={isZh ? '维度拆解' : 'Dimension breakdown'}>
+    <section class="svadmin-multi-dimension__breakdown grid min-w-0 gap-[var(--svadmin-space-4)]" aria-label={isZh ? '维度拆解' : 'Dimension breakdown'}>
       <Card.Card>
         <Card.CardContent class="space-y-4 p-5">
           {#each dimensionItems as item (item.label)}
@@ -183,11 +183,3 @@
   primaryLabel={isZh ? '多维分析' : 'Dimension analysis'}
   secondaryLabel={isZh ? '洞察建议' : 'Insights'}
 />
-
-<style>
-  .svadmin-multi-dimension__breakdown {
-    display: grid;
-    min-width: 0;
-    gap: var(--svadmin-space-4);
-  }
-</style>

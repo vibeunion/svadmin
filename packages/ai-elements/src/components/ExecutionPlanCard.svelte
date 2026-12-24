@@ -207,7 +207,7 @@
             step.status === 'running'
               ? 'bg-primary/8 text-foreground'
               : step.status === 'error'
-                ? 'bg-[var(--danger-light-1,rgba(239,68,68,0.08))] text-foreground'
+                ? 'bg-[var(--danger-light-1,color-mix(in_oklab,var(--destructive)_10%,transparent))] text-foreground'
                 : 'hover:bg-[var(--svadmin-fill-1,var(--muted))]/40',
             semantic.classes['step'],
           )}
@@ -218,7 +218,7 @@
         >
           <div class="flex min-w-0 flex-1 items-start gap-2">
             {#if step.status === 'completed'}
-              <CheckCircle2 class="mt-0.5 size-3.5 shrink-0 text-emerald-500" aria-hidden="true" />
+              <CheckCircle2 class="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden="true" />
             {:else if step.status === 'running'}
               <Loader2 class="mt-0.5 size-3.5 shrink-0 animate-spin text-primary motion-reduce:animate-none" aria-hidden="true" />
             {:else if step.status === 'error'}

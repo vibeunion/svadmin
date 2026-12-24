@@ -9,10 +9,6 @@
   let { class: className = '', children, ...rest }: AttachmentEmptyProps = $props();
 </script>
 
-<div {...rest} class={cn('svadmin-ai-attachment-empty', className)} data-slot="attachment-empty">
+<div {...rest} class={cn('svadmin-ai-attachment-empty flex w-full items-center justify-center p-4 text-muted-foreground text-sm', className)} data-slot="attachment-empty">
   {#if children}{@render children()}{:else}No attachments{/if}
 </div>
-
-<style>
-  .svadmin-ai-attachment-empty { display: flex; width: 100%; align-items: center; justify-content: center; padding: 1rem; color: var(--muted-foreground, currentColor); font-size: .875rem; }
-</style>

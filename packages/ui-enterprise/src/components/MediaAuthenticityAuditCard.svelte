@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { onDestroy, untrack } from 'svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
   import {
     Camera,
     MapPin,
@@ -85,8 +86,17 @@
     class: className = ''
   }: MediaAuthenticityAuditCardProps = $props();
 
+  const i18n = useTranslation();
+  const isZh = $derived(i18n.locale.startsWith('zh'));
   let isChecking = $state(false);
-  let recheckError = $state('');
+  let hasRecheckError = $state(false);
+  const recheckError = $derived(
+    hasRecheckError
+      ? isZh
+        ? '重新核验失败，请重试'
+        : 'Verification recheck failed. Please retry.'
+      : ''
+  );
   let generation = 0;
   let destroyed = false;
   let observed = untrack(() => ({ id: data.id, onRecheck }));
@@ -96,7 +106,7 @@
     observed = { id: data.id, onRecheck };
     generation += 1;
     isChecking = false;
-    recheckError = '';
+    hasRecheckError = false;
   });
   onDestroy(() => { destroyed = true; generation += 1; });
 
@@ -107,11 +117,11 @@
     const isCurrent = () => !destroyed && current === generation
       && data.id === owner.id && onRecheck === owner.onRecheck;
     isChecking = true;
-    recheckError = '';
+    hasRecheckError = false;
     try {
       await onRecheck(data.id);
     } catch {
-      if (isCurrent()) recheckError = '重新核验失败，请重试';
+      if (isCurrent()) hasRecheckError = true;
     } finally {
       if (isCurrent()) isChecking = false;
     }
@@ -121,35 +131,35 @@
     switch (level) {
       case 'safe':
         return {
-          label: '宿主风险等级：安全',
+          label: isZh ? '宿主风险等级：安全' : 'Host Risk: Safe',
           tone: 'success',
           border: 'border-success/30',
           badgeClass: 'bg-success/15 text-success border-success/30 dark:text-success',
-          desc: '具体核验依据以宿主提供的审计记录为准。'
+          desc: isZh ? '具体核验依据以宿主提供的审计记录为准。' : 'Refer to host audit records for verification evidence.'
         };
       case 'low':
         return {
-          label: '宿主风险等级：低风险',
+          label: isZh ? '宿主风险等级：低风险' : 'Host Risk: Low',
           tone: 'warning',
           border: 'border-warning/30',
           badgeClass: 'bg-warning/15 text-warning border-warning/30 dark:text-warning',
-          desc: '具体核验依据以宿主提供的审计记录为准。'
+          desc: isZh ? '具体核验依据以宿主提供的审计记录为准。' : 'Refer to host audit records for verification evidence.'
         };
       case 'suspicious':
         return {
-          label: '宿主风险等级：可疑',
+          label: isZh ? '宿主风险等级：可疑' : 'Host Risk: Suspicious',
           tone: 'danger',
           border: 'border-destructive/30',
           badgeClass: 'bg-destructive/15 text-destructive border-destructive/30 dark:text-destructive',
-          desc: '请结合宿主审计记录人工核验原件。'
+          desc: isZh ? '请结合宿主审计记录人工核验原件。' : 'Manually inspect the original asset alongside host audit records.'
         };
       default:
         return {
-          label: '宿主风险等级：高风险',
+          label: isZh ? '宿主风险等级：高风险' : 'Host Risk: High',
           tone: 'danger',
           border: 'border-destructive/40',
           badgeClass: 'bg-destructive/15 text-destructive border-destructive/30',
-          desc: '请结合宿主审计记录人工核验原件。'
+          desc: isZh ? '请结合宿主审计记录人工核验原件。' : 'Manually inspect the original asset alongside host audit records.'
         };
     }
   }
@@ -181,7 +191,7 @@
           <Camera class="h-8 w-8 text-muted-foreground/60" />
         {/if}
 
-        <div class="absolute bottom-1 end-1 rounded bg-black/70 px-1 py-0.2 text-[9px] font-mono text-white">
+        <div class="absolute bottom-1 end-1 rounded bg-foreground/75 px-1 py-0.2 text-[9px] font-mono text-background">
           {data.mimeType.split('/')[1]?.toUpperCase() || 'IMG'}
         </div>
       </div>
@@ -203,7 +213,7 @@
 
         <!-- 篡改置信度进度条 -->
         <div class="flex items-center gap-3 pt-1 text-xs text-muted-foreground">
-          <span>篡改嫌疑指数：</span>
+          <span>{isZh ? '篡改嫌疑指数：' : 'Tamper Confidence:'}</span>
           <div class="h-2 w-32 rounded-full bg-muted overflow-hidden">
             <div
               class={cn(
@@ -227,7 +237,7 @@
         onclick={handleRecheck}
       >
         <RefreshCw class={cn('h-3.5 w-3.5', isChecking && 'animate-spin text-primary')} />
-        重新核验
+        {isZh ? '重新核验' : 'Recheck'}
       </button>
 
       {#if onExportEvidence}
@@ -237,7 +247,7 @@
           onclick={() => onExportEvidence(data)}
         >
           <Download class="h-3.5 w-3.5" />
-          防伪存证
+          {isZh ? '防伪存证' : 'Export Evidence'}
         </button>
       {/if}
 
@@ -255,36 +265,36 @@
       <div class="flex items-center justify-between border-b border-border pb-2">
         <span class="flex items-center gap-1.5 font-semibold text-foreground">
           <Camera class="h-4 w-4 text-primary" />
-          相机 EXIF 原始拍摄参数
+          {isZh ? '相机 EXIF 原始拍摄参数' : 'Camera EXIF Metadata'}
         </span>
         {#if data.exif.software}
           <span class="rounded bg-muted px-1.5 py-0.2 font-mono text-[10px] text-muted-foreground">
-            软件: {data.exif.software}
+            {isZh ? `软件: ${data.exif.software}` : `Software: ${data.exif.software}`}
           </span>
         {/if}
       </div>
 
       <div class="grid grid-cols-2 gap-2 text-muted-foreground">
         <div>
-          <span>设备型号：</span>
+          <span>{isZh ? '设备型号：' : 'Device:'}</span>
           <strong class="text-foreground block pt-0.5">
-            {data.exif.make || ''} {data.exif.model || '未记录硬件'}
+            {data.exif.make || ''} {data.exif.model || (isZh ? '未记录硬件' : 'Unknown Hardware')}
           </strong>
         </div>
         <div>
-          <span>拍摄时间：</span>
+          <span>{isZh ? '拍摄时间：' : 'Captured At:'}</span>
           <span class="font-mono text-foreground block pt-0.5">{data.exif.capturedAt}</span>
         </div>
         <div>
-          <span>光学规格：</span>
+          <span>{isZh ? '光学规格：' : 'Optics:'}</span>
           <span class="font-mono text-foreground block pt-0.5">
-            {data.exif.focalLength || '未提供'} {data.exif.fNumber || '未提供'}
+            {data.exif.focalLength || (isZh ? '未提供' : 'N/A')} {data.exif.fNumber || (isZh ? '未提供' : 'N/A')}
           </span>
         </div>
         <div>
-          <span>曝光与感光度：</span>
+          <span>{isZh ? '曝光与感光度：' : 'Exposure & ISO:'}</span>
           <span class="font-mono text-foreground block pt-0.5">
-            {data.exif.exposureTime || '未提供'} {data.exif.iso || '未提供'}
+            {data.exif.exposureTime || (isZh ? '未提供' : 'N/A')} {data.exif.iso || (isZh ? '未提供' : 'N/A')}
           </span>
         </div>
       </div>
@@ -295,15 +305,15 @@
       <div class="flex items-center justify-between border-b border-border pb-2">
         <span class="flex items-center gap-1.5 font-semibold text-foreground">
           <MapPin class="h-4 w-4 text-success" />
-          拍摄地理位置与隐形水印
+          {isZh ? '拍摄地理位置与隐形水印' : 'Geolocation & Blind Watermark'}
         </span>
         {#if data.watermark?.detected}
           <span class="rounded bg-success/10 text-success border border-success/20 px-1.5 py-0.2 text-[10px]">
-            检出数字水印
+            {isZh ? '检出数字水印' : 'Watermark Detected'}
           </span>
         {:else}
           <span class="rounded bg-muted px-1.5 py-0.2 text-[10px] text-muted-foreground">
-            无内置盲水印
+            {isZh ? '无内置盲水印' : 'No Watermark'}
           </span>
         {/if}
       </div>
@@ -311,25 +321,31 @@
       <div class="flex flex-col gap-2 text-muted-foreground">
         {#if data.location}
           <div class="flex flex-col gap-1">
-            <span class="text-foreground font-medium">{data.location.addressText || '已提取精准 GPS 坐标'}</span>
+            <span class="text-foreground font-medium">
+              {data.location.addressText || (isZh ? '已提取精准 GPS 坐标' : 'GPS Coordinates Extracted')}
+            </span>
             <span class="font-mono text-[11px]">
-              经度: {data.location.longitude}，纬度: {data.location.latitude}
+              {isZh
+                ? `经度: ${data.location.longitude}，纬度: ${data.location.latitude}`
+                : `Lng: ${data.location.longitude}, Lat: ${data.location.latitude}`}
               {#if data.location.altitudeMeters}
-                （海拔 {data.location.altitudeMeters}m）
+                {isZh ? `（海拔 ${data.location.altitudeMeters}m）` : ` (${data.location.altitudeMeters}m)`}
               {/if}
             </span>
           </div>
         {:else}
           <div class="py-1 text-muted-foreground italic">
-            未包含 GPS 定位经纬度数据（可能拍摄时关闭定位或被擦除）
+            {isZh
+              ? '未包含 GPS 定位经纬度数据（可能拍摄时关闭定位或被擦除）'
+              : 'No GPS coordinates found (location disabled or stripped)'}
           </div>
         {/if}
 
         {#if data.watermark?.detected}
           <div class="rounded-md border border-border bg-card p-2 text-[11px] font-mono space-y-0.5">
-            <div>租户标识：<span class="text-foreground font-semibold">{data.watermark.tenantId}</span></div>
-            <div>归属员工：<span class="text-foreground">{data.watermark.userId}</span></div>
-            <div>存证哈希：<code class="text-muted-foreground break-all">{data.watermark.securityDigest}</code></div>
+            <div>{isZh ? '租户标识：' : 'Tenant ID: '}<span class="text-foreground font-semibold">{data.watermark.tenantId}</span></div>
+            <div>{isZh ? '归属员工：' : 'User ID: '}<span class="text-foreground">{data.watermark.userId}</span></div>
+            <div>{isZh ? '存证哈希：' : 'Digest: '}<code class="text-muted-foreground break-all">{data.watermark.securityDigest}</code></div>
           </div>
         {/if}
       </div>
@@ -339,7 +355,11 @@
   <!-- 底部：详细质检异常审计日志 -->
   {#if data.auditFindings && data.auditFindings.length > 0}
     <div class="border-t border-border bg-card p-4 text-xs">
-      <div class="mb-2 font-semibold text-foreground">防伪审计结论与风险探针 ({data.auditFindings.length})</div>
+      <div class="mb-2 font-semibold text-foreground">
+        {isZh
+          ? `防伪审计结论与风险探针 (${data.auditFindings.length})`
+          : `Audit Findings & Probes (${data.auditFindings.length})`}
+      </div>
       <div class="flex flex-wrap gap-2">
         {#each data.auditFindings as finding, idx (idx)}
           <div class="flex items-center gap-1.5 rounded-md border border-border bg-muted/30 px-2.5 py-1 text-muted-foreground">

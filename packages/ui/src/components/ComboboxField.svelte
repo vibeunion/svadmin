@@ -596,7 +596,7 @@
   onkeydowncapture={handleVirtualNavigation}
   onpaste={(e) => void handleBatchPaste(e)}
 >
-  <div class="select-control" use:observeContainerInlineWidth={(w) => { triggerInlineWidthPx = w; }}>
+  <div class="select-control flex min-w-0 items-center gap-1 [&>button[data-slot=button]:first-child]:min-w-0 [&>button[data-slot=button]:first-child]:flex-auto" use:observeContainerInlineWidth={(w) => { triggerInlineWidthPx = w; }}>
   <Button
     bind:ref={triggerButton}
     variant="outline"
@@ -663,7 +663,7 @@
   {/if}
   </div>
   {#if invalidOptions}
-    <div role="alert" class="select-error">
+    <div role="alert" class="select-error flex min-w-0 items-center gap-1 text-sm text-destructive">
       <span>{i18n.t('select.loadFailed')}</span>
       <Button type="button" variant="ghost" size="icon-sm" disabled={disabled || select.isFetching}
         title={i18n.t('common.retry')} aria-label={i18n.t('common.retry')} onclick={() => select.refetch()}>
@@ -682,20 +682,3 @@
     {/if}
   {/if}
 </div>
-
-<style>
-  .select-control, .select-error {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    min-inline-size: 0;
-  }
-  .select-control > :global(button[data-slot='button']:first-child) {
-    flex: 1 1 auto;
-    min-inline-size: 0;
-  }
-  .select-error {
-    color: var(--destructive);
-    font-size: 0.875rem;
-  }
-</style>

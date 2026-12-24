@@ -7,6 +7,4 @@
   let { class: className = '', children, ...rest }: Props = $props();
 </script>
 
-<p {...rest} class={cn('svadmin-ai-artifact-part__title', className)} data-slot="artifact-title">{@render children?.()}</p>
-
-<style>.svadmin-ai-artifact-part__title { margin: 0; font-size: .875rem; font-weight: 650; color: var(--foreground, currentColor); }</style>
+<p {...rest} class={cn('svadmin-ai-artifact-part__title m-0 text-sm font-semibold text-foreground', className)} data-slot="artifact-title">{@render children?.()}</p>

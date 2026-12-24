@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { defaultSsoConnections } from './sso-connection-presets.js';
+  import { useTranslation } from '@svadmin/core/i18n';
+  import { cloneSsoConnections, createDefaultSsoConnections, getSsoProtocolBadgeClass } from './sso-connection-presets.js';
   import SsoSpMetadataPanel from './SsoSpMetadataPanel.svelte';
 
   export type SsoProtocol = 'saml' | 'oidc' | 'oauth2' | 'feishu' | 'dingtalk' | 'wecom';
@@ -59,10 +60,30 @@
     onTest,
   }: SsoConnectionStudioProps = $props();
 
-  // Internal reactive items
+  const i18n = useTranslation();
+  const isZh = $derived(i18n.locale.startsWith('zh'));
+
+  // Internal reactive items with guarded prop sync
+  let userEdited = $state(false);
   let connList = $state<SsoConnection[]>(untrack(() => connections.length > 0
-    ? connections.map(c => ({ ...c, domains: [...c.domains], claimMappings: c.claimMappings ? [...c.claimMappings] : [] }))
-    : structuredClone(defaultSsoConnections)))
+    ? cloneSsoConnections(connections)
+    : createDefaultSsoConnections(isZh)));
+  let prevConnsProp = untrack(() => connections);
+  let prevConnsSnap = untrack(() => JSON.stringify(connections));
+  let prevZh = untrack(() => isZh);
+
+  $effect.pre(() => {
+    const snap = JSON.stringify(connections);
+    if (connections !== prevConnsProp || snap !== prevConnsSnap) {
+      prevConnsProp = connections;
+      prevConnsSnap = snap;
+      userEdited = false;
+      connList = connections.length > 0 ? cloneSsoConnections(connections) : createDefaultSsoConnections(isZh);
+    } else if (connections.length === 0 && !userEdited && isZh !== prevZh) {
+      connList = createDefaultSsoConnections(isZh);
+    }
+    prevZh = isZh;
+  });
 
   // Filters & Search
   let searchQuery = $state('');
@@ -227,22 +248,26 @@
       }
     }
 
+    userEdited = true;
     onSave?.(updated);
     isEditing = false;
   }
 
   function deleteConnection(id: string) {
+    userEdited = true;
     connList = connList.filter(c => c.id !== id);
     onDelete?.(id);
   }
 
   function toggleStatus(conn: SsoConnection) {
+    userEdited = true;
     const nextStatus = conn.status === 'active' ? 'inactive' : 'active';
     conn.status = nextStatus;
     onSave?.({ ...conn });
   }
 
   function setDefault(conn: SsoConnection) {
+    userEdited = true;
     for (const c of connList) {
       c.isDefault = c.id === conn.id;
     }
@@ -281,22 +306,7 @@
     }
   }
 
-  function getProtocolBadgeClass(proto: SsoProtocol) {
-    switch (proto) {
-      case 'saml':
-        return 'bg-primary/10 text-primary border-primary/20';
-      case 'oidc':
-        return 'bg-info/10 text-info dark:text-info border-info/20';
-      case 'feishu':
-        return 'bg-info/10 text-info dark:text-info border-info/20';
-      case 'dingtalk':
-        return 'bg-warning/10 text-warning dark:text-warning border-warning/20';
-      case 'wecom':
-        return 'bg-success/10 text-success dark:text-success border-success/20';
-      default:
-        return 'bg-muted text-muted-foreground border-border';
-    }
-  }
+  const getProtocolBadgeClass = getSsoProtocolBadgeClass;
 </script>
 
 <div
@@ -308,13 +318,13 @@
   <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-border">
     <div class="flex flex-col gap-1">
       <div class="flex items-center gap-2">
-        <h2 class="text-xl font-bold tracking-tight text-foreground">企业单点登录配置中心 (SSO Studio)</h2>
+        <h2 class="text-xl font-bold tracking-tight text-foreground">{isZh ? '企业单点登录配置中心 (SSO Studio)' : 'Enterprise SSO Connection Studio'}</h2>
         <span class="text-xs px-2 py-0.5 rounded-full font-medium bg-primary/10 text-primary border border-primary/20">
           Enterprise Security
         </span>
       </div>
       <p class="text-sm text-muted-foreground">
-        集中管理企业身份提供商 (IdP)、SAML 2.0 / OIDC 协议绑定、企业邮箱域名路由规则及属性映射。
+        {isZh ? '集中管理企业身份提供商 (IdP)、SAML 2.0 / OIDC 协议绑定、企业邮箱域名路由规则及属性映射。' : 'Manage Identity Providers (IdP), SAML 2.0 / OIDC bindings, email domain routing, and attribute claim mappings.'}
       </p>
     </div>
 
@@ -327,7 +337,7 @@
         <svg class="w-3.5 h-3.5 me-1.5 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
-        {showSpMetadata ? '收起 SP 元数据' : '查看 SP 元数据'}
+        {showSpMetadata ? (isZh ? '收起 SP 元数据' : 'Hide SP Metadata') : (isZh ? '查看 SP 元数据' : 'View SP Metadata')}
       </button>
 
       <button
@@ -338,7 +348,7 @@
         <svg class="w-3.5 h-3.5 me-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
-        新建企业身份源
+        {isZh ? '新建企业身份源' : 'New Identity Provider'}
       </button>
     </div>
   </div>
@@ -346,7 +356,7 @@
   <!-- Copied Toast Alert -->
   {#if copiedNotification}
     <div class="px-3 py-2 text-xs rounded-md bg-success/15 text-success dark:text-success border border-success/30 flex items-center justify-between transition-all">
-      <span>已成功复制 {copiedNotification} 至剪贴板！</span>
+      <span>{isZh ? `已成功复制 ${copiedNotification} 至剪贴板！` : `Copied ${copiedNotification} to clipboard!`}</span>
     </div>
   {/if}
 
@@ -358,21 +368,21 @@
   <!-- Metrics Strip -->
   <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
     <div class="p-3 rounded-lg bg-card border border-border flex flex-col gap-1">
-      <span class="text-xs text-muted-foreground">已注册身份源</span>
+      <span class="text-xs text-muted-foreground">{isZh ? '已注册身份源' : 'Registered IdPs'}</span>
       <span class="text-xl font-bold text-foreground">{connList.length}</span>
     </div>
     <div class="p-3 rounded-lg bg-card border border-border flex flex-col gap-1">
-      <span class="text-xs text-muted-foreground">活跃运行中</span>
+      <span class="text-xs text-muted-foreground">{isZh ? '活跃运行中' : 'Active'}</span>
       <span class="text-xl font-bold text-success dark:text-success">{activeCount}</span>
     </div>
     <div class="p-3 rounded-lg bg-card border border-border flex flex-col gap-1">
-      <span class="text-xs text-muted-foreground">覆盖企业邮箱域名</span>
+      <span class="text-xs text-muted-foreground">{isZh ? '覆盖企业邮箱域名' : 'Verified Domains'}</span>
       <span class="text-xl font-bold text-foreground">{totalDomains}</span>
     </div>
     <div class="p-3 rounded-lg bg-card border border-border flex flex-col gap-1">
-      <span class="text-xs text-muted-foreground">默认降级认证源</span>
+      <span class="text-xs text-muted-foreground">{isZh ? '默认降级认证源' : 'Default Fallback IdP'}</span>
       <span class="text-sm font-semibold text-foreground truncate">
-        {connList.find(c => c.isDefault)?.name || '未设置'}
+        {connList.find(c => c.isDefault)?.name || (isZh ? '未设置' : 'Unset')}
       </span>
     </div>
   </div>
@@ -383,7 +393,7 @@
       <input
         type="text"
         bind:value={searchQuery}
-        placeholder="搜索身份源名称、匹配域名..."
+        placeholder={isZh ? '搜索身份源名称、匹配域名...' : 'Search IdP name or domain...'}
         class="w-full text-xs px-3 py-2 ps-8 rounded-lg border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
       />
       <svg class="w-3.5 h-3.5 absolute start-2.5 top-2.5 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -397,13 +407,13 @@
         bind:value={protocolFilter}
         class="text-xs px-2.5 py-2 rounded-lg border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
       >
-        <option value="ALL">全部协议</option>
+        <option value="ALL">{isZh ? '全部协议' : 'All Protocols'}</option>
         <option value="saml">SAML 2.0</option>
         <option value="oidc">OpenID Connect (OIDC)</option>
         <option value="oauth2">OAuth 2.0</option>
-        <option value="feishu">飞书自建应用</option>
-        <option value="dingtalk">钉钉企业应用</option>
-        <option value="wecom">企业微信应用</option>
+        <option value="feishu">{isZh ? '飞书自建应用' : 'Feishu App'}</option>
+        <option value="dingtalk">{isZh ? '钉钉企业应用' : 'DingTalk App'}</option>
+        <option value="wecom">{isZh ? '企业微信应用' : 'WeCom App'}</option>
       </select>
 
       <!-- Status Filter -->
@@ -411,9 +421,9 @@
         bind:value={statusFilter}
         class="text-xs px-2.5 py-2 rounded-lg border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
       >
-        <option value="ALL">全部状态</option>
-        <option value="active">启用 (Active)</option>
-        <option value="inactive">停用 (Inactive)</option>
+        <option value="ALL">{isZh ? '全部状态' : 'All Statuses'}</option>
+        <option value="active">{isZh ? '启用 (Active)' : 'Active'}</option>
+        <option value="inactive">{isZh ? '停用 (Inactive)' : 'Inactive'}</option>
       </select>
     </div>
   </div>
@@ -424,7 +434,7 @@
       <svg class="w-8 h-8 opacity-40" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
       </svg>
-      <span>没有符合条件的身份提供源</span>
+      <span>{isZh ? '没有符合条件的身份提供源' : 'No matching identity providers found'}</span>
     </div>
   {:else}
     <div class="grid grid-cols-1 gap-3">
@@ -439,7 +449,7 @@
               </span>
               {#if conn.isDefault}
                 <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-warning/10 text-warning dark:text-warning border border-warning/20">
-                  默认身份源
+                  {isZh ? '默认身份源' : 'Default'}
                 </span>
               {/if}
               <div class="flex items-center gap-1.5 ms-1">
@@ -452,9 +462,9 @@
 
             <!-- Domain Match Badges -->
             <div class="flex items-center gap-1.5 flex-wrap text-xs text-muted-foreground">
-              <span class="font-medium">关联邮箱后缀:</span>
+              <span class="font-medium">{isZh ? '关联邮箱后缀:' : 'Mapped Domains:'}</span>
               {#if conn.domains.length === 0}
-                <span class="text-[11px] italic">无专属域名</span>
+                <span class="text-[11px] italic">{isZh ? '无专属域名' : 'None'}</span>
               {:else}
                 {#each conn.domains as domain (domain)}
                   <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-muted text-foreground border border-border">
@@ -471,17 +481,17 @@
                   <svg class="w-3.5 h-3.5 me-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                   </svg>
-                  {conn.testMessage || '握手验证成功'} ({conn.lastTestedAt})
+                  {conn.testMessage || (isZh ? '握手验证成功' : 'Handshake verified')} ({conn.lastTestedAt})
                 </span>
               {:else if conn.testStatus === 'failed'}
                 <span class="inline-flex items-center text-destructive text-[11px]">
                   <svg class="w-3.5 h-3.5 me-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                   </svg>
-                  {conn.testMessage || '连通性测试异常'}
+                  {conn.testMessage || (isZh ? '连通性测试异常' : 'Connection test failed')}
                 </span>
               {:else}
-                <span class="text-[11px] text-muted-foreground">尚未进行握手连通性测试</span>
+                <span class="text-[11px] text-muted-foreground">{isZh ? '尚未进行握手连通性测试' : 'Not tested yet'}</span>
               {/if}
             </div>
           </div>
@@ -496,12 +506,12 @@
             >
               {#if testingConnectionId === conn.id}
                 <span class="animate-spin me-1">⌛</span>
-                测试中...
+                {isZh ? '测试中...' : 'Testing...'}
               {:else}
                 <svg class="w-3.5 h-3.5 me-1 text-primary opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
-                测试连通性
+                {isZh ? '测试连通性' : 'Test Connection'}
               {/if}
             </button>
 
@@ -510,7 +520,7 @@
               onclick={() => toggleStatus(conn)}
               class="text-xs px-2.5 py-1.5 rounded-lg border border-border bg-card text-foreground font-medium hover:bg-muted transition-colors"
             >
-              {conn.status === 'active' ? '停用' : '启用'}
+              {conn.status === 'active' ? (isZh ? '停用' : 'Disable') : (isZh ? '启用' : 'Enable')}
             </button>
 
             {#if !conn.isDefault && conn.status === 'active'}
@@ -519,7 +529,7 @@
                 onclick={() => setDefault(conn)}
                 class="text-xs px-2 py-1.5 rounded-lg text-muted-foreground hover:text-foreground font-medium transition-colors"
               >
-                设为默认
+                {isZh ? '设为默认' : 'Set Default'}
               </button>
             {/if}
 
@@ -528,7 +538,7 @@
               onclick={() => openEditDialog(conn)}
               class="text-xs px-2.5 py-1.5 rounded-lg border border-border bg-card text-foreground font-medium hover:bg-muted transition-colors"
             >
-              配置
+              {isZh ? '配置' : 'Configure'}
             </button>
 
             <button
@@ -536,7 +546,7 @@
               onclick={() => deleteConnection(conn.id)}
               class="text-xs px-2 py-1.5 rounded-lg text-destructive hover:bg-destructive/10 transition-colors"
             >
-              删除
+              {isZh ? '删除' : 'Delete'}
             </button>
           </div>
         </div>
@@ -546,15 +556,18 @@
 
   <!-- Edit / Add Modal -->
   {#if isEditing}
-    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-[var(--svadmin-mask,color-mix(in_oklab,var(--foreground)_45%,transparent))] p-4">
       <div class="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-md bg-card border border-border p-6 shadow-xl flex flex-col gap-5 text-foreground">
         <div class="flex items-center justify-between pb-3 border-b border-border">
           <h3 class="text-base font-bold text-foreground">
-            {editId.startsWith('conn-') && editName === '' ? '新建企业身份源配置' : '编辑企业身份源配置'}
+            {editId.startsWith('conn-') && editName === ''
+              ? (isZh ? '新建企业身份源配置' : 'New Identity Provider')
+              : (isZh ? '编辑企业身份源配置' : 'Edit Identity Provider')}
           </h3>
           <button
             type="button"
             onclick={() => (isEditing = false)}
+            aria-label={isZh ? '关闭弹窗' : 'Close dialog'}
             class="text-muted-foreground hover:text-foreground text-sm"
           >
             ✕
@@ -564,27 +577,27 @@
         <div class="flex flex-col gap-4 text-xs">
           <!-- Connection Name -->
           <div class="flex flex-col gap-1.5">
-            <label for="sso-conn-name" class="font-semibold text-foreground">身份源名称</label>
+            <label for="sso-conn-name" class="font-semibold text-foreground">{isZh ? '身份源名称' : 'Provider Name'}</label>
             <input
               id="sso-conn-name"
               type="text"
               bind:value={editName}
-              placeholder="例如：总部 Microsoft Entra ID / 钉钉免密登录"
+              placeholder={isZh ? '例如：总部 Microsoft Entra ID / 钉钉免密登录' : 'e.g. Corporate Microsoft Entra ID / Okta'}
               class="px-3 py-2 rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
 
           <!-- Protocol Choice -->
           <div class="flex flex-col gap-1.5">
-            <span class="font-semibold text-foreground">协议类型</span>
+            <span class="font-semibold text-foreground">{isZh ? '协议类型' : 'Protocol'}</span>
             <div class="grid grid-cols-3 gap-2">
               {#each [
                 { id: 'saml', label: 'SAML 2.0' },
                 { id: 'oidc', label: 'OpenID Connect' },
                 { id: 'oauth2', label: 'OAuth 2.0' },
-                { id: 'feishu', label: '飞书自建应用' },
-                { id: 'dingtalk', label: '钉钉企业应用' },
-                { id: 'wecom', label: '企业微信' },
+                { id: 'feishu', label: isZh ? '飞书自建应用' : 'Feishu' },
+                { id: 'dingtalk', label: isZh ? '钉钉企业应用' : 'DingTalk' },
+                { id: 'wecom', label: isZh ? '企业微信' : 'WeCom' },
               ] as item (item.id)}
                 <button
                   type="button"
@@ -599,28 +612,28 @@
 
           <!-- Domains mapping -->
           <div class="flex flex-col gap-1.5">
-            <label for="sso-domains" class="font-semibold text-foreground">匹配企业邮箱域名 (以逗号分隔)</label>
+            <label for="sso-domains" class="font-semibold text-foreground">{isZh ? '匹配企业邮箱域名 (以逗号分隔)' : 'Email Domains (comma-separated)'}</label>
             <input
               id="sso-domains"
               type="text"
               bind:value={editDomains}
-              placeholder="例如：megacorp.com, subsidiary.com"
+              placeholder="megacorp.com, subsidiary.com"
               class="px-3 py-2 rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-mono"
             />
-            <span class="text-[11px] text-muted-foreground">当登录用户输入匹配域名的邮箱时，系统自动切换至此身份源。</span>
+            <span class="text-[11px] text-muted-foreground">{isZh ? '当登录用户输入匹配域名的邮箱时，系统自动切换至此身份源。' : 'Automatically routes login requests matching these email domains to this IdP.'}</span>
           </div>
 
           <!-- Protocol Specific Inputs -->
           {#if editProtocol === 'saml'}
             <div class="p-3 rounded-lg bg-muted/30 border border-border flex flex-col gap-3">
-              <span class="font-semibold text-foreground">SAML 2.0 专属参数</span>
+              <span class="font-semibold text-foreground">{isZh ? 'SAML 2.0 专属参数' : 'SAML 2.0 Settings'}</span>
               <div class="flex flex-col gap-1">
                 <label for="sso-entity-id" class="text-muted-foreground">IdP Entity ID (Issuer)</label>
                 <input
                   id="sso-entity-id"
                   type="text"
                   bind:value={editEntityId}
-                  placeholder="https://sts.windows.net/... 或 http://www.okta.com/..."
+                  placeholder="https://sts.windows.net/... / http://www.okta.com/..."
                   class="px-2.5 py-1.5 rounded border border-border bg-background text-foreground font-mono"
                 />
               </div>
@@ -635,7 +648,7 @@
                 />
               </div>
               <div class="flex flex-col gap-1">
-                <label for="sso-cert" class="text-muted-foreground">X.509 签名证书内容</label>
+                <label for="sso-cert" class="text-muted-foreground">{isZh ? 'X.509 签名证书内容' : 'X.509 Signing Certificate'}</label>
                 <textarea
                   id="sso-cert"
                   rows="3"
@@ -647,7 +660,7 @@
             </div>
           {:else if editProtocol === 'oidc' || editProtocol === 'oauth2'}
             <div class="p-3 rounded-lg bg-muted/30 border border-border flex flex-col gap-3">
-              <span class="font-semibold text-foreground">OIDC / OAuth 2.0 专属参数</span>
+              <span class="font-semibold text-foreground">{isZh ? 'OIDC / OAuth 2.0 专属参数' : 'OIDC / OAuth 2.0 Settings'}</span>
               <div class="flex flex-col gap-1">
                 <label for="sso-discovery-url" class="text-muted-foreground">Discovery URL (.well-known/openid-configuration)</label>
                 <input
@@ -683,7 +696,7 @@
             </div>
           {:else}
             <div class="p-3 rounded-lg bg-muted/30 border border-border flex flex-col gap-3">
-              <span class="font-semibold text-foreground">办公套件自建应用凭据</span>
+              <span class="font-semibold text-foreground">{isZh ? '办公套件自建应用凭据' : 'Suite App Credentials'}</span>
               <div class="grid grid-cols-2 gap-2">
                 <div class="flex flex-col gap-1">
                   <label for="sso-app-id" class="text-muted-foreground">App ID / Client Key</label>
@@ -708,7 +721,7 @@
               </div>
               {#if editProtocol === 'wecom'}
                 <div class="flex flex-col gap-1">
-                  <label for="sso-corp-id" class="text-muted-foreground">企业微信 Corp ID</label>
+                  <label for="sso-corp-id" class="text-muted-foreground">{isZh ? '企业微信 Corp ID' : 'WeCom Corp ID'}</label>
                   <input
                     id="sso-corp-id"
                     type="text"
@@ -724,13 +737,13 @@
           <!-- Attribute Claims Mapping -->
           <div class="flex flex-col gap-2">
             <div class="flex items-center justify-between">
-              <span class="font-semibold text-foreground">用户属性映射 (Claims Mapping)</span>
+              <span class="font-semibold text-foreground">{isZh ? '用户属性映射 (Claims Mapping)' : 'Claims Mapping'}</span>
               <button
                 type="button"
                 onclick={addClaimMapping}
                 class="text-[11px] text-primary hover:underline"
               >
-                + 添加映射字段
+                {isZh ? '+ 添加映射字段' : '+ Add Mapping'}
               </button>
             </div>
             <div class="flex flex-col gap-1.5">
@@ -739,19 +752,20 @@
                   <input
                     type="text"
                     bind:value={mapping.remoteClaim}
-                    placeholder="IdP 字段 (如 sub / email)"
+                    placeholder={isZh ? 'IdP 字段 (如 sub / email)' : 'IdP claim (e.g. sub / email)'}
                     class="flex-1 px-2.5 py-1.5 rounded border border-border bg-background text-foreground font-mono text-[11px]"
                   />
                   <span class="text-muted-foreground">➔</span>
                   <input
                     type="text"
                     bind:value={mapping.localField}
-                    placeholder="本地字段 (如 email / name)"
+                    placeholder={isZh ? '本地字段 (如 email / name)' : 'Local field (e.g. email / name)'}
                     class="flex-1 px-2.5 py-1.5 rounded border border-border bg-background text-foreground font-mono text-[11px]"
                   />
                   <button
                     type="button"
                     onclick={() => removeClaimMapping(idx)}
+                    aria-label={isZh ? '移除映射' : 'Remove mapping'}
                     class="text-muted-foreground hover:text-destructive px-1 text-xs"
                   >
                     ✕
@@ -768,14 +782,14 @@
             onclick={() => (isEditing = false)}
             class="px-4 py-2 text-xs rounded-lg border border-border bg-card text-foreground hover:bg-muted font-medium transition-colors"
           >
-            取消
+            {isZh ? '取消' : 'Cancel'}
           </button>
           <button
             type="button"
             onclick={saveConnection}
             class="px-4 py-2 text-xs rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 font-semibold transition-colors shadow-sm"
           >
-            保存并应用
+            {isZh ? '保存并应用' : 'Save & Apply'}
           </button>
         </div>
       </div>
