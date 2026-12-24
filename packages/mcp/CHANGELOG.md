@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/vibeunion/svadmin/compare/mcp-v0.16.0...mcp-v0.17.0) (2026-12-24)
+
+
+### 🚀 Features
+
+* **horizon31:** 6-package zero-style Tailwind v4 closure (379 components), OpenUI timeline/audit/rate-limit/env-matrix & 117-fn stdlib ([#1056](https://github.com/vibeunion/svadmin/issues/1056)) ([deae1d3](https://github.com/vibeunion/svadmin/commit/deae1d3725bcc6c108877e145d8afb274c5971cc))
+
 ## [0.16.0](https://github.com/vibeunion/svadmin/compare/mcp-v0.15.0...mcp-v0.16.0) (2026-12-24)
 
 

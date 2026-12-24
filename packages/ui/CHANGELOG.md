@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.160.0](https://github.com/vibeunion/svadmin/compare/ui-v0.159.0...ui-v0.160.0) (2026-12-24)
+
+
+### 🚀 Features
+
+* **horizon31:** 6-package zero-style Tailwind v4 closure (379 components), OpenUI timeline/audit/rate-limit/env-matrix & 117-fn stdlib ([#1056](https://github.com/vibeunion/svadmin/issues/1056)) ([deae1d3](https://github.com/vibeunion/svadmin/commit/deae1d3725bcc6c108877e145d8afb274c5971cc))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/ai-elements bumped to 0.28.0
+
 ## [0.159.0](https://github.com/vibeunion/svadmin/compare/ui-v0.158.0...ui-v0.159.0) (2026-12-24)
 
 
