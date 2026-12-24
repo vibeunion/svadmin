@@ -419,7 +419,7 @@
       {#if showMinTooltip}
         <span
           class={cn(
-            'svadmin-range-slider__tooltip pointer-events-none absolute z-10 rounded bg-[var(--color-tooltip-bg,var(--popover))] px-2 py-0.5 text-xs whitespace-nowrap text-[var(--color-white,var(--popover-foreground))] shadow-md',
+            'svadmin-range-slider__tooltip pointer-events-none absolute z-10 rounded bg-[var(--color-tooltip-bg,var(--popover))] px-2 py-0.5 text-xs whitespace-nowrap text-[var(--svadmin-text-white,var(--popover-foreground))] shadow-md',
             vertical ? 'start-full ms-2 translate-y-1/2' : '-top-8 -translate-x-1/2 rtl:translate-x-1/2',
           )}
           data-slot="slider-tooltip"
@@ -429,7 +429,7 @@
       {#if showMaxTooltip}
         <span
           class={cn(
-            'svadmin-range-slider__tooltip pointer-events-none absolute z-10 rounded bg-[var(--color-tooltip-bg,var(--popover))] px-2 py-0.5 text-xs whitespace-nowrap text-[var(--color-white,var(--popover-foreground))] shadow-md',
+            'svadmin-range-slider__tooltip pointer-events-none absolute z-10 rounded bg-[var(--color-tooltip-bg,var(--popover))] px-2 py-0.5 text-xs whitespace-nowrap text-[var(--svadmin-text-white,var(--popover-foreground))] shadow-md',
             vertical ? 'start-full ms-2 translate-y-1/2' : '-top-8 -translate-x-1/2 rtl:translate-x-1/2',
           )}
           data-slot="slider-tooltip"

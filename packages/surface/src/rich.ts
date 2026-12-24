@@ -30,6 +30,7 @@ import KanbanPostmortemFlagApiSurfaceWidget from './components/KanbanPostmortemF
 import WebhookSecretQueueComplianceSurfaceWidget from './components/WebhookSecretQueueComplianceSurfaceWidget.svelte';
 import CertCronMigrationRiskSurfaceWidget from './components/CertCronMigrationRiskSurfaceWidget.svelte';
 import TenantBackupDnsAbTestSurfaceWidget from './components/TenantBackupDnsAbTestSurfaceWidget.svelte';
+import SsoPoolReplicaFinOpsSurfaceWidget from './components/SsoPoolReplicaFinOpsSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -50,6 +51,7 @@ import { kanbanPostmortemFlagApiWidgetDefinitions } from './kanban-postmortem-fl
 import { webhookSecretQueueComplianceWidgetDefinitions } from './webhook-secret-queue-compliance-definitions.js';
 import { certCronMigrationRiskWidgetDefinitions } from './cert-cron-migration-risk-definitions.js';
 import { tenantBackupDnsAbTestWidgetDefinitions } from './tenant-backup-dns-abtest-definitions.js';
+import { ssoPoolReplicaFinOpsWidgetDefinitions } from './sso-pool-replica-finops-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -222,6 +224,9 @@ export function createRichSurfaceCatalog(
   }
   for (const tbda of tenantBackupDnsAbTestWidgetDefinitions) {
     components.set(tbda.type, TenantBackupDnsAbTestSurfaceWidget);
+  }
+  for (const sprf of ssoPoolReplicaFinOpsWidgetDefinitions) {
+    components.set(sprf.type, SsoPoolReplicaFinOpsSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

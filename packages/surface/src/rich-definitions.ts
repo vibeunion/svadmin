@@ -23,6 +23,7 @@ import { kanbanPostmortemFlagApiWidgetDefinitions } from './kanban-postmortem-fl
 import { webhookSecretQueueComplianceWidgetDefinitions } from './webhook-secret-queue-compliance-definitions.js';
 import { certCronMigrationRiskWidgetDefinitions } from './cert-cron-migration-risk-definitions.js';
 import { tenantBackupDnsAbTestWidgetDefinitions } from './tenant-backup-dns-abtest-definitions.js';
+import { ssoPoolReplicaFinOpsWidgetDefinitions } from './sso-pool-replica-finops-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -339,6 +340,7 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...webhookSecretQueueComplianceWidgetDefinitions,
     ...certCronMigrationRiskWidgetDefinitions,
     ...tenantBackupDnsAbTestWidgetDefinitions,
+    ...ssoPoolReplicaFinOpsWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {

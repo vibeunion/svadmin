@@ -25,7 +25,7 @@
 	<div class={streamdown.theme.code.header}>
 		<span class={streamdown.theme.code.language}>{token.lang}</span>
 	</div>
-	<div style="height: fit-content; width: 100%;" class={streamdown.theme.code.container}>
+	<div class={`h-fit w-full ${streamdown.theme.code.container}`}>
 		<pre class={streamdown.theme.code.pre}><code
 				class="block"
 				class:sd-line-numbers={showLineNumbers}

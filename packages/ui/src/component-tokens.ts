@@ -208,7 +208,7 @@ export const COMPONENT_TOKEN_REGISTRY: readonly ComponentTokenSpec[] = /* @__PUR
   // Switch
   { component: 'Switch', token: 'uncheckedBg', cssVar: '--svadmin-switch-unchecked-bg', fallback: 'var(--svadmin-fill-4, var(--input))', description: 'Unchecked switch track background', descriptionZh: '开关未选中轨道背景色' },
   { component: 'Switch', token: 'checkedBg', cssVar: '--svadmin-switch-checked-bg', fallback: 'var(--primary)', description: 'Checked switch track background', descriptionZh: '开关选中轨道背景色' },
-  { component: 'Switch', token: 'thumbBg', cssVar: '--svadmin-switch-thumb-bg', fallback: 'var(--color-bg-white, var(--color-white, var(--card)))', description: 'Switch thumb knob background', descriptionZh: '开关圆点背景色' },
+  { component: 'Switch', token: 'thumbBg', cssVar: '--svadmin-switch-thumb-bg', fallback: 'var(--color-bg-white, var(--svadmin-color-white, var(--card)))', description: 'Switch thumb knob background', descriptionZh: '开关圆点背景色' },
 
   // Slider
   { component: 'Slider', token: 'railBg', cssVar: '--svadmin-slider-rail-bg', fallback: 'var(--svadmin-fill-3, var(--muted))', description: 'Slider resting rail background', descriptionZh: '滑动输入条底轨背景色' },

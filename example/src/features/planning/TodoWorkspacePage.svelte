@@ -174,7 +174,7 @@
           </a>
         {/each}
     </nav>
-    <div class="grid gap-3" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));" aria-busy={saving}>
+    <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-3" aria-busy={saving}>
       {#each lanes as lane (lane.key)}
         <section class="min-w-0 border-t" aria-label={lane.title}>
           <Card.Header class="border-b px-4 py-3">

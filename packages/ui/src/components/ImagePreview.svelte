@@ -237,7 +237,7 @@
     mask={false}
     closeOnOverlayClick={maskClosable}
   >
-    <Dialog.Title class="svadmin-image-preview__title pointer-events-none absolute start-[var(--svadmin-space-5)] end-[var(--svadmin-space-12,3rem)] top-[var(--svadmin-space-4)] z-[2] m-0 truncate p-0 text-[length:var(--svadmin-text-body)] font-medium text-[var(--color-white)]">{current.alt || alt || previewText('imagePreview.title', 'Image preview', '图片预览')}</Dialog.Title>
+    <Dialog.Title class="svadmin-image-preview__title pointer-events-none absolute start-[var(--svadmin-space-5)] end-[var(--svadmin-space-12,3rem)] top-[var(--svadmin-space-4)] z-[2] m-0 truncate p-0 text-[length:var(--svadmin-text-body)] font-medium text-[var(--svadmin-text-white,Canvas)]">{current.alt || alt || previewText('imagePreview.title', 'Image preview', '图片预览')}</Dialog.Title>
     {#if watermarkOverlayStyle}
       <div
         data-slot="image-preview-watermark"
@@ -343,7 +343,7 @@
     {#if closable}
       <Dialog.Close>
         {#snippet child({ props })}
-          <Button {...props} variant="ghost" size="icon-sm" class={cn("svadmin-image-preview__close !fixed end-[var(--svadmin-space-4)] top-[var(--svadmin-space-4)] z-[3] text-[var(--color-white)]", slotMap.classes.close)} style={slotMap.styles.close} aria-label={previewText('imagePreview.close', 'Close preview', '关闭预览')}><X size={18} /></Button>
+          <Button {...props} variant="ghost" size="icon-sm" class={cn("svadmin-image-preview__close !fixed end-[var(--svadmin-space-4)] top-[var(--svadmin-space-4)] z-[3] text-[var(--svadmin-text-white,Canvas)]", slotMap.classes.close)} style={slotMap.styles.close} aria-label={previewText('imagePreview.close', 'Close preview', '关闭预览')}><X size={18} /></Button>
         {/snippet}
       </Dialog.Close>
     {/if}

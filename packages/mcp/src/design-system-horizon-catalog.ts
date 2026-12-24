@@ -710,6 +710,21 @@ export const HORIZON_COMPONENT_CATALOG: readonly HorizonDesignSpec[] = [
     ['validationId', 'title', 'schemaName', 'format', 'status', 'totalFields', 'retryAttempts', 'latencyMs', 'issues', 'payloadPreview', 'onAutoRepair', 'onAcceptFallback', 'computeStructuredOutputSummary'],
     [], [], ['root', 'header', 'summary', 'issues', 'payload', 'actions'], '--svadmin-ai-',
     ['Mount `StructuredOutputValidatorCard` on tool-output or structured-response turns to expose field-path schema violations, grammar-guided auto-repair diffs, retry counts, and HITL fallback acceptance.']),
+  spec('SsoPoolReplicaFinOpsWidgets', '@svadmin/surface', '@svadmin/surface/rich', SURFACE_STYLE, 'generative-surface',
+    'Zero-`<style>` pure-Tailwind in-canvas OpenUI SSO/SCIM identity federation card, PgBouncer/Redis connection pool saturation gauge, global WAL replication topology table, and cloud/AI FinOps spend anomaly triage card (`SsoFederationCard` + `computeSsoFederationSummary`, `ConnectionPoolGauge` + `computeConnectionPoolSummary`, `ReplicationTopologyTable` + `computeReplicationTopologySummary`, `FinopsAnomalyCard` + `computeFinopsAnomalySummary`) across Rich/Chat catalogs (107 Rich / 119 total surface widgets), zero-`<style>` Svelte 5 codegen, and 8-channel IM compilers.',
+    ['SsoFederationCard', 'ConnectionPoolGauge', 'ReplicationTopologyTable', 'FinopsAnomalyCard', 'connections', 'protocol', 'scimSyncLagMinutes', 'pools', 'activeConnections', 'waitingClients', 'nodes', 'replicationLagMs', 'walBytesBehind', 'anomalies', 'actualSpend', 'expectedSpend', 'param', 'actionParam'],
+    [], [], ['surface', 'sso-federation-card', 'connection-pool-gauge', 'replication-topology-table', 'finops-anomaly-card'], '--svadmin-surface-',
+    ['Use `SsoFederationCard` to audit SAML2/OIDC/SCIM sync lag, monitor DB/PgBouncer slot pressure via `ConnectionPoolGauge`, track primary/replica WAL lag with `ReplicationTopologyTable`, and triage spend spikes via `FinopsAnomalyCard`.']),
+  spec('OpenUIPoolReplicaFinOpsStdlib', '@svadmin/surface', '@svadmin/surface/openui', SURFACE_STYLE, 'generative-surface',
+    'Zero-eval OpenUI connection pool saturation classifier, replication lag severity band, FinOps spend variance %, WAL byte backlog formatter, Apdex score calculator, prototype-safe group count, per-minute rate normalizer & [0..1] min-max series scaler stdlib (`@PoolSaturation`, `@LagSeverity`, `@SpendVariancePct`, `@FormatWalLag`, `@ApdexScore`, `@GroupCount`, `@RatePerMinute`, `@MinMaxNormalize` — reaching 157 built-in extended stdlib functions) in `BUILTIN_POOL_REPLICA_FINOPS_STDLIB_FUNCTIONS`.',
+    ['@PoolSaturation', '@LagSeverity', '@SpendVariancePct', '@FormatWalLag', '@ApdexScore', '@GroupCount', '@RatePerMinute', '@MinMaxNormalize'],
+    [], [], ['surface', 'expression'], '--svadmin-surface-',
+    ['Use `@PoolSaturation(active, max, wait)`, `@LagSeverity(lagMs, 250, 1000)`, `@SpendVariancePct(actual, exp)`, `@FormatWalLag(walBytes)`, `@ApdexScore(sat, tol, tot)`, `@GroupCount(rows, "status")`, `@RatePerMinute(cnt, sec)`, and `@MinMaxNormalize(series)` inside zero-eval OpenUI expressions.']),
+  spec('VoiceSessionTelemetryCard', '@svadmin/ai-elements', '@svadmin/ai-elements', AI_STYLE, 'ai-workspace',
+    'Zero-`<style>` pure-Tailwind enterprise real-time full-duplex voice & multimodal session telemetry card (`webrtc | websocket-pcm | sip-trunk` transports, `listening | speaking | thinking | interrupted | ended` states, `computeVoiceSessionSummary`, RTT/jitter/packet-loss/TTFA & VAD barge-in badges, turn-level latency filter tabs, `onToggleMute`, `onEndSession`, and `AIProvider` telemetry).',
+    ['sessionId', 'title', 'modelId', 'transport', 'state', 'rttMs', 'jitterMs', 'packetLossPercent', 'audioDurationSeconds', 'bargeInCount', 'muted', 'turns', 'onToggleMute', 'onEndSession', 'computeVoiceSessionSummary'],
+    [], [], ['root', 'header', 'summary', 'turns', 'actions'], '--svadmin-ai-',
+    ['Mount `VoiceSessionTelemetryCard` in real-time voice or WebRTC agent drawers to monitor network RTT/jitter/loss quality, first-audio-byte latency, VAD barge-in counts, and mute/hangup controls.']),
 ];
 
 export const HORIZON_SEMANTIC_GUIDANCE: readonly string[] = [

@@ -98,7 +98,6 @@
 						? streamdown.translations.downloadDiagramAsSvg
 						: streamdown.translations.downloadDiagramAsMmd}
 			<button
-				style="width: 100%; text-align: left; justify-content: flex-start; padding: 1rem 1rem; margin: 0.2rem 0;"
 				onclick={async () => {
 					if (type === 'MMD') {
 						save('diagram.mmd', chart, 'text/plain');
@@ -107,7 +106,7 @@
 					}
 					await download(type as 'SVG' | 'PNG');
 				}}
-				class={streamdown.theme.components.button}
+				class={`my-1 w-full justify-start p-4 text-left ${streamdown.theme.components.button}`}
 				title={label}
 				type="button"
 			>

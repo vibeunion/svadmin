@@ -343,8 +343,8 @@
                   ),
             indicatorPosition === "inner"
               ? selected
-                ? "bg-[var(--color-white,var(--card))]"
-                : "bg-[color-mix(in_srgb,var(--color-white,var(--card))_50%,transparent)]"
+                ? "bg-[var(--svadmin-text-white,var(--card))]"
+                : "bg-[color-mix(in_srgb,var(--svadmin-text-white,var(--card))_50%,transparent)]"
               : selected
                 ? "bg-primary"
                 : "bg-border",

@@ -22,6 +22,7 @@ import { BUILTIN_URI_STAT_STDLIB_FUNCTIONS } from './openui-uri-semver-hhi-stdli
 import { BUILTIN_WEBHOOK_QUEUE_COMPLIANCE_STDLIB_FUNCTIONS } from './openui-webhook-queue-compliance-stdlib.js';
 import { BUILTIN_CERT_CRON_RISK_STDLIB_FUNCTIONS } from './openui-cert-cron-risk-stdlib.js';
 import { BUILTIN_TENANT_EXPERIMENT_STDLIB_FUNCTIONS } from './openui-tenant-experiment-stdlib.js';
+import { BUILTIN_POOL_REPLICA_FINOPS_STDLIB_FUNCTIONS } from './openui-pool-replica-finops-stdlib.js';
 
 export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] = [
   ...BUILTIN_ANALYTICS_FUNCTIONS,
@@ -43,4 +44,5 @@ export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] 
   ...BUILTIN_WEBHOOK_QUEUE_COMPLIANCE_STDLIB_FUNCTIONS,
   ...BUILTIN_CERT_CRON_RISK_STDLIB_FUNCTIONS,
   ...BUILTIN_TENANT_EXPERIMENT_STDLIB_FUNCTIONS,
+  ...BUILTIN_POOL_REPLICA_FINOPS_STDLIB_FUNCTIONS,
 ];

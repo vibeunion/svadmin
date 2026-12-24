@@ -212,7 +212,11 @@
     "Elements/LinkSafetyModal.svelte",
     "Elements/Mermaid.svelte",
     "Elements/TableDownload.svelte",
-    "site/home/HomePage.svelte"
+    "site/home/HomePage.svelte",
+    "Block.svelte",
+    "Elements/Code.svelte",
+    "Elements/MermaidDownload.svelte",
+    "Elements/fallbacks/CodeFallback.svelte"
   ],
   "runtimeDependencies": {
     "@floating-ui/dom": "^1.7.4",
@@ -249,8 +253,12 @@
     "Streamdown.svelte": "b54e476c2193122390397d4ca5b2c19a2e9374777cece93f67c5d50cf7704e8b",
     "Elements/Image.svelte": "79f2b8162351a568a8df2c3ec176ce1d252fe77ad40b7ddc598e603096d324cf",
     "Elements/LinkSafetyModal.svelte": "3ce1ecf9e0752e78810e2b08b2dfe3291996d1fb788e5d5e05835b5041f5b8b6",
-    "Elements/Mermaid.svelte": "4ccc77ff715974794868b852ffa08b9ad5c96806df37eb8089dbcda4b98b8941",
-    "Elements/TableDownload.svelte": "807b1b9460feb65168aa3b301b1c9550c9556e629fe0ea6c555a7d6e6163154c",
-    "site/home/HomePage.svelte": "205c8c53f51fe52a8bb1b4ea7b0fdcdc820dfb7058b586abdf04f37bbecc76d6"
+    "Elements/Mermaid.svelte": "4b3da2f764be9453b7cb328f6dd0ab04b4100f6ff9fbd86d7fd7aed5c0c1c529",
+    "Elements/TableDownload.svelte": "9ee9c1754671c9b747b48ba703a253fc1c65d487775e6af107646b07417aab1c",
+    "site/home/HomePage.svelte": "205c8c53f51fe52a8bb1b4ea7b0fdcdc820dfb7058b586abdf04f37bbecc76d6",
+    "Block.svelte": "d9e958889ab71d70b2036793cba18f8094e80b85ccc5b3a9e1e5d77abd21b918",
+    "Elements/Code.svelte": "a0fb2a89b692afa9da23055c86371bab720a44aee41d32e2505ebfc0d76c992c",
+    "Elements/MermaidDownload.svelte": "02375f36440668218f4c74a4bfeebe96a57aa2c17fbbc4e931742d2dd89419b4",
+    "Elements/fallbacks/CodeFallback.svelte": "cd09aa59445510fb1490ffb1f103a3ec09d2263e3ff6763c2a0d688e31cf8c03"
   }
 }

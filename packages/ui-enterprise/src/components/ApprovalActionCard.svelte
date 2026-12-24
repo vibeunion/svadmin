@@ -57,15 +57,37 @@
   const statusConfig = $derived.by(() => {
     switch (status) {
       case 'approved':
-        return { label: isZh ? '已通过' : 'Approved', icon: CheckCircle2 };
+        return {
+          label: isZh ? '已通过' : 'Approved',
+          icon: CheckCircle2,
+          toneClass:
+            'border-[color-mix(in_oklch,var(--success)_20%,transparent)] bg-[color-mix(in_oklch,var(--success)_15%,transparent)] text-success',
+        };
       case 'rejected':
-        return { label: isZh ? '已驳回' : 'Rejected', icon: XCircle };
+        return {
+          label: isZh ? '已驳回' : 'Rejected',
+          icon: XCircle,
+          toneClass:
+            'border-[color-mix(in_oklch,var(--destructive)_20%,transparent)] bg-[color-mix(in_oklch,var(--destructive)_15%,transparent)] text-destructive',
+        };
       case 'recalled':
-        return { label: isZh ? '已撤回' : 'Recalled', icon: Undo2 };
+        return {
+          label: isZh ? '已撤回' : 'Recalled',
+          icon: Undo2,
+          toneClass: 'border-[var(--color-border,var(--border))] bg-muted text-muted-foreground',
+        };
       default:
-        return { label: isZh ? '待审批' : 'Pending Approval', icon: Clock };
+        return {
+          label: isZh ? '待审批' : 'Pending Approval',
+          icon: Clock,
+          toneClass:
+            'border-[color-mix(in_oklch,var(--warning)_20%,transparent)] bg-[color-mix(in_oklch,var(--warning)_15%,transparent)] text-[var(--warning-foreground,var(--warning))]',
+        };
     }
   });
+
+  const fieldBaseClass =
+    'w-full rounded-[2px] border border-input bg-background p-2 text-[length:var(--svadmin-text-body,0.875rem)] leading-[var(--svadmin-leading-body,1.5715)] text-foreground focus-visible:outline-[length:var(--svadmin-focus-width,2px)] focus-visible:outline-offset-[var(--svadmin-focus-offset,2px)] focus-visible:outline-ring';
 
   function failureMessage(): string {
     return i18n.t('common.operationFailed');
@@ -116,19 +138,29 @@
   }
 </script>
 
-<div class={cn('svadmin-approval-card', className)} data-status={status}>
-  <div class="svadmin-approval-card__header">
-    <div class="svadmin-approval-card__heading">
-      <div class="svadmin-approval-card__title-row">
-        <h4 class="svadmin-approval-card__title">{resolvedTitle}</h4>
-        <Badge variant="outline" data-status={status}>
-          <statusConfig.icon class="svadmin-approval-card__status-icon" />
+<div
+  class={cn(
+    'svadmin-approval-card flex flex-col gap-3 rounded-[var(--radius)] border border-border bg-card p-4 text-foreground shadow-none',
+    className,
+  )}
+  data-status={status}
+>
+  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+    <div class="flex flex-col gap-0.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <h4 class="m-0 text-sm font-semibold">{resolvedTitle}</h4>
+        <Badge
+          variant="outline"
+          class={cn('text-[length:var(--svadmin-text-caption,0.75rem)] font-medium', statusConfig.toneClass)}
+          data-status={status}
+        >
+          <statusConfig.icon class="size-3" />
           {statusConfig.label}
         </Badge>
       </div>
       {#if applicant}
-        <p class="svadmin-approval-card__applicant">
-          {isZh ? '提交人：' : 'Submitted by '}<strong>{applicant.name}</strong>
+        <p class="m-0 text-xs text-muted-foreground">
+          {isZh ? '提交人：' : 'Submitted by '}<strong class="text-foreground">{applicant.name}</strong>
           {#if applicant.department} ({applicant.department}){/if}
           {#if applicant.time} · {applicant.time}{/if}
         </p>
@@ -136,16 +168,16 @@
     </div>
 
     {#if status === 'pending'}
-      <div class="svadmin-approval-card__actions">
+      <div class="flex items-center gap-1.5">
         {#if ontransfer}
           <Button
             variant="outline"
             size="sm"
-            class="svadmin-approval-card__action"
+            class="h-[var(--svadmin-control-h,2rem)] gap-1 text-[length:var(--svadmin-text-body,0.875rem)] text-muted-foreground"
             {disabled}
             onclick={() => { transferDialogOpen = true; errorMessage = ''; }}
           >
-            <ArrowRightLeft class="svadmin-approval-card__action-icon" />
+            <ArrowRightLeft class="size-3.5" />
             {isZh ? '转交' : 'Transfer'}
           </Button>
         {/if}
@@ -154,11 +186,11 @@
           <Button
             variant="outline"
             size="sm"
-            class="svadmin-approval-card__action svadmin-approval-card__action--reject"
+            class="h-[var(--svadmin-control-h,2rem)] gap-1 border-[var(--danger-3,var(--destructive))] text-[length:var(--svadmin-text-body,0.875rem)] text-destructive hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-[var(--danger-5,var(--destructive))]"
             {disabled}
             onclick={() => { rejectDialogOpen = true; errorMessage = ''; }}
           >
-            <X class="svadmin-approval-card__action-icon" />
+            <X class="size-3.5" />
             {isZh ? '驳回' : 'Reject'}
           </Button>
         {/if}
@@ -166,11 +198,11 @@
         {#if onapprove}
           <Button
             size="sm"
-            class="svadmin-approval-card__action svadmin-approval-card__action--approve"
+            class="h-[var(--svadmin-control-h,2rem)] gap-1 bg-primary text-[length:var(--svadmin-text-body,0.875rem)] text-primary-foreground hover:bg-[var(--primary-5,var(--primary))]"
             {disabled}
             onclick={() => { approveDialogOpen = true; errorMessage = ''; }}
           >
-            <Check class="svadmin-approval-card__action-icon" />
+            <Check class="size-3.5" />
             {isZh ? '通过' : 'Approve'}
           </Button>
         {/if}
@@ -179,7 +211,7 @@
   </div>
 
   {#if children}
-    <div class="svadmin-approval-card__content">
+    <div class="flex flex-col gap-2 text-xs">
       {@render children()}
     </div>
   {/if}
@@ -188,23 +220,23 @@
 <!-- Approve Dialog -->
 {#if approveDialogOpen}
   <Dialog.Dialog bind:open={approveDialogOpen}>
-    <Dialog.DialogContent class="svadmin-approval-card__dialog">
+    <Dialog.DialogContent class="w-[calc(100%-2rem)] max-w-[28rem]">
       <Dialog.DialogHeader>
         <Dialog.DialogTitle>{isZh ? '确认通过' : 'Confirm Approval'}</Dialog.DialogTitle>
       </Dialog.DialogHeader>
-      <div class="svadmin-approval-card__dialog-form">
-        <label class="svadmin-approval-card__dialog-label" for={`${controlId}-approve-comment`}>{isZh ? '审批意见（可选）' : 'Optional Approval Comment'}</label>
+      <div class="flex flex-col items-stretch gap-2 py-2 text-xs">
+        <label class="font-medium" for={`${controlId}-approve-comment`}>{isZh ? '审批意见（可选）' : 'Optional Approval Comment'}</label>
         <textarea
           id={`${controlId}-approve-comment`}
           bind:value={approveComment}
           placeholder={isZh ? '例如：已核验，准予通过' : 'e.g. Verified and approved'}
-          class="svadmin-approval-card__textarea"
+          class={cn(fieldBaseClass, 'min-h-20 resize-y')}
         ></textarea>
-        {#if errorMessage}<p role="alert" class="svadmin-approval-card__error text-destructive">{errorMessage}</p>{/if}
+        {#if errorMessage}<p role="alert" class="m-0 text-[length:var(--svadmin-text-caption,0.75rem)] leading-[var(--svadmin-leading-body,1.5715)] text-destructive">{errorMessage}</p>{/if}
       </div>
       <Dialog.DialogFooter>
         <Button variant="outline" size="sm" onclick={() => { approveDialogOpen = false; errorMessage = ''; }}>{isZh ? '取消' : 'Cancel'}</Button>
-        <Button size="sm" class="svadmin-approval-card__confirm svadmin-approval-card__confirm--approve" disabled={isSubmitting} onclick={handleApprove}>
+        <Button size="sm" class="bg-primary text-primary-foreground hover:bg-[var(--primary-5,var(--primary))]" disabled={isSubmitting} onclick={handleApprove}>
           {isSubmitting ? (isZh ? '处理中…' : 'Processing…') : (isZh ? '确认通过' : 'Confirm Approval')}
         </Button>
       </Dialog.DialogFooter>
@@ -215,20 +247,23 @@
 <!-- Reject Dialog -->
 {#if rejectDialogOpen}
   <Dialog.Dialog bind:open={rejectDialogOpen}>
-    <Dialog.DialogContent class="svadmin-approval-card__dialog">
+    <Dialog.DialogContent class="w-[calc(100%-2rem)] max-w-[28rem]">
       <Dialog.DialogHeader>
-        <Dialog.DialogTitle class="svadmin-approval-card__reject-title">{isZh ? '驳回申请' : 'Reject Request'}</Dialog.DialogTitle>
+        <Dialog.DialogTitle class="text-destructive">{isZh ? '驳回申请' : 'Reject Request'}</Dialog.DialogTitle>
       </Dialog.DialogHeader>
-      <div class="svadmin-approval-card__dialog-form">
-        <label class="svadmin-approval-card__dialog-label" for={`${controlId}-reject-reason`}>{isZh ? '驳回原因（必填）' : 'Rejection Reason (Required)'}</label>
+      <div class="flex flex-col items-stretch gap-2 py-2 text-xs">
+        <label class="font-medium" for={`${controlId}-reject-reason`}>{isZh ? '驳回原因（必填）' : 'Rejection Reason (Required)'}</label>
         <textarea
           id={`${controlId}-reject-reason`}
           bind:value={rejectReason}
           placeholder={isZh ? '请说明驳回原因…' : 'Please explain why this request is being rejected…'}
-          class="svadmin-approval-card__textarea svadmin-approval-card__textarea--reject"
+          class={cn(
+            fieldBaseClass,
+            'min-h-20 resize-y border-[color-mix(in_srgb,var(--destructive)_40%,transparent)] focus-visible:outline-destructive',
+          )}
           required
         ></textarea>
-        {#if errorMessage}<p role="alert" class="svadmin-approval-card__error text-destructive">{errorMessage}</p>{/if}
+        {#if errorMessage}<p role="alert" class="m-0 text-[length:var(--svadmin-text-caption,0.75rem)] leading-[var(--svadmin-leading-body,1.5715)] text-destructive">{errorMessage}</p>{/if}
       </div>
       <Dialog.DialogFooter>
         <Button variant="outline" size="sm" onclick={() => { rejectDialogOpen = false; errorMessage = ''; }}>{isZh ? '取消' : 'Cancel'}</Button>
@@ -243,21 +278,21 @@
 <!-- Transfer Dialog -->
 {#if transferDialogOpen}
   <Dialog.Dialog bind:open={transferDialogOpen}>
-    <Dialog.DialogContent class="svadmin-approval-card__dialog">
+    <Dialog.DialogContent class="w-[calc(100%-2rem)] max-w-[28rem]">
       <Dialog.DialogHeader>
         <Dialog.DialogTitle>{isZh ? '转交审批' : 'Transfer Approval'}</Dialog.DialogTitle>
       </Dialog.DialogHeader>
-      <div class="svadmin-approval-card__dialog-form">
-        <label class="svadmin-approval-card__dialog-label" for={`${controlId}-transfer-target`}>{isZh ? '目标审批人邮箱或用户名' : 'Target Approver Email / Username'}</label>
+      <div class="flex flex-col items-stretch gap-2 py-2 text-xs">
+        <label class="font-medium" for={`${controlId}-transfer-target`}>{isZh ? '目标审批人邮箱或用户名' : 'Target Approver Email / Username'}</label>
         <input
           id={`${controlId}-transfer-target`}
           type="text"
           bind:value={transferTarget}
           placeholder={isZh ? '例如：manager@example.com' : 'e.g. manager@example.com'}
-          class="svadmin-approval-card__input"
+          class={cn(fieldBaseClass, 'h-[var(--svadmin-control-h,2rem)]')}
           required
         />
-        {#if errorMessage}<p role="alert" class="svadmin-approval-card__error text-destructive">{errorMessage}</p>{/if}
+        {#if errorMessage}<p role="alert" class="m-0 text-[length:var(--svadmin-text-caption,0.75rem)] leading-[var(--svadmin-leading-body,1.5715)] text-destructive">{errorMessage}</p>{/if}
       </div>
       <Dialog.DialogFooter>
         <Button variant="outline" size="sm" onclick={() => { transferDialogOpen = false; errorMessage = ''; }}>{isZh ? '取消' : 'Cancel'}</Button>

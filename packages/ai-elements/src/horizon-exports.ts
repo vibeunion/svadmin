@@ -644,3 +644,17 @@ export {
   type StructuredOutputValidationStatus,
   type StructuredOutputValidatorCardProps,
 } from './components/StructuredOutputValidatorCard.svelte';
+
+// Horizon-36 Lane 3: pure-Tailwind VoiceSessionTelemetryCard.
+export {
+  default as VoiceSessionTelemetryCard,
+  computeVoiceSessionSummary,
+  type VoiceNetworkQuality,
+  type VoiceSessionSemanticSlot,
+  type VoiceSessionState,
+  type VoiceSessionSummary,
+  type VoiceSessionSummaryInput,
+  type VoiceSessionTelemetryCardProps,
+  type VoiceSessionTransportKind,
+  type VoiceTurnLatencyEntry,
+} from './components/VoiceSessionTelemetryCard.svelte';
