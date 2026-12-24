@@ -27,6 +27,7 @@ import GanttTransferDiffPermissionSurfaceWidget from './components/GanttTransfer
 import RolloutSchemaCostBreadcrumbSurfaceWidget from './components/RolloutSchemaCostBreadcrumbSurfaceWidget.svelte';
 import TimelineAuditRateLimitEnvSurfaceWidget from './components/TimelineAuditRateLimitEnvSurfaceWidget.svelte';
 import KanbanPostmortemFlagApiSurfaceWidget from './components/KanbanPostmortemFlagApiSurfaceWidget.svelte';
+import WebhookSecretQueueComplianceSurfaceWidget from './components/WebhookSecretQueueComplianceSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -44,6 +45,7 @@ import { ganttTransferDiffPermissionWidgetDefinitions } from './gantt-transfer-d
 import { rolloutSchemaCostBreadcrumbWidgetDefinitions } from './rollout-schema-cost-breadcrumb-definitions.js';
 import { timelineAuditRateLimitEnvWidgetDefinitions } from './timeline-audit-ratelimit-env-definitions.js';
 import { kanbanPostmortemFlagApiWidgetDefinitions } from './kanban-postmortem-flag-api-definitions.js';
+import { webhookSecretQueueComplianceWidgetDefinitions } from './webhook-secret-queue-compliance-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -207,6 +209,9 @@ export function createRichSurfaceCatalog(
   }
   for (const kpfa of kanbanPostmortemFlagApiWidgetDefinitions) {
     components.set(kpfa.type, KanbanPostmortemFlagApiSurfaceWidget);
+  }
+  for (const wsqc of webhookSecretQueueComplianceWidgetDefinitions) {
+    components.set(wsqc.type, WebhookSecretQueueComplianceSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

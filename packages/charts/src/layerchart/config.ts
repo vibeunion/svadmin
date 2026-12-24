@@ -14,18 +14,18 @@ export interface LayerChartConfigItem {
 
 export type LayerChartConfig = Record<string, LayerChartConfigItem>;
 
-/** 企业级扁平语义调色板（引用主题 Token，兼容暗色模式）。 */
+/** 企业级扁平语义调色板（纯语义设计令牌引用，兼容暗色模式与 Canvas 解析器）。 */
 export const LAYERCHART_PALETTE = [
-  'var(--color-chart-1, var(--chart-1, #165DFF))',
-  'var(--color-chart-2, var(--chart-2, #14C9C9))',
-  'var(--color-chart-3, var(--chart-3, #00B42A))',
-  'var(--color-chart-4, var(--chart-4, #FF7D00))',
-  'var(--color-chart-5, var(--chart-5, #722ED1))',
-  'var(--color-chart-6, var(--chart-6, #3491FA))',
-  'var(--color-chart-7, var(--chart-7, #F53F3F))',
-  'var(--color-chart-8, var(--chart-8, #F7BA1E))',
-  'var(--color-chart-9, var(--chart-9, #9FDB1D))',
-  'var(--color-chart-10, var(--chart-10, #D91AD9))',
+  'var(--color-chart-1, var(--chart-1))',
+  'var(--color-chart-2, var(--chart-2))',
+  'var(--color-chart-3, var(--chart-3))',
+  'var(--color-chart-4, var(--chart-4))',
+  'var(--color-chart-5, var(--chart-5))',
+  'var(--color-chart-6, var(--chart-6))',
+  'var(--color-chart-7, var(--chart-7))',
+  'var(--color-chart-8, var(--chart-8))',
+  'var(--color-chart-9, var(--chart-9))',
+  'var(--color-chart-10, var(--chart-10))',
 ] as const;
 
 export const LAYERCHART_CONTEXT_KEY = 'svadmin-layerchart-config';
@@ -60,8 +60,8 @@ export function toChartConfig(config: LayerChartConfig | undefined): ChartConfig
     if (item.icon !== undefined) entry.icon = item.icon;
     if (item.theme && (item.theme.light || item.theme.dark)) {
       entry.theme = {
-        light: item.theme.light ?? item.theme.dark ?? '#165DFF',
-        dark: item.theme.dark ?? item.theme.light ?? '#3C7EFF',
+        light: item.theme.light ?? item.theme.dark ?? 'var(--primary)',
+        dark: item.theme.dark ?? item.theme.light ?? 'var(--primary)',
       };
     }
     result[key] = entry;
@@ -98,7 +98,7 @@ export function resolveLayerChartColor(
     if (themed) return themed;
   }
   if (entry?.color) return entry.color;
-  return LAYERCHART_PALETTE[Math.abs(fallbackIndex) % LAYERCHART_PALETTE.length] ?? '#165DFF';
+  return LAYERCHART_PALETTE[Math.abs(fallbackIndex) % LAYERCHART_PALETTE.length] ?? 'var(--primary)';
 }
 
 /** 生成注入到容器上的 `--color-<key>` CSS 变量映射。 */

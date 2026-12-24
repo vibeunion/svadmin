@@ -129,8 +129,8 @@
     {@const useCanvas = renderer === 'canvas'}
     {@const lowRaw = colorRange?.[0] ?? 'var(--muted)'}
     {@const highRaw = colorRange?.[1] ?? resolveLayerChartColor(config, 'value', 0, isDark)}
-    {@const lowColor = resolveCanvasColor(lowRaw, wrapperEl, isDark ? 'rgb(42, 42, 43)' : 'rgb(242, 243, 245)')}
-    {@const highColor = resolveCanvasColor(highRaw, wrapperEl, isDark ? 'rgb(60, 126, 255)' : 'rgb(22, 93, 255)')}
+    {@const lowColor = resolveCanvasColor(lowRaw, wrapperEl, isDark ? 'hsl(240, 2%, 17%)' : 'hsl(220, 14%, 96%)')}
+    {@const highColor = resolveCanvasColor(highRaw, wrapperEl, isDark ? 'hsl(220, 100%, 62%)' : 'hsl(221, 100%, 54%)')}
     {@const colorScale = scaleLinear<string>().domain([minValue, maxValue]).range([lowColor, highColor])}
     {@const xRangeProp = isRtl ? ({ width: w }: { width: number }) => [w, 0] : undefined}
     <div

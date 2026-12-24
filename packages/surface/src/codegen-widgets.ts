@@ -12,6 +12,7 @@ import { renderIncidentGovernanceWidgetMarkup } from './codegen-incident-widgets
 import { renderRolloutSchemaCostBreadcrumbWidgetMarkup } from './codegen-rollout-schema-widgets.js';
 import { renderTimelineAuditRateLimitEnvWidgetMarkup } from './codegen-timeline-audit-widgets.js';
 import { renderKanbanPostmortemFlagApiWidgetMarkup } from './codegen-kanban-postmortem-widgets.js';
+import { renderWebhookSecretQueueComplianceWidgetMarkup } from './codegen-webhook-queue-widgets.js';
 import { renderOpsCohortTopologyWidgetMarkup } from './codegen-ops-cohort-widgets.js';
 import { renderPivotCheckCascaderSlaWidgetMarkup } from './codegen-pivot-check-widgets.js';
 import type {
@@ -201,6 +202,21 @@ export interface RenderWidgetContext {
   readonly buildSourceBindingAccess: (widget: SurfaceWidget) => string;
 }
 
+const CODEGEN_MD_SPAN_CLASSES: Readonly<Record<number, string>> = {
+  1: 'md:col-span-1',
+  2: 'md:col-span-2',
+  3: 'md:col-span-3',
+  4: 'md:col-span-4',
+  5: 'md:col-span-5',
+  6: 'md:col-span-6',
+  7: 'md:col-span-7',
+  8: 'md:col-span-8',
+  9: 'md:col-span-9',
+  10: 'md:col-span-10',
+  11: 'md:col-span-11',
+  12: 'md:col-span-12',
+};
+
 export function renderSurfaceWidgetMarkup(
   widget: SurfaceWidget,
   indent: string,
@@ -209,6 +225,7 @@ export function renderSurfaceWidgetMarkup(
 ): string {
   if (depth > 3) return '';
   const span = widget.placement?.columnSpan ?? 12;
+  const mdSpanClass = CODEGEN_MD_SPAN_CLASSES[span] ?? 'md:col-span-12';
   const p: JsonObject = widget.props;
   const title =
     typeof p['title'] === 'string'
@@ -224,7 +241,7 @@ export function renderSurfaceWidgetMarkup(
   }
   const innerIndent = widget.visibleWhen ? `${indent}  ` : indent;
   lines.push(
-    `${innerIndent}<div class="surface-cell surface-span-${span}" data-widget-id=${JSON.stringify(widget.id)}>`,
+    `${innerIndent}<div class="surface-cell surface-span-${span} col-span-12 min-w-0 ${mdSpanClass}" data-widget-id=${JSON.stringify(widget.id)}>`,
   );
 
   if (widget.type === 'metric') {
@@ -315,7 +332,7 @@ export function renderSurfaceWidgetMarkup(
     lines.push(
       `${innerIndent}  <Card.Root><Card.Header><Card.Title>${escapeSvelteText(title)}</Card.Title></Card.Header><Card.Content>`,
     );
-    lines.push(`${innerIndent}    <div class="surface-tabs-bar" role="tablist">`);
+    lines.push(`${innerIndent}    <div class="surface-tabs-bar mb-3 flex flex-wrap gap-2" role="tablist">`);
     for (const tab of p['tabs']) {
       if (!tab || typeof tab !== 'object') continue;
       const tObj = tab as Record<string, unknown>;
@@ -337,7 +354,7 @@ export function renderSurfaceWidgetMarkup(
       if (typeof tObj['summary'] === 'string') {
         lines.push(`${innerIndent}      <p class="surface-tab-summary">${escapeSvelteText(tObj['summary'])}</p>`);
       }
-      lines.push(`${innerIndent}      <div class="surface-grid">`);
+      lines.push(`${innerIndent}      <div class="surface-grid grid grid-cols-12 gap-4">`);
       for (const cid of childIds) {
         const childWidget = ctx.widgetsById.get(cid);
         if (childWidget) {
@@ -356,19 +373,19 @@ export function renderSurfaceWidgetMarkup(
       ? (p['rightWidgetIds'] as unknown[]).filter((x): x is string => typeof x === 'string')
       : [];
     const ratioAttr = typeof p['ratio'] === 'string' ? ` data-split-ratio=${JSON.stringify(p['ratio'])}` : '';
-    lines.push(`${innerIndent}  <div class="surface-split"${ratioAttr}>`);
-    lines.push(`${innerIndent}    <div class="surface-grid">`);
+    lines.push(`${innerIndent}  <div class="surface-split grid grid-cols-1 gap-4 md:grid-cols-2"${ratioAttr}>`);
+    lines.push(`${innerIndent}    <div class="surface-grid grid grid-cols-12 gap-4">`);
     if (typeof p['leftTitle'] === 'string') {
-      lines.push(`${innerIndent}      <h4 class="surface-pane-title">${escapeSvelteText(p['leftTitle'])}</h4>`);
+      lines.push(`${innerIndent}      <h4 class="surface-pane-title col-span-12 m-0 text-sm font-semibold">${escapeSvelteText(p['leftTitle'])}</h4>`);
     }
     for (const cid of leftIds) {
       const cw = ctx.widgetsById.get(cid);
       if (cw) lines.push(renderSurfaceWidgetMarkup(cw, `${innerIndent}      `, depth + 1, ctx));
     }
     lines.push(`${innerIndent}    </div>`);
-    lines.push(`${innerIndent}    <div class="surface-grid">`);
+    lines.push(`${innerIndent}    <div class="surface-grid grid grid-cols-12 gap-4">`);
     if (typeof p['rightTitle'] === 'string') {
-      lines.push(`${innerIndent}      <h4 class="surface-pane-title">${escapeSvelteText(p['rightTitle'])}</h4>`);
+      lines.push(`${innerIndent}      <h4 class="surface-pane-title col-span-12 m-0 text-sm font-semibold">${escapeSvelteText(p['rightTitle'])}</h4>`);
     }
     for (const cid of rightIds) {
       const cw = ctx.widgetsById.get(cid);
@@ -395,7 +412,7 @@ export function renderSurfaceWidgetMarkup(
         ? (pObj['widgetIds'] as unknown[]).filter((x): x is string => typeof x === 'string')
         : [];
       lines.push(
-        `${innerIndent}    <details class="surface-collapse-details"${groupNameAttr}${openAttr}><summary>${escapeSvelteText(pTitle)}</summary><div class="surface-grid">`,
+        `${innerIndent}    <details class="surface-collapse-details [&::details-content]:overflow-clip [&::details-content]:[transition:block-size_180ms_ease,content-visibility_180ms_allow-discrete]" style="interpolate-size: allow-keywords;"${groupNameAttr}${openAttr}><summary>${escapeSvelteText(pTitle)}</summary><div class="surface-grid grid grid-cols-12 gap-4">`,
       );
       if (typeof pObj['body'] === 'string') {
         lines.push(`${innerIndent}      <p class="surface-collapse-body">${escapeSvelteText(pObj['body'])}</p>`);
@@ -443,9 +460,9 @@ export function renderSurfaceWidgetMarkup(
         typeof fObj['placeholder'] === 'string' ? ` placeholder=${JSON.stringify(fObj['placeholder'])}` : '';
 
       if (fKind === 'select' && Array.isArray(fObj['options'])) {
-        lines.push(`${innerIndent}      <label class="surface-form-row"><span>${escapeSvelteText(fLabel)}</span>`);
+        lines.push(`${innerIndent}      <label class="surface-form-row mb-3 flex flex-col gap-1 text-xs"><span>${escapeSvelteText(fLabel)}</span>`);
         lines.push(
-          `${innerIndent}        <select${reqAttr} value={String((formDrafts[${JSON.stringify(widget.id)}] ?? {})[${JSON.stringify(fName)}] ?? '')} onchange={(ev) => { formDrafts = { ...formDrafts, [${JSON.stringify(widget.id)}]: { ...(formDrafts[${JSON.stringify(widget.id)}] ?? {}), [${JSON.stringify(fName)}]: (ev.currentTarget as HTMLSelectElement).value } }; }}>`,
+          `${innerIndent}        <select class="h-8 rounded-[2px] border border-border bg-card px-2 text-xs text-foreground"${reqAttr} value={String((formDrafts[${JSON.stringify(widget.id)}] ?? {})[${JSON.stringify(fName)}] ?? '')} onchange={(ev) => { formDrafts = { ...formDrafts, [${JSON.stringify(widget.id)}]: { ...(formDrafts[${JSON.stringify(widget.id)}] ?? {}), [${JSON.stringify(fName)}]: (ev.currentTarget as HTMLSelectElement).value } }; }}>`,
         );
         for (const opt of fObj['options']) {
           if (!opt || typeof opt !== 'object') continue;
@@ -457,12 +474,12 @@ export function renderSurfaceWidgetMarkup(
         lines.push(`${innerIndent}        </select></label>`);
       } else if (fKind === 'boolean') {
         lines.push(
-          `${innerIndent}      <label class="surface-form-row surface-form-row--inline"><input type="checkbox" checked={Boolean((formDrafts[${JSON.stringify(widget.id)}] ?? {})[${JSON.stringify(fName)}])} onchange={(ev) => { formDrafts = { ...formDrafts, [${JSON.stringify(widget.id)}]: { ...(formDrafts[${JSON.stringify(widget.id)}] ?? {}), [${JSON.stringify(fName)}]: (ev.currentTarget as HTMLInputElement).checked } }; }} /><span>${escapeSvelteText(fLabel)}</span></label>`,
+          `${innerIndent}      <label class="surface-form-row surface-form-row--inline mb-3 flex flex-row items-center gap-2 text-xs"><input type="checkbox" checked={Boolean((formDrafts[${JSON.stringify(widget.id)}] ?? {})[${JSON.stringify(fName)}])} onchange={(ev) => { formDrafts = { ...formDrafts, [${JSON.stringify(widget.id)}]: { ...(formDrafts[${JSON.stringify(widget.id)}] ?? {}), [${JSON.stringify(fName)}]: (ev.currentTarget as HTMLInputElement).checked } }; }} /><span>${escapeSvelteText(fLabel)}</span></label>`,
         );
       } else {
         const inputTypeAttr = fKind === 'number' ? ' type="number"' : '';
         lines.push(
-          `${innerIndent}      <label class="surface-form-row"><span>${escapeSvelteText(fLabel)}</span><Input${inputTypeAttr}${reqAttr}${placeholderAttr} value={String((formDrafts[${JSON.stringify(widget.id)}] ?? {})[${JSON.stringify(fName)}] ?? '')} oninput={(ev) => { formDrafts = { ...formDrafts, [${JSON.stringify(widget.id)}]: { ...(formDrafts[${JSON.stringify(widget.id)}] ?? {}), [${JSON.stringify(fName)}]: ${fKind === 'number' ? 'Number((ev.currentTarget as HTMLInputElement).value)' : '(ev.currentTarget as HTMLInputElement).value'} } }; }} /></label>`,
+          `${innerIndent}      <label class="surface-form-row mb-3 flex flex-col gap-1 text-xs"><span>${escapeSvelteText(fLabel)}</span><Input${inputTypeAttr}${reqAttr}${placeholderAttr} value={String((formDrafts[${JSON.stringify(widget.id)}] ?? {})[${JSON.stringify(fName)}] ?? '')} oninput={(ev) => { formDrafts = { ...formDrafts, [${JSON.stringify(widget.id)}]: { ...(formDrafts[${JSON.stringify(widget.id)}] ?? {}), [${JSON.stringify(fName)}]: ${fKind === 'number' ? 'Number((ev.currentTarget as HTMLInputElement).value)' : '(ev.currentTarget as HTMLInputElement).value'} } }; }} /></label>`,
         );
       }
     }
@@ -723,7 +740,8 @@ export function renderSurfaceWidgetMarkup(
       renderGanttTransferDiffPermissionWidgetMarkup(widget, innerIndent, title) ??
       renderRolloutSchemaCostBreadcrumbWidgetMarkup(widget, innerIndent, title) ??
       renderTimelineAuditRateLimitEnvWidgetMarkup(widget, innerIndent, title) ??
-      renderKanbanPostmortemFlagApiWidgetMarkup(widget, innerIndent, title);
+      renderKanbanPostmortemFlagApiWidgetMarkup(widget, innerIndent, title) ??
+      renderWebhookSecretQueueComplianceWidgetMarkup(widget, innerIndent, title);
     if (extraLines) {
       lines.push(...extraLines);
     } else {

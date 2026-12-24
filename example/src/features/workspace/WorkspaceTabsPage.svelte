@@ -51,7 +51,6 @@
     type WorkspaceDraftEditorHandle,
   } from './workspace-tabs-runtime';
   import { createWorkspaceScrollController } from './workspace-tabs-scroll';
-  import './workspace-tabs.css';
 
   const adminContext = captureAdminContext();
   const i18n = useTranslation();

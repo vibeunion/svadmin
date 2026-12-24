@@ -20,6 +20,7 @@ import { ganttTransferDiffPermissionWidgetDefinitions } from './gantt-transfer-d
 import { rolloutSchemaCostBreadcrumbWidgetDefinitions } from './rollout-schema-cost-breadcrumb-definitions.js';
 import { timelineAuditRateLimitEnvWidgetDefinitions } from './timeline-audit-ratelimit-env-definitions.js';
 import { kanbanPostmortemFlagApiWidgetDefinitions } from './kanban-postmortem-flag-api-definitions.js';
+import { webhookSecretQueueComplianceWidgetDefinitions } from './webhook-secret-queue-compliance-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -333,6 +334,7 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...rolloutSchemaCostBreadcrumbWidgetDefinitions,
     ...timelineAuditRateLimitEnvWidgetDefinitions,
     ...kanbanPostmortemFlagApiWidgetDefinitions,
+    ...webhookSecretQueueComplianceWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {
