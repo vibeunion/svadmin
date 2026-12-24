@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.10.0](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.9.1...ui-enterprise-v0.10.0) (2026-12-24)
+
+
+### 🚀 Features
+
+* **horizon-36:** retire 120L enterprise approval BEM CSS, zero --color-white (422 zero-style), OpenUI 107 Rich / 157 stdlib & VoiceSessionTelemetryCard ([#1066](https://github.com/vibeunion/svadmin/issues/1066)) ([a5f1dc3](https://github.com/vibeunion/svadmin/commit/a5f1dc370b2914cf883182c5dcfb4056d488f824))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/ui bumped to 0.164.0
+  * peerDependencies
+    * @svadmin/ui bumped from >=0.140.0 <0.164.0 to >=0.164.0
+
 ## [0.9.1](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.9.0...ui-enterprise-v0.9.1) (2026-12-24)
 
 
