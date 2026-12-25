@@ -3,11 +3,16 @@ import { scanVibeGovernance } from '@svadmin/mcp';
 import { runVibeGovernanceCheck } from './check-vibe-governance';
 
 describe('runVibeGovernanceCheck', () => {
-  it('runs governance check across routes successfully', () => {
+  it('runs strict + agent-semantics governance check across view directories successfully', () => {
     const report = runVibeGovernanceCheck();
+    expect(report.passed).toBe(true);
     expect(report.totalFilesScanned).toBeGreaterThan(0);
-    expect(report.summary).toBeDefined();
-    expect(report.violations).toBeDefined();
+    expect(report.rulesChecked).toEqual([
+      'no-unmanaged-fetch',
+      'escape-hatch-discipline',
+      'agent-control-semantics',
+    ]);
+    expect(report.violations).toEqual([]);
   });
 });
 
@@ -54,5 +59,34 @@ describe('scanVibeGovernance', () => {
 
     expect(report.passed).toBe(true);
     expect(report.rulesChecked).toEqual(['no-unmanaged-fetch', 'escape-hatch-discipline']);
+  });
+
+  it('scopes @vibe-escape to the current or immediately following statement only', () => {
+    const scoped = scanVibeGovernance(
+      [
+        {
+          path: 'views/Upload.svelte',
+          content: [
+            '// @vibe-escape: presigned S3 upload URL is external to DataProvider',
+            'await fetch(uploadUrl);',
+            'const illicit = await fetch("/api/orders");',
+          ].join('\n'),
+        },
+        {
+          path: 'views/InlineUpload.svelte',
+          content: [
+            'await fetch(uploadUrl); // @vibe-escape: single-line presigned upload',
+            'const second = axios.post("/api/audit");',
+          ].join('\n'),
+        },
+      ],
+      { strict: true },
+    );
+
+    expect(scoped.passed).toBe(false);
+    expect(scoped.violations.map(v => ({ file: v.file, line: v.line, rule: v.rule }))).toEqual([
+      { file: 'views/Upload.svelte', line: 3, rule: 'no-unmanaged-fetch' },
+      { file: 'views/InlineUpload.svelte', line: 2, rule: 'no-unmanaged-fetch' },
+    ]);
   });
 });
