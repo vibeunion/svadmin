@@ -99,6 +99,15 @@
       "svelte": "./dist/editor-config.svelte.js",
       "default": "./dist/editor-config.svelte.js"
     },
+    "./ui-preferences": {
+      "types": "./dist/ui-preferences.svelte.d.ts",
+      "svelte": "./dist/ui-preferences.svelte.js",
+      "default": "./dist/ui-preferences.svelte.js"
+    },
+    "./zero-fouc-theme": {
+      "types": "./dist/zero-fouc-theme.d.ts",
+      "default": "./dist/zero-fouc-theme.js"
+    },
     "./components/*.svelte": {
       "types": "./dist/components/*.svelte.d.ts",
       "svelte": "./dist/components/*.svelte",

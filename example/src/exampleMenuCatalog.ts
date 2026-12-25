@@ -636,6 +636,106 @@ export function registerExampleMenuTranslations(locale?: string): void {
   registerMenuTranslations(locale);
 }
 
+export function createStandardCrudMenu(locale: string): MenuItem {
+  const isZh = locale === 'zh-CN';
+  return {
+    name: 'default_crud_reference',
+    label: isZh ? '默认标准 CRUD' : 'Default CRUD',
+    icon: 'list',
+    children: [
+      { name: 'std_products', label: isZh ? '商品列表（默认）' : 'Products (Default)', href: '/products' },
+      { name: 'std_skus', label: isZh ? 'SKU 列表（默认）' : 'SKUs (Default)', href: '/skus' },
+      { name: 'std_categories', label: isZh ? '品类列表（默认）' : 'Categories (Default)', href: '/categories' },
+      { name: 'std_suppliers', label: isZh ? '供应商列表（默认）' : 'Suppliers (Default)', href: '/suppliers' },
+      { name: 'std_warehouses', label: isZh ? '仓库列表（默认）' : 'Warehouses (Default)', href: '/warehouses' },
+      { name: 'std_products_workspace', label: isZh ? '商品行业工作台对比' : 'Products Workspace View', href: '/products?view=workspace' },
+    ],
+  };
+}
+
+export function createGroupedTemplateMenu(locale: string): MenuItem {
+  const isZh = locale === 'zh-CN';
+  return {
+    name: 'page_templates',
+    label: isZh ? '页面模板' : 'Page Templates',
+    icon: 'layout',
+    href: '/templates',
+    children: [
+      {
+        name: 'templates_dashboard',
+        label: isZh ? '数据驾驶舱' : 'Dashboards',
+        icon: 'layout',
+        children: [
+          { name: 'tpl_workplace', label: isZh ? '工作台' : 'Workplace', href: '/templates/workplace' },
+          { name: 'tpl_monitor', label: isZh ? '实时监控' : 'Monitor', href: '/templates/monitor' },
+          { name: 'tpl_analysis', label: isZh ? '转化分析' : 'Analysis', href: '/templates/analysis' },
+          { name: 'tpl_analysis_multi', label: isZh ? '多维分析' : 'Multi-dimension', href: '/templates/analysis-multi' },
+        ],
+      },
+      {
+        name: 'templates_list',
+        label: isZh ? '列表页' : 'List Pages',
+        icon: 'list',
+        children: [
+          { name: 'tpl_search_table', label: isZh ? '查询表格' : 'Search table', href: '/templates/search-table' },
+          { name: 'tpl_card_list', label: isZh ? '卡片列表' : 'Card list', href: '/templates/card-list' },
+          { name: 'tpl_basic_list', label: isZh ? '标准列表' : 'Basic list', href: '/templates/basic-list' },
+          { name: 'tpl_search_list', label: isZh ? '搜索列表' : 'Search list', href: '/templates/search-list' },
+        ],
+      },
+      {
+        name: 'templates_form',
+        label: isZh ? '表单页' : 'Form Pages',
+        icon: 'file',
+        children: [
+          { name: 'tpl_basic_form', label: isZh ? '基础表单' : 'Basic form', href: '/templates/basic-form' },
+          { name: 'tpl_group_form', label: isZh ? '分组表单' : 'Group form', href: '/templates/group-form' },
+          { name: 'tpl_step_form', label: isZh ? '分步表单' : 'Step form', href: '/templates/step-form' },
+          { name: 'tpl_advanced_form', label: isZh ? '高级表单' : 'Advanced form', href: '/templates/advanced-form' },
+          { name: 'tpl_schema_form', label: isZh ? 'Schema 表单' : 'Schema form', href: '/templates/schema-form' },
+        ],
+      },
+      {
+        name: 'templates_profile',
+        label: isZh ? '详情与资料页' : 'Profile & Detail',
+        icon: 'user',
+        children: [
+          { name: 'tpl_basic_detail', label: isZh ? '基础详情' : 'Basic detail', href: '/templates/basic-detail' },
+          { name: 'tpl_advanced_detail', label: isZh ? '高级详情' : 'Advanced detail', href: '/templates/advanced-detail' },
+          { name: 'tpl_basic_profile', label: isZh ? '基础资料页' : 'Basic profile', href: '/templates/basic-profile' },
+          { name: 'tpl_advanced_profile', label: isZh ? '高级资料页' : 'Advanced profile', href: '/templates/advanced-profile' },
+        ],
+      },
+      {
+        name: 'templates_result_exception',
+        label: isZh ? '结果与异常页' : 'Result & Exception',
+        icon: 'alert-triangle',
+        children: [
+          { name: 'tpl_result', label: isZh ? '成功页' : 'Result', href: '/templates/result' },
+          { name: 'tpl_result_error', label: isZh ? '失败页' : 'Result error', href: '/templates/result-error' },
+          { name: 'tpl_register_result', label: isZh ? '注册结果页' : 'Register result', href: '/templates/register-result' },
+          { name: 'tpl_exception_403', label: '403', href: '/templates/exception' },
+          { name: 'tpl_exception_404', label: '404', href: '/templates/exception-404' },
+          { name: 'tpl_exception_500', label: '500', href: '/templates/exception-500' },
+        ],
+      },
+      {
+        name: 'templates_user',
+        label: isZh ? '个人中心' : 'User Center',
+        icon: 'settings',
+        children: [
+          { name: 'tpl_profile', label: isZh ? '个人页' : 'Profile', href: '/templates/profile' },
+          { name: 'tpl_account_center', label: isZh ? '个人中心' : 'Account center', href: '/templates/account-center' },
+          { name: 'tpl_user_info', label: isZh ? '用户信息' : 'User info', href: '/templates/user-info' },
+          { name: 'tpl_user_settings', label: isZh ? '账号设置' : 'User settings', href: '/templates/user-settings' },
+          { name: 'tpl_login', label: isZh ? '登录页' : 'Login', href: '/templates/login' },
+          { name: 'tpl_register', label: isZh ? '注册页' : 'Register', href: '/templates/register' },
+        ],
+      },
+    ],
+  };
+}
+
 export function createExampleMenu(locale: string): MenuItem[] {
   return localize(exampleMenu, locale);
 }

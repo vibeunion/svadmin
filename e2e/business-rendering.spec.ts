@@ -15,10 +15,17 @@ async function login(page: Page) {
 }
 
 async function openRecords(page: Page) {
-  const toggle = page.locator('[data-domain-record-toggle]:visible, [data-operations-record-toggle]:visible, [data-user-record-toggle]:visible').first();
-  await expect(toggle).toBeVisible();
-  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  const target = page
+    .locator(
+      '[data-svadmin-list-page]:visible, [data-domain-record-toggle]:visible, [data-operations-record-toggle]:visible, [data-user-record-toggle]:visible',
+    )
+    .first();
+  await expect(target).toBeVisible();
+  if (await target.evaluate((el) => el.hasAttribute('data-svadmin-list-page'))) {
+    return;
+  }
+  if ((await target.getAttribute('aria-expanded')) !== 'true') await target.click();
+  await expect(target).toHaveAttribute('aria-expanded', 'true');
 }
 
 for (const resource of Object.keys(demoSchemas)) {

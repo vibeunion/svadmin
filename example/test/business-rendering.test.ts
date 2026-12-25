@@ -57,7 +57,7 @@ describe('business rendering migration inventory', () => {
         expect(text).toContain('.records(');
         expect(text).not.toMatch(/type Row\s*=\s*Record<string, unknown>/);
       } else if (entry.mode === 'delegated-rendering') {
-        expect(assertRenderingChildren(text, ['AutoTable', 'ResourceOperationsPage'])).toBeGreaterThan(0);
+        expect(assertRenderingChildren(text, ['AutoTable', 'ListPage', 'ResourceOperationsPage'])).toBeGreaterThan(0);
       } else if (entry.mode === 'workspace-helper') {
         expect(text).not.toMatch(/use(?:List|One|Many)\s*\(/);
         const helper = entry.file.split('/').pop() ?? entry.file;
@@ -87,6 +87,7 @@ describe('business rendering migration inventory', () => {
           'features/templates/demos/FeedbackDemo.svelte',
           'features/templates/demos/GroupFormDemo.svelte',
           'features/templates/demos/LoginDemo.svelte',
+          'features/templates/demos/MenuManagementDemo.svelte',
           'features/templates/demos/RegisterDemo.svelte',
           'features/templates/demos/RegisterResultDemo.svelte',
           'features/templates/demos/SchemaFormDemo.svelte',
@@ -96,7 +97,7 @@ describe('business rendering migration inventory', () => {
         ]).toContain(entry.file);
         expect(text).not.toMatch(/use(?:List|One|Many)\s*\(/);
       }
-      assertRenderingChildren(text, ['AutoTable', 'AutoForm', 'ShowPage', 'ResourceOperationsPage']);
+      assertRenderingChildren(text, ['AutoTable', 'AutoForm', 'ListPage', 'ShowPage', 'ResourceOperationsPage']);
     }
   });
 

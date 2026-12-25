@@ -26,6 +26,14 @@ export interface ColorPreset {
   dark: Record<string, string>;
 }
 
+/**
+ * Layout preset selector:
+ * - `'clean-flat'` — Canonical SVAdmin flat high-density panel refinement (`.layout-clean-flat`, applied by `AdminApp` by default).
+ * - `'classic'` — Explicit opt-out to classic framed/bordered controls without `.layout-clean-flat`.
+ * - `'default'` — Legacy alias preserved for backward-compatible opt-out in headless or legacy consumers.
+ */
+export type ThemeLayoutPreset = 'clean-flat' | 'classic' | 'default';
+
 export interface ThemeConfig {
   /** Class strategy: 'standard' toggles '.dark', 'dark-first' toggles '.light' */
   strategy?: ThemeStrategy;
@@ -35,8 +43,8 @@ export interface ThemeConfig {
   disableColorScheme?: boolean;
   /** Built-in color preset name (e.g. 'indigo', 'blue') or a custom ColorPreset object */
   colorPreset?: ColorPreset | string;
-  /** Layout style option: 'default' or 'clean-flat' for high-contrast flat panel design */
-  layoutPreset?: 'default' | 'clean-flat';
+  /** Layout style preset: `'clean-flat'` (UI default) or `'classic'` (explicit framed opt-out; `'default'` retained as legacy alias). */
+  layoutPreset?: ThemeLayoutPreset;
 }
 
 /** Explicit document-level values contributed by one mounted AdminApp. */
