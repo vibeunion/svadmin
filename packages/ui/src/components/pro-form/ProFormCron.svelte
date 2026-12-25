@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack, type Snippet } from 'svelte';
+  import { untrack } from 'svelte';
   import CronInput, {
     DEFAULT_CRON_PRESETS,
     type CronPresetOption,
@@ -34,9 +34,6 @@
     colProps?: ProFormColProps | undefined;
     labelCol?: ProFormColProps | undefined;
     wrapperCol?: ProFormColProps | undefined;
-    addonBefore?: string | Snippet | undefined;
-    addonAfter?: string | Snippet | undefined;
-    formItemProps?: Record<string, unknown> | undefined;
     fieldProps?: Record<string, unknown> | undefined;
     onchange?: ((expression: string, validation: CronValidationResult) => void) | undefined;
   }
@@ -57,9 +54,6 @@
     colProps,
     labelCol,
     wrapperCol,
-    addonBefore,
-    addonAfter,
-    formItemProps,
     fieldProps,
     onchange,
   }: ProFormCronProps = $props();
@@ -95,9 +89,6 @@
   {colProps}
   {labelCol}
   {wrapperCol}
-  {addonBefore}
-  {addonAfter}
-  {formItemProps}
   {fieldProps}
   value={currentCron}
 >

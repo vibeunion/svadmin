@@ -36,7 +36,7 @@ afterEach(() => {
 });
 
 describe('Horizon-38 Lane 1: 100% Non-Engine Zero-<style> @svadmin/ui Closure, Enterprise/Flow/Editor Tailwind Unification & Enterprise ProControls', () => {
-  it('enforces zero <style> across EVERY non-engine Svelte component in @svadmin/ui (only NativeCustomizableSelect retains @supports base-select)', () => {
+  it('enforces zero <style> across EVERY non-engine Svelte component in @svadmin/ui', () => {
     const uiComponentsDir = resolve(REPO_ROOT, 'packages/ui/src/components');
     const files = collectSvelteFiles(uiComponentsDir);
     expect(files.length).toBeGreaterThanOrEqual(700);
@@ -45,9 +45,7 @@ describe('Horizon-38 Lane 1: 100% Non-Engine Zero-<style> @svadmin/ui Closure, E
       .filter((file) => readFileSync(file, 'utf8').includes('<style'))
       .map((file) => file.replace(`${REPO_ROOT}/`, ''));
 
-    expect(styleHolders).toEqual([
-      'packages/ui/src/components/NativeCustomizableSelect.svelte',
-    ]);
+    expect(styleHolders).toEqual([]);
 
     for (const rel of [
       'packages/ui/src/components/ui/popup-portal.svelte',

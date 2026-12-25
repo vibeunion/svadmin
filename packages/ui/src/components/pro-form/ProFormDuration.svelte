@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack, type Snippet } from 'svelte';
+  import { untrack } from 'svelte';
   import DurationInput, {
     DEFAULT_DURATION_PRESETS,
     type DurationPresetOption,
@@ -36,9 +36,6 @@
     colProps?: ProFormColProps | undefined;
     labelCol?: ProFormColProps | undefined;
     wrapperCol?: ProFormColProps | undefined;
-    addonBefore?: string | Snippet | undefined;
-    addonAfter?: string | Snippet | undefined;
-    formItemProps?: Record<string, unknown> | undefined;
     fieldProps?: Record<string, unknown> | undefined;
     onchange?: ((milliseconds: number, canonical: string) => void) | undefined;
   }
@@ -61,9 +58,6 @@
     colProps,
     labelCol,
     wrapperCol,
-    addonBefore,
-    addonAfter,
-    formItemProps,
     fieldProps,
     onchange,
   }: ProFormDurationProps = $props();
@@ -101,9 +95,6 @@
   {colProps}
   {labelCol}
   {wrapperCol}
-  {addonBefore}
-  {addonAfter}
-  {formItemProps}
   {fieldProps}
   value={currentDurationMs}
 >

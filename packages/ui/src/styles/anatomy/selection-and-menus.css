@@ -653,7 +653,7 @@
     box-shadow: var(--svadmin-shadow-popup, var(--shadow-overlay));
     opacity: 1;
     transform: translateY(0);
-    transition: opacity 140ms ease-out, transform 140ms ease-out, display 140ms allow-discrete, overlay 140ms allow-discrete;
+    transition: opacity var(--svadmin-duration-1) var(--svadmin-motion-easing), transform var(--svadmin-duration-1) var(--svadmin-motion-easing), display var(--svadmin-duration-1) allow-discrete, overlay var(--svadmin-duration-1) allow-discrete;
   }
   @starting-style {
     .svadmin-base-select::picker(select) { opacity: 0; transform: translateY(-4px); }

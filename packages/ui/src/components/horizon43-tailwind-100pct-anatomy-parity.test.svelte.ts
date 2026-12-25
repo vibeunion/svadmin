@@ -204,7 +204,8 @@ describe('Horizon-43 Wave 1: 100% (7/7) @svadmin/ui Anatomy Stylesheet Convergen
       props: {
         name: 'upstreamHeaders',
         label: 'Upstream Forwarding Headers',
-        entries: [{ key: 'X-Region', value: 'ap-northeast-1' }],
+        valueFormat: 'entries',
+        value: [{ key: 'X-Region', value: 'ap-northeast-1' }],
       },
     });
     expect(proKvView.getByText('Upstream Forwarding Headers')).toBeTruthy();
