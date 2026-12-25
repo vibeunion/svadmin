@@ -10,3 +10,6 @@
 @source "./";
 @source "../../packages/editor/src/components";
 @source "../../packages/flow/src/components";
+@source "../../packages/charts/src/components";
+@source "../../packages/charts/src/echarts";
+@source "../../packages/charts/src/layerchart";

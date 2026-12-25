@@ -49,6 +49,11 @@ const tailwindCssFirstTargets = {
     entryCss: 'packages/flow/src/tailwind.css',
     expectedImports: ['./flow.css'],
   },
+  'charts-tailwind': {
+    sourceDir: 'packages/charts/src',
+    entryCss: 'packages/charts/src/tailwind.css',
+    expectedImports: ['./layerchart/svadmin-layerchart.css'],
+  },
   example: {
     sourceDir: 'example/src',
     entryCss: 'example/src/app.css',
@@ -60,6 +65,9 @@ const tailwindCssFirstTargets = {
       '@svadmin/dock/tailwind.css',
       '../../packages/editor/src/components',
       '../../packages/flow/src/components',
+      '../../packages/charts/src/components',
+      '../../packages/charts/src/echarts',
+      '../../packages/charts/src/layerchart',
     ],
     forbiddenImports: [
       '@svadmin/ui-enterprise/enterprise.css',

@@ -448,5 +448,53 @@ export function summarizeExtendedEnterpriseWidget(
       html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
     };
   }
+  if (w.type === 'slo-burn-rate-card') {
+    const objectives = Array.isArray(p['objectives']) ? p['objectives'] : [];
+    const parts = objectives
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['service'] ?? '')} budget ${String(it['budgetRemainingPercent'] ?? 0)}% (1h ${String(it['fastBurn1h'] ?? 0)}x)`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'sbom-vulnerability-table') {
+    const pkgs = Array.isArray(p['packages']) ? p['packages'] : [];
+    const parts = pkgs
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['packageName'] ?? '')}@${String(it['version'] ?? '')} ${String(it['cveId'] ?? '')} [CVSS ${String(it['cvssScore'] ?? 0)}]`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'chaos-experiment-card') {
+    const exps = Array.isArray(p['experiments']) ? p['experiments'] : [];
+    const parts = exps
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['title'] ?? '')} [${String(it['faultType'] ?? '')}] MTTR ${String(it['recoverySeconds'] ?? 0)}s`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'quota-entitlement-table') {
+    const ents = Array.isArray(p['entitlements']) ? p['entitlements'] : [];
+    const parts = ents
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['featureLabel'] ?? '')} ${String(it['usedUnits'] ?? 0)}/${String(it['limitUnits'] ?? 0)} ${String(it['unit'] ?? '')}`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
   return null;
 }

@@ -1,5 +1,5 @@
 /**
- * Consolidated Horizon-20..38 OpenUI widget definition & zero-eval stdlib re-exports,
+ * Consolidated Horizon-20..39 OpenUI widget definition & zero-eval stdlib re-exports,
  * keeping `packages/surface/src/openui.ts` modular and comfortably below 800 lines.
  */
 
@@ -41,3 +41,5 @@ export * from './k8s-cdn-lineage-rls-definitions.js';
 export * from './openui-k8s-cdn-lineage-stdlib.js';
 export * from './gateway-mesh-vector-retention-definitions.js';
 export * from './openui-gateway-vector-stdlib.js';
+export * from './slo-sbom-chaos-entitlement-definitions.js';
+export * from './openui-slo-sbom-stdlib.js';

@@ -37,6 +37,7 @@ export type AIComponentName =
   | 'VoiceSessionTelemetryCard'
   | 'BrowserComputerUseCard'
   | 'KnowledgeIngestionCard'
+  | 'BatchInferenceJobCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

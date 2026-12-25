@@ -37,7 +37,12 @@
   data-slot="link"
   data-status={normalizedStatus}
   data-hoverable={hoverable ? "true" : undefined}
-  class={cn("svadmin-link inline-flex items-center gap-1", !hoverable && "hover:bg-transparent", loading && "pointer-events-none opacity-60", className)}
+  class={cn(
+    "svadmin-link inline-flex items-center gap-1 rounded-[2px] text-primary no-underline transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:no-underline active:bg-[var(--svadmin-fill-3,var(--border))] focus-visible:outline-[length:var(--svadmin-focus-width,2px)] focus-visible:outline-offset-[var(--svadmin-focus-offset,2px)] focus-visible:outline-ring data-[status=danger]:text-destructive data-[status=success]:text-success data-[status=warning]:text-warning aria-disabled:pointer-events-none aria-disabled:bg-transparent aria-disabled:opacity-55",
+    !hoverable && "hover:bg-transparent",
+    loading && "pointer-events-none opacity-60",
+    className,
+  )}
 >
   {#if loading}
     <Loader2 class="size-3.5 shrink-0 animate-spin" aria-hidden="true" />
