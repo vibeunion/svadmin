@@ -305,3 +305,6 @@ export { default as StepsFormIndicators } from '../components/pro-form/StepsForm
 export type { StepsFormStepsProps, StepsFormStepProps } from '../components/pro-form/pro-form-context.svelte.js';
 export * from '../semantic-anatomy.js';
 export * from '../virtual-window.js';
+export { default as CheckTagGroup, type CheckTagGroupProps, type CheckTagOption } from '../components/CheckTagGroup.svelte';
+export { default as DescriptionsItem } from '../components/ProDescriptionsItem.svelte';
+export { default as Compact } from '../components/SpaceCompact.svelte';

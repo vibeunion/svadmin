@@ -157,7 +157,7 @@
           {#if item.closable !== false && !item.disabled}
             <button
               type="button"
-              class="svadmin-editable-tabs__close"
+              class="svadmin-editable-tabs__close inline-flex size-4 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-current transition-colors hover:bg-accent"
               aria-label={`Close ${item.label}`}
               onclick={(event) => {
                 event.stopPropagation();
@@ -170,14 +170,18 @@
         </div>
       {/each}
       {#if addable && items.length < maxItems}
-        <button type="button" class="svadmin-editable-tabs__add" onclick={add}>
+        <button
+          type="button"
+          class="svadmin-editable-tabs__add inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-dashed border-border bg-transparent px-2.5 py-1 text-sv-body text-muted-foreground transition-colors hover:border-ring hover:text-foreground"
+          onclick={add}
+        >
           <Plus class="h-3.5 w-3.5" />
           {addLabel}
         </button>
       {/if}
     </Tabs.List>
     {#if extra}
-      <div class="svadmin-editable-tabs__extra">{@render extra()}</div>
+      <div class="svadmin-editable-tabs__extra ms-auto inline-flex items-center px-2">{@render extra()}</div>
     {/if}
   </div>
   {#each items as item (item.value)}

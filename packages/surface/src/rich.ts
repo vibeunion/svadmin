@@ -33,6 +33,7 @@ import TenantBackupDnsAbTestSurfaceWidget from './components/TenantBackupDnsAbTe
 import SsoPoolReplicaFinOpsSurfaceWidget from './components/SsoPoolReplicaFinOpsSurfaceWidget.svelte';
 import K8sCdnLineageRlsSurfaceWidget from './components/K8sCdnLineageRlsSurfaceWidget.svelte';
 import GatewayMeshVectorRetentionSurfaceWidget from './components/GatewayMeshVectorRetentionSurfaceWidget.svelte';
+import DoraWafGpuFreezeSurfaceWidget from './components/DoraWafGpuFreezeSurfaceWidget.svelte';
 import SloSbomChaosEntitlementSurfaceWidget from './components/SloSbomChaosEntitlementSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
@@ -57,6 +58,7 @@ import { tenantBackupDnsAbTestWidgetDefinitions } from './tenant-backup-dns-abte
 import { ssoPoolReplicaFinOpsWidgetDefinitions } from './sso-pool-replica-finops-definitions.js';
 import { k8sCdnLineageRlsWidgetDefinitions } from './k8s-cdn-lineage-rls-definitions.js';
 import { gatewayMeshVectorRetentionWidgetDefinitions } from './gateway-mesh-vector-retention-definitions.js';
+import { doraWafGpuFreezeWidgetDefinitions } from './dora-waf-gpu-freeze-definitions.js';
 import { sloSbomChaosEntitlementWidgetDefinitions } from './slo-sbom-chaos-entitlement-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
@@ -242,6 +244,9 @@ export function createRichSurfaceCatalog(
   }
   for (const ssce of sloSbomChaosEntitlementWidgetDefinitions) {
     components.set(ssce.type, SloSbomChaosEntitlementSurfaceWidget);
+  }
+  for (const dwgf of doraWafGpuFreezeWidgetDefinitions) {
+    components.set(dwgf.type, DoraWafGpuFreezeSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

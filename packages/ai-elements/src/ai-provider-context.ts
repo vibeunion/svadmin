@@ -38,6 +38,7 @@ export type AIComponentName =
   | 'BrowserComputerUseCard'
   | 'KnowledgeIngestionCard'
   | 'BatchInferenceJobCard'
+  | 'FineTuningJobCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

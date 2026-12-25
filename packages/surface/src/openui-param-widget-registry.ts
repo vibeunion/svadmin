@@ -90,6 +90,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'slo-burn-rate-card',
   'sbom-vulnerability-table',
   'quota-entitlement-table',
+  'dora-metrics-scorecard',
+  'waf-threat-rule-table',
+  'gpu-cluster-utilization-card',
+  'change-freeze-calendar-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

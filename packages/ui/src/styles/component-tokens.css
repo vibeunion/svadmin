@@ -105,7 +105,7 @@
 .layout-clean-flat [data-svadmin-table-head] [data-slot="table-head"],
 .svadmin-table-head {
   height: var(--svadmin-table-header-height, var(--svadmin-table-head-h));
-  background: var(--svadmin-table-header-bg, var(--color-neutral-2, var(--svadmin-fill-2, var(--muted))));
+  background: var(--svadmin-table-header-bg, var(--svadmin-fill-2, var(--muted)));
   color: var(--svadmin-table-header-color, var(--foreground));
   border-bottom-color: var(--svadmin-table-border-color, var(--border));
 }
@@ -159,7 +159,7 @@
 
 [data-slot="dialog-content"],
 .svadmin-dialog-content {
-  background: var(--svadmin-modal-bg, var(--color-bg-modal, var(--card)));
+  background: var(--svadmin-modal-bg, var(--card));
   border-radius: var(--svadmin-modal-radius, var(--radius-md));
   box-shadow: var(--svadmin-modal-shadow, none);
 }
@@ -365,11 +365,11 @@
 }
 
 [data-slot="tooltip-content"]:not([data-color]) {
-  background: var(--svadmin-tooltip-bg, var(--color-tooltip-bg, var(--svadmin-ink)));
+  background: var(--svadmin-tooltip-bg, var(--svadmin-ink));
   border-radius: var(--svadmin-tooltip-radius, var(--border-radius-small, 2px));
 }
 [data-slot="tooltip-content"]:not([data-color]) .svadmin-tooltip-arrow {
-  background: var(--svadmin-tooltip-bg, var(--color-tooltip-bg, var(--svadmin-ink)));
+  background: var(--svadmin-tooltip-bg, var(--svadmin-ink));
 }
 
 /* 4. Medium-frequency Component Tokens (Alert, Badge, Switch, Slider, Progress,
@@ -405,7 +405,7 @@
   background: var(--svadmin-switch-checked-bg, var(--primary));
 }
 .svadmin-switch-thumb {
-  background: var(--svadmin-switch-thumb-bg, var(--color-bg-white, var(--color-white, var(--card))));
+  background: var(--svadmin-switch-thumb-bg, var(--card));
 }
 
 .svadmin-slider__rail,
@@ -547,7 +547,7 @@
   color: var(--svadmin-rate-star-bg, var(--muted-foreground));
 }
 .svadmin-rate:not([data-grade="low"], [data-grade="mid"], [data-grade="high"]) :is(button[aria-checked="true"], button.svadmin-rate__button--filled:not(:disabled), .svadmin-rate__half) {
-  color: var(--svadmin-rate-star-color, var(--color-gold-6, var(--warning)));
+  color: var(--svadmin-rate-star-color, var(--warning));
 }
 
 .svadmin-statistic__title {
@@ -675,11 +675,11 @@
   border-radius: var(--svadmin-tour-radius, var(--radius-md));
 }
 .svadmin-tour-mask {
-  background: var(--svadmin-tour-mask-color, var(--svadmin-mask, rgba(0, 0, 0, 0.45)));
+  background: var(--svadmin-tour-mask-color, var(--svadmin-mask, color-mix(in oklab, CanvasText 45%, transparent)));
 }
 
 .svadmin-watermark {
-  color: var(--svadmin-watermark-font-color, rgba(128, 128, 128, 0.16));
+  color: var(--svadmin-watermark-font-color, color-mix(in oklab, CanvasText 16%, transparent));
   font-size: var(--svadmin-watermark-font-size, 14px);
 }
 

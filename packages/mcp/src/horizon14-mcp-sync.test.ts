@@ -303,5 +303,11 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('SloBurnRateCard').components.some((c) => c.name === 'SloSbomChaosEntitlementWidgets')).toBe(true);
     expect(searchCatalog('@BurnRateMultiplier').components.some((c) => c.name === 'OpenUISloSbomChaosStdlib')).toBe(true);
     expect(searchCatalog('BatchInferenceJobCard').components.some((c) => c.name === 'BatchInferenceJobCard')).toBe(true);
+    expect(searchCatalog('ProFormMentions').components.some((c) => c.name === 'ProFormPeriodMentionsAndCheckTagControls')).toBe(true);
+    expect(searchCatalog('ProFormCheckTagGroup').components.some((c) => c.name === 'ProFormPeriodMentionsAndCheckTagControls')).toBe(true);
+    expect(searchCatalog('DoraMetricsScorecard').components.some((c) => c.name === 'DoraWafGpuFreezeWidgets')).toBe(true);
+    expect(searchCatalog('GpuClusterUtilizationCard').components.some((c) => c.name === 'DoraWafGpuFreezeWidgets')).toBe(true);
+    expect(searchCatalog('@DoraTier').components.some((c) => c.name === 'OpenUIDoraGpuWafStdlib')).toBe(true);
+    expect(searchCatalog('FineTuningJobCard').components.some((c) => c.name === 'FineTuningJobCard')).toBe(true);
   });
 });
