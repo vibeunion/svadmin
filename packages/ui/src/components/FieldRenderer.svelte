@@ -751,6 +751,6 @@
       aria-invalid={invalid || undefined} aria-describedby={describedBy} disabled={effectiveDisabled} placeholder={customPlaceholder} />
   {/if}
   {#if field.description}
-    <p id={descriptionId} data-svadmin-field-description class="svadmin-field-help text-xs text-muted-foreground">{field.description}</p>
+    <p id={descriptionId} data-svadmin-field-description class="mt-1 text-xs leading-[1.667] text-muted-foreground">{field.description}</p>
   {/if}
 </div>

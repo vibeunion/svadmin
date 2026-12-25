@@ -33,10 +33,19 @@
   import TenantSwitcher from './TenantSwitcher.svelte';
   import type { Tenant } from '../types.js';
   import { resolveLocalizedText } from './layout-nav-helpers.svelte.js';
+  import {
+    joinInlineStyles,
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
+  import { useComponentConfig } from './component-config.js';
+  import { cn } from '../utils.js';
 
   import { getComponentRegistry } from '../component-registry.svelte.js';
 
   const i18n = useTranslation();
+  const config = useComponentConfig();
   const sharedInbox = useOptionalNotificationInbox();
 
   let {
@@ -83,6 +92,10 @@
     tenants,
     currentTenantId,
     onTenantSwitch,
+    classNames,
+    styles,
+    style,
+    class: className = '',
   }: {
     title?: string;
     showThemeToggle?: boolean;
@@ -126,7 +139,23 @@
     tenants?: Tenant[] | undefined;
     currentTenantId?: string | undefined;
     onTenantSwitch?: ((tenantId: string) => void) | undefined;
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'AppShell'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'AppShell'>> | undefined;
+    style?: string | undefined;
+    class?: string | undefined;
   } = $props();
+
+  const headerAnatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'AppShell',
+      props: { fixedHeader, showBrand, showSearch, showBreadcrumbs },
+      baseStyles: { header: style },
+      configClassNames: config.semanticClassNames,
+      configStyles: config.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
 
   const availableLocales = $derived(i18n.getAvailableLocales());
 
@@ -239,8 +268,16 @@
   }
 </script>
 
-<header data-svadmin-topbar class="{fixedHeader ? 'sticky top-0' : 'static'} z-30 flex h-[var(--svadmin-shell-topbar-h)] min-h-[var(--svadmin-shell-topbar-h)] w-full shrink-0 items-center justify-between gap-2 border-b border-border bg-card py-0 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] md:ps-[max(1.5rem,env(safe-area-inset-left,0px))] md:pe-[max(1.5rem,env(safe-area-inset-right,0px))] [&_.svadmin-breadcrumbs--spaced]:mb-0">
-  <div class="flex items-center gap-2 sm:gap-4 min-w-0">
+<header
+  data-svadmin-topbar
+  class={cn(
+    `${fixedHeader ? 'sticky top-0' : 'static'} z-30 flex h-[var(--svadmin-shell-topbar-h)] min-h-[var(--svadmin-shell-topbar-h)] w-full shrink-0 items-center justify-between gap-2 border-b border-border bg-card py-0 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] md:ps-[max(1.5rem,env(safe-area-inset-left,0px))] md:pe-[max(1.5rem,env(safe-area-inset-right,0px))] [&_.svadmin-breadcrumbs--spaced]:mb-0`,
+    headerAnatomy.classes.header,
+    className,
+  )}
+  style={joinInlineStyles(headerAnatomy.styles.header)}
+>
+  <div class="flex flex-1 items-center gap-1 sm:gap-4 min-w-0 overflow-hidden">
     {#if appList && appList.length > 0}
       <span bind:this={appListHostEl} class="inline-flex">
         {#if AppListSwitcherComp}
@@ -294,11 +331,15 @@
     {/if}
     {#if showBreadcrumbs && breadcrumbRender !== false}
       {#if typeof breadcrumbRender === 'function'}
-        <div data-svadmin-header-breadcrumbs>{@render breadcrumbRender({ path: getPath() })}</div>
+        <div class="hidden sm:flex min-w-0" data-svadmin-header-breadcrumbs>{@render breadcrumbRender({ path: getPath() })}</div>
       {:else if CustomBreadcrumbs}
-        <CustomBreadcrumbs />
+        <div class="hidden sm:flex min-w-0">
+          <CustomBreadcrumbs />
+        </div>
       {:else}
-        <Breadcrumbs {menu} />
+        <div class="hidden sm:flex min-w-0">
+          <Breadcrumbs {menu} />
+        </div>
       {/if}
     {/if}
     {#if tenants && tenants.length > 0}
@@ -316,7 +357,7 @@
       {@render headerContentRender()}
     </div>
   {/if}
-  <div class="ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+  <div class="ms-auto flex shrink-0 items-center gap-1 sm:gap-2">
     {#if effectiveRightActions}
       {@render effectiveRightActions()}
     {/if}
@@ -328,7 +369,7 @@
     {/if}
 
     {#if showSearch && onSearchClick}
-      <Button variant="outline" size="sm" onclick={onSearchClick} aria-label={i18n.t('common.search')} class="svadmin-header-search gap-2 text-muted-foreground px-3">
+      <Button variant="outline" size="sm" onclick={onSearchClick} aria-label={i18n.t('common.search')} class="svadmin-header-search gap-2 text-muted-foreground px-2 sm:px-3">
         <Search class="h-3.5 w-3.5" />
         <span class="svadmin-show-sm-inline text-xs">{i18n.t('common.search')}</span>
         <kbd class="svadmin-show-sm-inline-flex shrink-0 whitespace-nowrap items-center gap-0.5 rounded border bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium font-mono text-muted-foreground">
@@ -401,7 +442,9 @@
     {/if}
 
     {#if showFullscreen}
-      <FullscreenButton />
+      <span class="svadmin-show-sm-inline-flex">
+        <FullscreenButton />
+      </span>
     {/if}
     {#if showLock}
       <TooltipButton tooltip={i18n.t('common.lockScreen')} onclick={() => onlock?.()} class="svadmin-topbar-icon-btn rounded-full">

@@ -242,3 +242,51 @@ export {
   type ProFormSemverProps,
 } from './components/pro-form/ProFormSemver.svelte';
 export { default as ProFormColor } from './components/pro-form/ProFormColorPicker.svelte';
+
+// Horizon-45 Enterprise UI & ProForm parity exports (ByteSizeInput, EndpointInput, SlugInput, ProFormByteSize, ProFormEndpoint, ProFormSlug & ProFormNumber/ProFormUpload aliases)
+export {
+  default as ByteSizeInput,
+  BYTE_SIZE_MULTIPLIERS_IEC,
+  BYTE_SIZE_MULTIPLIERS_SI,
+  DEFAULT_BYTE_SIZE_PRESETS,
+  formatByteSizeCanonical,
+  parseByteSizeToBytes,
+  type ByteSizeBaseMode,
+  type ByteSizeInputProps,
+  type ByteSizePresetOption,
+  type ByteSizeUnit,
+} from './components/ByteSizeInput.svelte';
+export {
+  default as EndpointInput,
+  DEFAULT_ENDPOINT_PRESETS,
+  parseEndpointUrl,
+  type EndpointHostSafety,
+  type EndpointInputProps,
+  type EndpointPresetOption,
+  type EndpointScheme,
+  type EndpointValidationResult,
+  type ParseEndpointOptions,
+} from './components/EndpointInput.svelte';
+export {
+  default as SlugInput,
+  DEFAULT_RESERVED_SLUGS,
+  normalizeSlugIdentifier,
+  validateSlugIdentifier,
+  type SlugInputProps,
+  type SlugValidationOptions,
+  type SlugValidationResult,
+} from './components/SlugInput.svelte';
+export {
+  default as ProFormByteSize,
+  type ProFormByteSizeProps,
+} from './components/pro-form/ProFormByteSize.svelte';
+export {
+  default as ProFormEndpoint,
+  type ProFormEndpointProps,
+} from './components/pro-form/ProFormEndpoint.svelte';
+export {
+  default as ProFormSlug,
+  type ProFormSlugProps,
+} from './components/pro-form/ProFormSlug.svelte';
+export { default as ProFormNumber } from './components/pro-form/ProFormDigit.svelte';
+export { default as ProFormUpload } from './components/pro-form/ProFormUploadButton.svelte';

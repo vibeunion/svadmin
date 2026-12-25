@@ -296,15 +296,15 @@
         {#if currentMode === 'phone'}
           <div class="space-y-2">
             <Label for="login-phone">{componentText(i18n, i18n.locale, 'login.phoneLabel')}</Label>
-            <div class="svadmin-auth-input-field">
-              <Smartphone class="svadmin-auth-input-icon" aria-hidden="true" />
+            <div class="relative block min-w-0">
+              <Smartphone class="pointer-events-none absolute top-1/2 inset-inline-start-3 z-[1] size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <Input
                 id="login-phone"
                 data-svadmin-login-phone
                 type="tel"
                 placeholder={componentText(i18n, i18n.locale, 'login.phonePlaceholder')}
                 bind:value={phone}
-                class="svadmin-auth-input-control"
+                class="ps-9"
               />
             </div>
           </div>
@@ -331,15 +331,15 @@
             <Label for="login-identifier">
               {identifierLabel ?? i18n.t('auth.usernameOrEmail')}
             </Label>
-            <div class="svadmin-auth-input-field" data-svadmin-login-identifier-field>
-              <User class="svadmin-auth-input-icon" data-svadmin-auth-input-icon aria-hidden="true" />
+            <div class="relative block min-w-0" data-svadmin-login-identifier-field>
+              <User class="pointer-events-none absolute top-1/2 inset-inline-start-3 z-[1] size-4 -translate-y-1/2 text-muted-foreground" data-svadmin-auth-input-icon aria-hidden="true" />
               <Input
                 id="login-identifier"
                 data-svadmin-login-identifier
                 type="text"
                 placeholder={identifierPlaceholder ?? i18n.t('auth.identifierPlaceholder')}
                 bind:value={identifier}
-                class="svadmin-auth-input-control"
+                class="ps-9"
                 autocomplete="username"
                 aria-invalid={error ? 'true' : undefined}
                 aria-describedby={error ? 'login-error' : undefined}
