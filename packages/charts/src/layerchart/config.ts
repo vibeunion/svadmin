@@ -16,16 +16,16 @@ export type LayerChartConfig = Record<string, LayerChartConfigItem>;
 
 /** 企业级扁平语义调色板（纯语义设计令牌引用，兼容暗色模式与 Canvas 解析器）。 */
 export const LAYERCHART_PALETTE = [
-  'var(--color-chart-1, var(--chart-1))',
-  'var(--color-chart-2, var(--chart-2))',
-  'var(--color-chart-3, var(--chart-3))',
-  'var(--color-chart-4, var(--chart-4))',
-  'var(--color-chart-5, var(--chart-5))',
-  'var(--color-chart-6, var(--chart-6))',
-  'var(--color-chart-7, var(--chart-7))',
-  'var(--color-chart-8, var(--chart-8))',
-  'var(--color-chart-9, var(--chart-9))',
-  'var(--color-chart-10, var(--chart-10))',
+  'var(--chart-1, var(--svadmin-chart-1, var(--primary)))',
+  'var(--chart-2, var(--svadmin-chart-2, var(--primary)))',
+  'var(--chart-3, var(--svadmin-chart-3, var(--primary)))',
+  'var(--chart-4, var(--svadmin-chart-4, var(--primary)))',
+  'var(--chart-5, var(--svadmin-chart-5, var(--primary)))',
+  'var(--chart-6, var(--svadmin-chart-6, var(--primary)))',
+  'var(--chart-7, var(--svadmin-chart-7, var(--primary)))',
+  'var(--chart-8, var(--svadmin-chart-8, var(--primary)))',
+  'var(--chart-9, var(--svadmin-chart-9, var(--primary)))',
+  'var(--chart-10, var(--svadmin-chart-10, var(--primary)))',
 ] as const;
 
 export const LAYERCHART_CONTEXT_KEY = 'svadmin-layerchart-config';

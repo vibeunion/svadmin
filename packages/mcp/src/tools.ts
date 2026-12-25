@@ -230,11 +230,15 @@ export function generateMCPTools(options: MCPServerOptions): MCPTool[] {
         },
         strict: {
           type: 'boolean',
-          description: 'Require every @vibe-escape annotation to carry a non-empty reason before it suppresses a violation.',
+          default: true,
+          description:
+            'Require every @vibe-escape annotation to carry a non-empty reason before it suppresses the current or immediately following statement (defaults to true, matching `bun run check:vibe-governance`).',
         },
         checkAgentSemantics: {
           type: 'boolean',
-          description: 'Also scan Svelte views for non-semantic clickable div/span controls lacking A11y roles.',
+          default: true,
+          description:
+            'Also scan Svelte views for non-semantic clickable div/span controls lacking A11y roles (defaults to true, matching `bun run check:vibe-governance`).',
         },
       },
       required: ['files'],

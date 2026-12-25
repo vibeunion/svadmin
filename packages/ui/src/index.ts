@@ -701,58 +701,7 @@ export { default as ProCardGroup, type ProCardGroupProps } from './components/Pr
 export { default as ProFormFieldSet } from './components/ProFormFieldSet.svelte';
 export type { SchemaFormLayoutType } from './components/auto-form-values.js';
 export type { AutoTableRequestFn, AutoTableRequestParams, AutoTableRequestResult, AutoTableSummaryColumn } from './components/auto-table-request.js';
-export { default as LightFilter } from './components/LightFilter.svelte';
-export type { LightFilterProps } from './components/LightFilter.svelte';
-export type { LightFilterItem, LightFilterOption } from './components/light-filter-types.js';
-export { default as LockScreen, default as ScreenLock } from './components/LockScreen.svelte';
-export type { LockScreenUser } from './components/LockScreen.svelte';
-export { default as GlobalShortcuts } from './components/GlobalShortcuts.svelte';
-export type { ShortcutItem } from './components/GlobalShortcuts.svelte';
-export { default as Ribbon, default as BadgeRibbon } from './components/Ribbon.svelte';
-export type { RibbonProps, RibbonPlacement } from './components/Ribbon.svelte';
-export { default as FloatButtonGroup } from './components/FloatButtonGroup.svelte';
-export type { FloatButtonGroupProps, FloatButtonPosition, FloatButtonShape } from './components/FloatButtonGroup.svelte';
-export { default as ProSkeleton } from './components/ProSkeleton.svelte';
-export type { ProSkeletonProps, ProSkeletonType } from './components/ProSkeleton.svelte';
-export { default as TrendIndicator, default as Trend, type TrendIndicatorProps } from './components/TrendIndicator.svelte';
-export { default as VirtualTreeSelect, type VirtualTreeSelectProps, type VirtualTreeNode } from './components/VirtualTreeSelect.svelte';
-export { default as MetricGrid, default as DashboardMetricGrid, type MetricGridProps } from './components/MetricGrid.svelte';
-export { default as VirtualList, type VirtualListProps } from './components/VirtualList.svelte';
-export { default as UnsavedChangesGuard, default as UnsavedChangesModal, type UnsavedChangesGuardProps } from './components/UnsavedChangesGuard.svelte';
-export { default as KpiCard, type KpiCardProps } from './components/KpiCard.svelte';
-export { default as JsonViewer, type JsonViewerProps } from './components/JsonViewer.svelte';
-export { default as ResultPage, type ResultPageProps, type ResultStatus } from './components/ResultPage.svelte';
-export { default as WatermarkContainer, default as AntiTamperWatermark, type WatermarkContainerProps } from './components/WatermarkContainer.svelte';
-export { default as ContextMenu, type ContextMenuProps, type ContextMenuItem } from './components/ContextMenu.svelte';
-export { default as TextDiffViewer, default as DiffViewer, type TextDiffViewerProps, type DiffViewMode } from './components/TextDiffViewer.svelte';
-/** 兼容向导步骤条；新页面优先使用 `Steps` 或 `StepsForm`。 */
-export { default as StepWizard, type StepWizardProps, type StepWizardItem, type StepWizardStatus } from './components/StepWizard.svelte';
-/** 兼容工作流步骤条；新页面优先使用 `Steps` 或 `WorkspaceStageStepper`。 */
-export { default as WorkflowStepper, type WorkflowStepperProps, type WorkflowStepItem, type WorkflowStepStatus } from './components/WorkflowStepper.svelte';
-export { default as ColumnVisibilityDrawer, type ColumnVisibilityDrawerProps } from './components/ColumnVisibilityDrawer.svelte';
-export { default as ColumnFilterBuilder, type ColumnFilterBuilderProps } from './components/ColumnFilterBuilder.svelte';
-export { default as KeyboardShortcutsModal, type KeyboardShortcutsModalProps, type KeyboardShortcutEntry } from './components/KeyboardShortcutsModal.svelte';
-export { default as QueryBuilder, default as AdvancedQueryBuilder, type QueryBuilderProps, type QueryGroup, type QueryRule, type QueryField, type LogicalOperator, type ComparisonOperator } from './components/QueryBuilder.svelte';
-export { default as FilterTagBar, type FilterTagBarProps, type FilterTagItem, type SavedPresetView } from './components/FilterTagBar.svelte';
-export { default as BatchEditModal, default as BatchEditorModal, type BatchEditModalProps, type BatchEditChange, type BatchFieldOption } from './components/BatchEditModal.svelte';
-export {
-  default as NotificationDrawer,
-  default as GlobalNoticeDrawer,
-  type NotificationDrawerProps,
-  type NotificationItem as NotificationDrawerItem,
-  type NotificationAction,
-  type NotificationCategory,
-} from './components/NotificationDrawer.svelte';
-export { default as TableToolbar, default as SearchTableToolbar, type TableToolbarProps } from './components/TableToolbar.svelte';
-export { default as DigitRangeInput, type DigitRangeValue } from './components/DigitRangeInput.svelte';
-export { default as DigitRangeField } from './components/fields/DigitRangeField.svelte';
-export { default as OverflowList } from './components/OverflowList.svelte';
-export { default as CheckCardGroup, type CheckCardGroupProps, type CheckCardOption, type CheckCardGroupBreakpoints } from './components/CheckCardGroup.svelte';
-export { default as StatisticCardGroup, type StatisticCardGroupProps } from './components/StatisticCardGroup.svelte';
-export { default as Splitter } from './components/Splitter.svelte';
-export { default as SplitterPanel } from './components/SplitterPanel.svelte';
-export { default as Masonry, type MasonryBreakpoints } from './components/Masonry.svelte';
-export { default as ImagePreviewGroup } from './components/ImagePreviewGroup.svelte';
+export * from './horizon-parity-exports.js';
 export { exportThemeTokens, exportFullComponentTokensDTCG, parseImportedThemeTokens, FONT_FAMILY_MAP, type DensityPreset, type FontFamilyPreset, type ThemeTokenExportFormat } from './theme-token-export.js';
 export { useAdminFeedback, useAppFeedback, type AdminFeedback } from './admin-feedback.svelte.js';
 

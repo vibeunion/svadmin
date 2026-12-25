@@ -605,7 +605,7 @@
   background: transparent;
   border-color: transparent;
   /* Disabled text and link buttons use the faded brand step, not text-4. */
-  color: var(--color-link-light-3, var(--primary-light-3, var(--primary-3)));
+  color: var(--primary-light-3, var(--primary-3));
 }
 :is([data-slot="button"], .svadmin-button):is([data-size="default"], .svadmin-button-size--default),
 :is([data-svadmin-button], .svadmin-button):is([data-size="default"], .svadmin-button-size--default) { min-height: var(--svadmin-control-h); padding: 0 15px; gap: 8px; }
@@ -712,5 +712,5 @@
   border-radius: 999px;
 }
 
-.svadmin-avatar:is([data-size="default"], .svadmin-avatar-size--default) { width: 2.5rem; height: 2.5rem; }
+.svadmin-avatar[data-size="default"] { width: 2.5rem; height: 2.5rem; }
 }

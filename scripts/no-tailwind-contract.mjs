@@ -28,6 +28,8 @@ export const isStyleInput = (path) => path === 'packages/ui/src/tailwind.css'
   || path === 'packages/editor/dist/tailwind.css'
   || path === 'packages/flow/src/tailwind.css'
   || path === 'packages/flow/dist/tailwind.css'
+  || path === 'packages/charts/src/tailwind.css'
+  || path === 'packages/charts/dist/tailwind.css'
   || /^(?:packages\/[^/]+|example)\/styles\/[^/]+\.css$/.test(path)
   || /^packages\/ui\/shadcn\/[^/]+\.css$/.test(path)
   || path === 'example/src/app.css'

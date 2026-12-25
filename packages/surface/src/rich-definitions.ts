@@ -27,6 +27,7 @@ import { ssoPoolReplicaFinOpsWidgetDefinitions } from './sso-pool-replica-finops
 import { k8sCdnLineageRlsWidgetDefinitions } from './k8s-cdn-lineage-rls-definitions.js';
 import { designA11yBundleHandoffWidgetDefinitions } from './design-a11y-bundle-handoff-definitions.js';
 import { gatewayMeshVectorRetentionWidgetDefinitions } from './gateway-mesh-vector-retention-definitions.js';
+import { sloSbomChaosEntitlementWidgetDefinitions } from './slo-sbom-chaos-entitlement-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -347,6 +348,7 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...k8sCdnLineageRlsWidgetDefinitions,
     ...designA11yBundleHandoffWidgetDefinitions,
     ...gatewayMeshVectorRetentionWidgetDefinitions,
+    ...sloSbomChaosEntitlementWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {

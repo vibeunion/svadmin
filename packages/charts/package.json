@@ -4,7 +4,8 @@
   "description": "Advanced statistical charts for svadmin based on LayerChart",
   "type": "module",
   "sideEffects": [
-    "./dist/layerchart/svadmin-layerchart.css"
+    "./dist/layerchart/svadmin-layerchart.css",
+    "./dist/tailwind.css"
   ],
   "files": [
     "dist",
@@ -47,6 +48,12 @@
     "./layerchart.css": {
       "style": "./dist/layerchart/svadmin-layerchart.css",
       "default": "./dist/layerchart/svadmin-layerchart.css"
+    },
+    "./tailwind.css": {
+      "svelte": "./dist/tailwind.css",
+      "style": "./dist/tailwind.css",
+      "import": "./dist/tailwind.css",
+      "default": "./dist/tailwind.css"
     }
   },
   "peerDependencies": {

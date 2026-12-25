@@ -136,7 +136,11 @@
 {#if visible}
   <button
     type="button"
-    class={cn("svadmin-back-top", slotMap.classes.root, className)}
+    class={cn(
+      "svadmin-back-top fixed end-6 bottom-6 z-[var(--svadmin-z-index-base,30)] inline-flex h-[var(--svadmin-control-h,2rem)] min-w-[var(--svadmin-control-h,2rem)] cursor-pointer items-center justify-center rounded-sm border border-border bg-card px-2 text-foreground shadow-[var(--svadmin-shadow-surface)] transition-all duration-150 ease-out hover:-translate-y-0.5 hover:border-ring hover:bg-muted hover:text-primary motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+      slotMap.classes.root,
+      className,
+    )}
     style={slotMap.styles.root}
     onclick={scrollTop}
     aria-label={resolvedLabel}

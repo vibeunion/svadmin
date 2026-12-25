@@ -49,19 +49,96 @@ export interface VibeGovernanceOptions {
 }
 
 const ESCAPE_MARKER = /@vibe-escape\b/u;
-const ESCAPE_REASON = /@vibe-escape\s*:\s*(\S.*)$/u;
-const COMMENT_PREFIX = /^(?:\/\/|\/\*|\*)/u;
-const NETWORK_CALL = [/[^.\w]fetch\s*\(/u, /(?:^|[^.\w])axios\s*[.(]/u];
+const ESCAPE_REASON_CAPTURE = /@vibe-escape\s*:\s*(.*)$/u;
+const NETWORK_CALL = [/(?:^|[^.\w])fetch\s*\(/u, /(?:^|[^.\w])axios\s*[.(]/u];
 const NON_SEMANTIC_CLICK_TAG = /<(?:div|span)\b[^>]*\bon:?click\s*=/u;
 const SEMANTIC_INTERACTIVE_ATTR = /\b(?:role\s*=\s*['"](?:button|link|menuitem|tab|option|switch|checkbox)['"]|tabindex\s*=)/u;
 
-function escapeSuppression(lines: string[], strict: boolean): boolean {
-  for (const line of lines) {
-    if (!ESCAPE_MARKER.test(line)) continue;
-    if (!strict) return true;
-    if (ESCAPE_REASON.test(line)) return true;
+interface CommentScanState {
+  mode: 'code' | 'block' | 'html';
+}
+
+function splitLineCodeAndComments(
+  line: string,
+  state: CommentScanState,
+): { code: string; comments: string[] } {
+  if (state.mode === 'code' && /^\s*\*(?:\s|\/|$)/u.test(line)) {
+    return { code: '', comments: [line.replace(/^\s*\*\/?/u, '')] };
   }
-  return false;
+
+  const codeChars: string[] = [];
+  const comments: string[] = [];
+  let currentComment = '';
+  let quote: "'" | '"' | '`' | null = null;
+
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line.charAt(i);
+    if (state.mode === 'block') {
+      if (ch === '*' && line[i + 1] === '/') {
+        comments.push(currentComment);
+        currentComment = '';
+        state.mode = 'code';
+        codeChars.push(' ');
+        i += 1;
+      } else {
+        currentComment += ch;
+      }
+      continue;
+    }
+
+    if (state.mode === 'html') {
+      if (line.startsWith('-->', i)) {
+        comments.push(currentComment);
+        currentComment = '';
+        state.mode = 'code';
+        codeChars.push(' ');
+        i += 2;
+      } else {
+        currentComment += ch;
+      }
+      continue;
+    }
+
+    if (quote !== null) {
+      codeChars.push(ch);
+      if (ch === '\\' && i + 1 < line.length) {
+        codeChars.push(line.charAt(i + 1));
+        i += 1;
+      } else if (ch === quote) {
+        quote = null;
+      }
+      continue;
+    }
+
+    if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch;
+      codeChars.push(ch);
+    } else if (ch === '/' && line[i + 1] === '/') {
+      comments.push(line.slice(i + 2));
+      break;
+    } else if (ch === '/' && line[i + 1] === '*') {
+      state.mode = 'block';
+      i += 1;
+    } else if (line.startsWith('<!--', i)) {
+      state.mode = 'html';
+      i += 3;
+    } else {
+      codeChars.push(ch);
+    }
+  }
+
+  if (state.mode !== 'code' && currentComment.length > 0) {
+    comments.push(currentComment);
+  }
+
+  return { code: codeChars.join(''), comments };
+}
+
+function hasNonEmptyEscapeReason(comment: string): boolean {
+  const match = ESCAPE_REASON_CAPTURE.exec(comment);
+  if (!match) return false;
+  const cleaned = (match[1] ?? '').replace(/(?:-->|\*\/)\s*$/u, '').trim();
+  return cleaned.length > 0;
 }
 
 /**
@@ -69,7 +146,9 @@ function escapeSuppression(lines: string[], strict: boolean): boolean {
  *
  * Rules:
  * 1. `no-unmanaged-fetch` — view code must not call `fetch()` / `axios` directly
- *    unless the file documents `// @vibe-escape: <reason>`.
+ *    unless the specific statement (inline or immediately preceding comment block)
+ *    carries `// @vibe-escape: <reason>`. File-header architectural annotations
+ *    never suppress unrelated lines later in the file.
  * 2. `escape-hatch-discipline` — every `@vibe-escape` marker must carry a reason.
  * 3. `agent-control-semantics` (opt-in) — clickable `<div>`/`<span>` elements in
  *    Svelte views must declare an explicit interactive `role` or become `<button>`.
@@ -84,43 +163,67 @@ export function scanVibeGovernance(
 
   for (const source of sources) {
     const lines = source.content.split(/\r?\n/u);
-    const suppressed = escapeSuppression(lines, strict);
     const isSvelteFile = source.path.endsWith('.svelte');
+    const scanState: CommentScanState = { mode: 'code' };
+    let pendingLineSuppression = false;
 
     lines.forEach((line, index) => {
       const lineNumber = index + 1;
       const trimmed = line.trim();
 
-      if (ESCAPE_MARKER.test(line) && !ESCAPE_REASON.test(line)) {
-        violations.push({
-          file: source.path,
-          line: lineNumber,
-          rule: 'escape-hatch-discipline',
-          message: `Escape hatch annotation is missing a reason: "${trimmed}"`,
-          remediation: 'Use "// @vibe-escape: <reason>" so reviewers and agents can justify the bypass.',
-        });
+      if (trimmed === '' && scanState.mode === 'code') {
+        pendingLineSuppression = false;
+        return;
       }
 
-      if (suppressed) return;
-      if (COMMENT_PREFIX.test(trimmed)) return;
-      if (ESCAPE_MARKER.test(line)) return;
+      const { code, comments } = splitLineCodeAndComments(line, scanState);
+      const codeTrimmed = code.trim();
 
-      if (NETWORK_CALL.some((pattern) => pattern.test(line))) {
+      let lineHasValidEscape = false;
+      for (const comment of comments) {
+        if (!ESCAPE_MARKER.test(comment)) continue;
+        const hasReason = hasNonEmptyEscapeReason(comment);
+        if (!hasReason) {
+          violations.push({
+            file: source.path,
+            line: lineNumber,
+            rule: 'escape-hatch-discipline',
+            message: `Escape hatch annotation is missing a reason: "${trimmed}"`,
+            remediation: 'Use "// @vibe-escape: <reason>" on or immediately above the bypassed statement.',
+          });
+        }
+        if (!strict || hasReason) {
+          lineHasValidEscape = true;
+        }
+      }
+
+      if (codeTrimmed === '') {
+        if (lineHasValidEscape) {
+          pendingLineSuppression = true;
+        }
+        return;
+      }
+
+      const lineSuppressed = pendingLineSuppression || lineHasValidEscape;
+      pendingLineSuppression = false;
+      if (lineSuppressed) return;
+
+      if (NETWORK_CALL.some((pattern) => pattern.test(code))) {
         violations.push({
           file: source.path,
           line: lineNumber,
           rule: 'no-unmanaged-fetch',
           message: `Direct unmanaged network call detected: "${trimmed}"`,
           remediation:
-            'Use standard DataProvider hooks (useList, useOne, useCreate, useUpdate) or add "// @vibe-escape: <reason>" if an external API call is intended.',
+            'Use DataProvider hooks from @svadmin/core (useList, useOne, useCreate, useUpdate, useCustom) or place "// @vibe-escape: <reason>" directly above this statement.',
         });
       }
 
       if (
         checkAgentSemantics &&
         isSvelteFile &&
-        NON_SEMANTIC_CLICK_TAG.test(line) &&
-        !SEMANTIC_INTERACTIVE_ATTR.test(line)
+        NON_SEMANTIC_CLICK_TAG.test(code) &&
+        !SEMANTIC_INTERACTIVE_ATTR.test(code)
       ) {
         violations.push({
           file: source.path,
@@ -128,7 +231,7 @@ export function scanVibeGovernance(
           rule: 'agent-control-semantics',
           message: `Non-semantic clickable container hides action from browser A11y tree: "${trimmed}"`,
           remediation:
-            'Replace clickable <div>/<span> with <button type="button"> or declare role="button" and keyboard handlers.',
+            'Replace clickable <div>/<span> with <button type="button"> (or @svadmin/ui Button), or declare role="button", tabindex="0", and keyboard handlers.',
         });
       }
     });
