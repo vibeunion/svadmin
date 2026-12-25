@@ -425,8 +425,9 @@ async function handleToolCall(
     }
 
     case 'svadmin_verifyGovernance': {
-      const strict = Boolean(args['strict']);
-      const checkAgentSemantics = Boolean(args['checkAgentSemantics']);
+      const strict = typeof args['strict'] === 'boolean' ? args['strict'] : true;
+      const checkAgentSemantics =
+        typeof args['checkAgentSemantics'] === 'boolean' ? args['checkAgentSemantics'] : true;
       const rawFiles = args['files'];
       const parsed: unknown = typeof rawFiles === 'string' ? JSON.parse(rawFiles) : rawFiles;
       if (!Array.isArray(parsed) || parsed.length === 0) {

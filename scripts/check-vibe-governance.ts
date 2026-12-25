@@ -38,27 +38,45 @@ function walk(directory: string): string[] {
 }
 
 export interface VibeGovernanceCheckOptions {
-  /** Directory (relative to the repository root) to scan; defaults to example/src/features. */
+  /** Single directory (relative to the repository root) to scan; overrides default view directories. */
   targetDir?: string;
-  /** Require every @vibe-escape annotation to carry a non-empty reason. */
+  /** Explicit directories (relative to the repository root) to scan. */
+  targetDirs?: string[];
+  /** Require every @vibe-escape annotation to carry a non-empty reason (defaults to true). */
   strict?: boolean;
+  /** Scan Svelte views for non-semantic clickable div/span controls (defaults to true). */
+  checkAgentSemantics?: boolean;
 }
 
+const DEFAULT_VIEW_DIRS = [
+  'example/src/features',
+  'example/src/office',
+  'example/src/workspace',
+  'example/src/components',
+];
+
 export function runVibeGovernanceCheck(options: VibeGovernanceCheckOptions = {}): VibeGovernanceReport {
-  const targetDir = options.targetDir ? resolve(root, options.targetDir) : resolve(root, 'example/src/features');
-  const sources: GovernanceSource[] = walk(targetDir).map(file => ({
+  const dirs = options.targetDir
+    ? [options.targetDir]
+    : (options.targetDirs ?? DEFAULT_VIEW_DIRS);
+  const files = Array.from(new Set(dirs.flatMap(dir => walk(resolve(root, dir)))));
+  const sources: GovernanceSource[] = files.map(file => ({
     path: relative(root, file),
     content: readFileSync(file, 'utf8'),
   }));
 
-  return scanVibeGovernance(sources, { strict: options.strict ?? false });
+  return scanVibeGovernance(sources, {
+    strict: options.strict ?? true,
+    checkAgentSemantics: options.checkAgentSemantics ?? true,
+  });
 }
 
 // CLI Execution
 if (import.meta.main) {
   const isJson = process.argv.includes('--json');
-  const strict = process.argv.includes('--strict');
-  const report = runVibeGovernanceCheck({ strict });
+  const strict = !process.argv.includes('--no-strict');
+  const checkAgentSemantics = !process.argv.includes('--no-agent-semantics');
+  const report = runVibeGovernanceCheck({ strict, checkAgentSemantics });
 
   if (isJson) {
     console.info(JSON.stringify(report, null, 2));

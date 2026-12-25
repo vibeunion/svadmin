@@ -73,4 +73,84 @@ describe('@svadmin/mcp WebMCP annotation alignment and agent readiness governanc
     expect(parsed.governancePassed).toBe(false);
     expect(parsed.rulesChecked).toContain('agent-control-semantics');
   });
+
+  test('prevents file-header @vibe-escape annotations from masking violations later in the file', () => {
+    const leakyHeaderView = {
+      path: 'src/features/dashboard/Cockpit.svelte',
+      content: [
+        '<!-- // @vibe-escape: Level 3 Headless / custom operations cockpit composition -->',
+        '',
+        '<script lang="ts">',
+        '  const leaked = await fetch("/api/metrics");',
+        '</script>',
+        '<div onclick={refresh}>Refresh</div>',
+      ].join('\n'),
+    };
+
+    const report = scanAgentReadiness([leakyHeaderView], { strict: true });
+    expect(report.passed).toBe(false);
+    expect(report.violations.map((v) => ({ rule: v.rule, line: v.line }))).toEqual([
+      { rule: 'no-unmanaged-fetch', line: 4 },
+      { rule: 'agent-control-semantics', line: 6 },
+    ]);
+  });
+
+  test('aligns svadmin_verifyGovernance defaults with CLI strict and agent-semantics gates and handles comment boundaries', async () => {
+    const edgeView = {
+      path: 'src/features/orders/Edge.svelte',
+      content: [
+        '<!-- @vibe-escape: -->',
+        '/* note */ fetch("/api/col0");',
+        '/* @vibe-escape: inline block escape */ await fetch(uploadUrl);',
+        '<div onclick={leak}>Unescaped next line</div>',
+        '<!--',
+        '  @vibe-escape: multiline html comment escape',
+        '-->',
+        '<div onclick={intentionalCanvasHitTarget}>Allowed single target</div>',
+        'const q = useList({ resource: "orders" }); // migrated from fetch("/api/orders")',
+      ].join('\n'),
+    };
+
+    const server = createMCPServer({
+      dataProvider: {
+        getList: async () => ({ data: [], total: 0 }),
+        getOne: async () => ({ data: {} }),
+        create: async () => ({ data: {} }),
+        update: async () => ({ data: {} }),
+        deleteOne: async () => ({ data: {} }),
+        getApiUrl: () => 'http://localhost/api',
+      } as Parameters<typeof createMCPServer>[0]['dataProvider'],
+      resources: ['orders'],
+    });
+
+    const rpcRes = await server.handleRequest({
+      jsonrpc: '2.0',
+      id: 10,
+      method: 'tools/call',
+      params: {
+        name: 'svadmin_verifyGovernance',
+        arguments: {
+          files: JSON.stringify([edgeView]),
+        },
+      },
+    });
+
+    expect(rpcRes.error).toBeUndefined();
+    const text = ((rpcRes.result as { content: Array<{ text: string }> }).content[0]?.text) ?? '{}';
+    const parsed = JSON.parse(text) as {
+      governancePassed: boolean;
+      strictMode: boolean;
+      rulesChecked: string[];
+      violations: Array<{ rule: string; line: number }>;
+    };
+
+    expect(parsed.strictMode).toBe(true);
+    expect(parsed.rulesChecked).toContain('agent-control-semantics');
+    expect(parsed.governancePassed).toBe(false);
+    expect(parsed.violations.map((v) => ({ rule: v.rule, line: v.line }))).toEqual([
+      { rule: 'escape-hatch-discipline', line: 1 },
+      { rule: 'no-unmanaged-fetch', line: 2 },
+      { rule: 'agent-control-semantics', line: 4 },
+    ]);
+  });
 });
