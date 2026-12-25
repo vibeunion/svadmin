@@ -74,7 +74,7 @@
     </div>
   {:else}
     <div class="h-32 bg-muted relative">
-      <div class="absolute inset-0 opacity-[0.06]" style="background-image: radial-gradient(circle, currentColor 1px, transparent 1px); background-size: 20px 20px;"></div>
+      <div class="absolute inset-0 bg-[radial-gradient(circle,currentColor_1px,transparent_1px)] bg-[size:20px_20px] opacity-[0.06]"></div>
     </div>
   {/if}
 

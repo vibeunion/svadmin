@@ -1,8 +1,7 @@
-/* ─── @svadmin/editor — ProseMirror & Custom Styles ──────────────── */
+/* ─── @svadmin/editor — ProseMirror Document Content Bridge ───────── */
 @layer theme, base, components, utilities;
 
 @layer components {
-/* Base editor container */
 .svadmin-editor {
   --editor-border: var(--border);
   --editor-bg: var(--background);
@@ -12,165 +11,9 @@
   --editor-primary-fg: var(--primary-foreground);
   --editor-ring: var(--ring);
   --editor-radius: var(--radius, 0.5rem);
-
-  position: relative;
-  border: 1px solid var(--editor-border);
-  border-radius: var(--editor-radius);
-  background: var(--editor-bg);
-  overflow: hidden;
-  transition: border-color var(--svadmin-motion-standard, 200ms) var(--svadmin-motion-easing, ease-out), box-shadow var(--svadmin-motion-standard, 200ms) var(--svadmin-motion-easing, ease-out);
 }
 
-.svadmin-editor:focus-within {
-  border-color: var(--editor-ring);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 15%, transparent);
-}
-
-.svadmin-editor-upload-feedback {
-  border-top: 1px solid var(--editor-border);
-  padding: 8px;
-}
-
-.svadmin-editor-upload-item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-}
-
-.svadmin-editor-upload-name {
-  flex: 1 1 160px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.svadmin-editor-upload-item [role="alert"] {
-  color: var(--destructive);
-}
-
-.svadmin-editor-upload-item [role="status"] {
-  color: var(--editor-muted);
-}
-
-/* ─── Toolbar ─────────────────────────────────────────────────── */
-
-.svadmin-editor-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1px;
-  padding: 4px 6px;
-  border-bottom: 1px solid var(--editor-border);
-  background: color-mix(in srgb, var(--muted) 30%, transparent);
-  min-height: 40px;
-}
-
-.svadmin-toolbar-group {
-  display: flex;
-  align-items: center;
-  gap: 1px;
-}
-
-.svadmin-toolbar-group + .svadmin-toolbar-group::before {
-  content: '';
-  display: block;
-  width: 1px;
-  height: 20px;
-  margin: 0 4px;
-  background: var(--editor-border);
-  opacity: 0.6;
-}
-
-.svadmin-toolbar-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--editor-fg);
-  cursor: pointer;
-  transition: background-color var(--svadmin-motion-fast, 150ms) var(--svadmin-motion-easing, ease-out), color var(--svadmin-motion-fast, 150ms) var(--svadmin-motion-easing, ease-out);
-  position: relative;
-  flex-shrink: 0;
-}
-
-.svadmin-toolbar-btn:hover {
-  background: color-mix(in srgb, var(--muted) 70%, transparent);
-}
-
-.svadmin-toolbar-btn:active:not(:disabled, [aria-disabled="true"]) {
-  transform: scale(0.95);
-}
-
-.svadmin-toolbar-btn[data-active="true"] {
-  background: color-mix(in srgb, var(--primary) 10%, transparent);
-  color: var(--editor-primary);
-}
-
-.svadmin-toolbar-btn[data-active="true"]::after {
-  content: '';
-  position: absolute;
-  bottom: 2px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 12px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--editor-primary);
-}
-
-.svadmin-toolbar-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.svadmin-toolbar-btn svg {
-  width: 16px;
-  height: 16px;
-}
-
-/* Toolbar select */
-.svadmin-toolbar-select {
-  height: 32px;
-  padding-block: 0;
-  padding-inline: 8px 24px;
-  border: none;
-  border-radius: 6px;
-  background-color: transparent;
-  color: var(--editor-fg);
-  font-size: 13px;
-  cursor: pointer;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='GrayText' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 6px center;
-  transition: background-color var(--svadmin-motion-fast, 150ms) var(--svadmin-motion-easing, ease-out);
-}
-[dir="rtl"] .svadmin-toolbar-select {
-  background-position: left 6px center;
-}
-
-.svadmin-toolbar-select:hover {
-  background-color: color-mix(in srgb, var(--muted) 70%, transparent);
-}
-
-.svadmin-toolbar-select:focus {
-  outline: none;
-  background-color: color-mix(in srgb, var(--muted) 70%, transparent);
-}
-
-/* ─── Editor Content Area ─────────────────────────────────────── */
-
-.svadmin-editor-content {
-  padding: 16px 20px;
-  min-height: 200px;
-  max-height: 600px;
-  overflow-y: auto;
-}
+/* ─── ProseMirror Content Area & Placeholder ──────────────────── */
 
 .svadmin-editor-content .tiptap {
   outline: none;
@@ -184,7 +27,6 @@
   margin-top: 0.75em;
 }
 
-/* Placeholder */
 .svadmin-editor-content .tiptap p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   float: inline-start;
@@ -272,16 +114,16 @@
   opacity: 0.8;
 }
 
-/* ─── Lists ───────────────────────────────────────────────────── */
+/* ─── Lists & Task Lists ──────────────────────────────────────── */
 
 .svadmin-editor-content .tiptap ul {
   list-style-type: disc;
-  padding-left: 1.5em;
+  padding-inline-start: 1.5em;
 }
 
 .svadmin-editor-content .tiptap ol {
   list-style-type: decimal;
-  padding-left: 1.5em;
+  padding-inline-start: 1.5em;
 }
 
 .svadmin-editor-content .tiptap li {
@@ -292,10 +134,9 @@
   margin: 0;
 }
 
-/* Task lists */
 .svadmin-editor-content .tiptap ul[data-type="taskList"] {
   list-style: none;
-  padding-left: 0;
+  padding-inline-start: 0;
 }
 
 .svadmin-editor-content .tiptap ul[data-type="taskList"] li {
@@ -322,17 +163,15 @@
   opacity: 0.5;
 }
 
-/* ─── Blockquote ──────────────────────────────────────────────── */
+/* ─── Blockquote & Code ───────────────────────────────────────── */
 
 .svadmin-editor-content .tiptap blockquote {
-  border-left: 3px solid var(--editor-primary);
-  padding-left: 1em;
-  margin-left: 0;
+  border-inline-start: 3px solid var(--editor-primary);
+  padding-inline-start: 1em;
+  margin-inline-start: 0;
   color: var(--editor-muted);
   font-style: italic;
 }
-
-/* ─── Code ────────────────────────────────────────────────────── */
 
 .svadmin-editor-content .tiptap code {
   background: color-mix(in srgb, var(--muted) 50%, transparent);
@@ -362,15 +201,13 @@
   font-size: inherit;
 }
 
-/* ─── Horizontal Rule ─────────────────────────────────────────── */
+/* ─── Horizontal Rule & Images ────────────────────────────────── */
 
 .svadmin-editor-content .tiptap hr {
   border: none;
   border-top: 1px solid var(--editor-border);
   margin: 1.5em 0;
 }
-
-/* ─── Images ──────────────────────────────────────────────────── */
 
 .svadmin-editor-content .tiptap img {
   max-width: 100%;
@@ -381,10 +218,7 @@
   transition: box-shadow var(--svadmin-motion-standard, 200ms) var(--svadmin-motion-easing, ease-out);
 }
 
-.svadmin-editor-content .tiptap img:hover {
-  box-shadow: 0 0 0 2px var(--editor-primary);
-}
-
+.svadmin-editor-content .tiptap img:hover,
 .svadmin-editor-content .tiptap img.ProseMirror-selectednode {
   box-shadow: 0 0 0 2px var(--editor-primary);
 }
@@ -412,7 +246,7 @@
 .svadmin-editor-content .tiptap table th {
   background: color-mix(in srgb, var(--muted) 40%, transparent);
   font-weight: 600;
-  text-align: left;
+  text-align: start;
 }
 
 .svadmin-editor-content .tiptap table td > p,
@@ -432,10 +266,9 @@
   pointer-events: none;
 }
 
-/* Table column resize handle */
 .svadmin-editor-content .tiptap .column-resize-handle {
   position: absolute;
-  right: -2px;
+  inset-inline-end: -2px;
   top: 0;
   bottom: -2px;
   width: 4px;
@@ -449,7 +282,7 @@
   margin: 0.5em 0;
 }
 
-/* ─── Highlight ───────────────────────────────────────────────── */
+/* ─── Highlight & Text Alignment ──────────────────────────────── */
 
 .svadmin-editor-content .tiptap mark {
   background: var(--warning-light-1, color-mix(in oklab, var(--warning, Highlight) 18%, Canvas));
@@ -457,12 +290,11 @@
   padding: 1px 2px;
   border-radius: 2px;
 }
+
 :is(.dark, [data-color-scheme="dark"]) .svadmin-editor-content .tiptap mark {
   background: color-mix(in oklab, var(--warning, Highlight) 28%, transparent);
   color: var(--foreground, CanvasText);
 }
-
-/* ─── Text alignment ──────────────────────────────────────────── */
 
 .svadmin-editor-content .tiptap [style*="text-align: center"] {
   text-align: center;
@@ -476,233 +308,7 @@
   text-align: justify;
 }
 
-/* ─── Bubble Menu ─────────────────────────────────────────────── */
-
-.svadmin-bubble-menu {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px 6px;
-  background: var(--popover);
-  border: 1px solid var(--editor-border);
-  border-radius: 8px;
-  box-shadow: var(--svadmin-shadow-popup, 0 4px 10px color-mix(in oklab, CanvasText 10%, transparent));
-  z-index: 50;
-  animation: svadmin-menu-in 0.15s ease-out;
-}
-
-.svadmin-bubble-menu .svadmin-toolbar-btn {
-  width: 30px;
-  height: 30px;
-}
-
-.svadmin-bubble-menu .svadmin-toolbar-btn svg {
-  width: 14px;
-  height: 14px;
-}
-
-/* ─── Floating Menu ───────────────────────────────────────────── */
-
-.svadmin-floating-menu {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px 6px;
-  background: var(--popover);
-  border: 1px solid var(--editor-border);
-  border-radius: 8px;
-  box-shadow: var(--svadmin-shadow-popup, 0 4px 10px color-mix(in oklab, CanvasText 10%, transparent));
-  z-index: 50;
-  animation: svadmin-menu-in 0.15s ease-out;
-}
-
-.svadmin-floating-menu .svadmin-toolbar-btn {
-  width: 30px;
-  height: 30px;
-}
-
-.svadmin-floating-menu .svadmin-toolbar-btn svg {
-  width: 14px;
-  height: 14px;
-}
-
-/* ─── Slash Command Menu ──────────────────────────────────────── */
-
-.svadmin-slash-menu {
-  position: absolute;
-  min-width: 220px;
-  max-height: 320px;
-  overflow-y: auto;
-  background: var(--popover);
-  border: 1px solid var(--editor-border);
-  border-radius: 8px;
-  box-shadow: var(--svadmin-shadow-popup, 0 4px 10px color-mix(in oklab, CanvasText 10%, transparent));
-  padding: 6px;
-  z-index: 100;
-  animation: svadmin-menu-in 0.15s ease-out;
-}
-
-.svadmin-slash-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 8px 10px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--editor-fg);
-  font-size: 13px;
-  cursor: pointer;
-  transition: background-color var(--svadmin-motion-fast, 150ms) var(--svadmin-motion-easing, ease-out);
-  text-align: start;
-}
-
-.svadmin-slash-menu-item:hover,
-.svadmin-slash-menu-item[data-selected="true"] {
-  background: color-mix(in srgb, var(--muted) 50%, transparent);
-}
-
-.svadmin-slash-menu-item-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--muted) 50%, transparent);
-  flex-shrink: 0;
-}
-
-.svadmin-slash-menu-item-icon svg {
-  width: 14px;
-  height: 14px;
-}
-
-.svadmin-slash-menu-item-label {
-  font-weight: 500;
-}
-
-.svadmin-slash-menu-item-desc {
-  font-size: 11px;
-  color: var(--editor-muted);
-}
-
-.svadmin-slash-menu-group {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--editor-muted);
-  padding: 8px 10px 4px;
-}
-
-/* ─── Color picker ────────────────────────────────────────────── */
-
-.svadmin-color-picker {
-  padding: 8px;
-  background: var(--popover);
-  border: 1px solid var(--editor-border);
-  border-radius: 8px;
-  box-shadow: var(--svadmin-shadow-popup, 0 4px 10px color-mix(in oklab, CanvasText 10%, transparent));
-  z-index: 50;
-  animation: svadmin-menu-in 0.15s ease-out;
-}
-
-.svadmin-color-grid {
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 3px;
-}
-
-.svadmin-color-swatch {
-  width: 24px;
-  height: 24px;
-  border-radius: 4px;
-  border: 1px solid var(--border, color-mix(in oklab, CanvasText 14%, Canvas));
-  cursor: pointer;
-  transition: transform var(--svadmin-motion-fast, 150ms) var(--svadmin-motion-easing, ease-out), box-shadow var(--svadmin-motion-fast, 150ms) var(--svadmin-motion-easing, ease-out);
-}
-
-.svadmin-color-swatch:hover {
-  transform: scale(1.2);
-  box-shadow: 0 0 0 2px var(--editor-primary);
-  z-index: 1;
-}
-
-/* ─── Link popover ────────────────────────────────────────────── */
-
-.svadmin-link-popover {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
-  background: var(--popover);
-  border: 1px solid var(--editor-border);
-  border-radius: 8px;
-  box-shadow: var(--svadmin-shadow-popup, 0 4px 10px color-mix(in oklab, CanvasText 10%, transparent));
-  z-index: 50;
-  animation: svadmin-menu-in 0.15s ease-out;
-}
-
-.svadmin-link-input {
-  height: 30px;
-  padding: 0 8px;
-  border: 1px solid var(--editor-border);
-  border-radius: 6px;
-  background: var(--editor-bg);
-  color: var(--editor-fg);
-  font-size: 13px;
-  min-width: 240px;
-  outline: none;
-  transition: border-color var(--svadmin-motion-fast, 150ms) var(--svadmin-motion-easing, ease-out);
-}
-
-.svadmin-link-input:focus {
-  border-color: var(--editor-ring);
-}
-
-.svadmin-toolbar-anchor { position: relative; }
-.svadmin-toolbar-popover { position: absolute; top: 36px; inset-inline-start: 0; z-index: 50; }
-.svadmin-toolbar-popover--end { inset-inline-start: auto; inset-inline-end: 0; }
-.svadmin-toolbar-btn--pill { width: auto; padding: 0 10px; font-size: 12px; gap: 4px; }
-.svadmin-toolbar-btn--compact { width: auto; padding: 0 8px; font-size: 11px; gap: 4px; }
-.svadmin-toolbar-btn--primary-wide { width: 100%; height: 34px; font-size: 13px; font-weight: 500; background: var(--primary-light-1, color-mix(in srgb, var(--editor-primary) 12%, transparent)); color: var(--editor-primary); }
-.svadmin-toolbar-btn svg.svadmin-icon-xs { width: 12px; height: 12px; }
-.svadmin-color-picker--image { min-width: 300px; }
-.svadmin-color-picker--table { min-width: 180px; }
-.svadmin-color-picker-footer { margin-top: 6px; display: flex; gap: 4px; align-items: center; }
-.svadmin-color-native-input { width: 28px; height: 28px; border: none; padding: 0; cursor: pointer; border-radius: 4px; }
-.svadmin-editor-tabs-row { display: flex; gap: 2px; margin-bottom: 8px; }
-.svadmin-editor-stack { display: flex; flex-direction: column; gap: 6px; }
-.svadmin-link-input--full { width: 100%; min-width: 0; }
-.svadmin-editor-dropzone { border: 2px dashed var(--editor-border); border-radius: 8px; padding: 24px; text-align: center; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; background: transparent; }
-.svadmin-editor-dropzone[data-dragover="true"] { border-color: var(--editor-primary); background: var(--primary-light-1, color-mix(in srgb, var(--editor-primary) 8%, transparent)); }
-.svadmin-editor-dropzone-icon { width: 24px; height: 24px; margin: 0 auto 8px; color: var(--editor-muted); }
-.svadmin-editor-muted-note { font-size: 13px; color: var(--editor-muted); }
-.svadmin-editor-upload-alert { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 8px; color: var(--destructive); font-size: 13px; }
-.svadmin-editor-sr-file { display: none; }
-.svadmin-table-menu-stack { display: flex; flex-direction: column; gap: 2px; }
-.svadmin-table-menu-heading { font-size: 11px; font-weight: 600; color: var(--editor-muted); padding: 2px 4px; text-transform: uppercase; letter-spacing: 0.05em; }
-.svadmin-table-menu-heading--spaced { margin-top: 4px; }
-.svadmin-table-menu-row { display: flex; gap: 2px; }
-.svadmin-table-menu-divider { border-top: 1px solid var(--editor-border); margin-top: 4px; padding-top: 4px; }
-
-/* ─── Footer / Status bar ─────────────────────────────────────── */
-
-.svadmin-editor-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  padding: 4px 12px;
-  border-top: 1px solid var(--editor-border);
-  background: color-mix(in srgb, var(--muted) 20%, transparent);
-  font-size: 11px;
-  color: var(--editor-muted);
-}
-
-/* ─── Animations ──────────────────────────────────────────────── */
+/* ─── ProseMirror Cursors & Menu Keyframes ────────────────────── */
 
 @keyframes svadmin-menu-in {
   from {
@@ -715,8 +321,6 @@
   }
 }
 
-/* ─── Drop cursor ─────────────────────────────────────────────── */
-
 .svadmin-editor-content .ProseMirror-gapcursor {
   position: relative;
 }
@@ -725,28 +329,8 @@
   border-top: 1px solid var(--editor-fg);
 }
 
-/* Drag handle indicator */
 .svadmin-editor-content .ProseMirror .is-empty::before {
   transition: opacity var(--svadmin-motion-fast, 150ms) var(--svadmin-motion-easing, ease-out);
-}
-
-/* ─── Scrollbar styling ───────────────────────────────────────── */
-
-.svadmin-editor-content::-webkit-scrollbar {
-  width: 6px;
-}
-
-.svadmin-editor-content::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.svadmin-editor-content::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--muted-foreground) 30%, transparent);
-  border-radius: 3px;
-}
-
-.svadmin-editor-content::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--muted-foreground) 50%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -754,14 +338,6 @@
   .svadmin-editor * {
     transition: none;
     animation: none;
-  }
-
-  .svadmin-toolbar-btn:active:not(:disabled, [aria-disabled="true"]) {
-    transform: none;
-  }
-
-  .svadmin-color-swatch:hover {
-    transform: none;
   }
 }
 }

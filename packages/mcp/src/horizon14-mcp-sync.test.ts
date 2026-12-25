@@ -296,5 +296,8 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('K8sWorkloadCard').components.some((c) => c.name === 'K8sCdnLineageRlsWidgets')).toBe(true);
     expect(searchCatalog('@CacheHitRatio').components.some((c) => c.name === 'OpenUIK8sCdnLineageStdlib')).toBe(true);
     expect(searchCatalog('BrowserComputerUseCard').components.some((c) => c.name === 'BrowserComputerUseCard')).toBe(true);
+    expect(searchCatalog('ApiGatewayRouteCard').components.some((c) => c.name === 'GatewayMeshVectorRetentionWidgets')).toBe(true);
+    expect(searchCatalog('@RecallGapPct').components.some((c) => c.name === 'OpenUIGatewayVectorStdlib')).toBe(true);
+    expect(searchCatalog('KnowledgeIngestionCard').components.some((c) => c.name === 'KnowledgeIngestionCard')).toBe(true);
   });
 });

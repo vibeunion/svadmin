@@ -1,0 +1,11 @@
+/**
+ * `@svadmin/flow/tailwind.css` — Single Tailwind v4 CSS-first stylesheet entry.
+ *
+ * Host usage (`src/app.css`):
+ *   @import "tailwindcss";
+ *   @import "@svadmin/flow/tailwind.css";
+ */
+@layer theme, base, components, utilities;
+@import "./flow.css";
+@source "./components";
+@custom-variant dark (&:where(.dark, .dark *, [data-color-scheme="dark"], [data-color-scheme="dark"] *));

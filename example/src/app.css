@@ -8,3 +8,5 @@
 @import "./example-layout.css";
 
 @source "./";
+@source "../../packages/editor/src/components";
+@source "../../packages/flow/src/components";

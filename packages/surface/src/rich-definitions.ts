@@ -25,6 +25,7 @@ import { certCronMigrationRiskWidgetDefinitions } from './cert-cron-migration-ri
 import { tenantBackupDnsAbTestWidgetDefinitions } from './tenant-backup-dns-abtest-definitions.js';
 import { ssoPoolReplicaFinOpsWidgetDefinitions } from './sso-pool-replica-finops-definitions.js';
 import { k8sCdnLineageRlsWidgetDefinitions } from './k8s-cdn-lineage-rls-definitions.js';
+import { gatewayMeshVectorRetentionWidgetDefinitions } from './gateway-mesh-vector-retention-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -343,6 +344,7 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...tenantBackupDnsAbTestWidgetDefinitions,
     ...ssoPoolReplicaFinOpsWidgetDefinitions,
     ...k8sCdnLineageRlsWidgetDefinitions,
+    ...gatewayMeshVectorRetentionWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {

@@ -255,6 +255,15 @@ function readCssVar(style: CSSStyleDeclaration | null, names: readonly string[],
   return normalizeEChartsColor(fallback, fallback);
 }
 
+function readRawCssVar(style: CSSStyleDeclaration | null, names: readonly string[], fallback: string): string {
+  if (!style) return fallback;
+  for (const name of names) {
+    const val = style.getPropertyValue(name).trim();
+    if (val) return val;
+  }
+  return fallback;
+}
+
 /** 从 DOM CSS 变量解析 SVAdmin ECharts 语义令牌，带明暗模式安全回退与 oklch 归一化。 */
 export function resolveSvadminEChartsTokens(mode: SvadminThemeMode = 'auto'): SvadminEChartsPaletteTokens {
   const resolvedMode = resolveEChartsColorMode(mode);
@@ -266,7 +275,7 @@ export function resolveSvadminEChartsTokens(mode: SvadminThemeMode = 'auto'): Sv
       ? getComputedStyle(document.documentElement)
       : null;
 
-  const c1 = readCssVar(style, ['--color-chart-1', '--chart-1', '--color-primary-6', '--primary'], defaults[0]);
+  const c1 = readCssVar(style, ['--color-chart-1', '--chart-1', '--primary', '--color-primary-6'], defaults[0]);
   const c2 = readCssVar(style, ['--color-chart-2', '--chart-2'], defaults[1]);
   const c3 = readCssVar(style, ['--color-chart-3', '--chart-3'], defaults[2]);
   const c4 = readCssVar(style, ['--color-chart-4', '--chart-4'], defaults[3]);
@@ -281,29 +290,38 @@ export function resolveSvadminEChartsTokens(mode: SvadminThemeMode = 'auto'): Sv
     mode: resolvedMode,
     palette: [c1, c2, c3, c4, c5, c6, c7, c8, c9, c10],
     primary: c1,
-    textPrimary: readCssVar(style, ['--color-text-1', '--foreground'], isDark ? '#E6E6E6' : '#1D2129'),
-    textSecondary: readCssVar(style, ['--color-text-2', '--muted-foreground'], isDark ? '#B3B3B3' : '#4E5969'),
-    textMuted: readCssVar(style, ['--color-text-3', '--svadmin-text-3'], isDark ? '#8C8C8E' : '#86909C'),
-    border: readCssVar(style, ['--color-border-2', '--border'], isDark ? '#484849' : '#E5E6EB'),
-    splitLine: readCssVar(style, ['--color-border-1', '--svadmin-fill-2'], isDark ? '#2E2E30' : '#F2F3F5'),
-    surface: readCssVar(style, ['--color-bg-1', '--card'], isDark ? '#232324' : '#FFFFFF'),
-    tooltipBg: readCssVar(style, ['--color-bg-popup', '--popover'], isDark ? '#373739' : '#FFFFFF'),
-    tooltipBorder: readCssVar(style, ['--color-border-2', '--border'], isDark ? '#484849' : '#E5E6EB'),
+    textPrimary: readCssVar(style, ['--foreground', '--color-text-1'], isDark ? '#E6E6E6' : '#1D2129'),
+    textSecondary: readCssVar(style, ['--muted-foreground', '--color-text-2'], isDark ? '#B3B3B3' : '#4E5969'),
+    textMuted: readCssVar(style, ['--svadmin-text-3', '--color-text-3'], isDark ? '#8C8C8E' : '#86909C'),
+    border: readCssVar(style, ['--border', '--color-border-2'], isDark ? '#484849' : '#E5E6EB'),
+    splitLine: readCssVar(style, ['--svadmin-fill-2', '--color-border-1'], isDark ? '#2E2E30' : '#F2F3F5'),
+    surface: readCssVar(style, ['--card', '--color-bg-1'], isDark ? '#232324' : '#FFFFFF'),
+    tooltipBg: readCssVar(style, ['--popover', '--color-bg-popup'], isDark ? '#373739' : '#FFFFFF'),
+    tooltipBorder: readCssVar(style, ['--border', '--color-border-2'], isDark ? '#484849' : '#E5E6EB'),
     loadingMask: isDark ? 'rgba(23, 23, 26, 0.72)' : 'rgba(255, 255, 255, 0.76)',
-    success: readCssVar(style, ['--color-success', '--success'], c3),
-    danger: readCssVar(style, ['--color-danger', '--danger', '--destructive'], c7),
+    success: readCssVar(style, ['--success', '--color-success'], c3),
+    danger: readCssVar(style, ['--destructive', '--danger', '--color-danger'], c7),
   };
 }
 
 /** 创建匹配 SVAdmin 语义设计令牌的 ECharts 主题配置（兼容 ECharts 5/6）。 */
 export function createSvadminEChartsTheme(mode: SvadminThemeMode = 'auto'): SvadminEChartsTheme {
   const tokens = resolveSvadminEChartsTokens(mode);
+  const style =
+    typeof document !== 'undefined' && typeof getComputedStyle === 'function'
+      ? getComputedStyle(document.documentElement)
+      : null;
+  const fontFamily = readRawCssVar(
+    style,
+    ['--font-sans', '--svadmin-font-sans'],
+    'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+  );
   return {
     color: tokens.palette,
     backgroundColor: 'transparent',
     textStyle: {
       color: tokens.textPrimary,
-      fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+      fontFamily,
     },
     title: {
       textStyle: { color: tokens.textPrimary, fontSize: 14, fontWeight: 600 },

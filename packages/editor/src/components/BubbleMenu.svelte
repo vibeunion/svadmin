@@ -31,7 +31,6 @@
   const isCode = $derived((void txn, editor.isActive('code')));
   const isLink = $derived((void txn, editor.isActive('link')));
 
-  // Register the bubble menu plugin (Tiptap v3)
   $effect(() => {
     if (!menuElement) return;
 
@@ -54,7 +53,10 @@
   });
 </script>
 
-<div class="svadmin-bubble-menu" bind:this={menuElement} style="visibility: hidden;">
+<div
+  class="svadmin-bubble-menu invisible z-50 flex animate-[svadmin-menu-in_0.15s_ease-out] items-center gap-0.5 rounded-lg border border-[var(--editor-border,var(--border))] bg-popover px-1.5 py-1 shadow-popup motion-reduce:animate-none [&_.svadmin-toolbar-btn]:h-[30px] [&_.svadmin-toolbar-btn]:w-[30px] [&_.svadmin-toolbar-btn_svg]:h-3.5 [&_.svadmin-toolbar-btn_svg]:w-3.5"
+  bind:this={menuElement}
+>
   <ToolbarButton title={t('editor.bold')} active={isBold} onclick={() => editor.chain().focus().toggleBold().run()}>
     <Bold />
   </ToolbarButton>

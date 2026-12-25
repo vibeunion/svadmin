@@ -74,7 +74,7 @@
         return {
           label: isZh ? '已撤回' : 'Recalled',
           icon: Undo2,
-          toneClass: 'border-[var(--color-border,var(--border))] bg-muted text-muted-foreground',
+          toneClass: 'border-border bg-muted text-muted-foreground',
         };
       default:
         return {

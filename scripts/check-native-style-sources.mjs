@@ -39,6 +39,16 @@ const tailwindCssFirstTargets = {
     entryCss: 'packages/dock/src/tailwind.css',
     expectedImports: [],
   },
+  'editor-tailwind': {
+    sourceDir: 'packages/editor/src',
+    entryCss: 'packages/editor/src/tailwind.css',
+    expectedImports: ['./styles/editor.css'],
+  },
+  'flow-tailwind': {
+    sourceDir: 'packages/flow/src',
+    entryCss: 'packages/flow/src/tailwind.css',
+    expectedImports: ['./flow.css'],
+  },
   example: {
     sourceDir: 'example/src',
     entryCss: 'example/src/app.css',
@@ -48,6 +58,8 @@ const tailwindCssFirstTargets = {
       '@svadmin/ai-elements/tailwind.css',
       '@svadmin/surface/tailwind.css',
       '@svadmin/dock/tailwind.css',
+      '../../packages/editor/src/components',
+      '../../packages/flow/src/components',
     ],
     forbiddenImports: [
       '@svadmin/ui-enterprise/enterprise.css',

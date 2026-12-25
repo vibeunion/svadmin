@@ -1,0 +1,43 @@
+/**
+ * Consolidated codegen dispatch for Horizon-25..38 enterprise Surface widgets,
+ * keeping `codegen-widgets.ts` comfortably below 750 lines.
+ */
+
+import { renderCertCronMigrationRiskWidgetMarkup } from './codegen-cert-cron-widgets.js';
+import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
+import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
+import { renderGatewayMeshVectorRetentionWidgetMarkup } from './codegen-gateway-mesh-widgets.js';
+import { renderIncidentGovernanceWidgetMarkup } from './codegen-incident-widgets.js';
+import { renderK8sCdnLineageRlsWidgetMarkup } from './codegen-k8s-cdn-widgets.js';
+import { renderKanbanPostmortemFlagApiWidgetMarkup } from './codegen-kanban-postmortem-widgets.js';
+import { renderOpsCohortTopologyWidgetMarkup } from './codegen-ops-cohort-widgets.js';
+import { renderPivotCheckCascaderSlaWidgetMarkup } from './codegen-pivot-check-widgets.js';
+import { renderRolloutSchemaCostBreadcrumbWidgetMarkup } from './codegen-rollout-schema-widgets.js';
+import { renderSsoPoolReplicaFinOpsWidgetMarkup } from './codegen-sso-pool-widgets.js';
+import { renderTenantBackupDnsAbTestWidgetMarkup } from './codegen-tenant-backup-widgets.js';
+import { renderTimelineAuditRateLimitEnvWidgetMarkup } from './codegen-timeline-audit-widgets.js';
+import { renderWebhookSecretQueueComplianceWidgetMarkup } from './codegen-webhook-queue-widgets.js';
+import type { SurfaceWidget } from './types.js';
+
+export function renderExtendedSurfaceWidgetMarkup(
+  widget: SurfaceWidget,
+  innerIndent: string,
+  title: string,
+): string[] | null {
+  return (
+    renderIncidentGovernanceWidgetMarkup(widget, innerIndent, title) ??
+    renderFinOpsTraceWidgetMarkup(widget, innerIndent, title) ??
+    renderOpsCohortTopologyWidgetMarkup(widget, innerIndent, title) ??
+    renderPivotCheckCascaderSlaWidgetMarkup(widget, innerIndent, title) ??
+    renderGanttTransferDiffPermissionWidgetMarkup(widget, innerIndent, title) ??
+    renderRolloutSchemaCostBreadcrumbWidgetMarkup(widget, innerIndent, title) ??
+    renderTimelineAuditRateLimitEnvWidgetMarkup(widget, innerIndent, title) ??
+    renderKanbanPostmortemFlagApiWidgetMarkup(widget, innerIndent, title) ??
+    renderWebhookSecretQueueComplianceWidgetMarkup(widget, innerIndent, title) ??
+    renderCertCronMigrationRiskWidgetMarkup(widget, innerIndent, title) ??
+    renderTenantBackupDnsAbTestWidgetMarkup(widget, innerIndent, title) ??
+    renderSsoPoolReplicaFinOpsWidgetMarkup(widget, innerIndent, title) ??
+    renderK8sCdnLineageRlsWidgetMarkup(widget, innerIndent, title) ??
+    renderGatewayMeshVectorRetentionWidgetMarkup(widget, innerIndent, title)
+  );
+}

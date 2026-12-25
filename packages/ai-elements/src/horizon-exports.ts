@@ -672,3 +672,17 @@ export {
   type ComputerUseSummary,
   type ComputerUseSummaryInput,
 } from './components/BrowserComputerUseCard.svelte';
+
+// Horizon-38 Lane 3: pure-Tailwind KnowledgeIngestionCard.
+export {
+  default as KnowledgeIngestionCard,
+  computeKnowledgeIngestionSummary,
+  type KnowledgeDocumentEntry,
+  type KnowledgeDocumentStage,
+  type KnowledgeIngestionCardProps,
+  type KnowledgeIngestionSemanticSlot,
+  type KnowledgeIngestionStatus,
+  type KnowledgeIngestionSummary,
+  type KnowledgeIngestionSummaryInput,
+  type KnowledgePipelineKind,
+} from './components/KnowledgeIngestionCard.svelte';
