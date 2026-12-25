@@ -25,17 +25,6 @@
 .svadmin-text[data-type="warning"] { color: var(--warning); }
 .svadmin-text[data-type="danger"] { color: var(--destructive); }
 
-.svadmin-spin { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--primary); }
-.svadmin-spin__icon {
-  /* Official spin icon is 20px. The tip is 14px / 500 / primary, 6px below the icon. */
-  width: 1.25rem; height: 1.25rem; border: 2px solid color-mix(in srgb, var(--primary) 25%, transparent);
-  border-top-color: var(--primary); border-radius: 50%;
-  animation: svadmin-spin 0.8s linear infinite;
-}
-.svadmin-spin__tip { margin-top: 6px; color: var(--primary); font-size: var(--svadmin-text-body); font-weight: 500; }
-@media (prefers-reduced-motion: reduce) {
-  .svadmin-spin__icon { animation: none; }
-  }
 .svadmin-sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
@@ -44,17 +33,17 @@
 .svadmin-result { display: grid; justify-items: center; gap: 0; padding: 32px 32px 24px; text-align: center; }
 .svadmin-result__icon { display: flex; align-items: center; justify-content: center; margin-bottom: 16px; color: var(--primary); }
 .svadmin-result[data-status="success"] .svadmin-result__icon { color: var(--success); }
-.svadmin-result[data-status="warning"] .svadmin-result__icon { color: var(--warning); }
+.svadmin-result[data-status="warning"] .svadmin-result__icon,
+.svadmin-result[data-status="403"] .svadmin-result__icon { color: var(--warning); }
+.svadmin-result[data-status="404"] .svadmin-result__icon { color: var(--muted-foreground); }
 .svadmin-result[data-status="error"] .svadmin-result__icon,
-.svadmin-result[data-status="403"] .svadmin-result__icon,
-.svadmin-result[data-status="404"] .svadmin-result__icon,
 .svadmin-result[data-status="500"] .svadmin-result__icon { color: var(--destructive); }
 .svadmin-result__status { margin: 0; color: var(--primary); font-size: 0.75rem; font-weight: 600; }
 .svadmin-result[data-status="success"] .svadmin-result__status { color: var(--success); }
-.svadmin-result[data-status="warning"] .svadmin-result__status { color: var(--warning); }
+.svadmin-result[data-status="warning"] .svadmin-result__status,
+.svadmin-result[data-status="403"] .svadmin-result__status { color: var(--warning); }
+.svadmin-result[data-status="404"] .svadmin-result__status { color: var(--muted-foreground); }
 .svadmin-result[data-status="error"] .svadmin-result__status,
-.svadmin-result[data-status="403"] .svadmin-result__status,
-.svadmin-result[data-status="404"] .svadmin-result__status,
 .svadmin-result[data-status="500"] .svadmin-result__status { color: var(--destructive); }
 .svadmin-result__title { margin: 0; color: var(--foreground); font-size: 14px; font-weight: 500; line-height: 1.5715; }
 .svadmin-result__subtitle { margin: 0; max-width: 36rem; color: var(--muted-foreground); font-size: 14px; line-height: 1.5715; }
@@ -87,7 +76,6 @@
 .svadmin-item-list__title { margin: 0; color: var(--foreground); font-size: var(--svadmin-text-section); font-weight: 500; }
 .svadmin-item-list__description { margin: 0.25rem 0 0; color: var(--muted-foreground); font-size: 0.75rem; }
 
-.svadmin-tree-root,
 .svadmin-tree { margin: 0; padding: 0; list-style: none; }
 .svadmin-tree .svadmin-tree { margin-inline-start: 22px; }
 
@@ -172,7 +160,7 @@
 
 .svadmin-textarea:not(:disabled):read-only {
   background: var(--svadmin-fill-1);
-  border-color: var(--color-border-2, var(--border));
+  border-color: var(--border);
   color: var(--foreground);
   cursor: default;
 }
@@ -306,7 +294,7 @@
 }
 
 .svadmin-table-footer {
-  background: var(--color-neutral-2, var(--svadmin-fill-2, var(--muted)));
+  background: var(--svadmin-fill-2, var(--muted));
   font-weight: 500;
 }
 
@@ -757,10 +745,6 @@
   inset-inline-start: 0;
 }
 
-.svadmin-dropdown-align-center {
-  left: 50%;
-  transform: translateX(-50%);
-}
 
 .svadmin-dropdown-align-end {
   inset-inline-end: 0;
@@ -1043,7 +1027,7 @@
   width: var(--svadmin-switch-dot);
   height: var(--svadmin-switch-dot);
   border-radius: 999px;
-  background: var(--color-bg-white, #fff);
+  background: var(--primary-foreground);
   box-shadow: none;
   transform: translateX(0);
   transition:

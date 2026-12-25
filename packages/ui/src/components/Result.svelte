@@ -101,8 +101,13 @@
   );
 </script>
 
-<section class={cn("svadmin-result", slotMap.classes.root, className)} style={slotMap.styles.root} data-status={status} data-size={resolvedSize}>
-  <div class={cn(`svadmin-result__icon ${iconToneClass}`, slotMap.classes.icon)} style={slotMap.styles.icon} aria-hidden="true">
+<section
+  class={cn("svadmin-result grid justify-items-center gap-0 px-8 pt-8 pb-6 text-center", slotMap.classes.root, className)}
+  style={slotMap.styles.root}
+  data-status={status}
+  data-size={resolvedSize}
+>
+  <div class={cn(`svadmin-result__icon mb-4 flex items-center justify-center ${iconToneClass}`, slotMap.classes.icon)} style={slotMap.styles.icon} aria-hidden="true">
     {#if icon}
       {@render icon()}
     {:else if status === "403" || status === "404" || status === "500"}
@@ -112,7 +117,7 @@
     {/if}
   </div>
   {#if resolvedTitle}
-    <h2 class={cn("svadmin-result__title", slotMap.classes.title)} style={slotMap.styles.title}>
+    <h2 class={cn("svadmin-result__title m-0 text-sm font-medium leading-[1.5715] text-foreground", slotMap.classes.title)} style={slotMap.styles.title}>
       {#if typeof resolvedTitle === "string"}
         {resolvedTitle}
       {:else}
@@ -121,7 +126,7 @@
     </h2>
   {/if}
   {#if resolvedSubtitle}
-    <p class={cn("svadmin-result__subtitle", slotMap.classes.subtitle)} style={slotMap.styles.subtitle}>
+    <p class={cn("svadmin-result__subtitle m-0 max-w-xl text-sm leading-[1.5715] text-muted-foreground", slotMap.classes.subtitle)} style={slotMap.styles.subtitle}>
       {#if typeof resolvedSubtitle === "string"}
         {resolvedSubtitle}
       {:else}
@@ -130,7 +135,7 @@
     </p>
   {/if}
   {#if extra || children}
-    <div class={cn("svadmin-result__extra", slotMap.classes.extra)} style={slotMap.styles.extra} data-slot="result-extra">
+    <div class={cn("svadmin-result__extra mt-5 flex flex-wrap items-center justify-center gap-3", slotMap.classes.extra)} style={slotMap.styles.extra} data-slot="result-extra">
       {#if extra}
         {@render extra()}
       {:else if children}

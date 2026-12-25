@@ -167,20 +167,20 @@
 			.join("; ")
 	);
 	const PRESET_TOOLTIP_COLORS: Record<string, string> = {
-		red: "var(--color-red-6)",
-		orangered: "var(--color-orangered-6)",
-		orange: "var(--color-orange-6)",
-		gold: "var(--color-gold-6)",
-		yellow: "var(--color-yellow-6)",
-		lime: "var(--color-lime-6)",
-		green: "var(--color-green-6)",
-		cyan: "var(--color-cyan-6)",
-		blue: "var(--color-blue-6)",
-		brandblue: "var(--color-brandblue-6)",
-		purple: "var(--color-purple-6)",
-		pinkpurple: "var(--color-pinkpurple-6)",
-		magenta: "var(--color-magenta-6)",
-		gray: "var(--color-gray-6)",
+		red: "var(--svadmin-palette-red-6, var(--destructive))",
+		orangered: "var(--svadmin-palette-orangered-6, var(--destructive))",
+		orange: "var(--svadmin-palette-orange-6, var(--warning))",
+		gold: "var(--svadmin-palette-gold-6, var(--warning))",
+		yellow: "var(--svadmin-palette-yellow-6, var(--warning))",
+		lime: "var(--svadmin-palette-lime-6, var(--success))",
+		green: "var(--svadmin-palette-green-6, var(--success))",
+		cyan: "var(--svadmin-palette-cyan-6, var(--info))",
+		blue: "var(--svadmin-palette-blue-6, var(--info))",
+		brandblue: "var(--svadmin-palette-brandblue-6, var(--primary))",
+		purple: "var(--svadmin-palette-purple-6, var(--chart-4, var(--primary)))",
+		pinkpurple: "var(--svadmin-palette-pinkpurple-6, var(--chart-5, var(--primary)))",
+		magenta: "var(--svadmin-palette-magenta-6, var(--destructive))",
+		gray: "var(--svadmin-palette-gray-6, var(--muted-foreground))",
 	};
 
 	const resolvedColor = $derived(color ? (PRESET_TOOLTIP_COLORS[color] ?? color) : undefined);

@@ -7,6 +7,7 @@ import { renderCertCronMigrationRiskWidgetMarkup } from './codegen-cert-cron-wid
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
 import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
 import { renderGatewayMeshVectorRetentionWidgetMarkup } from './codegen-gateway-mesh-widgets.js';
+import { renderSloSbomChaosEntitlementWidgetMarkup } from './codegen-slo-sbom-widgets.js';
 import { renderIncidentGovernanceWidgetMarkup } from './codegen-incident-widgets.js';
 import { renderK8sCdnLineageRlsWidgetMarkup } from './codegen-k8s-cdn-widgets.js';
 import { renderKanbanPostmortemFlagApiWidgetMarkup } from './codegen-kanban-postmortem-widgets.js';
@@ -38,6 +39,7 @@ export function renderExtendedSurfaceWidgetMarkup(
     renderTenantBackupDnsAbTestWidgetMarkup(widget, innerIndent, title) ??
     renderSsoPoolReplicaFinOpsWidgetMarkup(widget, innerIndent, title) ??
     renderK8sCdnLineageRlsWidgetMarkup(widget, innerIndent, title) ??
-    renderGatewayMeshVectorRetentionWidgetMarkup(widget, innerIndent, title)
+    renderGatewayMeshVectorRetentionWidgetMarkup(widget, innerIndent, title) ??
+    renderSloSbomChaosEntitlementWidgetMarkup(widget, innerIndent, title)
   );
 }

@@ -299,5 +299,9 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('ApiGatewayRouteCard').components.some((c) => c.name === 'GatewayMeshVectorRetentionWidgets')).toBe(true);
     expect(searchCatalog('@RecallGapPct').components.some((c) => c.name === 'OpenUIGatewayVectorStdlib')).toBe(true);
     expect(searchCatalog('KnowledgeIngestionCard').components.some((c) => c.name === 'KnowledgeIngestionCard')).toBe(true);
+    expect(searchCatalog('DropdownButton').components.some((c) => c.name === 'CheckableTagAndDropdownButtonControls')).toBe(true);
+    expect(searchCatalog('SloBurnRateCard').components.some((c) => c.name === 'SloSbomChaosEntitlementWidgets')).toBe(true);
+    expect(searchCatalog('@BurnRateMultiplier').components.some((c) => c.name === 'OpenUISloSbomChaosStdlib')).toBe(true);
+    expect(searchCatalog('BatchInferenceJobCard').components.some((c) => c.name === 'BatchInferenceJobCard')).toBe(true);
   });
 });

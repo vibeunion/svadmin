@@ -686,3 +686,18 @@ export {
   type KnowledgeIngestionSummaryInput,
   type KnowledgePipelineKind,
 } from './components/KnowledgeIngestionCard.svelte';
+
+// Horizon-39 Lane 3: pure-Tailwind BatchInferenceJobCard.
+export {
+  default as BatchInferenceJobCard,
+  computeBatchInferenceSummary,
+  type BatchInferenceJobCardProps,
+  type BatchInferenceProvider,
+  type BatchInferenceSemanticSlot,
+  type BatchInferenceSlaWindow,
+  type BatchInferenceStatus,
+  type BatchInferenceSummary,
+  type BatchInferenceSummaryInput,
+  type BatchShardEntry,
+  type BatchShardState,
+} from './components/BatchInferenceJobCard.svelte';

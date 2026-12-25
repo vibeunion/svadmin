@@ -22,10 +22,12 @@ export const ACTION_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'connection-pool-gauge',
   'cdn-cache-analytics-card',
   'service-mesh-mtls-card',
+  'chaos-experiment-card',
 ]);
 
 export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'release-rollout-card',
+  'slo-burn-rate-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -85,6 +87,9 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'api-gateway-route-card',
   'vector-index-health-card',
   'audit-retention-policy-table',
+  'slo-burn-rate-card',
+  'sbom-vulnerability-table',
+  'quota-entitlement-table',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(
