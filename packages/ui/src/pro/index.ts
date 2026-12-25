@@ -47,7 +47,7 @@ export {
 
 // Pro Table & List workflow
 export { default as AutoTable, default as ProTable } from '../components/AutoTable.svelte';
-export type { AutoTableProps, AutoTableRowKey, ProColumnDefinition } from '../components/auto-table-types.js';
+export type { AutoTableProps } from '../components/auto-table-types.js';
 export type {
   AutoTableColumnGroup,
   AutoTableCellSpanResult,
@@ -261,7 +261,7 @@ export { useBreakpoint, type BreakpointKey, type BreakpointMap } from '../breakp
 export { default as LayoutHeader } from '../components/LayoutHeader.svelte';
 export { default as LayoutSider } from '../components/LayoutSider.svelte';
 export { default as LayoutContent } from '../components/LayoutContent.svelte';
-export { default as LayoutFooter, type LayoutFooterLink } from '../components/LayoutFooter.svelte';
+export { default as LayoutFooter } from '../components/LayoutFooter.svelte';
 export { default as AdminLockController } from '../components/AdminLockController.svelte';
 export { default as LayoutKeepAliveViewport, type PageTransitionPreset } from '../components/LayoutKeepAliveViewport.svelte';
 export { default as RichSelect } from '../components/RichSelect.svelte';

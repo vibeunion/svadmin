@@ -295,7 +295,7 @@
       data-svadmin-login-brand
       data-hero-theme={heroTheme}
       class={cn(
-        'svadmin-login-brand hidden flex-col justify-between border-e border-border p-10 lg:flex xl:p-12',
+        'svadmin-login-brand max-lg:[display:none] flex-col justify-between border-e border-border p-10 lg:flex xl:p-12',
         heroTheme === 'dark-carousel'
           ? 'svadmin-login-brand--dark border-e-[var(--svadmin-menu-dark-border)] bg-[linear-gradient(160deg,var(--svadmin-menu-dark-bg)_0%,color-mix(in_srgb,var(--primary)_26%,var(--svadmin-menu-dark-bg))_100%)] text-[var(--svadmin-menu-dark-fg)]'
           : 'bg-card',

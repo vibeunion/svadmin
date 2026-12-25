@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack, type Snippet } from 'svelte';
+  import { untrack } from 'svelte';
   import PhoneInput from '../PhoneInput.svelte';
   import { PHONE_DIAL_CODES, toE164, type PhoneDialCode } from '../phone-dial-codes.js';
   import type { FormRule } from '../form-context.svelte.js';
@@ -41,9 +41,6 @@
     colProps?: ProFormColProps | undefined;
     labelCol?: ProFormColProps | undefined;
     wrapperCol?: ProFormColProps | undefined;
-    addonBefore?: string | Snippet | undefined;
-    addonAfter?: string | Snippet | undefined;
-    formItemProps?: Record<string, unknown> | undefined;
     fieldProps?: Record<string, unknown> | undefined;
     onchange?: ((payload: ProFormPhoneObjectValue) => void) | undefined;
   }
@@ -66,9 +63,6 @@
     colProps,
     labelCol,
     wrapperCol,
-    addonBefore,
-    addonAfter,
-    formItemProps,
     fieldProps,
     onchange,
   }: ProFormPhoneProps = $props();
@@ -136,9 +130,6 @@
   {colProps}
   {labelCol}
   {wrapperCol}
-  {addonBefore}
-  {addonAfter}
-  {formItemProps}
   {fieldProps}
   value={rawValue}
 >

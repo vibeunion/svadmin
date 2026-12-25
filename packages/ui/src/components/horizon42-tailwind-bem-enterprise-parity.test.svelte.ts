@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render } from '@testing-library/svelte';
+import { createRawSnippet } from 'svelte';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -173,7 +174,8 @@ describe('Horizon-42 Wave 1: ~1,090L Anatomy Custom BEM Retirement (6/7 Anatomy 
     const panelView = render(DataPanel, {
       props: {
         title: 'Cluster Telemetry Overview',
-        subtitle: 'Realtime regional slice',
+        description: 'Realtime regional slice',
+        children: createRawSnippet(() => ({ render: () => '<span>Cluster telemetry body</span>' })),
       },
     });
     expect(panelView.getByText('Cluster Telemetry Overview')).toBeTruthy();

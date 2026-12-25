@@ -50,7 +50,7 @@ export { default as ProFormSegmented } from './ProFormSegmented.svelte';
 export { default as ProFormMentions, type ProFormMentionsProps } from './ProFormMentions.svelte';
 export { default as ProFormCheckTagGroup, type ProFormCheckTagGroupProps } from './ProFormCheckTagGroup.svelte';
 export { default as ProFormDependency } from './ProFormDependency.svelte';
-export { default as ProFormItem } from './ProFormItem.svelte';
+export { default as ProFormItem } from '../FormItem.svelte';
 export { default as ProFormGroup } from '../ProFormGroup.svelte';
 export { default as ProFormFieldSet } from '../ProFormFieldSet.svelte';
 export { default as ProFormCaptcha } from '../ProFormCaptcha.svelte';
