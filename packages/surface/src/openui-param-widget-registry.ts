@@ -47,6 +47,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'zero-trust-device-posture-card',
   'api-deprecation-sunset-card',
   'cdc-replication-slot-card',
+  'egress-allowlist-audit-card',
+  'feature-flag-blast-radius-card',
+  'db-lock-contention-card',
+  'greenops-carbon-intensity-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -132,6 +136,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'zero-trust-device-posture-card',
   'api-deprecation-sunset-card',
   'cdc-replication-slot-card',
+  'egress-allowlist-audit-card',
+  'feature-flag-blast-radius-card',
+  'db-lock-contention-card',
+  'greenops-carbon-intensity-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

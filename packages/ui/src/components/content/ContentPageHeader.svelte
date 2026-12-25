@@ -58,7 +58,7 @@
   data-density={density}
 >
   {#if breadcrumbs.length > 0}
-    <nav aria-label="Breadcrumb" class="{styles.breadcrumbs} svadmin-page-header__breadcrumbs">
+    <nav aria-label="Breadcrumb" class="{styles.breadcrumbs} mb-4 leading-normal">
       {#each breadcrumbs as crumb, index (typeof crumb === 'string' ? `${crumb}-${index}` : (crumb.href ?? `${crumb.label}-${index}`))}
         {@const crumbLabel = typeof crumb === 'string' ? crumb : crumb.label}
         {@const crumbHref = typeof crumb === 'string' ? undefined : crumb.href}
@@ -73,7 +73,7 @@
   {/if}
   <div class={styles.row}>
     <div class={styles.heading}>
-      {#if eyebrow}<p class="{styles.eyebrow} svadmin-page-header__eyebrow">{eyebrow}</p>{/if}
+      {#if eyebrow}<p class="{styles.eyebrow} leading-normal">{eyebrow}</p>{/if}
       {#if backIcon || onback || onBack}
         <div class="flex items-center gap-2">
           <button

@@ -11,6 +11,6 @@
 
 <AlertDialogPrimitive.Title
 	bind:ref
-	class={cn("svadmin-alert-dialog-title", className)}
+	class={cn("text-[length:var(--svadmin-text-section)] leading-6 font-medium text-foreground", className)}
 	{...restProps}
 />

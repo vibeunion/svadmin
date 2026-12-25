@@ -80,11 +80,11 @@
 
 <div class={cn('svadmin-page-header min-w-0', slotMap.classes.root, className)} data-size={resolvedSize} style={slotMap.styles.root}>
   {#if breadcrumb}
-    <div class="svadmin-page-header__breadcrumbs">
+    <div class="mb-4 leading-normal">
       {@render breadcrumb()}
     </div>
   {:else if showBreadcrumbs}
-    <Breadcrumbs class="svadmin-page-header__breadcrumbs" />
+    <Breadcrumbs class="mb-4 leading-normal" />
   {/if}
   <div class="flex min-w-0 flex-col gap-[var(--svadmin-page-header-gap,var(--svadmin-space-2))] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
     <div class={cn('flex min-w-0 items-center gap-sv-3 sm:flex-[1_1_var(--svadmin-chrome-basis)]', slotMap.classes.heading)} style={slotMap.styles.heading}>

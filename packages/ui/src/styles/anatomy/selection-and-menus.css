@@ -37,7 +37,6 @@
 .svadmin-item-list__item { padding: 13px 20px; border-bottom: 1px solid var(--border); }
 .svadmin-item-list__item:last-child { border-bottom: 0; }
 .svadmin-item-list__title { margin: 0; color: var(--foreground); font-size: var(--svadmin-text-section); font-weight: 500; }
-.svadmin-item-list__description { margin: 0.25rem 0 0; color: var(--muted-foreground); font-size: 0.75rem; }
 
 .svadmin-tree { margin: 0; padding: 0; list-style: none; }
 .svadmin-tree .svadmin-tree { margin-inline-start: 22px; }
@@ -64,7 +63,7 @@
 .svadmin-textarea[aria-invalid="true"],
 .svadmin-textarea[data-input-state="error"] {
   border-color: transparent;
-  background-color: var(--danger-light-1, #FFECE8);
+  background-color: var(--danger-light-1, var(--svadmin-danger-light-1));
   box-shadow: none;
 }
 .svadmin-textarea[aria-invalid="true"]:hover,
@@ -138,7 +137,6 @@
 }
 .svadmin-breadcrumb-page { color: var(--foreground); font-weight: 500; }
 
-.svadmin-alert-dialog-header,
 .svadmin-dialog-header {
   display: flex;
   flex-direction: column;
@@ -158,7 +156,6 @@
   padding: 16px 20px;
   border-top: 1px solid var(--border);
 }
-.svadmin-alert-dialog-title,
 .svadmin-dialog-title,
 .svadmin-sheet-title {
   color: var(--foreground);
@@ -430,7 +427,6 @@
   border-color: var(--border);
 }
 .svadmin-context-menu-item--disabled { background: var(--svadmin-fill-2, var(--muted)); color: var(--svadmin-text-4); opacity: 1; }
-.svadmin-tabs-scroll-btn:disabled { background: var(--svadmin-fill-2, var(--muted)); color: var(--svadmin-text-4); cursor: not-allowed; opacity: 1; }
 .svadmin-checkbox[data-size="compact"] { width: 14px; height: 14px; }
 .svadmin-checkbox-indicator { display: grid; place-content: center; color: currentColor; }
 .svadmin-checkbox-indicator svg {

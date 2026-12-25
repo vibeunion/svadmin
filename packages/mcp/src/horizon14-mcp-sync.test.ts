@@ -341,5 +341,13 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('@WalSlotRiskVerdict').components.some((c) => c.name === 'OpenUICostZtSunsetCdcStdlib')).toBe(true);
     expect(searchCatalog('@Pareto80Count').components.some((c) => c.name === 'OpenUICostZtSunsetCdcStdlib')).toBe(true);
     expect(searchCatalog('AiCircuitBreakerFallbackCard').components.some((c) => c.name === 'AiCircuitBreakerFallbackCard')).toBe(true);
+    expect(searchCatalog('ByteSizeInput').components.some((c) => c.name === 'ByteSizeEndpointSlugAndParityControls')).toBe(true);
+    expect(searchCatalog('ProFormEndpoint').components.some((c) => c.name === 'ByteSizeEndpointSlugAndParityControls')).toBe(true);
+    expect(searchCatalog('ProFormSlug').components.some((c) => c.name === 'ByteSizeEndpointSlugAndParityControls')).toBe(true);
+    expect(searchCatalog('EgressAllowlistAuditCard').components.some((c) => c.name === 'EgressFlagLockCarbonWidgets')).toBe(true);
+    expect(searchCatalog('GreenopsCarbonIntensityCard').components.some((c) => c.name === 'EgressFlagLockCarbonWidgets')).toBe(true);
+    expect(searchCatalog('@SsrfHostRisk').components.some((c) => c.name === 'OpenUIEgressLockCarbonStdlib')).toBe(true);
+    expect(searchCatalog('@GiniCoefficient').components.some((c) => c.name === 'OpenUIEgressLockCarbonStdlib')).toBe(true);
+    expect(searchCatalog('AiToolPermissionScopeCard').components.some((c) => c.name === 'AiToolPermissionScopeCard')).toBe(true);
   });
 });

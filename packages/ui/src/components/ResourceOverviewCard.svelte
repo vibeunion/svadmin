@@ -12,7 +12,7 @@
   const create = useCan(() => ({ resource: resource.name, action: 'create' }));
 </script>
 
-<section class="svadmin-resource-overview-card grid min-w-0 content-start gap-4 rounded-[4px] border border-border bg-card p-4 text-card-foreground shadow-none" aria-label={resource.label}>
+<section class="grid min-w-0 content-start gap-4 rounded-[4px] border border-border bg-card p-4 text-card-foreground shadow-none" aria-label={resource.label}>
   <h2 class="m-0 text-base font-semibold [overflow-wrap:anywhere]">{resource.label}</h2>
   {#if read.isLoading}
     <DataState state="loading" />
