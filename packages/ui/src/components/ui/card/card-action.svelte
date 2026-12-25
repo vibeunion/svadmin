@@ -13,7 +13,7 @@
 <div
 	bind:this={ref}
 	data-slot="card-action"
-	class={cn("svadmin-card-action", className)}
+	class={cn("svadmin-card-action col-start-2 row-span-2 row-start-1 self-start justify-self-end", className)}
 	{...restProps}
 >
 	{@render children?.()}

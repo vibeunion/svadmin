@@ -127,7 +127,7 @@
 <div
 	bind:this={ref}
 	data-slot="dropdown-menu"
-	class={cn("svadmin-dropdown-menu", className)}
+	class={cn("svadmin-dropdown-menu relative inline-block", className)}
 	{...restProps}
 >
 	{@render children?.()}

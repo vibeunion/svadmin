@@ -13,7 +13,7 @@
 <div
 	bind:this={ref}
 	data-slot="card-footer"
-	class={cn("svadmin-card-footer", className)}
+	class={cn("svadmin-card-footer flex items-center rounded-b-lg bg-muted/50 p-4 in-data-[size=sm]:p-3", className)}
 	{...restProps}
 >
 	{@render children?.()}

@@ -1,6 +1,8 @@
 <script lang="ts">
   import { captureAdminContext, type MenuItem } from '@svadmin/core';
+  import { isRtlLocale } from '@svadmin/core/locales/loader';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { hasComponentConfig, isRtlDirection, useComponentConfig } from './component-config.js';
   import * as Collapsible from './ui/collapsible/index.js';
   import * as Tooltip from './ui/tooltip/index.js';
   import { Badge } from './ui/badge/index.js';
@@ -36,6 +38,12 @@
   } = $props();
   const adminContext = captureAdminContext();
   const i18n = useTranslation();
+  const componentConfig = useComponentConfig();
+  const componentConfigActive = hasComponentConfig();
+  const isRtl = $derived(
+    isRtlDirection(typeof document !== 'undefined' ? document.documentElement : null, componentConfigActive ? componentConfig.direction : undefined)
+      || isRtlLocale(i18n.locale),
+  );
 
   function getIcon(name?: unknown): IconComponent {
     const fallback = (depth === 0 ? Settings : Circle) as IconComponent;
@@ -152,7 +160,7 @@
             }}
           >
             <span class="truncate">{getLabel(child)}</span>
-            <ChevronRight class="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden="true" />
+            <ChevronRight class="h-3.5 w-3.5 shrink-0 opacity-60 rtl:rotate-180" aria-hidden="true" />
           </button>
           {#if subOpen}
             <div
@@ -213,7 +221,7 @@
             <ChevronDown class="h-3.5 w-3.5 shrink-0 text-sidebar-foreground/40 transition-transform duration-200 {effectiveOpen ? 'rotate-180' : ''}" />
           </span>
         </Collapsible.Trigger>
-        <Collapsible.Content class="svadmin-sidebar-submenu-content">
+        <Collapsible.Content class="overflow-hidden data-[state=open]:animate-[svadmin-submenu-expand_var(--svadmin-duration-2)_var(--svadmin-easing-standard)] motion-reduce:data-[state=open]:animate-none">
           <div class="relative mt-[2px]">
             <div class="absolute start-[19px] top-0 bottom-0 w-px bg-border/60"></div>
             <div class="space-y-[1px]">
@@ -245,7 +253,7 @@
         </span>
         <ChevronDown class="h-3 w-3 shrink-0 text-sidebar-foreground/35 transition-transform duration-200 {isOpen ? 'rotate-180' : ''}" />
       </Collapsible.Trigger>
-      <Collapsible.Content class="svadmin-sidebar-submenu-content">
+      <Collapsible.Content class="overflow-hidden data-[state=open]:animate-[svadmin-submenu-expand_var(--svadmin-duration-2)_var(--svadmin-easing-standard)] motion-reduce:data-[state=open]:animate-none">
         <div class="space-y-[1px] mt-[1px]">
           {#each item.children as child, _i (_i)}
             <SidebarItem item={child} {currentPath} {collapsed} depth={depth + 1} {menuItemRender} {subMenuItemRender} />
@@ -327,7 +335,7 @@
         </a>
       {/snippet}
     </Tooltip.Trigger>
-    <Tooltip.Content side="right">
+    <Tooltip.Content side={isRtl ? 'left' : 'right'}>
       {label}
     </Tooltip.Content>
   </Tooltip.Root>

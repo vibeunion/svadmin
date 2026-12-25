@@ -62,8 +62,8 @@
   });
 </script>
 
-<div class={cn('svadmin-filter-toolbar', className)} data-svadmin-filter-toolbar data-advanced-open={advanced && advancedOpen ? 'true' : 'false'}>
-  <div class="svadmin-filter-toolbar__row">
+<div class={cn('svadmin-filter-toolbar min-w-0', className)} data-svadmin-filter-toolbar data-advanced-open={advanced && advancedOpen ? 'true' : 'false'}>
+  <div class="flex min-w-0 flex-col gap-sv-2 sm:flex-row sm:flex-wrap sm:items-center">
     {#if showSearch}
       <div class="svadmin-filter-toolbar__search">
         <Search class="svadmin-filter-toolbar__search-icon" aria-hidden="true" />
@@ -84,13 +84,13 @@
             title={resolvedClearLabel}
             onclick={clearSearch}
           >
-            <X class="svadmin-filter-toolbar__control-icon" aria-hidden="true" />
+            <X class="size-[var(--svadmin-space-3)]" aria-hidden="true" />
           </Button>
         {/if}
       </div>
     {/if}
     {#if filters && !mobile}
-      <div class="svadmin-filter-toolbar__filters">
+      <div class="flex min-w-0 flex-wrap items-center gap-sv-2">
         {@render filters()}
       </div>
     {/if}
@@ -98,27 +98,30 @@
       <Button
         variant={advancedOpen ? 'secondary' : 'outline'}
         size="default"
-        class="svadmin-filter-toolbar__toggle"
+        class="h-[var(--svadmin-filter-control-height)] max-w-full shrink-0 gap-sv-2 whitespace-normal text-[length:var(--svadmin-filter-control-font)] [overflow-wrap:anywhere]"
         onclick={() => advancedOpen = !advancedOpen}
         aria-expanded={advancedOpen}
         aria-controls={advancedPanelId}
       >
-        <SlidersHorizontal class="svadmin-filter-toolbar__control-icon" aria-hidden="true" />
+        <SlidersHorizontal class="size-[var(--svadmin-space-3)]" aria-hidden="true" />
         <span>{resolvedAdvancedLabel}</span>
         {#if activeFilterCount > 0}
-          <Badge variant="secondary" class="svadmin-filter-toolbar__count">
+          <Badge
+            variant="secondary"
+            class="ms-sv-1 h-[var(--svadmin-space-4)] min-h-[var(--svadmin-space-4)] min-w-[var(--svadmin-space-4)] px-sv-1 py-0 text-sv-caption leading-none font-semibold tabular-nums"
+          >
             {activeFilterCount}
           </Badge>
         {/if}
         {#if advancedOpen}
-          <ChevronUp class="svadmin-filter-toolbar__chevron" aria-hidden="true" />
+          <ChevronUp class="ms-sv-1 size-[var(--svadmin-space-3)] text-muted-foreground" aria-hidden="true" />
         {:else}
-          <ChevronDown class="svadmin-filter-toolbar__chevron" aria-hidden="true" />
+          <ChevronDown class="ms-sv-1 size-[var(--svadmin-space-3)] text-muted-foreground" aria-hidden="true" />
         {/if}
       </Button>
     {/if}
     {#if actions}
-      <div class="svadmin-filter-toolbar__actions">
+      <div class="flex min-w-0 flex-wrap items-center gap-sv-2">
         {@render actions()}
       </div>
     {/if}

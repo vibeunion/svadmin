@@ -218,7 +218,7 @@ describe('R4-1A P0 component visual fixes & ConfigProvider wiring', () => {
       const badgeView = render(Badge, { props: { color, count: 3, children: textSnippet('Item') } });
       const countEl = badgeView.container.querySelector('[data-slot="badge-count"]') as HTMLElement;
       expect(countEl.getAttribute('data-color')).toBe(color);
-      expect(countEl.getAttribute('style')).toContain(`var(--color-${color}-6)`);
+      expect(countEl.getAttribute('style')).toContain(`var(--svadmin-palette-${color}-6)`);
       badgeView.unmount();
 
       const tagView = render(Tag, { props: { color, children: textSnippet(color) } });
@@ -340,7 +340,7 @@ describe('R5-2A design-token alignment & base component refinements', () => {
     expect(darkSiderStart).toBeGreaterThan(-1);
     const darkSiderSlice = legacyCss.slice(darkSiderStart, legacyCss.indexOf('/* Live font-size', darkSiderStart));
     expect(darkSiderSlice).toContain('var(--svadmin-menu-dark-bg)');
-    expect(darkSiderSlice).toContain('var(--color-bg-white)');
+    expect(darkSiderSlice).toContain('var(--svadmin-text-white, Canvas)');
     expect(darkSiderSlice).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
 
     expect(legacyCss).toContain(

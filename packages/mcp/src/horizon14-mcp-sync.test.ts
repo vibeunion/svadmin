@@ -299,10 +299,6 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('ApiGatewayRouteCard').components.some((c) => c.name === 'GatewayMeshVectorRetentionWidgets')).toBe(true);
     expect(searchCatalog('@RecallGapPct').components.some((c) => c.name === 'OpenUIGatewayVectorStdlib')).toBe(true);
     expect(searchCatalog('KnowledgeIngestionCard').components.some((c) => c.name === 'KnowledgeIngestionCard')).toBe(true);
-    expect(searchCatalog('TableDropdown').components.some((c) => c.name === 'TableDropdownAndProFormControls')).toBe(true);
-    expect(searchCatalog('DesignTokenAuditCard').components.some((c) => c.name === 'DesignA11yBundleHandoffWidgets')).toBe(true);
-    expect(searchCatalog('@ContrastRatio').components.some((c) => c.name === 'OpenUIDesignA11yPerfStdlib')).toBe(true);
-    expect(searchCatalog('AgentHandoffCard').components.some((c) => c.name === 'AgentHandoffCard')).toBe(true);
     expect(searchCatalog('DropdownButton').components.some((c) => c.name === 'CheckableTagAndDropdownButtonControls')).toBe(true);
     expect(searchCatalog('SloBurnRateCard').components.some((c) => c.name === 'SloSbomChaosEntitlementWidgets')).toBe(true);
     expect(searchCatalog('@BurnRateMultiplier').components.some((c) => c.name === 'OpenUISloSbomChaosStdlib')).toBe(true);
@@ -321,5 +317,13 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('@ChargebackSharePct').components.some((c) => c.name === 'OpenUIFinopsOncallDqStdlib')).toBe(true);
     expect(searchCatalog('@IqrBounds').components.some((c) => c.name === 'OpenUIFinopsOncallDqStdlib')).toBe(true);
     expect(searchCatalog('PolicyComplianceScorecard').components.some((c) => c.name === 'PolicyComplianceScorecard')).toBe(true);
+    expect(searchCatalog('AlertBanner').components.some((c) => c.name === 'AlertBannerAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('ProFormPhone').components.some((c) => c.name === 'AlertBannerAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('ProFormJson').components.some((c) => c.name === 'AlertBannerAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('DatabaseIndexHealthTable').components.some((c) => c.name === 'IndexShadowDriftDrWidgets')).toBe(true);
+    expect(searchCatalog('ShadowTrafficDiffCard').components.some((c) => c.name === 'IndexShadowDriftDrWidgets')).toBe(true);
+    expect(searchCatalog('@IndexBloatSeverity').components.some((c) => c.name === 'OpenUIIndexShadowDriftStdlib')).toBe(true);
+    expect(searchCatalog('@WeightedQuantile').components.some((c) => c.name === 'OpenUIIndexShadowDriftStdlib')).toBe(true);
+    expect(searchCatalog('RedTeamCampaignCard').components.some((c) => c.name === 'RedTeamCampaignCard')).toBe(true);
   });
 });

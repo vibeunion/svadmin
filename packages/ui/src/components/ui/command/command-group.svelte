@@ -23,7 +23,7 @@
 	bind:ref
 	data-slot="command-group"
 	data-cmdk-group=""
-	class={cn("svadmin-command-group", className)}
+	class={cn("svadmin-command-group overflow-hidden p-1 text-foreground", className)}
 	{...definedOptions({ "value": value ?? heading })}
 	{...definedOptions({ "forceMount": alwaysRender ?? forceMount })}
 	{...restProps}
@@ -32,7 +32,7 @@
 		<CommandPrimitive.GroupHeading
 			data-slot="command-group-heading"
 			data-cmdk-group-heading=""
-			class="svadmin-command-heading"
+			class="svadmin-command-heading px-2 py-1.5 text-xs font-medium text-muted-foreground"
 		>
 			{heading}
 		</CommandPrimitive.GroupHeading>

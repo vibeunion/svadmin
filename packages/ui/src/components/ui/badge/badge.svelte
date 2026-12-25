@@ -92,20 +92,20 @@
 	});
 
 	const PRESET_BADGE_COLORS: Record<string, string> = {
-		red: 'var(--color-red-6)',
-		orangered: 'var(--color-orangered-6)',
-		orange: 'var(--color-orange-6)',
-		gold: 'var(--color-gold-6)',
-		yellow: 'var(--color-yellow-6)',
-		lime: 'var(--color-lime-6)',
-		green: 'var(--color-green-6)',
-		cyan: 'var(--color-cyan-6)',
-		blue: 'var(--color-blue-6)',
-		brandblue: 'var(--color-brandblue-6)',
-		purple: 'var(--color-purple-6)',
-		pinkpurple: 'var(--color-pinkpurple-6)',
-		magenta: 'var(--color-magenta-6)',
-		gray: 'var(--color-gray-6)',
+		red: 'var(--svadmin-palette-red-6)',
+		orangered: 'var(--svadmin-palette-orangered-6)',
+		orange: 'var(--svadmin-palette-orange-6)',
+		gold: 'var(--svadmin-palette-gold-6)',
+		yellow: 'var(--svadmin-palette-yellow-6)',
+		lime: 'var(--svadmin-palette-lime-6)',
+		green: 'var(--svadmin-palette-green-6)',
+		cyan: 'var(--svadmin-palette-cyan-6)',
+		blue: 'var(--svadmin-palette-blue-6)',
+		brandblue: 'var(--svadmin-palette-brandblue-6)',
+		purple: 'var(--svadmin-palette-purple-6)',
+		pinkpurple: 'var(--svadmin-palette-pinkpurple-6)',
+		magenta: 'var(--svadmin-palette-magenta-6)',
+		gray: 'var(--svadmin-palette-gray-6)',
 	};
 
 	const isPresetColor = $derived(Boolean(color && color in PRESET_BADGE_COLORS));

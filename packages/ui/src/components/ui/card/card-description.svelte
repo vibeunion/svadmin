@@ -13,7 +13,7 @@
 <p
 	bind:this={ref}
 	data-slot="card-description"
-	class={cn("svadmin-card-description", className)}
+	class={cn("svadmin-card-description text-sm text-muted-foreground", className)}
 	{...restProps}
 >
 	{@render children?.()}

@@ -41,7 +41,7 @@
 	bind:value
 	data-slot="command"
 	data-cmdk-root=""
-	class={cn("svadmin-command", slotMap.classes.root, className)}
+	class={cn("svadmin-command flex size-full flex-col overflow-hidden rounded-md bg-popover text-popover-foreground", slotMap.classes.root, className)}
 	style={slotMap.styles.root}
 	{...restProps}
 >

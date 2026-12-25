@@ -94,7 +94,11 @@
 
 <svelte:window onkeydown={onKeydown} />
 
-<a class="svadmin-app-shell__skip" href="#{mainId}" onclick={focusMain}>{resolvedSkipLabel}</a>
+<a
+  class="svadmin-app-shell__skip fixed start-sv-2 top-sv-2 z-60 -translate-y-[calc(var(--svadmin-space-6)+var(--svadmin-space-5))] rounded-md border border-border bg-card px-sv-3 py-sv-2 text-sv-caption font-semibold text-foreground focus-visible:translate-y-0 focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-ring"
+  href="#{mainId}"
+  onclick={focusMain}
+>{resolvedSkipLabel}</a>
 
 <div
   class={cn('svadmin-app-shell', slotMap.classes.root, className)}
@@ -106,11 +110,11 @@
   data-width={width}
   data-scroll-owner={scrollOwner}
 >
-  <header class={cn("svadmin-app-shell__topbar", slotMap.classes.header)} style={slotMap.styles.header} data-slot="app-shell-topbar">
+  <header class={cn('svadmin-app-shell__topbar', slotMap.classes.header)} style={slotMap.styles.header} data-slot="app-shell-topbar">
     {#if sidebar}
       <button
         type="button"
-        class="svadmin-app-shell__mobile-toggle h-[var(--svadmin-control-h)] w-[var(--svadmin-control-h)] shrink-0 cursor-pointer items-center justify-center rounded-md border border-border bg-background text-foreground hover:bg-muted focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-ring"
+        class="svadmin-app-shell__mobile-toggle inline-flex h-[var(--svadmin-control-h)] w-[var(--svadmin-control-h)] shrink-0 cursor-pointer items-center justify-center rounded-md border border-border bg-background text-foreground hover:bg-muted focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-ring lg:hidden"
         data-slot="app-shell-mobile-toggle"
         aria-controls={sidebarId}
         aria-expanded={mobileOpen ? 'true' : 'false'}
@@ -125,26 +129,31 @@
       </button>
     {/if}
     {#if topbarStart}
-      <div class="svadmin-app-shell__topbar-start">{@render topbarStart()}</div>
+      <div class="flex min-w-0 items-center gap-sv-2">{@render topbarStart()}</div>
     {/if}
-    <div class="svadmin-app-shell__topbar-main">{@render topbar?.()}</div>
+    <div class="flex min-w-0 flex-1 items-center gap-sv-3">{@render topbar?.()}</div>
     {#if topbarEnd}
-      <div class="svadmin-app-shell__topbar-end">{@render topbarEnd()}</div>
+      <div class="flex min-w-0 shrink-0 items-center justify-end gap-sv-2">{@render topbarEnd()}</div>
     {/if}
   </header>
 
   {#if sidebar}
     <nav
       id={sidebarId}
-      class={cn("svadmin-app-shell__sidebar", slotMap.classes.sidebar)}
+      class={cn('svadmin-app-shell__sidebar', slotMap.classes.sidebar)}
       style={slotMap.styles.sidebar}
       aria-label={resolvedLabel}
       data-slot="app-shell-sidebar"
       data-sidebar-footer={sidebarFooter ? 'true' : undefined}
     >
-      <div class="svadmin-app-shell__sidebar-inner">{@render sidebar()}</div>
+      <div
+        class={cn(
+          'svadmin-app-shell__sidebar-inner flex min-w-0 flex-1 flex-col gap-sv-2 px-sv-2 py-sv-3',
+          sidebarFooter && 'min-h-0 overflow-y-auto overscroll-contain',
+        )}
+      >{@render sidebar()}</div>
       {#if sidebarFooter}
-        <div class="svadmin-app-shell__sidebar-footer" data-slot="app-shell-sidebar-footer">
+        <div class="min-w-0 shrink-0 border-t border-sidebar-border px-sv-2 py-sv-3" data-slot="app-shell-sidebar-footer">
           {@render sidebarFooter()}
         </div>
       {/if}
@@ -159,18 +168,34 @@
     ></button>
   {/if}
 
-  <main id={mainId} class={cn("svadmin-app-shell__main focus-visible:outline-none", slotMap.classes.main)} style={slotMap.styles.main} tabindex="-1">
+  <main
+    id={mainId}
+    class={cn(
+      'svadmin-app-shell__main [grid-area:main] flex min-h-0 min-w-0 flex-col focus-visible:outline-none',
+      scrollOwner === 'main' && 'overflow-auto overscroll-contain',
+      slotMap.classes.main,
+    )}
+    style={slotMap.styles.main}
+    tabindex="-1"
+  >
     <div class="svadmin-app-shell__body" data-slot="app-shell-body">
-      <div class="svadmin-app-shell__content" data-slot="app-shell-content">
+      <div class="svadmin-app-shell__content grid min-w-0 gap-[var(--svadmin-section-gap)]" data-slot="app-shell-content">
         {@render children()}
       </div>
       {#if aside}
-        <aside class="svadmin-app-shell__aside" data-slot="app-shell-aside">{@render aside()}</aside>
+        <aside class="grid min-w-0 gap-[var(--svadmin-section-gap)]" data-slot="app-shell-aside">{@render aside()}</aside>
       {/if}
     </div>
   </main>
 
   {#if footer}
-    <footer class={cn("svadmin-app-shell__footer", slotMap.classes.footer)} style={slotMap.styles.footer} data-slot="app-shell-footer">{@render footer()}</footer>
+    <footer
+      class={cn(
+        'svadmin-app-shell__footer [grid-area:footer] mx-auto flex w-full max-w-[var(--svadmin-shell-max)] flex-wrap items-center justify-between gap-sv-2 border-t border-border text-sv-caption text-muted-foreground',
+        slotMap.classes.footer,
+      )}
+      style={slotMap.styles.footer}
+      data-slot="app-shell-footer"
+    >{@render footer()}</footer>
   {/if}
 </div>

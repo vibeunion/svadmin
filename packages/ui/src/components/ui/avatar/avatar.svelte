@@ -189,7 +189,7 @@
 			data-slot="avatar"
 			{src}
 			{alt}
-			class={cn("svadmin-avatar-image rounded-[inherit]", slotMap.classes.image)}
+			class={cn("svadmin-avatar-image block aspect-square size-full rounded-[inherit] object-cover", slotMap.classes.image)}
 			style={slotMap.styles.image}
 			onerror={() => { imgError = true; }}
 			{...restProps}

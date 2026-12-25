@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack, type Snippet } from 'svelte';
+  import { untrack } from 'svelte';
   import RangeSlider, { type RangeSliderValue } from '../RangeSlider.svelte';
   import type { FormRule } from '../form-context.svelte.js';
   import type { ProFormColProps } from '../auto-form-pro-utils.js';
@@ -37,9 +37,6 @@
     colProps?: ProFormColProps | undefined;
     labelCol?: ProFormColProps | undefined;
     wrapperCol?: ProFormColProps | undefined;
-    addonBefore?: string | Snippet | undefined;
-    addonAfter?: string | Snippet | undefined;
-    formItemProps?: Record<string, unknown> | undefined;
     fieldProps?: Record<string, unknown> | undefined;
     onchange?: ((value: RangeSliderValue) => void) | undefined;
   }
@@ -67,9 +64,6 @@
     colProps,
     labelCol,
     wrapperCol,
-    addonBefore,
-    addonAfter,
-    formItemProps,
     fieldProps,
     onchange,
   }: ProFormRangeSliderProps = $props();
@@ -120,9 +114,6 @@
   {colProps}
   {labelCol}
   {wrapperCol}
-  {addonBefore}
-  {addonAfter}
-  {formItemProps}
   {fieldProps}
   value={currentValue}
 >

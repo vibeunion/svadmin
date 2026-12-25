@@ -177,10 +177,10 @@ describe('Horizon-14 h14-2: official flat micro-pixels, palette, sticky shadows,
     const inputsCss = readResolvedCssFile(resolve(uiRoot, 'src/styles/anatomy/inputs-and-dialogs.css'));
     expect(inputsCss).toContain('box-shadow: none;');
     expect(inputsCss).toContain('[data-scroll-start="true"] [data-sticky="left"]');
-    expect(inputsCss).toContain('box-shadow: 6px 0 16px -4px rgb(0 0 0 / 0.08);');
+    expect(inputsCss).toContain('box-shadow: 6px 0 16px -4px color-mix(in oklch, var(--foreground) 12%, transparent);');
     expect(inputsCss).toContain('[data-scroll-end="true"] [data-sticky="right"]');
-    expect(inputsCss).toContain('box-shadow: -6px 0 16px -4px rgb(0 0 0 / 0.08);');
-    expect(inputsCss).toContain('box-shadow: 6px 0 16px -4px rgb(0 0 0 / 0.32);');
+    expect(inputsCss).toContain('box-shadow: -6px 0 16px -4px color-mix(in oklch, var(--foreground) 12%, transparent);');
+    expect(inputsCss).toContain('box-shadow: 6px 0 16px -4px color-mix(in oklch, CanvasText 32%, transparent);');
     expect(resolvedCss).toContain('--svadmin-icon-stroke-width: 1.6;');
   });
 

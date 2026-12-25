@@ -432,7 +432,7 @@
   {/snippet}
   {#snippet layoutBodyColumns()}
     {#if isSplit}
-      <div class="svadmin-layout__split-rail fixed inset-y-0 start-0 z-30 hidden md:flex">
+      <div class="svadmin-layout__split-rail fixed inset-y-0 start-0 z-30 max-md:[display:none] md:flex">
         {#await getSplitRailModule() then splitRailModule}
           <splitRailModule.default
             items={topLevelMenu}

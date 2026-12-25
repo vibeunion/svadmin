@@ -87,7 +87,13 @@
 	disabled={disabled}
 	aria-selected={isActive}
 	tabindex={tabindex ?? (isActive ? 0 : -1)}
-	class={cn("svadmin-tabs-trigger", tabs?.classNames?.trigger, className)}
+	class={cn(
+		"svadmin-tabs-trigger",
+		tabs?.variant === "rounded" &&
+			"h-7 rounded-full bg-transparent px-3 hover:enabled:data-[state=inactive]:bg-[var(--svadmin-fill-2,var(--muted))] hover:enabled:data-[state=inactive]:text-foreground data-[state=active]:bg-[var(--primary-light-1,color-mix(in_srgb,var(--primary)_14%,transparent))] data-[state=active]:font-medium data-[state=active]:text-primary data-[state=active]:shadow-none",
+		tabs?.classNames?.trigger,
+		className,
+	)}
 	style={joinInlineStyles(typeof styleProp === "string" ? styleProp : undefined, tabs?.anatomy?.styles.trigger)}
 	{...restProps}
 	onclick={handleClick}

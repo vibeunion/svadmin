@@ -432,7 +432,7 @@
   class={layout === 'split' ? 'svadmin-login-shell--split grid min-h-screen lg:grid-cols-[minmax(20rem,0.88fr)_minmax(0,1.12fr)]' : undefined}
 >
   {#if layout === 'split'}
-    <aside data-svadmin-login-brand class="svadmin-login-brand hidden flex-col justify-between border-e border-border bg-muted/50 p-10 text-foreground lg:flex">
+    <aside data-svadmin-login-brand class="svadmin-login-brand max-lg:[display:none] flex-col justify-between border-e border-border bg-muted/50 p-10 text-foreground lg:flex">
       {#if hero}
         {@render hero()}
       {:else}

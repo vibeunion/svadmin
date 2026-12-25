@@ -739,3 +739,18 @@ export {
   type PolicyComplianceVerdict,
   type PolicyControlStatus,
 } from './components/PolicyComplianceScorecard.svelte';
+
+// Horizon-42 Lane 3: pure-Tailwind RedTeamCampaignCard.
+export {
+  default as RedTeamCampaignCard,
+  computeRedTeamCampaignSummary,
+  type RedTeamAttackSuite,
+  type RedTeamCampaignCardProps,
+  type RedTeamCampaignPosture,
+  type RedTeamCampaignSummary,
+  type RedTeamCampaignSummaryInput,
+  type RedTeamProbeOutcome,
+  type RedTeamProbeSeverity,
+  type RedTeamProbeVectorItem,
+  type RedTeamSemanticSlot,
+} from './components/RedTeamCampaignCard.svelte';

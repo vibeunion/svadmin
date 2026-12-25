@@ -49,3 +49,5 @@ export * from './dora-waf-gpu-freeze-definitions.js';
 export * from './openui-dora-gpu-waf-stdlib.js';
 export * from './finops-oncall-dq-model-definitions.js';
 export * from './openui-finops-oncall-dq-stdlib.js';
+export * from './index-shadow-drift-dr-definitions.js';
+export * from './openui-index-shadow-drift-stdlib.js';

@@ -135,3 +135,32 @@ export {
 } from './components/pro-form/ProFormCheckCardGroup.svelte';
 export { default as ProFormCheckboxGroup } from './components/pro-form/ProFormCheckbox.svelte';
 export { default as ProFormRadioGroup } from './components/pro-form/ProFormRadio.svelte';
+
+// Horizon-42 Enterprise UI & ProForm parity exports (AlertBanner, ProFormPhone, ProFormInputPair, ProFormJson, ProFormCode & range/search aliases)
+export {
+  default as AlertBanner,
+  type AlertBannerProps,
+  type AlertBannerTone,
+} from './components/AlertBanner.svelte';
+export {
+  default as ProFormPhone,
+  type ProFormPhoneProps,
+  type ProFormPhoneValue,
+  type ProFormPhoneObjectValue,
+} from './components/pro-form/ProFormPhone.svelte';
+export {
+  default as ProFormInputPair,
+  type ProFormInputPairProps,
+} from './components/pro-form/ProFormInputPair.svelte';
+export {
+  default as ProFormJson,
+  type ProFormJsonProps,
+} from './components/pro-form/ProFormJson.svelte';
+export {
+  default as ProFormCode,
+  type ProFormCodeProps,
+} from './components/pro-form/ProFormCode.svelte';
+export { default as ProFormSearchSelect } from './components/pro-form/ProFormSelect.svelte';
+export { default as ProFormDateRange } from './components/pro-form/ProFormDateRangePicker.svelte';
+export { default as ProFormDateTimeRange } from './components/pro-form/ProFormDateTimeRangePicker.svelte';
+export { default as ProFormTimeRange } from './components/pro-form/ProFormTimeRangePicker.svelte';

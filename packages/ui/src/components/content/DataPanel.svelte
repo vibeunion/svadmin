@@ -59,7 +59,10 @@
 </script>
 
 <section
-  class={cn('svadmin-data-panel', className)}
+  class={cn(
+    'svadmin-data-panel grid min-w-0 grid-cols-[minmax(0,1fr)] content-start overflow-hidden rounded-lg border border-border bg-card text-card-foreground',
+    className,
+  )}
   data-svadmin-data-panel
   data-padding={padding}
   data-collapsible={collapsible && title ? 'true' : undefined}
@@ -67,13 +70,25 @@
   aria-labelledby={title ? headingId : undefined}
 >
   {#if title}
-    <header class="svadmin-data-panel__header" data-slot="data-panel-header">
-      <div class="svadmin-data-panel__heading">
-        <svelte:element this={headingLevel} id={headingId} class="svadmin-data-panel__title">
+    <header
+      class={cn(
+        'flex min-w-0 flex-wrap items-start justify-between gap-sv-3',
+        padding === 'none'
+          ? cn('px-sv-5 py-sv-4', (!collapsible || isOpen) && 'border-b border-border')
+          : cn('p-[var(--svadmin-panel-padding)]', (!collapsible || isOpen) && 'pb-0'),
+      )}
+      data-slot="data-panel-header"
+    >
+      <div class="grid min-w-0 flex-1 gap-sv-1">
+        <svelte:element
+          this={headingLevel}
+          id={headingId}
+          class="m-0 text-sv-section leading-sv-tight font-semibold text-foreground [overflow-wrap:anywhere]"
+        >
           {#if collapsible}
             <button
               type="button"
-              class="svadmin-data-panel__toggle"
+              class="inline-flex max-w-full cursor-pointer items-center gap-sv-2 rounded-sm border-0 bg-transparent p-0 text-start font-inherit text-inherit focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-ring"
               aria-expanded={isOpen}
               aria-controls={bodyId}
               onclick={toggle}
@@ -81,7 +96,10 @@
               <span>{title}</span>
               <ChevronDown
                 aria-hidden="true"
-                class={isOpen ? 'svadmin-data-panel__chevron svadmin-data-panel__chevron--open' : 'svadmin-data-panel__chevron'}
+                class={cn(
+                  'size-[var(--svadmin-space-4)] shrink-0 text-muted-foreground transition-transform duration-150 ease-out',
+                  isOpen && 'rotate-180',
+                )}
               />
             </button>
           {:else}
@@ -89,13 +107,15 @@
           {/if}
         </svelte:element>
         {#if description}
-          <p class="svadmin-data-panel__description">{description}</p>
+          <p class="m-0 max-w-sv-measure text-sv-body leading-sv-body text-muted-foreground [overflow-wrap:anywhere]">
+            {description}
+          </p>
         {/if}
       </div>
       {#if (summary && !isOpen) || actions}
-        <div class="svadmin-data-panel__actions">
+        <div class="flex shrink-0 flex-wrap items-center gap-sv-2">
           {#if summary && !isOpen}
-            <div class="svadmin-data-panel__summary" data-slot="data-panel-summary">{@render summary()}</div>
+            <div class="text-sv-caption text-muted-foreground" data-slot="data-panel-summary">{@render summary()}</div>
           {/if}
           {#if actions}{@render actions()}{/if}
         </div>
@@ -103,9 +123,20 @@
     </header>
   {/if}
   {#if isOpen}
-    <div id={bodyId} class="svadmin-data-panel__body" data-slot="data-panel-body">{@render children()}</div>
+    <div
+      id={bodyId}
+      class={cn('grid min-w-0 p-[var(--svadmin-panel-padding)]', padding === 'none' ? 'gap-0' : 'gap-sv-4')}
+      data-slot="data-panel-body"
+    >
+      {@render children?.()}
+    </div>
     {#if footer}
-      <footer class="svadmin-data-panel__footer" data-slot="data-panel-footer">{@render footer()}</footer>
+      <footer
+        class="flex flex-wrap items-center justify-end gap-sv-2 border-t border-border px-sv-5 py-sv-3 text-sv-caption text-muted-foreground"
+        data-slot="data-panel-footer"
+      >
+        {@render footer()}
+      </footer>
     {/if}
   {/if}
 </section>

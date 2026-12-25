@@ -19,7 +19,7 @@
 	bind:ref
 	data-slot="command-separator"
 	data-cmdk-separator=""
-	class={cn("svadmin-command-separator", className)}
+	class={cn("svadmin-command-separator -mx-1 my-1 h-px bg-border", className)}
 	{...definedOptions({ "forceMount": alwaysRender ?? forceMount })}
 	{...restProps}
 />

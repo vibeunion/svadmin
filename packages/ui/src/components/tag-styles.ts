@@ -20,56 +20,56 @@ export type TagShape = 'square' | 'round';
 
 export const PRESET_TAG_COLOR_CLASSES: Readonly<Record<string, { readonly fill: string; readonly border: string }>> = {
   red: {
-    fill: 'bg-[var(--color-red-1)] text-[var(--color-red-6)]',
-    border: 'border-[var(--color-red-3)]',
+    fill: 'bg-[var(--svadmin-palette-red-1)] text-[var(--svadmin-palette-red-6)]',
+    border: 'border-[var(--svadmin-palette-red-3)]',
   },
   orangered: {
-    fill: 'bg-[var(--color-orangered-1)] text-[var(--color-orangered-6)]',
-    border: 'border-[var(--color-orangered-3)]',
+    fill: 'bg-[var(--svadmin-palette-orangered-1)] text-[var(--svadmin-palette-orangered-6)]',
+    border: 'border-[var(--svadmin-palette-orangered-3)]',
   },
   orange: {
-    fill: 'bg-[var(--color-orange-1)] text-[var(--color-orange-6)]',
-    border: 'border-[var(--color-orange-3)]',
+    fill: 'bg-[var(--svadmin-palette-orange-1)] text-[var(--svadmin-palette-orange-6)]',
+    border: 'border-[var(--svadmin-palette-orange-3)]',
   },
   gold: {
-    fill: 'bg-[var(--color-gold-1)] text-[var(--color-gold-7)]',
-    border: 'border-[var(--color-gold-3)]',
+    fill: 'bg-[var(--svadmin-palette-gold-1)] text-[var(--svadmin-palette-gold-7)]',
+    border: 'border-[var(--svadmin-palette-gold-3)]',
   },
   yellow: {
-    fill: 'bg-[var(--color-yellow-1)] text-[var(--color-yellow-7)]',
-    border: 'border-[var(--color-yellow-3)]',
+    fill: 'bg-[var(--svadmin-palette-yellow-1)] text-[var(--svadmin-palette-yellow-7)]',
+    border: 'border-[var(--svadmin-palette-yellow-3)]',
   },
   lime: {
-    fill: 'bg-[var(--color-lime-1)] text-[var(--color-lime-7)]',
-    border: 'border-[var(--color-lime-3)]',
+    fill: 'bg-[var(--svadmin-palette-lime-1)] text-[var(--svadmin-palette-lime-7)]',
+    border: 'border-[var(--svadmin-palette-lime-3)]',
   },
   green: {
-    fill: 'bg-[var(--color-green-1)] text-[var(--color-green-6)]',
-    border: 'border-[var(--color-green-3)]',
+    fill: 'bg-[var(--svadmin-palette-green-1)] text-[var(--svadmin-palette-green-6)]',
+    border: 'border-[var(--svadmin-palette-green-3)]',
   },
   cyan: {
-    fill: 'bg-[var(--color-cyan-1)] text-[var(--color-cyan-7)]',
-    border: 'border-[var(--color-cyan-3)]',
+    fill: 'bg-[var(--svadmin-palette-cyan-1)] text-[var(--svadmin-palette-cyan-7)]',
+    border: 'border-[var(--svadmin-palette-cyan-3)]',
   },
   blue: {
-    fill: 'bg-[var(--color-blue-1)] text-[var(--color-blue-6)]',
-    border: 'border-[var(--color-blue-3)]',
+    fill: 'bg-[var(--svadmin-palette-blue-1)] text-[var(--svadmin-palette-blue-6)]',
+    border: 'border-[var(--svadmin-palette-blue-3)]',
   },
   brandblue: {
-    fill: 'bg-[var(--color-brandblue-1)] text-[var(--color-brandblue-6)]',
-    border: 'border-[var(--color-brandblue-3)]',
+    fill: 'bg-[var(--svadmin-palette-brandblue-1)] text-[var(--svadmin-palette-brandblue-6)]',
+    border: 'border-[var(--svadmin-palette-brandblue-3)]',
   },
   purple: {
-    fill: 'bg-[var(--color-purple-1)] text-[var(--color-purple-6)]',
-    border: 'border-[var(--color-purple-3)]',
+    fill: 'bg-[var(--svadmin-palette-purple-1)] text-[var(--svadmin-palette-purple-6)]',
+    border: 'border-[var(--svadmin-palette-purple-3)]',
   },
   pinkpurple: {
-    fill: 'bg-[var(--color-pinkpurple-1)] text-[var(--color-pinkpurple-6)]',
-    border: 'border-[var(--color-pinkpurple-3)]',
+    fill: 'bg-[var(--svadmin-palette-pinkpurple-1)] text-[var(--svadmin-palette-pinkpurple-6)]',
+    border: 'border-[var(--svadmin-palette-pinkpurple-3)]',
   },
   magenta: {
-    fill: 'bg-[var(--color-magenta-1)] text-[var(--color-magenta-6)]',
-    border: 'border-[var(--color-magenta-3)]',
+    fill: 'bg-[var(--svadmin-palette-magenta-1)] text-[var(--svadmin-palette-magenta-6)]',
+    border: 'border-[var(--svadmin-palette-magenta-3)]',
   },
   gray: {
     fill: 'bg-[var(--svadmin-fill-2,var(--muted))] text-foreground',

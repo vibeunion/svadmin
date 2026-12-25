@@ -34,9 +34,10 @@ import SsoPoolReplicaFinOpsSurfaceWidget from './components/SsoPoolReplicaFinOps
 import K8sCdnLineageRlsSurfaceWidget from './components/K8sCdnLineageRlsSurfaceWidget.svelte';
 import DesignA11yBundleHandoffSurfaceWidget from './components/DesignA11yBundleHandoffSurfaceWidget.svelte';
 import GatewayMeshVectorRetentionSurfaceWidget from './components/GatewayMeshVectorRetentionSurfaceWidget.svelte';
+import SloSbomChaosEntitlementSurfaceWidget from './components/SloSbomChaosEntitlementSurfaceWidget.svelte';
 import DoraWafGpuFreezeSurfaceWidget from './components/DoraWafGpuFreezeSurfaceWidget.svelte';
 import FinopsOncallDqModelSurfaceWidget from './components/FinopsOncallDqModelSurfaceWidget.svelte';
-import SloSbomChaosEntitlementSurfaceWidget from './components/SloSbomChaosEntitlementSurfaceWidget.svelte';
+import IndexShadowDriftDrSurfaceWidget from './components/IndexShadowDriftDrSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -61,9 +62,10 @@ import { ssoPoolReplicaFinOpsWidgetDefinitions } from './sso-pool-replica-finops
 import { k8sCdnLineageRlsWidgetDefinitions } from './k8s-cdn-lineage-rls-definitions.js';
 import { designA11yBundleHandoffWidgetDefinitions } from './design-a11y-bundle-handoff-definitions.js';
 import { gatewayMeshVectorRetentionWidgetDefinitions } from './gateway-mesh-vector-retention-definitions.js';
+import { sloSbomChaosEntitlementWidgetDefinitions } from './slo-sbom-chaos-entitlement-definitions.js';
 import { doraWafGpuFreezeWidgetDefinitions } from './dora-waf-gpu-freeze-definitions.js';
 import { finopsOncallDqModelWidgetDefinitions } from './finops-oncall-dq-model-definitions.js';
-import { sloSbomChaosEntitlementWidgetDefinitions } from './slo-sbom-chaos-entitlement-definitions.js';
+import { indexShadowDriftDrWidgetDefinitions } from './index-shadow-drift-dr-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -257,6 +259,9 @@ export function createRichSurfaceCatalog(
   }
   for (const fodm of finopsOncallDqModelWidgetDefinitions) {
     components.set(fodm.type, FinopsOncallDqModelSurfaceWidget);
+  }
+  for (const isdd of indexShadowDriftDrWidgetDefinitions) {
+    components.set(isdd.type, IndexShadowDriftDrSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

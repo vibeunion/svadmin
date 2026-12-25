@@ -115,6 +115,53 @@
   --success-light-1: #E8FFEA;
   --success-light-2: #AFF0B5;
   --success-light-3: #7BE188;
+  /* Semantic chromatic palette aliases so component stylesheets and recipes avoid bare --color-* lookups. */
+  --svadmin-palette-red-1: var(--color-red-1);
+  --svadmin-palette-red-3: var(--color-red-3);
+  --svadmin-palette-red-6: var(--color-red-6);
+  --svadmin-palette-orangered-1: var(--color-orangered-1);
+  --svadmin-palette-orangered-3: var(--color-orangered-3);
+  --svadmin-palette-orangered-6: var(--color-orangered-6);
+  --svadmin-palette-orange-1: var(--color-orange-1);
+  --svadmin-palette-orange-3: var(--color-orange-3);
+  --svadmin-palette-orange-6: var(--color-orange-6);
+  --svadmin-palette-gold-1: var(--color-gold-1);
+  --svadmin-palette-gold-3: var(--color-gold-3);
+  --svadmin-palette-gold-6: var(--color-gold-6);
+  --svadmin-palette-gold-7: var(--color-gold-7);
+  --svadmin-palette-yellow-1: var(--color-yellow-1);
+  --svadmin-palette-yellow-3: var(--color-yellow-3);
+  --svadmin-palette-yellow-6: var(--color-yellow-6);
+  --svadmin-palette-yellow-7: var(--color-yellow-7);
+  --svadmin-palette-lime-1: var(--color-lime-1);
+  --svadmin-palette-lime-3: var(--color-lime-3);
+  --svadmin-palette-lime-6: var(--color-lime-6);
+  --svadmin-palette-lime-7: var(--color-lime-7);
+  --svadmin-palette-green-1: var(--color-green-1);
+  --svadmin-palette-green-3: var(--color-green-3);
+  --svadmin-palette-green-6: var(--color-green-6);
+  --svadmin-palette-cyan-1: var(--color-cyan-1);
+  --svadmin-palette-cyan-3: var(--color-cyan-3);
+  --svadmin-palette-cyan-6: var(--color-cyan-6);
+  --svadmin-palette-cyan-7: var(--color-cyan-7);
+  --svadmin-palette-blue-1: var(--color-blue-1);
+  --svadmin-palette-blue-3: var(--color-blue-3);
+  --svadmin-palette-blue-6: var(--color-blue-6);
+  --svadmin-palette-brandblue-1: var(--color-brandblue-1);
+  --svadmin-palette-brandblue-3: var(--color-brandblue-3);
+  --svadmin-palette-brandblue-6: var(--color-brandblue-6);
+  --svadmin-palette-purple-1: var(--color-purple-1);
+  --svadmin-palette-purple-3: var(--color-purple-3);
+  --svadmin-palette-purple-6: var(--color-purple-6);
+  --svadmin-palette-pinkpurple-1: var(--color-pinkpurple-1);
+  --svadmin-palette-pinkpurple-3: var(--color-pinkpurple-3);
+  --svadmin-palette-pinkpurple-6: var(--color-pinkpurple-6);
+  --svadmin-palette-magenta-1: var(--color-magenta-1);
+  --svadmin-palette-magenta-3: var(--color-magenta-3);
+  --svadmin-palette-magenta-6: var(--color-magenta-6);
+  --svadmin-palette-gray-1: var(--color-gray-1);
+  --svadmin-palette-gray-3: var(--color-gray-3);
+  --svadmin-palette-gray-6: var(--color-gray-6);
 }
 
 .dark,

@@ -109,9 +109,9 @@ const cardRecipeStyles = tv({
     root: "svadmin-card",
     cover: "svadmin-card__cover overflow-hidden",
     header: "flex flex-row items-center justify-between pb-2",
-    title: "svadmin-card-title",
-    action: "svadmin-card-action",
-    body: "svadmin-card-content",
+    title: "svadmin-card-title text-[length:var(--svadmin-text-section)] leading-[1.5] font-medium tracking-normal text-card-foreground in-data-[size=sm]:text-sm",
+    action: "svadmin-card-action col-start-2 row-span-2 row-start-1 self-start justify-self-end",
+    body: "svadmin-card-content px-4 in-data-[size=sm]:px-3",
     loading: "space-y-3 p-6",
   },
   variants: {
@@ -163,11 +163,11 @@ const alertRecipeStyles = tv({
 
 const tabsRecipeStyles = tv({
   slots: {
-    root: "svadmin-tabs flex",
+    root: "svadmin-tabs flex gap-2",
     bar: "svadmin-tabs-bar relative flex items-center gap-sv-2",
     list: "svadmin-tabs-list",
     trigger: "svadmin-tabs-trigger",
-    content: "svadmin-tabs-content",
+    content: "svadmin-tabs-content flex-1 outline-none",
   },
   variants: {
     position: {
@@ -194,7 +194,7 @@ const dialogRecipeStyles = tv({
     content: "svadmin-dialog-content",
     loading: "svadmin-dialog-loading absolute inset-0 z-10 flex items-center justify-center bg-background/70",
     fullscreen: "svadmin-dialog-fullscreen",
-    close: "svadmin-dialog-dismiss absolute top-2 end-2",
+    close: "svadmin-dialog-dismiss absolute top-[10px] end-[12px]",
   },
 });
 

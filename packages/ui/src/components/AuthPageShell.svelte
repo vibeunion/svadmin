@@ -25,7 +25,7 @@
   data-svadmin-auth-page
 >
   {#if showAside}
-    <aside class="svadmin-auth-aside hidden flex-col justify-between border-e border-border bg-card p-10 lg:flex xl:p-12" data-svadmin-auth-aside>
+    <aside class="svadmin-auth-aside max-lg:[display:none] flex-col justify-between border-e border-border bg-card p-10 lg:flex xl:p-12" data-svadmin-auth-aside>
       <div class="flex items-center gap-3" data-svadmin-auth-brand>
         {#if brandMark}{@render brandMark()}{:else}<span data-svadmin-auth-default-mark><SvadminLogo size={40} /></span>{/if}
         <span class="text-lg font-semibold text-foreground">{brand}</span>

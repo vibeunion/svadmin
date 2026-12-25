@@ -17,13 +17,13 @@
   aria-hidden="true"
   data-slot="breadcrumb-separator"
   data-separator={separator}
-  class={cn("svadmin-breadcrumb-separator", className)}
+  class={cn('svadmin-breadcrumb-separator mx-1 inline-flex items-center leading-[24px] text-[var(--svadmin-text-4)]', className)}
   {...restProps}
 >
   {#if children}
     {@render children()}
   {:else if separator === 'arrow'}
-    <ChevronRight class="svadmin-breadcrumb-icon rtl:rotate-180" />
+    <ChevronRight class="svadmin-breadcrumb-icon size-3.5 rtl:rotate-180" />
   {:else if separator === 'slash'}
     <span class="svadmin-breadcrumb-slash">/</span>
   {:else}

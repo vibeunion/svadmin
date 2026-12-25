@@ -13,7 +13,7 @@
 <tfoot
 	bind:this={ref}
 	data-slot="table-footer"
-	class={cn("svadmin-table-footer", className)}
+	class={cn("svadmin-table-footer bg-[var(--svadmin-fill-2,var(--muted))] font-medium", className)}
 	{...restProps}
 >
 	{@render children?.()}

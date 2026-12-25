@@ -78,7 +78,7 @@
   );
 </script>
 
-<div class={cn('svadmin-page-header', slotMap.classes.root, className)} data-size={resolvedSize} style={slotMap.styles.root}>
+<div class={cn('svadmin-page-header min-w-0', slotMap.classes.root, className)} data-size={resolvedSize} style={slotMap.styles.root}>
   {#if breadcrumb}
     <div class="svadmin-page-header__breadcrumbs">
       {@render breadcrumb()}
@@ -86,15 +86,15 @@
   {:else if showBreadcrumbs}
     <Breadcrumbs class="svadmin-page-header__breadcrumbs" />
   {/if}
-  <div class="svadmin-page-header__row">
-    <div class={cn("svadmin-page-header__heading", slotMap.classes.heading)} style={slotMap.styles.heading}>
+  <div class="flex min-w-0 flex-col gap-[var(--svadmin-page-header-gap,var(--svadmin-space-2))] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+    <div class={cn('flex min-w-0 items-center gap-sv-3 sm:flex-[1_1_var(--svadmin-chrome-basis)]', slotMap.classes.heading)} style={slotMap.styles.heading}>
       {#if back}
         {@render back()}
       {:else if typeof backIcon === 'function'}
         <Button
           variant="ghost"
           size="icon-xs"
-          class="svadmin-page-header__back"
+          class="shrink-0 text-muted-foreground hover:text-foreground"
           onclick={onBack}
           aria-label={resolvedBackLabel}
           title={resolvedBackLabel}
@@ -105,17 +105,17 @@
         <Button
           variant="ghost"
           size="icon-xs"
-          class="svadmin-page-header__back"
+          class="shrink-0 text-muted-foreground hover:text-foreground"
           onclick={onBack}
           aria-label={resolvedBackLabel}
           title={resolvedBackLabel}
         >
-          <ArrowLeft class="svadmin-page-header__back-icon rtl:rotate-180" />
+          <ArrowLeft class="size-[var(--svadmin-space-4)] rtl:rotate-180" />
         </Button>
       {/if}
-      <div class="svadmin-page-header__text">
-        <div class="svadmin-page-header__title-row">
-          <h1 class={cn("svadmin-page-header__title", slotMap.classes.title)} style={slotMap.styles.title}>
+      <div class="min-w-0">
+        <div class="flex min-w-0 flex-wrap items-center gap-sv-2">
+          <h1 class={cn('svadmin-page-header__title', slotMap.classes.title)} style={slotMap.styles.title}>
             {#if typeof title === 'function'}
               {@render title()}
             {:else}
@@ -123,22 +123,22 @@
             {/if}
           </h1>
           {#if tags}
-            <div class="svadmin-page-header__tags">
+            <div class="flex max-w-full min-w-0 flex-wrap items-center gap-[var(--svadmin-page-header-gap,var(--svadmin-space-2))]">
               {@render tags()}
             </div>
           {/if}
         </div>
         {#if typeof effectiveDescription === 'function'}
-          <div class={cn("svadmin-page-header__description", slotMap.classes.subtitle)} style={slotMap.styles.subtitle}>
+          <div class={cn('svadmin-page-header__description', slotMap.classes.subtitle)} style={slotMap.styles.subtitle}>
             {@render effectiveDescription()}
           </div>
         {:else if effectiveDescription}
-          <p class={cn("svadmin-page-header__description", slotMap.classes.subtitle)} style={slotMap.styles.subtitle}>{effectiveDescription}</p>
+          <p class={cn('svadmin-page-header__description', slotMap.classes.subtitle)} style={slotMap.styles.subtitle}>{effectiveDescription}</p>
         {/if}
       </div>
     </div>
     {#if actions || extra}
-      <div class={cn("svadmin-page-header__actions", slotMap.classes.extra)} style={slotMap.styles.extra}>
+      <div class={cn('svadmin-page-header__actions', slotMap.classes.extra)} style={slotMap.styles.extra}>
         {#if extra}
           {@render extra()}
         {/if}
@@ -149,7 +149,7 @@
     {/if}
   </div>
   {#if footer}
-    <div class={cn("svadmin-page-header__footer", slotMap.classes.footer)} style={slotMap.styles.footer}>
+    <div class={cn('mt-sv-3 border-t border-border pt-sv-2', slotMap.classes.footer)} style={slotMap.styles.footer}>
       {@render footer()}
     </div>
   {/if}

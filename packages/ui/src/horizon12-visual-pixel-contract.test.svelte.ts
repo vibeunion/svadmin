@@ -53,7 +53,7 @@ describe('Horizon-12 P0 & P2 (h12-1, h12-2, h12-9, h12-10): Official flat visual
     expect(fullResolvedCss).toContain('--color-neutral-3: #484849;');
     expect(fullResolvedCss).toContain('--color-neutral-4: #5F5F60;');
     expect(fullResolvedCss).toContain('--popover: #373739;');
-    expect(fullResolvedCss).toContain('background: var(--color-neutral-2, var(--svadmin-fill-2, var(--muted)));');
+    expect(fullResolvedCss).toContain('.svadmin-table-head {\n  height: var(--svadmin-table-head-h);\n  /* Official table head: 9px 16px, 14px, weight 500, neutral-2 background, text-1. */\n  padding: 9px 16px;\n  background: var(--svadmin-fill-2, var(--muted));');
     expect(fullResolvedCss).toContain('> td[data-slot="table-cell"] {\n  background: var(--muted);\n}');
     expect(fullResolvedCss).toContain('height: 28px;\n  padding: 2px 16px;\n  font-size: 12px;');
     expect(fullResolvedCss).toContain('height: 34px;\n  padding: 5px 16px;');
