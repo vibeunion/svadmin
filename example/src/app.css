@@ -1,7 +1,9 @@
 @import "tailwindcss";
 @import "@svadmin/ui/tailwind.css";
 @import "@svadmin/ui-enterprise/tailwind.css";
+@import "@svadmin/ai-elements/tailwind.css";
 @import "@svadmin/surface/tailwind.css";
+@import "@svadmin/dock/tailwind.css";
 @import "tw-animate-css";
 @import "./example-layout.css";
 

@@ -19,6 +19,7 @@ import {
   type ColorPreset,
   type ColorTheme,
   type ThemeConfig,
+  type ThemeLayoutPreset,
   type ThemeMode,
   type ThemeOwnerOptions,
   type ThemeOwnerToken,
@@ -36,6 +37,7 @@ export type {
   ColorPreset,
   ColorTheme,
   ThemeConfig,
+  ThemeLayoutPreset,
   ThemeMode,
   ThemeOwnerOptions,
   ThemeOwnerToken,
@@ -61,8 +63,10 @@ export function getColorPresets(): ColorPreset[] {
   return Object.values(builtinPresets);
 }
 
-const STORAGE_KEY = 'svadmin-theme';
-const COLOR_STORAGE_KEY = 'svadmin-color-theme';
+export const THEME_STORAGE_KEY = 'svadmin-theme';
+export const COLOR_THEME_STORAGE_KEY = 'svadmin-color-theme';
+const STORAGE_KEY = THEME_STORAGE_KEY;
+const COLOR_STORAGE_KEY = COLOR_THEME_STORAGE_KEY;
 const THEME_SCOPE_KEY = Symbol('svadmin-theme-scope');
 
 export interface ThemeScope {

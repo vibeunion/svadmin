@@ -7,7 +7,9 @@ export {
 } from './components/ThemeStudio.svelte';
 export {
   DEFAULT_NEUTRAL_TINT,
+  DEFAULT_UI_PREFERENCES,
   OKLCH_QUICK_SEEDS,
+  UI_PREFERENCES_STORAGE_KEY,
   synthesizeActiveUiBrandTheme,
   type OklchQuickSeed,
 } from './ui-preferences.svelte.js';
@@ -174,7 +176,14 @@ export {
   type RemoteBlockRegistryManifest,
 } from './block-remote-registry.js';
 export {
+  DEFAULT_ADMIN_LAYOUT_PRESET,
+  resolveAdminThemeConfig,
+} from './default-theme.js';
+export {
+  ZERO_FOUC_DEFAULT_COLOR_KEY,
   ZERO_FOUC_DEFAULT_STORAGE_KEY,
+  ZERO_FOUC_DEFAULT_THEME_KEY,
+  ZERO_FOUC_LEGACY_STORAGE_KEY,
   buildZeroFoucThemeScript,
   injectZeroFoucThemeScriptIntoHtml,
   type ZeroFoucThemeScriptOptions,

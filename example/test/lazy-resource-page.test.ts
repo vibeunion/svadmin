@@ -1,10 +1,15 @@
 // @vitest-environment happy-dom
 import { mount, unmount } from 'svelte';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import LazyResourcePage from '../src/components/LazyResourcePage.svelte';
 
-vi.mock('../src/features/resource/ExampleResourcePage.svelte', async () => {
+vi.mock('../src/features/resource/StandardResourceListPage.svelte', async () => {
   const page = await import('./fixtures/LazyResourceDefaultDouble.svelte');
+  return { default: page.default };
+});
+
+vi.mock('../src/features/resource/ExampleResourcePage.svelte', async () => {
+  const page = await import('./fixtures/LazyResourceOperationsDouble.svelte');
   return { default: page.default };
 });
 
@@ -26,6 +31,10 @@ vi.mock('../src/features/domain/DomainWorkspacePage.svelte', async () => {
 vi.mock('../src/features/case/CaseWorkspacePage.svelte', async () => {
   const page = await import('./fixtures/LazyResourceCaseWorkspaceDouble.svelte');
   return { default: page.default };
+});
+
+afterEach(() => {
+  window.location.hash = '#/';
 });
 
 describe('LazyResourcePage', () => {
@@ -53,6 +62,22 @@ describe('LazyResourcePage', () => {
     'categories',
     'suppliers',
     'warehouses',
+  ])('renders the standard default ListPage CRUD view by default for %s and switches to domain workspace on ?view=workspace', async (resourceName) => {
+    window.location.hash = `#/${resourceName}`;
+    const target = document.createElement('div');
+    const page = mount(LazyResourcePage, { target, props: { resourceName } });
+
+    await vi.waitFor(() => expect(target.textContent).toContain(`default:${resourceName}`));
+
+    window.location.hash = `#/${resourceName}?view=workspace`;
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+
+    await vi.waitFor(() => expect(target.textContent).toContain(`domain:${resourceName}`));
+
+    await unmount(page);
+  });
+
+  it.each([
     'notifications',
     'store_client_products',
     'store_client_orders',
@@ -68,11 +93,17 @@ describe('LazyResourcePage', () => {
     'security_devices',
     'security_allowed_ips',
     'referral_invites',
-  ])('loads the domain workspace for %s', async (resourceName) => {
+  ])('loads the domain workspace for %s and supports ?view=crud opt-in to standard ListPage', async (resourceName) => {
+    window.location.hash = `#/${resourceName}`;
     const target = document.createElement('div');
     const page = mount(LazyResourcePage, { target, props: { resourceName } });
 
     await vi.waitFor(() => expect(target.textContent).toContain(`domain:${resourceName}`));
+
+    window.location.hash = `#/${resourceName}?view=crud`;
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+
+    await vi.waitFor(() => expect(target.textContent).toContain(`default:${resourceName}`));
 
     await unmount(page);
   });
@@ -94,7 +125,7 @@ describe('LazyResourcePage', () => {
     await unmount(page);
   });
 
-  it('falls back to the general resource page', async () => {
+  it('falls back to the standard default ListPage CRUD view for unmapped resources', async () => {
     const target = document.createElement('div');
     const page = mount(LazyResourcePage, { target, props: { resourceName: 'unknown_resource' } });
 

@@ -124,6 +124,10 @@
     "mode": "delegated-rendering"
   },
   {
+    "file": "features/resource/StandardResourceListPage.svelte",
+    "mode": "delegated-rendering"
+  },
+  {
     "file": "features/showcase/DesignPrinciplesPage.svelte",
     "mode": "static-showcase"
   },
@@ -185,6 +189,10 @@
   },
   {
     "file": "features/templates/demos/LoginDemo.svelte",
+    "mode": "local-state"
+  },
+  {
+    "file": "features/templates/demos/MenuManagementDemo.svelte",
     "mode": "local-state"
   },
   {

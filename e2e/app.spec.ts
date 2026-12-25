@@ -15,12 +15,19 @@ async function login(page: import('@playwright/test').Page) {
 }
 
 async function openRecords(page: import('@playwright/test').Page) {
-  const toggle = page.locator('[data-domain-record-toggle]:visible, [data-operations-record-toggle]:visible, [data-user-record-toggle]:visible').first();
-  await toggle.waitFor({ state: 'visible', timeout: 15000 });
-  if ((await toggle.getAttribute('aria-expanded')) !== 'true') {
-    await toggle.click();
+  const target = page
+    .locator(
+      '[data-svadmin-list-page]:visible, [data-domain-record-toggle]:visible, [data-operations-record-toggle]:visible, [data-user-record-toggle]:visible',
+    )
+    .first();
+  await target.waitFor({ state: 'visible', timeout: 15000 });
+  if (await target.evaluate((el) => el.hasAttribute('data-svadmin-list-page'))) {
+    return;
   }
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  if ((await target.getAttribute('aria-expanded')) !== 'true') {
+    await target.click();
+  }
+  await expect(target).toHaveAttribute('aria-expanded', 'true');
 }
 
 test.describe('Auth Flow', () => {
