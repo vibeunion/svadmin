@@ -135,11 +135,11 @@
   });
 </script>
 
-<div class="svadmin-settings-layout">
+<div class="svadmin-settings-layout flex min-h-full flex-col lg:flex-row">
   <!-- Left sidebar navigation -->
-  <nav class="svadmin-settings-layout__nav border-b border-border/60 bg-muted/10 lg:border-b-0 lg:border-e">
+  <nav class="svadmin-settings-layout__nav w-full shrink-0 border-b border-border/60 bg-muted/10 lg:w-56 lg:border-e lg:border-b-0">
     <!-- Mobile: horizontal scroll tabs -->
-    <div class="svadmin-settings-layout__mobile-nav overflow-x-auto px-4 py-2 gap-1">
+    <div class="svadmin-settings-layout__mobile-nav flex gap-1 overflow-x-auto px-4 py-2 lg:hidden">
       {#each resolvedSections as section, _i (_i)}
         {#each section.items as item, _j (_j)}
           {@const active = activeKey === item.key}
@@ -156,7 +156,7 @@
     </div>
 
     <!-- Desktop: vertical nav with groups -->
-    <div class="svadmin-settings-layout__desktop-nav py-6 px-3 space-y-6">
+    <div class="svadmin-settings-layout__desktop-nav hidden space-y-6 px-3 py-6 lg:block">
       <div class="px-3">
         <h2 class="text-lg font-semibold text-foreground">{i18n.t("settings.title")}</h2>
         <p class="text-xs text-muted-foreground mt-1">{i18n.t("settings.settingsDescription")}</p>
@@ -187,7 +187,7 @@
   </nav>
 
   <!-- Right content area -->
-  <div class="svadmin-settings-layout__content {contentWidth}">
+  <div class="svadmin-settings-layout__content min-w-0 w-full flex-1 p-sv-5 lg:p-sv-6 {contentWidth}">
     {#if activeKey === "profile"}
       {#if profile}{@render profile()}{:else}<ProfilePage />{/if}
     {:else if activeKey === "appearance"}

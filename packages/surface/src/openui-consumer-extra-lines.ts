@@ -496,5 +496,53 @@ export function summarizeExtendedEnterpriseWidget(
       html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
     };
   }
+  if (w.type === 'dora-metrics-scorecard') {
+    const teams = Array.isArray(p['teams']) ? p['teams'] : [];
+    const parts = teams
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['teamName'] ?? '')} (${String(it['deploymentFrequencyPerDay'] ?? 0)}/d · CFR ${String(it['changeFailureRatePercent'] ?? 0)}% [${String(it['band'] ?? 'high')}])`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'waf-threat-rule-table') {
+    const rules = Array.isArray(p['rules']) ? p['rules'] : [];
+    const parts = rules
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['ruleId'] ?? '')} ${String(it['ruleName'] ?? '')} (${String(it['blockedRequests'] ?? 0)}/${String(it['matchedRequests'] ?? 0)} [${String(it['action'] ?? 'block')}])`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'gpu-cluster-utilization-card') {
+    const pools = Array.isArray(p['pools']) ? p['pools'] : [];
+    const parts = pools
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['poolName'] ?? '')} [${String(it['acceleratorType'] ?? '')}] SM ${String(it['smUtilizationPercent'] ?? 0)}% · VRAM ${String(it['vramUsedGb'] ?? 0)}/${String(it['vramTotalGb'] ?? 0)}GB`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'change-freeze-calendar-card') {
+    const wins = Array.isArray(p['windows']) ? p['windows'] : [];
+    const parts = wins
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['windowTitle'] ?? '')} (${String(it['remainingHours'] ?? 0)}h left · ${String(it['enforcement'] ?? 'strict-lock')})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
   return null;
 }

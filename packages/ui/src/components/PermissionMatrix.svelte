@@ -120,7 +120,7 @@
   </div>
 
   <div class="flex flex-col lg:flex-row gap-6 flex-1 min-h-[500px]">
-    <div class="svadmin-permission-matrix__mobile-sidebar w-full rounded-lg border border-border bg-card p-4 shadow-sm">
+    <div class="svadmin-permission-matrix__mobile-sidebar block w-full rounded-lg border border-border bg-card p-4 shadow-sm lg:hidden">
       <label for={`${instanceId}-permission-role-select`} class="mb-2 block text-sm font-medium text-foreground">{i18n.t('permissions.roles') || 'Roles'}</label>
       <select id={`${instanceId}-permission-role-select`} value={selectedRole} onchange={(event) => { selectedRole = event.currentTarget.value; }} class="svadmin-select h-9 w-full" disabled={roles.length === 0}>
         {#each roles as role (role.code)}<option value={role.code}>{role.name}</option>{/each}
@@ -130,7 +130,7 @@
     </div>
 
     <!-- Left: Role Selector Sidebar -->
-    <div class="svadmin-permission-matrix__desktop-sidebar rounded-lg border border-border bg-card p-4 shadow-sm">
+    <div class="svadmin-permission-matrix__desktop-sidebar hidden w-64 shrink-0 flex-col rounded-lg border border-border bg-card p-4 shadow-sm lg:flex">
       <h2 class="mb-4 px-2 text-sm font-semibold text-muted-foreground">{i18n.t('permissions.roles') || 'Roles'}</h2>
       <div class="space-y-1 flex-1 overflow-y-auto">
         {#each roles as role, _i (_i)}
@@ -241,7 +241,7 @@
                           <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                         </svg>
                       </button>
-                      <span id={`${instanceId}-permission-${resource.code}-${action.code}`} class="svadmin-sr-only">
+                      <span id={`${instanceId}-permission-${resource.code}-${action.code}`} class="sr-only">
                         {roles.find(role => role.code === selectedRole)?.name || selectedRole} {selectedRole ? `(${selectedRole})` : ''}
                         / {resource.name} ({resource.code}) / {action.name} ({action.code})
                       </span>

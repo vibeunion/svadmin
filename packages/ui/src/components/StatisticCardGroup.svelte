@@ -32,7 +32,9 @@
     className,
   )}
   data-svadmin-component="StatisticCardGroup"
+  data-slot="statistic-card-group"
   data-direction={direction}
+  data-divided={divided ? 'true' : undefined}
 >
   {#if title || extra}
     <header class="flex items-center justify-between gap-2 border-b border-border/60 px-4 py-3">
@@ -47,7 +49,12 @@
   <div
     class={cn(
       'svadmin-statistic-card-group__body grid',
-      direction === 'column' ? 'grid-cols-1' : 'grid-cols-1 md:grid-flow-col md:auto-cols-fr',
+      direction === 'column'
+        ? cn('grid-cols-1', divided && 'divide-y divide-border')
+        : cn(
+            'grid-cols-1 md:auto-cols-fr md:grid-flow-col',
+            divided && 'divide-y divide-border md:divide-x md:divide-y-0',
+          ),
     )}
   >
     {#if children}

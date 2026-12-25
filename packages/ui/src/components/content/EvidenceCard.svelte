@@ -24,12 +24,29 @@
   }: Props = $props();
 </script>
 
-<article aria-label={title} class={cn('svadmin-evidence-card', className)} data-svadmin-evidence-card data-accent={statusTone}>
-  <div class="svadmin-evidence-card__header">
-    <h3>{title}</h3>
+<article
+  aria-label={title}
+  class={cn('svadmin-evidence-card min-w-0', className)}
+  data-svadmin-evidence-card
+  data-accent={statusTone}
+>
+  <div class="svadmin-evidence-card__header flex flex-wrap items-start justify-between gap-4 [overflow-wrap:anywhere]">
+    <h3 class="m-0 text-sv-section font-medium leading-normal text-foreground break-words">{title}</h3>
     <StatusPill label={status} tone={statusTone} />
   </div>
-  {#if description}<p class="svadmin-evidence-card__description">{description}</p>{/if}
-  {#if children}<div class="svadmin-evidence-card__body">{@render children()}</div>{/if}
-  {#if source}<p class="svadmin-evidence-card__source">{source}</p>{/if}
+  {#if description}
+    <p class="svadmin-evidence-card__description mt-1 mb-0 text-xs leading-[1.45] text-muted-foreground [overflow-wrap:anywhere]">
+      {description}
+    </p>
+  {/if}
+  {#if children}
+    <div class="svadmin-evidence-card__body mt-3 text-sv-body leading-sv-body text-foreground">
+      {@render children()}
+    </div>
+  {/if}
+  {#if source}
+    <p class="svadmin-evidence-card__source mt-4 mb-0 text-xs font-semibold leading-[1.45] text-primary [overflow-wrap:anywhere]">
+      {source}
+    </p>
+  {/if}
 </article>
