@@ -1,6 +1,9 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import QRCodeLib from 'qrcode';
+  // `qrcode` is CommonJS: direct default imports can fail under `optimizeDeps.exclude`
+  // with "does not provide an export named 'default'". Namespace import plus `.default`
+  // fallback keeps `create` reachable in both CJS and pre-bundled ESM interop modes.
+  import * as QRCodeNamespace from 'qrcode';
   import { Loader2, RefreshCw, CheckCircle2, Download } from '@lucide/svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import { cn } from '../utils.js';
@@ -12,6 +15,9 @@
     type SemanticSlotResolver,
     type SemanticSlotsFor,
   } from '../semantic-anatomy.js';
+
+  const QRCodeLib =
+    (QRCodeNamespace as unknown as { default?: typeof QRCodeNamespace }).default ?? QRCodeNamespace;
 
   export type QRCodeStatus = 'normal' | 'active' | 'loading' | 'expired' | 'scanned';
 
