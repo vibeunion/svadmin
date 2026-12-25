@@ -78,3 +78,31 @@ export {
   type StatisticTimerStatus,
   type StatisticTimerType,
 } from './components/StatisticTimer.svelte';
+
+// Horizon-40 Enterprise UI & ProForm parity exports (Compact, DescriptionsItem, ProFormMentions, ProFormCheckTagGroup & period pickers)
+export { default as Compact } from './components/SpaceCompact.svelte';
+export { default as DescriptionsItem } from './components/ProDescriptionsItem.svelte';
+export {
+  default as ProFormMentions,
+  type ProFormMentionsProps,
+} from './components/pro-form/ProFormMentions.svelte';
+export {
+  default as ProFormCheckTagGroup,
+  type ProFormCheckTagGroupProps,
+} from './components/pro-form/ProFormCheckTagGroup.svelte';
+export {
+  default as ProFormMonthPicker,
+  type ProFormMonthPickerProps,
+} from './components/pro-form/ProFormMonthPicker.svelte';
+export {
+  default as ProFormQuarterPicker,
+  type ProFormQuarterPickerProps,
+} from './components/pro-form/ProFormQuarterPicker.svelte';
+export {
+  default as ProFormYearPicker,
+  type ProFormYearPickerProps,
+} from './components/pro-form/ProFormYearPicker.svelte';
+export {
+  default as ProFormWeekPicker,
+  type ProFormWeekPickerProps,
+} from './components/pro-form/ProFormWeekPicker.svelte';

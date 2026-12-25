@@ -39,6 +39,7 @@ export type AIComponentName =
   | 'AgentHandoffCard'
   | 'KnowledgeIngestionCard'
   | 'BatchInferenceJobCard'
+  | 'FineTuningJobCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

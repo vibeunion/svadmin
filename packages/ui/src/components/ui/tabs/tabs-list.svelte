@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
-	import { onMount, tick } from "svelte";
+	import { getContext, onMount, tick, untrack } from "svelte";
 	import { ChevronLeft, ChevronRight, MoreHorizontal, Plus } from "@lucide/svelte";
 	import { useTranslation } from "@svadmin/core/i18n";
 	import { cn, type WithElementRef } from "../../../utils.js";
@@ -53,14 +53,28 @@
 	const i18n = useTranslation();
 	const config = useComponentConfig();
 	const configActive = hasComponentConfig();
+	const tabsAddCtx = getContext<
+		| {
+				readonly editable: boolean;
+				readonly addLabel: string;
+				readonly onAdd?: (() => void) | undefined;
+				registerList: () => () => void;
+		  }
+		| undefined
+	>(Symbol.for("svadmin-tabs-add-context"));
+	$effect(() => {
+		return untrack(() => tabsAddCtx?.registerList());
+	});
 	const effectiveLocale = $derived(
 		resolveComponentLocale({
 			configLocale: configActive ? config.locale : undefined,
 			i18nLocale: i18n.locale,
 		}),
 	);
+	const hasRootAdd = $derived(Boolean(tabsAddCtx?.editable && tabsAddCtx?.onAdd));
+	const effectiveEditable = $derived(editable || hasRootAdd);
 	const resolvedAddLabel = $derived(
-		addLabel ?? componentText(i18n, effectiveLocale, "tabs.add", config.localeMessages),
+		addLabel ?? (hasRootAdd ? tabsAddCtx?.addLabel : undefined) ?? componentText(i18n, effectiveLocale, "tabs.add", config.localeMessages),
 	);
 	const isRtl = $derived(isRtlDirection(ref, config.direction));
 	const scrollPrevLabel = $derived(
@@ -114,7 +128,20 @@
 			return;
 		}
 		const size = orientation === "vertical" ? activeEl.offsetHeight : activeEl.offsetWidth;
-		const offset = orientation === "vertical" ? activeEl.offsetTop : activeEl.offsetLeft;
+		let offset = orientation === "vertical" ? activeEl.offsetTop : activeEl.offsetLeft;
+		if (
+			orientation !== "vertical" &&
+			activeEl.offsetParent &&
+			activeEl.offsetParent !== ref &&
+			typeof activeEl.getBoundingClientRect === "function" &&
+			typeof ref.getBoundingClientRect === "function"
+		) {
+			const activeRect = activeEl.getBoundingClientRect();
+			const listRect = ref.getBoundingClientRect();
+			if (activeRect.width > 0 && listRect.width > 0) {
+				offset = Math.round(activeRect.left - listRect.left + ref.scrollLeft);
+			}
+		}
 		inkBarStyle = { offset, size, visible: size > 0 };
 	}
 
@@ -284,7 +311,7 @@
 	});
 
 	$effect(() => {
-		void [overflow, orientation, variant, tabs?.value];
+		void [overflow, orientation, variant, tabs?.value, isRtl];
 		syncOverflowState();
 		void tick().then(syncInkBar);
 	});
@@ -325,6 +352,7 @@
 		bind:this={ref}
 		data-slot="tabs-list"
 		class={cn(
+			"relative",
 			tabStyles.list,
 			(scrollable || overflow === "scroll" || overflow === "dropdown") && "svadmin-tabs-list--scroll",
 			justify && "flex-1 [&>*]:flex-1",
@@ -341,7 +369,10 @@
 		data-overflow={overflow}
 		data-has-ink-bar={variant === "line" && inkBarStyle.visible ? "true" : undefined}
 		style={joinInlineStyles(typeof styleProp === "string" ? styleProp : undefined, tabs?.anatomy?.styles.list)}
-		onscroll={syncOverflowState}
+		onscroll={() => {
+			syncOverflowState();
+			syncInkBar();
+		}}
 		{...restProps}
 	>
 		{@render children?.()}
@@ -434,15 +465,19 @@
 			{/if}
 		</div>
 	{/if}
-	{#if editable}
+	{#if effectiveEditable}
 		<button
 			type="button"
-			class="svadmin-editable-tabs__add shrink-0"
+			class="svadmin-editable-tabs__add inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-sm border border-dashed border-border bg-transparent px-2.5 py-1 text-sv-body text-muted-foreground transition-colors hover:border-ring hover:text-foreground"
 			data-slot="tabs-add"
 			aria-label={resolvedAddLabel}
 			onclick={() => {
-				onAdd?.();
-				onadd?.();
+				if (onAdd || onadd) {
+					onAdd?.();
+					onadd?.();
+				} else {
+					tabsAddCtx?.onAdd?.();
+				}
 			}}
 		>
 			<Plus size={14} aria-hidden="true" />

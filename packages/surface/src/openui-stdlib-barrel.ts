@@ -26,6 +26,7 @@ import { BUILTIN_POOL_REPLICA_FINOPS_STDLIB_FUNCTIONS } from './openui-pool-repl
 import { BUILTIN_K8S_CDN_LINEAGE_STDLIB_FUNCTIONS } from './openui-k8s-cdn-lineage-stdlib.js';
 import { BUILTIN_DESIGN_A11Y_PERF_STDLIB_FUNCTIONS } from './openui-design-a11y-perf-stdlib.js';
 import { BUILTIN_GATEWAY_VECTOR_STDLIB_FUNCTIONS } from './openui-gateway-vector-stdlib.js';
+import { BUILTIN_DORA_GPU_WAF_STDLIB_FUNCTIONS } from './openui-dora-gpu-waf-stdlib.js';
 import { BUILTIN_SLO_SBOM_CHAOS_STDLIB_FUNCTIONS } from './openui-slo-sbom-stdlib.js';
 
 export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] = [
@@ -53,4 +54,5 @@ export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] 
   ...BUILTIN_DESIGN_A11Y_PERF_STDLIB_FUNCTIONS,
   ...BUILTIN_GATEWAY_VECTOR_STDLIB_FUNCTIONS,
   ...BUILTIN_SLO_SBOM_CHAOS_STDLIB_FUNCTIONS,
+  ...BUILTIN_DORA_GPU_WAF_STDLIB_FUNCTIONS,
 ];

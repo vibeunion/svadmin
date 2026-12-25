@@ -712,3 +712,16 @@ export {
   type BatchShardEntry,
   type BatchShardState,
 } from './components/BatchInferenceJobCard.svelte';
+
+// Horizon-40 Lane 3: pure-Tailwind FineTuningJobCard.
+export {
+  default as FineTuningJobCard,
+  computeFineTuningJobSummary,
+  type FineTuningCheckpointEntry,
+  type FineTuningJobCardProps,
+  type FineTuningJobSummary,
+  type FineTuningMethod,
+  type FineTuningSemanticSlot,
+  type FineTuningStatus,
+  type FineTuningSummaryInput,
+} from './components/FineTuningJobCard.svelte';

@@ -51,8 +51,13 @@
 
 <div
   data-svadmin-component="FooterToolbar"
+  data-slot="footer-toolbar"
   data-fixed={fixed ? 'true' : undefined}
-  class={cn('svadmin-footer-toolbar', fixed && 'svadmin-footer-toolbar--fixed', className)}
+  class={cn(
+    'svadmin-footer-toolbar z-[25] flex items-center justify-between gap-3 border-t border-border bg-card px-5 py-3 shadow-surface',
+    fixed && 'svadmin-footer-toolbar--fixed fixed inset-x-0 bottom-0 start-[var(--svadmin-sidebar-width,0px)]',
+    className,
+  )}
 >
   {#if renderContent}
     {@render renderContent({ left: extra, right: children, errors: errors ?? [] })}
@@ -80,13 +85,13 @@
               <li>
                 <button
                   type="button"
-                  class="flex w-full items-start gap-2 px-2 py-1.5 text-start hover:bg-muted rounded-sm"
+                  class="flex w-full items-start gap-2 rounded-sm px-2 py-1.5 text-start hover:bg-muted"
                   onclick={() => focusField(err.field)}
                 >
                   <AlertCircle class="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" aria-hidden="true" />
                   <div class="min-w-0 flex-1">
-                    <div class="font-medium text-foreground truncate">{err.message}</div>
-                    <div class="text-muted-foreground truncate">{err.label ?? err.field}</div>
+                    <div class="truncate font-medium text-foreground">{err.message}</div>
+                    <div class="truncate text-muted-foreground">{err.label ?? err.field}</div>
                   </div>
                 </button>
               </li>
@@ -96,7 +101,7 @@
       </Popover.Root>
     {/if}
   </div>
-  <div class="svadmin-footer-toolbar__right">
+  <div class="svadmin-footer-toolbar__right ms-auto flex items-center gap-2">
     {@render children?.()}
   </div>
   {/if}

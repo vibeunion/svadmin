@@ -319,3 +319,6 @@ export {
 export { default as ProFormTransfer } from '../components/pro-form/ProFormTransfer.svelte';
 export * from '../semantic-anatomy.js';
 export * from '../virtual-window.js';
+export { default as CheckTagGroup, type CheckTagGroupProps, type CheckTagOption } from '../components/CheckTagGroup.svelte';
+export { default as DescriptionsItem } from '../components/ProDescriptionsItem.svelte';
+export { default as Compact } from '../components/SpaceCompact.svelte';

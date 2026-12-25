@@ -45,3 +45,5 @@ export * from './gateway-mesh-vector-retention-definitions.js';
 export * from './openui-gateway-vector-stdlib.js';
 export * from './slo-sbom-chaos-entitlement-definitions.js';
 export * from './openui-slo-sbom-stdlib.js';
+export * from './dora-waf-gpu-freeze-definitions.js';
+export * from './openui-dora-gpu-waf-stdlib.js';

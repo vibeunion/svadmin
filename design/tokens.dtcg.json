@@ -975,7 +975,7 @@
       },
       "thumbBg": {
         "$type": "color",
-        "$value": "var(--color-bg-white, var(--color-white, var(--card)))",
+        "$value": "var(--color-bg-white, var(--svadmin-color-white, var(--card)))",
         "$description": "Switch thumb knob background",
         "$extensions": {
           "svadmin.cssVar": "--svadmin-switch-thumb-bg",
@@ -1768,7 +1768,7 @@
       },
       "maskColor": {
         "$type": "color",
-        "$value": "var(--svadmin-mask, rgba(0, 0, 0, 0.45))",
+        "$value": "var(--svadmin-mask, color-mix(in oklab, CanvasText 45%, transparent))",
         "$description": "Tour spotlight overlay mask color",
         "$extensions": {
           "svadmin.cssVar": "--svadmin-tour-mask-color",
@@ -1788,7 +1788,7 @@
     "Watermark": {
       "fontColor": {
         "$type": "color",
-        "$value": "rgba(128, 128, 128, 0.16)",
+        "$value": "color-mix(in oklab, var(--foreground, CanvasText) 16%, transparent)",
         "$description": "Watermark text stamp color",
         "$extensions": {
           "svadmin.cssVar": "--svadmin-watermark-font-color",

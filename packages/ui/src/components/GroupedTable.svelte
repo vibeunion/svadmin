@@ -105,10 +105,10 @@
   }
 </script>
 
-<div class={cn('svadmin-grouped-table', className)}>
-  <Table.Root class={cn(bordered && 'svadmin-table--bordered')}>
+<div class={cn('svadmin-grouped-table w-full overflow-x-auto [overscroll-behavior-x:contain]', className)}>
+  <Table.Root class={cn(bordered && 'svadmin-table--bordered [&_td]:border [&_td]:border-border [&_th]:border [&_th]:border-border')}>
     {#if caption}<caption class="sr-only">{caption}</caption>{/if}
-    <Table.Header class={cn(stickyHeader && 'svadmin-grouped-table__sticky')}>
+    <Table.Header class={cn(stickyHeader && 'svadmin-grouped-table__sticky sticky top-0 z-[1]')}>
       {#each headerRows as row, level (level)}
         <Table.Row>
           {#each row as cell (cell.column.key)}
@@ -134,7 +134,7 @@
         </Table.Row>
       {:else}
         {#each rows as row, index (keyOf(row, index))}
-          <Table.Row class={cn(striped && index % 2 === 1 && 'svadmin-grouped-table__striped')}>
+          <Table.Row class={cn(striped && index % 2 === 1 && 'svadmin-grouped-table__striped bg-muted/45')}>
             {#each leafColumns as column (column.key)}
               <Table.Cell class={alignClass(column)}>
                 {#if column.cell}

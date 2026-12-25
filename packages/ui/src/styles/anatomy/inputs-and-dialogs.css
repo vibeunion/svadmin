@@ -109,7 +109,7 @@
   font-weight: 500;
 }
 :is([data-slot="badge"], .svadmin-badge).svadmin-badge:is([data-variant="outline"], .svadmin-badge--outline) {
-  border-color: var(--color-border, var(--border));
+  border-color: var(--border);
   color: var(--foreground);
 }
 :is([data-slot="badge"], .svadmin-badge).svadmin-badge:is([data-variant="ghost"], .svadmin-badge--ghost):hover,
@@ -155,10 +155,10 @@
 [data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
   /* Official Message: clean card on --color-bg-5, 1px --color-border-2, 10px 16px padding, 2px radius, 14px type. */
   padding: 10px 16px;
-  border: 1px solid var(--color-border-2, var(--border));
+  border: 1px solid var(--border);
   border-radius: var(--border-radius-small, 2px);
-  background: var(--color-bg-5, var(--popover));
-  color: var(--color-text-1, var(--foreground));
+  background: var(--svadmin-bg-5, var(--popover));
+  color: var(--foreground);
   font-size: 14px;
   line-height: 1.5715;
   box-shadow: var(--svadmin-shadow-popup, var(--svadmin-shadow-overlay));
@@ -185,7 +185,7 @@
   padding: 8px 12px;
   border-radius: 2px;
   background: var(--color-tooltip-bg, #1D2129);
-  color: #fff;
+  color: var(--svadmin-tooltip-fg, var(--primary-foreground));
   box-shadow: var(--svadmin-shadow-popup, var(--shadow-overlay));
   font-size: var(--svadmin-text-body);
   line-height: 1.5715;
@@ -487,7 +487,7 @@
 
 .svadmin-input:not([data-input-type="file"]):not(:disabled):read-only {
   background: var(--svadmin-fill-1);
-  border-color: var(--color-border-2, var(--border));
+  border-color: var(--border);
   color: var(--foreground);
   cursor: default;
 }
@@ -555,7 +555,7 @@
   border: 0;
   border-radius: 0;
   background: var(--svadmin-fill-3, var(--muted));
-  color: var(--color-text-2, var(--muted-foreground));
+  color: var(--muted-foreground);
   font-size: var(--svadmin-text-body);
   white-space: nowrap;
 }
@@ -593,7 +593,7 @@
   align-items: center;
   flex-shrink: 0;
   margin-inline-end: 12px;
-  color: var(--color-text-2, var(--muted-foreground));
+  color: var(--muted-foreground);
   user-select: none;
   white-space: nowrap;
 }
@@ -603,7 +603,7 @@
   align-items: center;
   flex-shrink: 0;
   margin-inline-start: 12px;
-  color: var(--color-text-2, var(--muted-foreground));
+  color: var(--muted-foreground);
   user-select: none;
   white-space: nowrap;
 }
@@ -618,7 +618,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--color-text-2, var(--muted-foreground));
+  color: var(--muted-foreground);
   font-size: 12px;
   line-height: 1;
   cursor: pointer;
@@ -647,7 +647,7 @@
 
 .svadmin-input-wrapper:has(.svadmin-input:not([data-input-type="file"]):not(:disabled):read-only) {
   background: var(--svadmin-fill-1);
-  border-color: var(--color-border-2, var(--border));
+  border-color: var(--border);
   color: var(--foreground);
 }
 
@@ -752,7 +752,7 @@
 
 .svadmin-textarea-wrapper:has(.svadmin-textarea:not(:disabled):read-only) {
   background: var(--svadmin-fill-1);
-  border-color: var(--color-border-2, var(--border));
+  border-color: var(--border);
   color: var(--foreground);
 }
 
@@ -993,7 +993,7 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
   /* Official dialog radius is medium 4px. The surface is popup white, not the gray canvas. */
   border-radius: var(--radius);
   padding: 0;
-  background: var(--color-bg-modal, var(--card));
+  background: var(--card);
   color: var(--foreground);
   outline: none;
   box-shadow: var(--svadmin-modal-shadow, none);
@@ -1093,7 +1093,7 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
   position: fixed;
   inset: 0;
   z-index: var(--svadmin-z-index-base, 1000);
-  background: var(--svadmin-mask, var(--color-mask-bg));
+  background: var(--svadmin-mask, color-mix(in srgb, var(--foreground) 60%, transparent));
   isolation: isolate;
   backdrop-filter: none;
   animation: svadmin-overlay-enter var(--svadmin-duration-2) var(--svadmin-easing-standard);
@@ -1147,12 +1147,22 @@ button.svadmin-slider__mark:disabled { cursor: not-allowed; color: var(--svadmin
 
 .svadmin-sheet-panel[data-side="right"] {
   inset: 0 0 0 auto;
-  border-left: 1px solid var(--border);
+  border-inline-start: 1px solid var(--border);
+}
+
+[dir="rtl"] .svadmin-sheet-panel[data-side="right"] {
+  border-inline-start: 0;
+  border-inline-end: 1px solid var(--border);
 }
 
 .svadmin-sheet-panel[data-side="left"] {
   inset: 0 auto 0 0;
-  border-right: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
+}
+
+[dir="rtl"] .svadmin-sheet-panel[data-side="left"] {
+  border-inline-end: 0;
+  border-inline-start: 1px solid var(--border);
 }
 
 .svadmin-sheet-panel[data-side="top"] {
