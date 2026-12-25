@@ -116,7 +116,6 @@
 
   const crumbs = $derived.by<Crumb[]>(() => {
     if (effectiveItems && effectiveItems.length > 0) {
-      // exactOptionalPropertyTypes: 不把 undefined 塞进可选 href。
       return effectiveItems
         .filter((item) => !item.hideInBreadcrumb)
         .map((item) => {
@@ -178,7 +177,7 @@
 </script>
 
 {#if effectiveItems ? crumbs.length > 0 : crumbs.length > 1}
-  <Breadcrumb.Root class={cn('svadmin-breadcrumbs', className)} data-size={resolvedSize}>
+  <Breadcrumb.Root class={cn('svadmin-breadcrumbs min-w-0', className)} data-size={resolvedSize}>
     <Breadcrumb.List>
       {#each displayCrumbs as crumb, i (`${crumb.label}-${i}`)}
         {#if i > 0}
@@ -193,7 +192,7 @@
           {#if crumb.hidden}
             <DropdownMenu.Root>
               <DropdownMenu.Trigger
-                class="svadmin-breadcrumbs__ellipsis"
+                class="inline-flex cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
                 aria-label={componentText(i18n, activeLocale, 'breadcrumbs.showHidden', config.localeMessages)}
               >
                 <Breadcrumb.Ellipsis />
@@ -214,13 +213,13 @@
           {:else if itemRender}
             {@render itemRender({ item: crumb, index: i, isLast: i === displayCrumbs.length - 1 })}
           {:else if crumb.droplist && crumb.droplist.length > 0}
-            <span class="svadmin-breadcrumbs__dropdown inline-flex items-center gap-1" data-breadcrumb-droplist={crumb.label}>
+            <span class="inline-flex items-center gap-1 bg-transparent text-inherit" data-breadcrumb-droplist={crumb.label}>
               {#if i === displayCrumbs.length - 1}
                 <Breadcrumb.Page>{crumb.label}</Breadcrumb.Page>
               {:else if crumb.href}
                 <Breadcrumb.Link href={crumb.href}>{crumb.label}</Breadcrumb.Link>
               {:else}
-                <span class="svadmin-breadcrumbs__label">{crumb.label}</span>
+                <span class="text-muted-foreground">{crumb.label}</span>
               {/if}
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger
@@ -248,7 +247,7 @@
           {:else if crumb.href}
             <Breadcrumb.Link href={crumb.href}>{crumb.label}</Breadcrumb.Link>
           {:else}
-            <span class="svadmin-breadcrumbs__label">{crumb.label}</span>
+            <span class="text-muted-foreground">{crumb.label}</span>
           {/if}
           </span>
         </Breadcrumb.Item>

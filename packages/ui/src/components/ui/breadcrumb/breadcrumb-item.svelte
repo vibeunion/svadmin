@@ -8,7 +8,7 @@
 
 <li
   data-slot="breadcrumb-item"
-  class={cn("svadmin-breadcrumb-item", className)}
+  class={cn('svadmin-breadcrumb-item inline-flex items-center gap-0 px-1 leading-[24px]', className)}
   {...restProps}
 >
   {@render children?.()}

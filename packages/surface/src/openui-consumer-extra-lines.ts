@@ -644,5 +644,53 @@ export function summarizeExtendedEnterpriseWidget(
       html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
     };
   }
+  if (w.type === 'database-index-health-table') {
+    const idxs = Array.isArray(p['indexes']) ? p['indexes'] : [];
+    const parts = idxs
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['indexName'] ?? '')} (${String(it['sizeMb'] ?? 0)}MB · bloat ${String(it['bloatPercent'] ?? 0)}% · ${String(it['recommendedAction'] ?? 'keep')})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'shadow-traffic-diff-card') {
+    const routes = Array.isArray(p['routes']) ? p['routes'] : [];
+    const parts = routes
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['routePattern'] ?? '')} (diff ${String(it['mismatchPercent'] ?? 0)}% · ${String(it['parityVerdict'] ?? 'matched')})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'prompt-drift-monitor-card') {
+    const mons = Array.isArray(p['monitors']) ? p['monitors'] : [];
+    const parts = mons
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['templateName'] ?? '')} (PSI ${String(it['psiScore'] ?? 0)} · ${String(it['driftStatus'] ?? 'stable')})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'disaster-recovery-drill-card') {
+    const drills = Array.isArray(p['drills']) ? p['drills'] : [];
+    const parts = drills
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['serviceName'] ?? '')} (RTO ${String(it['measuredRtoMinutes'] ?? 0)}/${String(it['targetRtoMinutes'] ?? 0)}m · ${String(it['drillStatus'] ?? 'verified')})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
   return null;
 }

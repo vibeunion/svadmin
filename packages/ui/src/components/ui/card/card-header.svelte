@@ -13,7 +13,10 @@
 <div
 	bind:this={ref}
 	data-slot="card-header"
-	class={cn("svadmin-card-header", className)}
+	class={cn(
+		"svadmin-card-header grid min-h-[46px] auto-rows-min grid-cols-1 items-center gap-1 px-4 in-data-[size=sm]:px-3 has-[[data-slot=card-action]]:grid-cols-[1fr_auto] has-[[data-slot=card-description]]:grid-rows-[auto_auto] has-[+.svadmin-card-content]:pb-4",
+		className,
+	)}
 	{...restProps}
 >
 	{@render children?.()}

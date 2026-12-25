@@ -45,7 +45,7 @@
 		role="tabpanel"
 		hidden={!isActive ? true : undefined}
 		style={joinInlineStyles(!isActive ? "display: none;" : undefined, typeof styleProp === "string" ? styleProp : undefined, tabs?.anatomy?.styles.content)}
-		class={cn("svadmin-tabs-content", tabs?.classNames?.content, className)}
+		class={cn("svadmin-tabs-content flex-1 outline-none", tabs?.classNames?.content, className)}
 		{...restProps}
 	>
 		{@render children?.()}

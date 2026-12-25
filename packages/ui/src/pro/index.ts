@@ -47,7 +47,7 @@ export {
 
 // Pro Table & List workflow
 export { default as AutoTable, default as ProTable } from '../components/AutoTable.svelte';
-export type { AutoTableProps } from '../components/auto-table-types.js';
+export type { AutoTableProps, AutoTableRowKey, ProColumnDefinition } from '../components/auto-table-types.js';
 export type {
   AutoTableColumnGroup,
   AutoTableCellSpanResult,
@@ -67,9 +67,6 @@ export type {
 export type { ProListMetas } from '../components/ItemList.svelte';
 export { default as ProCardDivider } from '../components/ProCardDivider.svelte';
 export { default as ProCardTabPane } from '../components/ProCardTabPane.svelte';
-export { default as ProFormFieldSet } from '../components/ProFormFieldSet.svelte';
-export { default as ProFormGroup } from '../components/ProFormGroup.svelte';
-export { default as ProFormCaptcha } from '../components/ProFormCaptcha.svelte';
 export { type ProFormColProps, type ProFormRowProps } from '../components/auto-form-pro-utils.js';
 export { default as SliderCaptcha, type SliderCaptchaProps } from '../components/SliderCaptcha.svelte';
 export { default as DataTableShell } from '../components/DataTableShell.svelte';
@@ -144,6 +141,7 @@ export { default as TrendIndicator, default as Trend, type TrendIndicatorProps }
 export { default as CheckCard, type CheckCardProps } from '../components/CheckCard.svelte';
 export { default as CheckCardGroup, type CheckCardGroupProps, type CheckCardOption, type CheckCardGroupBreakpoints } from '../components/CheckCardGroup.svelte';
 export { default as StatisticCardGroup, type StatisticCardGroupProps } from '../components/StatisticCardGroup.svelte';
+export { default as StatisticDivider, type StatisticDividerProps } from '../components/StatisticDivider.svelte';
 export { default as JsonViewer, type JsonViewerProps } from '../components/JsonViewer.svelte';
 export { default as TextDiffViewer, default as DiffViewer, type TextDiffViewerProps, type DiffViewMode } from '../components/TextDiffViewer.svelte';
 export { default as VersionDiffViewer } from '../components/VersionDiffViewer.svelte';
@@ -263,7 +261,7 @@ export { useBreakpoint, type BreakpointKey, type BreakpointMap } from '../breakp
 export { default as LayoutHeader } from '../components/LayoutHeader.svelte';
 export { default as LayoutSider } from '../components/LayoutSider.svelte';
 export { default as LayoutContent } from '../components/LayoutContent.svelte';
-export { default as LayoutFooter } from '../components/LayoutFooter.svelte';
+export { default as LayoutFooter, type LayoutFooterLink } from '../components/LayoutFooter.svelte';
 export { default as AdminLockController } from '../components/AdminLockController.svelte';
 export { default as LayoutKeepAliveViewport, type PageTransitionPreset } from '../components/LayoutKeepAliveViewport.svelte';
 export { default as RichSelect } from '../components/RichSelect.svelte';
@@ -273,7 +271,6 @@ export { default as FormItem } from '../components/FormItem.svelte';
 export { default as Access, type AccessProps } from '../components/Access.svelte';
 export { default as StatisticCard, type StatisticCardProps, type StatisticTrendItem } from '../components/StatisticCard.svelte';
 export { Progress } from '../components/ui/progress/index.js';
-export * from '../components/pro-form/index.js';
 export { useForm, useWatch, type FormInstance, type FormWatchHandle, type FormColSpec, type FormLayout, type FormRequiredSymbol, type FormRule } from '../components/form-context.svelte.js';
 export {
   COMPONENT_TOKEN_REGISTRY,
@@ -317,9 +314,13 @@ export {
   default as ProFormInputTag,
 } from '../components/pro-form/ProFormTags.svelte';
 export { default as ProFormTransfer } from '../components/pro-form/ProFormTransfer.svelte';
-export * from '../semantic-anatomy.js';
-export * from '../virtual-window.js';
 export { default as CheckTagGroup, type CheckTagGroupProps, type CheckTagOption } from '../components/CheckTagGroup.svelte';
 export { default as DescriptionsItem } from '../components/ProDescriptionsItem.svelte';
 export { default as Compact } from '../components/SpaceCompact.svelte';
-export { default as StatisticDivider, type StatisticDividerProps } from '../components/StatisticDivider.svelte';
+export {
+  default as AlertBanner,
+  type AlertBannerProps,
+  type AlertBannerTone,
+} from '../components/AlertBanner.svelte';
+export * from '../semantic-anatomy.js';
+export * from '../virtual-window.js';

@@ -11,6 +11,6 @@
 
 <AlertDialogPrimitive.Description
 	bind:ref
-	class={cn("svadmin-alert-dialog-description", className)}
+	class={cn("svadmin-alert-dialog-description text-sm text-muted-foreground", className)}
 	{...restProps}
 />

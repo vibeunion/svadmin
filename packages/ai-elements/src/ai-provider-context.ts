@@ -41,6 +41,7 @@ export type AIComponentName =
   | 'BatchInferenceJobCard'
   | 'FineTuningJobCard'
   | 'PolicyComplianceScorecard'
+  | 'RedTeamCampaignCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

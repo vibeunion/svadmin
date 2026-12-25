@@ -5,11 +5,12 @@
 
 import { renderCertCronMigrationRiskWidgetMarkup } from './codegen-cert-cron-widgets.js';
 import { renderDesignA11yBundleHandoffWidgetMarkup } from './codegen-design-a11y-widgets.js';
+import { renderDoraWafGpuFreezeWidgetMarkup } from './codegen-dora-waf-gpu-widgets.js';
+import { renderFinopsOncallDqModelWidgetMarkup } from './codegen-finops-oncall-dq-widgets.js';
+import { renderIndexShadowDriftDrWidgetMarkup } from './codegen-index-shadow-drift-widgets.js';
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
 import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
 import { renderGatewayMeshVectorRetentionWidgetMarkup } from './codegen-gateway-mesh-widgets.js';
-import { renderDoraWafGpuFreezeWidgetMarkup } from './codegen-dora-waf-gpu-widgets.js';
-import { renderFinopsOncallDqModelWidgetMarkup } from './codegen-finops-oncall-dq-widgets.js';
 import { renderSloSbomChaosEntitlementWidgetMarkup } from './codegen-slo-sbom-widgets.js';
 import { renderIncidentGovernanceWidgetMarkup } from './codegen-incident-widgets.js';
 import { renderK8sCdnLineageRlsWidgetMarkup } from './codegen-k8s-cdn-widgets.js';
@@ -46,6 +47,7 @@ export function renderExtendedSurfaceWidgetMarkup(
     renderGatewayMeshVectorRetentionWidgetMarkup(widget, innerIndent, title) ??
     renderSloSbomChaosEntitlementWidgetMarkup(widget, innerIndent, title) ??
     renderDoraWafGpuFreezeWidgetMarkup(widget, innerIndent, title) ??
-    renderFinopsOncallDqModelWidgetMarkup(widget, innerIndent, title)
+    renderFinopsOncallDqModelWidgetMarkup(widget, innerIndent, title) ??
+    renderIndexShadowDriftDrWidgetMarkup(widget, innerIndent, title)
   );
 }

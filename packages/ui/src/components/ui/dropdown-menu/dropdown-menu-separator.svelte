@@ -10,6 +10,6 @@
 
 <div
 	data-slot="dropdown-menu-separator"
-	class={cn("svadmin-dropdown-separator", anatomy?.classes.separator, className)}
+	class={cn("svadmin-dropdown-separator -mx-1 my-1 h-px bg-border", anatomy?.classes.separator, className)}
 	style={joinInlineStyles(styleProp, anatomy?.styles.separator)}
 ></div>

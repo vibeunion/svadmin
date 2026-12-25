@@ -14,7 +14,7 @@
 	bind:ref
 	data-slot="command-list"
 	data-cmdk-list=""
-	class={cn("svadmin-command-list", className)}
+	class={cn("svadmin-command-list max-h-72 overflow-x-hidden overflow-y-auto", className)}
 	aria-label={ariaLabel}
 	{...restProps}
 />

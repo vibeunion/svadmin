@@ -205,7 +205,7 @@
       {#snippet child({ props })}
         <span
           use:popconfirmTriggerAction={effectiveDisabled}
-          class="svadmin-popconfirm__trigger"
+          class="svadmin-popconfirm__trigger inline-flex"
           {...props}
           aria-disabled={effectiveDisabled || undefined}
           onkeydown={handleTriggerKeydown}
@@ -260,7 +260,7 @@
       {#snippet child({ props })}
         <span
           use:popconfirmTriggerAction={effectiveDisabled}
-          class="svadmin-popconfirm__trigger"
+          class="svadmin-popconfirm__trigger inline-flex"
           {...props}
           aria-disabled={effectiveDisabled || undefined}
           onkeydown={handleTriggerKeydown}
@@ -284,7 +284,7 @@
           <CircleAlert class="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
         {/if}
         <div class="flex-1">
-          <div class={cn("svadmin-popconfirm__title leading-5", slotMap.classes.title)} style={slotMap.styles.title}>
+          <div class={cn("svadmin-popconfirm__title m-0 text-sm leading-[1.5715] text-foreground", slotMap.classes.title)} style={slotMap.styles.title}>
             {#if typeof title === "string"}
               {title}
             {:else if title}
@@ -306,7 +306,7 @@
           {/if}
         </div>
       </div>
-      <div class={cn("svadmin-popconfirm__actions", slotMap.classes.actions)} style={slotMap.styles.actions}>
+      <div class={cn("svadmin-popconfirm__actions flex justify-end gap-sv-2", slotMap.classes.actions)} style={slotMap.styles.actions}>
         {#if showCancel}
           <Button type="button" variant="outline" size="xs" disabled={isConfirmBusy} onclick={cancel} {...cancelButtonProps}>{cancelText}</Button>
         {/if}

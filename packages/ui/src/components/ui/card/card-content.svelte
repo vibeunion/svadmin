@@ -13,7 +13,7 @@
 <div
 	bind:this={ref}
 	data-slot="card-content"
-	class={cn("svadmin-card-content", className)}
+	class={cn("svadmin-card-content px-4 in-data-[size=sm]:px-3", className)}
 	{...restProps}
 >
 	{@render children?.()}

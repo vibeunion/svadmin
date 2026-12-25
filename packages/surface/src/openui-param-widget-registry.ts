@@ -30,9 +30,15 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'release-rollout-card',
   'design-token-audit-card',
   'slo-burn-rate-card',
+  'dora-metrics-scorecard',
+  'gpu-cluster-utilization-card',
   'cost-allocation-matrix',
   'incident-oncall-schedule-card',
   'model-registry-card',
+  'database-index-health-table',
+  'shadow-traffic-diff-card',
+  'prompt-drift-monitor-card',
+  'disaster-recovery-drill-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -106,6 +112,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'incident-oncall-schedule-card',
   'data-quality-rule-table',
   'model-registry-card',
+  'database-index-health-table',
+  'shadow-traffic-diff-card',
+  'prompt-drift-monitor-card',
+  'disaster-recovery-drill-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

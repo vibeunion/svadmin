@@ -15,7 +15,7 @@
 <p
 	bind:this={ref}
 	data-slot="sheet-description"
-	class={cn("svadmin-sheet-description", className)}
+	class={cn("svadmin-sheet-description text-sm text-muted-foreground", className)}
 	{...restProps}
 >
 	{@render children?.()}

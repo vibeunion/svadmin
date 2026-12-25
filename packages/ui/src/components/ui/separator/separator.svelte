@@ -38,7 +38,11 @@
 <SeparatorPrimitive.Root
 	bind:ref
 	data-slot={dataSlot}
-	class={cn("svadmin-separator", slotMap.classes.root, className)}
+	class={cn(
+		"svadmin-separator shrink-0 bg-border data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-px",
+		slotMap.classes.root,
+		className,
+	)}
 	style={slotMap.styles.root}
 	{...restProps}
 />
