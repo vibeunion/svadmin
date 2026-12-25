@@ -1810,7 +1810,7 @@
     "generator": "scripts/sync-design-tokens.ts",
     "componentGroupCount": 47,
     "componentTokenCount": 184,
-    "semanticAliasCount": 109
+    "semanticAliasCount": 159
   },
   "semanticAliases": {
     "--color-background": {
@@ -2248,6 +2248,206 @@
     "--success-light-3": {
       "$type": "string",
       "$value": "#7BE188"
+    },
+    "--svadmin-palette-red-1": {
+      "$type": "string",
+      "$value": "var(--color-red-1)"
+    },
+    "--svadmin-palette-red-3": {
+      "$type": "string",
+      "$value": "var(--color-red-3)"
+    },
+    "--svadmin-palette-red-6": {
+      "$type": "string",
+      "$value": "var(--color-red-6)"
+    },
+    "--svadmin-palette-orangered-1": {
+      "$type": "string",
+      "$value": "var(--color-orangered-1)"
+    },
+    "--svadmin-palette-orangered-3": {
+      "$type": "string",
+      "$value": "var(--color-orangered-3)"
+    },
+    "--svadmin-palette-orangered-6": {
+      "$type": "string",
+      "$value": "var(--color-orangered-6)"
+    },
+    "--svadmin-palette-orange-1": {
+      "$type": "string",
+      "$value": "var(--color-orange-1)"
+    },
+    "--svadmin-palette-orange-3": {
+      "$type": "string",
+      "$value": "var(--color-orange-3)"
+    },
+    "--svadmin-palette-orange-6": {
+      "$type": "string",
+      "$value": "var(--color-orange-6)"
+    },
+    "--svadmin-palette-gold-1": {
+      "$type": "string",
+      "$value": "var(--color-gold-1)"
+    },
+    "--svadmin-palette-gold-3": {
+      "$type": "string",
+      "$value": "var(--color-gold-3)"
+    },
+    "--svadmin-palette-gold-6": {
+      "$type": "string",
+      "$value": "var(--color-gold-6)"
+    },
+    "--svadmin-palette-gold-7": {
+      "$type": "string",
+      "$value": "var(--color-gold-7)"
+    },
+    "--svadmin-palette-yellow-1": {
+      "$type": "string",
+      "$value": "var(--color-yellow-1)"
+    },
+    "--svadmin-palette-yellow-3": {
+      "$type": "string",
+      "$value": "var(--color-yellow-3)"
+    },
+    "--svadmin-palette-yellow-6": {
+      "$type": "string",
+      "$value": "var(--color-yellow-6)"
+    },
+    "--svadmin-palette-yellow-7": {
+      "$type": "string",
+      "$value": "var(--color-yellow-7)"
+    },
+    "--svadmin-palette-lime-1": {
+      "$type": "string",
+      "$value": "var(--color-lime-1)"
+    },
+    "--svadmin-palette-lime-3": {
+      "$type": "string",
+      "$value": "var(--color-lime-3)"
+    },
+    "--svadmin-palette-lime-6": {
+      "$type": "string",
+      "$value": "var(--color-lime-6)"
+    },
+    "--svadmin-palette-lime-7": {
+      "$type": "string",
+      "$value": "var(--color-lime-7)"
+    },
+    "--svadmin-palette-green-1": {
+      "$type": "string",
+      "$value": "var(--color-green-1)"
+    },
+    "--svadmin-palette-green-3": {
+      "$type": "string",
+      "$value": "var(--color-green-3)"
+    },
+    "--svadmin-palette-green-6": {
+      "$type": "string",
+      "$value": "var(--color-green-6)"
+    },
+    "--svadmin-palette-cyan-1": {
+      "$type": "string",
+      "$value": "var(--color-cyan-1)"
+    },
+    "--svadmin-palette-cyan-3": {
+      "$type": "string",
+      "$value": "var(--color-cyan-3)"
+    },
+    "--svadmin-palette-cyan-6": {
+      "$type": "string",
+      "$value": "var(--color-cyan-6)"
+    },
+    "--svadmin-palette-cyan-7": {
+      "$type": "string",
+      "$value": "var(--color-cyan-7)"
+    },
+    "--svadmin-palette-blue-1": {
+      "$type": "string",
+      "$value": "var(--color-blue-1)"
+    },
+    "--svadmin-palette-blue-3": {
+      "$type": "string",
+      "$value": "var(--color-blue-3)"
+    },
+    "--svadmin-palette-blue-6": {
+      "$type": "string",
+      "$value": "var(--color-blue-6)"
+    },
+    "--svadmin-palette-brandblue-1": {
+      "$type": "string",
+      "$value": "var(--color-brandblue-1)"
+    },
+    "--svadmin-palette-brandblue-3": {
+      "$type": "string",
+      "$value": "var(--color-brandblue-3)"
+    },
+    "--svadmin-palette-brandblue-6": {
+      "$type": "string",
+      "$value": "var(--color-brandblue-6)"
+    },
+    "--svadmin-palette-purple-1": {
+      "$type": "string",
+      "$value": "var(--color-purple-1)"
+    },
+    "--svadmin-palette-purple-3": {
+      "$type": "string",
+      "$value": "var(--color-purple-3)"
+    },
+    "--svadmin-palette-purple-6": {
+      "$type": "string",
+      "$value": "var(--color-purple-6)"
+    },
+    "--svadmin-palette-pinkpurple-1": {
+      "$type": "string",
+      "$value": "var(--color-pinkpurple-1)"
+    },
+    "--svadmin-palette-pinkpurple-3": {
+      "$type": "string",
+      "$value": "var(--color-pinkpurple-3)"
+    },
+    "--svadmin-palette-pinkpurple-6": {
+      "$type": "string",
+      "$value": "var(--color-pinkpurple-6)"
+    },
+    "--svadmin-palette-magenta-1": {
+      "$type": "string",
+      "$value": "var(--color-magenta-1)"
+    },
+    "--svadmin-palette-magenta-3": {
+      "$type": "string",
+      "$value": "var(--color-magenta-3)"
+    },
+    "--svadmin-palette-magenta-6": {
+      "$type": "string",
+      "$value": "var(--color-magenta-6)"
+    },
+    "--svadmin-palette-gray-1": {
+      "$type": "string",
+      "$value": "var(--color-gray-1)"
+    },
+    "--svadmin-palette-gray-3": {
+      "$type": "string",
+      "$value": "var(--color-gray-3)"
+    },
+    "--svadmin-palette-gray-6": {
+      "$type": "string",
+      "$value": "var(--color-gray-6)"
+    },
+    "--svadmin-tooltip-bg": {
+      "$type": "string",
+      "$value": "var(--color-tooltip-bg, var(--popover))"
+    },
+    "--svadmin-color-gamut-white": {
+      "$type": "string",
+      "$value": "#FFFFFF"
+    },
+    "--svadmin-color-gamut-black": {
+      "$type": "string",
+      "$value": "#000000"
+    },
+    "--svadmin-color-gamut-hue-stops": {
+      "$type": "string",
+      "$value": "#FF0000, #FFFF00, #00FF00, #00FFFF, #0000FF, #FF00FF, #FF0000"
     }
   },
   "liteFallbackPalette": {

@@ -1,5 +1,5 @@
 /**
- * Consolidated Horizon-20..39 OpenUI widget definition & zero-eval stdlib re-exports,
+ * Consolidated Horizon-20..44 OpenUI widget definition & zero-eval stdlib re-exports,
  * keeping `packages/surface/src/openui.ts` modular and comfortably below 800 lines.
  */
 
@@ -53,3 +53,5 @@ export * from './index-shadow-drift-dr-definitions.js';
 export * from './openui-index-shadow-drift-stdlib.js';
 export * from './slsa-dlq-quota-search-definitions.js';
 export * from './openui-slsa-dlq-quota-stdlib.js';
+export * from './cost-zt-sunset-cdc-definitions.js';
+export * from './openui-cost-zt-sunset-cdc-stdlib.js';

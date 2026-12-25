@@ -24,7 +24,7 @@ export const avatarVariants = ({
 }: { size?: AvatarSize | null; shape?: AvatarShape | null; class?: string; className?: string } = {}): string => {
   const sizeClass = typeof size === "string" && size in SIZE_CLASS_MAP ? SIZE_CLASS_MAP[size] : undefined;
   return [
-    "svadmin-avatar shrink-0 select-none items-center justify-center",
+    "svadmin-avatar flex shrink-0 overflow-hidden select-none items-center justify-center",
     sizeClass && `svadmin-avatar-size--${sizeClass}`,
     sizeClass && SIZE_UTILITY_MAP[sizeClass],
     shape && `svadmin-avatar-shape--${shape}`,

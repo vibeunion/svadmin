@@ -198,3 +198,47 @@ export {
 } from './components/pro-form/ProFormCron.svelte';
 export { default as Segmented } from './components/SegmentedControl.svelte';
 export { default as TagInput } from './components/TagsInput.svelte';
+
+// Horizon-44 Enterprise UI & ProForm parity exports (CidrInput, DurationInput, SemverInput, ProFormCidr, ProFormDuration, ProFormSemver & ProFormColor alias)
+export {
+  default as CidrInput,
+  DEFAULT_CIDR_PRESETS,
+  parseCidrBlock,
+  type CidrAddressScope,
+  type CidrInputProps,
+  type CidrIpVersion,
+  type CidrPresetOption,
+  type CidrValidationResult,
+} from './components/CidrInput.svelte';
+export {
+  default as DurationInput,
+  DEFAULT_DURATION_PRESETS,
+  DURATION_UNIT_MULTIPLIERS,
+  formatDurationCanonical,
+  parseDurationToMs,
+  type DurationInputProps,
+  type DurationPresetOption,
+  type DurationUnit,
+} from './components/DurationInput.svelte';
+export {
+  default as SemverInput,
+  bumpSemverTag,
+  parseSemverTag,
+  type SemverBumpPart,
+  type SemverInputProps,
+  type SemverReleaseChannel,
+  type SemverValidationResult,
+} from './components/SemverInput.svelte';
+export {
+  default as ProFormCidr,
+  type ProFormCidrProps,
+} from './components/pro-form/ProFormCidr.svelte';
+export {
+  default as ProFormDuration,
+  type ProFormDurationProps,
+} from './components/pro-form/ProFormDuration.svelte';
+export {
+  default as ProFormSemver,
+  type ProFormSemverProps,
+} from './components/pro-form/ProFormSemver.svelte';
+export { default as ProFormColor } from './components/pro-form/ProFormColorPicker.svelte';

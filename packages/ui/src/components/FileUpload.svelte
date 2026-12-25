@@ -585,7 +585,7 @@
       root: 'svadmin-file-upload',
       dropzone: 'svadmin-file-upload-dropzone flex items-center justify-center gap-2 py-[50px] px-0 border border-dashed border-[var(--svadmin-upload-dropzone-border-color,var(--border))] rounded-[var(--svadmin-upload-radius,var(--border-radius-small,2px))] bg-[var(--svadmin-upload-dropzone-bg,var(--svadmin-fill-1,var(--muted)))] text-foreground cursor-pointer hover:[&:not([aria-disabled=true])]:border-[var(--svadmin-text-3,var(--border))] hover:[&:not([aria-disabled=true])]:bg-[var(--svadmin-upload-dropzone-hover-bg,var(--svadmin-fill-3,var(--muted)))] data-[drag-over=true]:border-primary data-[drag-over=true]:bg-[var(--primary-light-1,var(--accent))] data-[drag-over=true]:text-primary aria-disabled:cursor-not-allowed aria-disabled:opacity-100 aria-disabled:border-[var(--svadmin-text-4)] aria-disabled:bg-[var(--svadmin-fill-1,var(--muted))] aria-disabled:text-[var(--svadmin-text-4)]',
       list: 'svadmin-file-upload-list grid gap-3 mt-3 mb-0 p-0 list-none',
-      preview: 'svadmin-file-upload-thumb',
+      preview: isPictureTileMode ? 'svadmin-file-upload-thumb size-[4.5rem] rounded-sm object-cover border border-border' : 'svadmin-file-upload-thumb size-12 rounded-sm object-cover border border-border',
     },
     configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles: slotStyles,
   }));
@@ -702,8 +702,8 @@
     <ul
       class={cn(
         anatomy.classes.list,
-        isPictureTileMode && 'flex flex-wrap items-center gap-2',
-        listType === 'picture-circle' ? 'svadmin-upload--picture-card svadmin-upload--picture-circle' : listType === 'picture-card' ? 'svadmin-upload--picture-card' : listType === 'picture' || listType === 'picture-list' ? 'svadmin-upload--picture svadmin-upload--picture-list' : '',
+        isPictureTileMode && 'flex flex-wrap items-center gap-3',
+        listType === 'picture-circle' ? 'svadmin-upload--picture-card svadmin-upload--picture-circle [&>li]:rounded-full' : listType === 'picture-card' ? 'svadmin-upload--picture-card [&>li]:rounded-md' : listType === 'picture' || listType === 'picture-list' ? 'svadmin-upload--picture svadmin-upload--picture-list' : '',
       )}
       style={anatomy.styles.list}
       aria-label={i18n.t('upload.selectedFiles')}

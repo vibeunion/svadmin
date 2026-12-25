@@ -31,6 +31,7 @@ import { BUILTIN_DORA_GPU_WAF_STDLIB_FUNCTIONS } from './openui-dora-gpu-waf-std
 import { BUILTIN_FINOPS_ONCALL_DQ_STDLIB_FUNCTIONS } from './openui-finops-oncall-dq-stdlib.js';
 import { BUILTIN_INDEX_SHADOW_DRIFT_STDLIB_FUNCTIONS } from './openui-index-shadow-drift-stdlib.js';
 import { BUILTIN_SLSA_DLQ_QUOTA_STDLIB_FUNCTIONS } from './openui-slsa-dlq-quota-stdlib.js';
+import { BUILTIN_COST_ZT_SUNSET_CDC_STDLIB_FUNCTIONS } from './openui-cost-zt-sunset-cdc-stdlib.js';
 
 export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] = [
   ...BUILTIN_ANALYTICS_FUNCTIONS,
@@ -61,4 +62,5 @@ export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] 
   ...BUILTIN_FINOPS_ONCALL_DQ_STDLIB_FUNCTIONS,
   ...BUILTIN_INDEX_SHADOW_DRIFT_STDLIB_FUNCTIONS,
   ...BUILTIN_SLSA_DLQ_QUOTA_STDLIB_FUNCTIONS,
+  ...BUILTIN_COST_ZT_SUNSET_CDC_STDLIB_FUNCTIONS,
 ];

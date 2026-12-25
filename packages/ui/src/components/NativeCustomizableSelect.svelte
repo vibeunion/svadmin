@@ -62,9 +62,9 @@
     onchange?.(next);
   }}
 >
-  <button type="button" class="svadmin-base-select__trigger">
+  <button type="button" class="svadmin-base-select__trigger inline-flex w-full items-center gap-2">
     {#key selectedSyncKey}
-      <selectedcontent class="svadmin-base-select__selected"></selectedcontent>
+      <selectedcontent class="svadmin-base-select__selected inline-flex w-full items-center gap-2"></selectedcontent>
     {/key}
   </button>
 
@@ -75,89 +75,29 @@
   {/if}
 
   {#each options as opt (opt.value)}
-    <option value={opt.value} disabled={opt.disabled} class="svadmin-base-select__option">
+    <option
+      value={opt.value}
+      disabled={opt.disabled}
+      class="svadmin-base-select__option flex items-center gap-2 rounded-[calc(var(--radius,0.375rem)-2px)] px-2 py-1.5 hover:bg-muted"
+    >
       {#if opt.dotColor}
         <span
-          class="svadmin-base-select__dot"
+          class="svadmin-base-select__dot inline-block size-2 shrink-0 rounded-full"
           style={`background:${opt.dotColor}`}
           aria-hidden="true"
         ></span>
       {/if}
       <span class="svadmin-base-select__label">{opt.label}</span>
       {#if opt.badge}
-        <span class="svadmin-base-select__badge">{opt.badge}</span>
+        <span class="svadmin-base-select__badge ms-auto rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+          {opt.badge}
+        </span>
       {/if}
       {#if opt.description}
-        <span class="svadmin-base-select__desc">{opt.description}</span>
+        <span class="svadmin-base-select__desc block text-xs text-muted-foreground">
+          {opt.description}
+        </span>
       {/if}
     </option>
   {/each}
 </select>
-
-<style>
-  @supports (appearance: base-select) {
-    .svadmin-base-select,
-    .svadmin-base-select::picker(select) {
-      appearance: base-select;
-    }
-
-    .svadmin-base-select::picker(select) {
-      margin-block-start: 0.25rem;
-      border: 1px solid var(--border);
-      border-radius: var(--radius, 0.5rem);
-      background: var(--popover, var(--card));
-      color: var(--popover-foreground, var(--foreground));
-      padding: 0.25rem;
-      box-shadow: var(--svadmin-shadow-popup, 0 10px 25px -5px color-mix(in oklab, CanvasText 14%, transparent));
-      opacity: 1;
-      transform: translateY(0);
-      transition:
-        opacity 140ms ease-out,
-        transform 140ms ease-out,
-        display 140ms allow-discrete,
-        overlay 140ms allow-discrete;
-    }
-
-    @starting-style {
-      .svadmin-base-select::picker(select) {
-        opacity: 0;
-        transform: translateY(-4px);
-      }
-    }
-
-    .svadmin-base-select__option {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      border-radius: calc(var(--radius, 0.375rem) - 2px);
-      padding: 0.375rem 0.5rem;
-    }
-
-    .svadmin-base-select__option:hover {
-      background: var(--muted);
-    }
-
-    .svadmin-base-select__dot {
-      display: inline-block;
-      width: 0.5rem;
-      height: 0.5rem;
-      border-radius: 9999px;
-      flex-shrink: 0;
-    }
-
-    .svadmin-base-select__badge {
-      margin-inline-start: auto;
-      border-radius: 9999px;
-      background: var(--muted);
-      padding: 0.0625rem 0.45rem;
-      font-size: 0.6875rem;
-      color: var(--muted-foreground);
-    }
-
-    .svadmin-base-select__desc {
-      display: block;
-      font-size: 0.75rem;
-      color: var(--muted-foreground);
-    }
-  }
-</style>

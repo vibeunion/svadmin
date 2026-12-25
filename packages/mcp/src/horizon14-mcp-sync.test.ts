@@ -333,5 +333,13 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('@SlsaProvenanceVerdict').components.some((c) => c.name === 'OpenUISlsaDlqQuotaStdlib')).toBe(true);
     expect(searchCatalog('@TokenCostUsd').components.some((c) => c.name === 'OpenUISlsaDlqQuotaStdlib')).toBe(true);
     expect(searchCatalog('DlpRedactionAuditCard').components.some((c) => c.name === 'DlpRedactionAuditCard')).toBe(true);
+    expect(searchCatalog('CidrInput').components.some((c) => c.name === 'CidrDurationSemverAndParityControls')).toBe(true);
+    expect(searchCatalog('ProFormDuration').components.some((c) => c.name === 'CidrDurationSemverAndParityControls')).toBe(true);
+    expect(searchCatalog('ProFormSemver').components.some((c) => c.name === 'CidrDurationSemverAndParityControls')).toBe(true);
+    expect(searchCatalog('CostAnomalyAttributionCard').components.some((c) => c.name === 'CostZtSunsetCdcWidgets')).toBe(true);
+    expect(searchCatalog('CdcReplicationSlotCard').components.some((c) => c.name === 'CostZtSunsetCdcWidgets')).toBe(true);
+    expect(searchCatalog('@WalSlotRiskVerdict').components.some((c) => c.name === 'OpenUICostZtSunsetCdcStdlib')).toBe(true);
+    expect(searchCatalog('@Pareto80Count').components.some((c) => c.name === 'OpenUICostZtSunsetCdcStdlib')).toBe(true);
+    expect(searchCatalog('AiCircuitBreakerFallbackCard').components.some((c) => c.name === 'AiCircuitBreakerFallbackCard')).toBe(true);
   });
 });

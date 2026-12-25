@@ -3,6 +3,7 @@
  * keeping `openui-consumer-channels.ts` modular and comfortably below 750 lines.
  */
 
+import { summarizeLateEnterpriseWidget } from './openui-consumer-late-lines.js';
 import { escapeNotificationHtml } from './openui-enterprise-channels.js';
 import type { SurfaceWidget } from './types.js';
 
@@ -740,5 +741,5 @@ export function summarizeExtendedEnterpriseWidget(
       html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
     };
   }
-  return null;
+  return summarizeLateEnterpriseWidget(w, title);
 }

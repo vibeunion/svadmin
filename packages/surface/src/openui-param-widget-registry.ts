@@ -43,6 +43,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'queue-dead-letter-card',
   'tenant-quota-anomaly-card',
   'search-relevance-bench-card',
+  'cost-anomaly-attribution-card',
+  'zero-trust-device-posture-card',
+  'api-deprecation-sunset-card',
+  'cdc-replication-slot-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -124,6 +128,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'queue-dead-letter-card',
   'tenant-quota-anomaly-card',
   'search-relevance-bench-card',
+  'cost-anomaly-attribution-card',
+  'zero-trust-device-posture-card',
+  'api-deprecation-sunset-card',
+  'cdc-replication-slot-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

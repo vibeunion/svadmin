@@ -342,5 +342,34 @@ export {
 } from '../components/CronInput.svelte';
 export { default as Segmented } from '../components/SegmentedControl.svelte';
 export { default as TagInput } from '../components/TagsInput.svelte';
+export {
+  default as CidrInput,
+  DEFAULT_CIDR_PRESETS,
+  parseCidrBlock,
+  type CidrAddressScope,
+  type CidrInputProps,
+  type CidrIpVersion,
+  type CidrPresetOption,
+  type CidrValidationResult,
+} from '../components/CidrInput.svelte';
+export {
+  default as DurationInput,
+  DEFAULT_DURATION_PRESETS,
+  DURATION_UNIT_MULTIPLIERS,
+  formatDurationCanonical,
+  parseDurationToMs,
+  type DurationInputProps,
+  type DurationPresetOption,
+  type DurationUnit,
+} from '../components/DurationInput.svelte';
+export {
+  default as SemverInput,
+  bumpSemverTag,
+  parseSemverTag,
+  type SemverBumpPart,
+  type SemverInputProps,
+  type SemverReleaseChannel,
+  type SemverValidationResult,
+} from '../components/SemverInput.svelte';
 export * from '../semantic-anatomy.js';
 export * from '../virtual-window.js';

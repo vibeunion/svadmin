@@ -1,9 +1,10 @@
 /**
- * Consolidated codegen dispatch for Horizon-25..38 enterprise Surface widgets,
+ * Consolidated codegen dispatch for Horizon-25..44 enterprise Surface widgets,
  * keeping `codegen-widgets.ts` comfortably below 750 lines.
  */
 
 import { renderCertCronMigrationRiskWidgetMarkup } from './codegen-cert-cron-widgets.js';
+import { renderCostZtSunsetCdcWidgetMarkup } from './codegen-cost-zt-sunset-cdc-widgets.js';
 import { renderDesignA11yBundleHandoffWidgetMarkup } from './codegen-design-a11y-widgets.js';
 import { renderDoraWafGpuFreezeWidgetMarkup } from './codegen-dora-waf-gpu-widgets.js';
 import { renderFinopsOncallDqModelWidgetMarkup } from './codegen-finops-oncall-dq-widgets.js';
@@ -50,6 +51,7 @@ export function renderExtendedSurfaceWidgetMarkup(
     renderDoraWafGpuFreezeWidgetMarkup(widget, innerIndent, title) ??
     renderFinopsOncallDqModelWidgetMarkup(widget, innerIndent, title) ??
     renderIndexShadowDriftDrWidgetMarkup(widget, innerIndent, title) ??
-    renderSlsaDlqQuotaSearchWidgetMarkup(widget, innerIndent, title)
+    renderSlsaDlqQuotaSearchWidgetMarkup(widget, innerIndent, title) ??
+    renderCostZtSunsetCdcWidgetMarkup(widget, innerIndent, title)
   );
 }
