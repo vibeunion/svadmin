@@ -24,7 +24,7 @@
 	data-slot="table-cell"
 	data-sticky={sticky ? (typeof sticky === "string" ? sticky : "right") : undefined}
 	data-density={getDensity?.() === "compact" ? "compact" : getDensity?.() === "comfortable" ? "comfortable" : "default"}
-	class={cn("svadmin-table-cell", className)}
+	class={cn("svadmin-table-cell align-middle whitespace-nowrap leading-[1.5715]", className)}
 	{...restProps}
 >
 	{@render children?.()}

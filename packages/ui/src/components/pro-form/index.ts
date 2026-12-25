@@ -64,3 +64,6 @@ export {
 export { default as ProFormInputPair, type ProFormInputPairProps } from './ProFormInputPair.svelte';
 export { default as ProFormJson, type ProFormJsonProps } from './ProFormJson.svelte';
 export { default as ProFormCode, type ProFormCodeProps } from './ProFormCode.svelte';
+export { default as ProFormSecret, type ProFormSecretProps } from './ProFormSecret.svelte';
+export { default as ProFormKeyValue, type ProFormKeyValueProps } from './ProFormKeyValue.svelte';
+export { default as ProFormCron, type ProFormCronProps } from './ProFormCron.svelte';

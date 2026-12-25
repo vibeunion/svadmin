@@ -164,3 +164,37 @@ export { default as ProFormSearchSelect } from './components/pro-form/ProFormSel
 export { default as ProFormDateRange } from './components/pro-form/ProFormDateRangePicker.svelte';
 export { default as ProFormDateTimeRange } from './components/pro-form/ProFormDateTimeRangePicker.svelte';
 export { default as ProFormTimeRange } from './components/pro-form/ProFormTimeRangePicker.svelte';
+
+// Horizon-43 Enterprise UI & ProForm parity exports (SecretInput, KeyValueInput, CronInput, ProFormSecret, ProFormKeyValue, ProFormCron & Segmented/BadgeRibbon/TagInput aliases)
+export {
+  default as SecretInput,
+  maskSecretPreview,
+  type SecretInputProps,
+} from './components/SecretInput.svelte';
+export {
+  default as KeyValueInput,
+  type KeyValueEntry,
+  type KeyValueInputProps,
+} from './components/KeyValueInput.svelte';
+export {
+  default as CronInput,
+  DEFAULT_CRON_PRESETS,
+  validatePosixCron5,
+  type CronInputProps,
+  type CronPresetOption,
+  type CronValidationResult,
+} from './components/CronInput.svelte';
+export {
+  default as ProFormSecret,
+  type ProFormSecretProps,
+} from './components/pro-form/ProFormSecret.svelte';
+export {
+  default as ProFormKeyValue,
+  type ProFormKeyValueProps,
+} from './components/pro-form/ProFormKeyValue.svelte';
+export {
+  default as ProFormCron,
+  type ProFormCronProps,
+} from './components/pro-form/ProFormCron.svelte';
+export { default as Segmented } from './components/SegmentedControl.svelte';
+export { default as TagInput } from './components/TagsInput.svelte';

@@ -519,7 +519,7 @@
         {@const posPct = reverse ? 100 - rawPct : rawPct}
         <button
           type="button"
-          class="svadmin-slider__mark"
+          class="svadmin-slider__mark absolute -translate-x-1/2 rtl:translate-x-1/2 border-0 bg-transparent p-0 text-sm leading-none text-muted-foreground enabled:cursor-pointer enabled:hover:text-foreground disabled:cursor-not-allowed disabled:text-[var(--svadmin-text-4)]"
           style={vertical ? `bottom: ${posPct}%;` : `${startProp}: ${posPct}%;`}
           {disabled}
           onclick={() => handleMarkClick(valNum)}

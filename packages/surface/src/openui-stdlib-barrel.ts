@@ -30,6 +30,7 @@ import { BUILTIN_SLO_SBOM_CHAOS_STDLIB_FUNCTIONS } from './openui-slo-sbom-stdli
 import { BUILTIN_DORA_GPU_WAF_STDLIB_FUNCTIONS } from './openui-dora-gpu-waf-stdlib.js';
 import { BUILTIN_FINOPS_ONCALL_DQ_STDLIB_FUNCTIONS } from './openui-finops-oncall-dq-stdlib.js';
 import { BUILTIN_INDEX_SHADOW_DRIFT_STDLIB_FUNCTIONS } from './openui-index-shadow-drift-stdlib.js';
+import { BUILTIN_SLSA_DLQ_QUOTA_STDLIB_FUNCTIONS } from './openui-slsa-dlq-quota-stdlib.js';
 
 export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] = [
   ...BUILTIN_ANALYTICS_FUNCTIONS,
@@ -59,4 +60,5 @@ export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] 
   ...BUILTIN_DORA_GPU_WAF_STDLIB_FUNCTIONS,
   ...BUILTIN_FINOPS_ONCALL_DQ_STDLIB_FUNCTIONS,
   ...BUILTIN_INDEX_SHADOW_DRIFT_STDLIB_FUNCTIONS,
+  ...BUILTIN_SLSA_DLQ_QUOTA_STDLIB_FUNCTIONS,
 ];

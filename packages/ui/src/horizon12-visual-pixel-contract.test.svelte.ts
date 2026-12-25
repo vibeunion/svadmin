@@ -47,14 +47,14 @@ describe('Horizon-12 P0 & P2 (h12-1, h12-2, h12-9, h12-10): Official flat visual
     expect(outlinedInput.container.querySelector('[data-slot="input"]')?.getAttribute('data-variant')).toBe('outlined');
   });
 
-  it('enforces solid dark-mode --color-neutral-1..4 ramp, #373739 dark --popover, semantic muted dark stripe, and mini/small table padding', () => {
+  it('enforces solid dark-mode --color-neutral-1..4 ramp, #373739 dark --popover, --color-bg-3 dark stripe, and mini/small table padding', () => {
     expect(fullResolvedCss).toContain('--color-neutral-1: #17171A;');
     expect(fullResolvedCss).toContain('--color-neutral-2: #2E2E30;');
     expect(fullResolvedCss).toContain('--color-neutral-3: #484849;');
     expect(fullResolvedCss).toContain('--color-neutral-4: #5F5F60;');
     expect(fullResolvedCss).toContain('--popover: #373739;');
-    expect(fullResolvedCss).toContain('background: var(--color-neutral-2, var(--svadmin-fill-2, var(--muted)));');
-    expect(fullResolvedCss).toContain('> td[data-slot="table-cell"] {\n  background: var(--muted);\n}');
+    expect(fullResolvedCss).toContain('background: var(--svadmin-table-header-bg, var(--svadmin-fill-2, var(--muted)));');
+    expect(fullResolvedCss).toContain('background: var(--color-bg-3, var(--muted));');
     expect(fullResolvedCss).toContain('height: 28px;\n  padding: 2px 16px;\n  font-size: 12px;');
     expect(fullResolvedCss).toContain('height: 34px;\n  padding: 5px 16px;');
   });

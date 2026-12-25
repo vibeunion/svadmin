@@ -42,6 +42,7 @@ export type AIComponentName =
   | 'FineTuningJobCard'
   | 'PolicyComplianceScorecard'
   | 'RedTeamCampaignCard'
+  | 'DlpRedactionAuditCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

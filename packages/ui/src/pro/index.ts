@@ -322,5 +322,25 @@ export {
   type AlertBannerProps,
   type AlertBannerTone,
 } from '../components/AlertBanner.svelte';
+export {
+  default as SecretInput,
+  maskSecretPreview,
+  type SecretInputProps,
+} from '../components/SecretInput.svelte';
+export {
+  default as KeyValueInput,
+  type KeyValueEntry,
+  type KeyValueInputProps,
+} from '../components/KeyValueInput.svelte';
+export {
+  default as CronInput,
+  DEFAULT_CRON_PRESETS,
+  validatePosixCron5,
+  type CronInputProps,
+  type CronPresetOption,
+  type CronValidationResult,
+} from '../components/CronInput.svelte';
+export { default as Segmented } from '../components/SegmentedControl.svelte';
+export { default as TagInput } from '../components/TagsInput.svelte';
 export * from '../semantic-anatomy.js';
 export * from '../virtual-window.js';

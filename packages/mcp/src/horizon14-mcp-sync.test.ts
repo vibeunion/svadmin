@@ -325,5 +325,13 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('@IndexBloatSeverity').components.some((c) => c.name === 'OpenUIIndexShadowDriftStdlib')).toBe(true);
     expect(searchCatalog('@WeightedQuantile').components.some((c) => c.name === 'OpenUIIndexShadowDriftStdlib')).toBe(true);
     expect(searchCatalog('RedTeamCampaignCard').components.some((c) => c.name === 'RedTeamCampaignCard')).toBe(true);
+    expect(searchCatalog('SecretInput').components.some((c) => c.name === 'SecretKeyValueCronAndParityControls')).toBe(true);
+    expect(searchCatalog('ProFormCron').components.some((c) => c.name === 'SecretKeyValueCronAndParityControls')).toBe(true);
+    expect(searchCatalog('ProFormKeyValue').components.some((c) => c.name === 'SecretKeyValueCronAndParityControls')).toBe(true);
+    expect(searchCatalog('SupplyChainAttestationCard').components.some((c) => c.name === 'SlsaDlqQuotaSearchWidgets')).toBe(true);
+    expect(searchCatalog('QueueDeadLetterCard').components.some((c) => c.name === 'SlsaDlqQuotaSearchWidgets')).toBe(true);
+    expect(searchCatalog('@SlsaProvenanceVerdict').components.some((c) => c.name === 'OpenUISlsaDlqQuotaStdlib')).toBe(true);
+    expect(searchCatalog('@TokenCostUsd').components.some((c) => c.name === 'OpenUISlsaDlqQuotaStdlib')).toBe(true);
+    expect(searchCatalog('DlpRedactionAuditCard').components.some((c) => c.name === 'DlpRedactionAuditCard')).toBe(true);
   });
 });

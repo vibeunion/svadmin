@@ -31,6 +31,7 @@ import { sloSbomChaosEntitlementWidgetDefinitions } from './slo-sbom-chaos-entit
 import { doraWafGpuFreezeWidgetDefinitions } from './dora-waf-gpu-freeze-definitions.js';
 import { finopsOncallDqModelWidgetDefinitions } from './finops-oncall-dq-model-definitions.js';
 import { indexShadowDriftDrWidgetDefinitions } from './index-shadow-drift-dr-definitions.js';
+import { slsaDlqQuotaSearchWidgetDefinitions } from './slsa-dlq-quota-search-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -355,6 +356,7 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...doraWafGpuFreezeWidgetDefinitions,
     ...finopsOncallDqModelWidgetDefinitions,
     ...indexShadowDriftDrWidgetDefinitions,
+    ...slsaDlqQuotaSearchWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {

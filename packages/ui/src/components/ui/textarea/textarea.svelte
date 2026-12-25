@@ -214,7 +214,7 @@
 
 {#if hasWrapper}
 	<div
-		class={cn("svadmin-textarea-wrapper", anatomy.classes.root, className)}
+		class={cn("svadmin-textarea-wrapper relative block w-full rounded-sm border border-[var(--svadmin-input-border-color,transparent)] bg-[var(--svadmin-input-bg,var(--svadmin-fill-2,var(--muted)))] text-foreground", anatomy.classes.root, className)}
 		style={joinInlineStyles(typeof styleProp === 'string' ? styleProp : undefined, anatomy.styles.root)}
 		data-slot="textarea-wrapper"
 		data-size={size}
@@ -226,7 +226,7 @@
 		{#if allowClear && filled && !effectiveDisabled}
 			<button
 				type="button"
-				class="svadmin-textarea-clear"
+				class="svadmin-textarea-clear absolute top-2.5 end-2.5 ms-0 inline-flex shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-xs leading-none text-muted-foreground hover:text-foreground"
 				aria-label={resolvedClearLabel}
 				title={resolvedClearLabel}
 				onclick={clearTextarea}
@@ -236,7 +236,7 @@
 		{/if}
 		{#if effectiveShowWordLimit}
 			<span
-				class={cn("svadmin-textarea-word-limit", anatomy.classes.count)}
+				class={cn("svadmin-textarea-word-limit absolute bottom-1.5 end-2.5 select-none text-xs leading-[1.5715] text-muted-foreground data-[limit-state=error]:text-destructive", anatomy.classes.count)}
 				style={joinInlineStyles(anatomy.styles.count, countState.exceeded ? 'color: var(--destructive)' : undefined)}
 				data-slot="textarea-word-limit"
 				data-limit-state={countState.exceeded || (countState.max !== undefined && countState.count >= countState.max) ? "error" : undefined}

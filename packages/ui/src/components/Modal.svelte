@@ -130,7 +130,7 @@
     resolveSemanticAnatomy({
       component: 'Modal',
       props: { open: effectiveOpen, size, loading, draggable, fullscreen, title, closable, mask: maskCfg.visible, blurred: maskCfg.blur },
-      baseClasses: { body: 'svadmin-modal__body svadmin-dialog-body', ...(maskCfg.blur ? { overlay: 'backdrop-blur-xs' } : {}) },
+      baseClasses: { body: 'svadmin-modal__body svadmin-dialog-body min-h-18 overflow-x-hidden overflow-y-auto', ...(maskCfg.blur ? { overlay: 'backdrop-blur-xs' } : {}) },
       configClassNames: config.semanticClassNames,
       configStyles: config.semanticStyles,
       classNames,

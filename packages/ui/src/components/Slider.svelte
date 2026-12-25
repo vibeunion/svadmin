@@ -481,7 +481,7 @@
           {@const pctMark = reverse ? 100 - rawPctMark : rawPctMark}
           <button
             type="button"
-            class={cn('svadmin-slider__mark', slotMap.classes.mark)}
+            class={cn('svadmin-slider__mark absolute -translate-x-1/2 rtl:translate-x-1/2 border-0 bg-transparent p-0 text-sm leading-none text-muted-foreground enabled:cursor-pointer enabled:hover:text-foreground disabled:cursor-not-allowed disabled:text-[var(--svadmin-text-4)]', slotMap.classes.mark)}
             style={[vertical ? `bottom: ${pctMark}%;` : `${startProp}: ${pctMark}%;`, slotMap.styles.mark].filter(Boolean).join(';')}
             {disabled}
             onclick={() => commitNumber(valNum)}

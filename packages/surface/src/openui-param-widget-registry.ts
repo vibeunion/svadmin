@@ -39,6 +39,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'shadow-traffic-diff-card',
   'prompt-drift-monitor-card',
   'disaster-recovery-drill-card',
+  'supply-chain-attestation-card',
+  'queue-dead-letter-card',
+  'tenant-quota-anomaly-card',
+  'search-relevance-bench-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -116,6 +120,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'shadow-traffic-diff-card',
   'prompt-drift-monitor-card',
   'disaster-recovery-drill-card',
+  'supply-chain-attestation-card',
+  'queue-dead-letter-card',
+  'tenant-quota-anomaly-card',
+  'search-relevance-bench-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

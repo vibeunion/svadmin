@@ -754,3 +754,17 @@ export {
   type RedTeamProbeVectorItem,
   type RedTeamSemanticSlot,
 } from './components/RedTeamCampaignCard.svelte';
+
+// Horizon-43 Lane 3: pure-Tailwind DlpRedactionAuditCard.
+export {
+  default as DlpRedactionAuditCard,
+  computeDlpRedactionSummary,
+  type DlpPolicyProfile,
+  type DlpRedactionAuditCardProps,
+  type DlpRedactionSemanticSlot,
+  type DlpRedactionSpanItem,
+  type DlpRedactionSummary,
+  type DlpRedactionSummaryInput,
+  type DlpSpanAction,
+  type DlpTurnPosture,
+} from './components/DlpRedactionAuditCard.svelte';
