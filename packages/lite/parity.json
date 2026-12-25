@@ -1,17 +1,17 @@
 {
-  "timestamp": "2026-12-23T14:12:04.750Z",
-  "totalComponents": 652,
+  "timestamp": "2026-12-25T05:50:16.502Z",
+  "totalComponents": 656,
   "adaptedCount": 265,
-  "fallbackCount": 330,
+  "fallbackCount": 334,
   "spaOnlyCount": 57,
   "missingCount": 0,
   "overallCoveragePercentage": 100,
-  "exactPercentage": 40.6,
-  "fallbackPercentage": 50.6,
-  "behaviorVerifiedCount": 596,
-  "behaviorVerifiedPercentage": 91.4,
-  "behaviorAssertedCount": 596,
-  "behaviorAssertedPercentage": 91.4,
+  "exactPercentage": 40.4,
+  "fallbackPercentage": 50.9,
+  "behaviorVerifiedCount": 600,
+  "behaviorVerifiedPercentage": 91.5,
+  "behaviorAssertedCount": 600,
+  "behaviorAssertedPercentage": 91.5,
   "categories": {
     "pages": {
       "category": "pages",
@@ -28,16 +28,16 @@
     },
     "advanced": {
       "category": "advanced",
-      "total": 212,
+      "total": 213,
       "adapted": 45,
-      "fallback": 128,
+      "fallback": 129,
       "spaOnly": 39,
       "missing": 0,
       "percentage": 100,
-      "exactRate": 21.2,
-      "fallbackRate": 60.4,
-      "behaviorVerified": 173,
-      "behaviorAsserted": 173
+      "exactRate": 21.1,
+      "fallbackRate": 60.6,
+      "behaviorVerified": 174,
+      "behaviorAsserted": 174
     },
     "widgets": {
       "category": "widgets",
@@ -54,16 +54,16 @@
     },
     "fields": {
       "category": "fields",
-      "total": 122,
+      "total": 125,
       "adapted": 82,
-      "fallback": 38,
+      "fallback": 41,
       "spaOnly": 2,
       "missing": 0,
       "percentage": 100,
-      "exactRate": 67.2,
-      "fallbackRate": 31.1,
-      "behaviorVerified": 121,
-      "behaviorAsserted": 121
+      "exactRate": 65.6,
+      "fallbackRate": 32.8,
+      "behaviorVerified": 124,
+      "behaviorAsserted": 124
     },
     "layout": {
       "category": "layout",
@@ -3880,6 +3880,30 @@
       "strategy": "服务端分段控制器"
     },
     {
+      "name": "ProFormOtp",
+      "uiComponent": "pro-form/ProFormOtp.svelte",
+      "liteComponent": "LiteOtpInput.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "服务端一次性验证码输入；ProForm 上下文校验由 SPA 承接"
+    },
+    {
+      "name": "ProFormTags",
+      "uiComponent": "pro-form/ProFormTags.svelte",
+      "liteComponent": "fields/LiteTagField.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "服务端标签字段复用原生同名输入；ProForm 上下文与拖拽排序由 SPA 承接"
+    },
+    {
+      "name": "ProFormTransfer",
+      "uiComponent": "pro-form/ProFormTransfer.svelte",
+      "liteComponent": "LiteTransfer.svelte",
+      "category": "fields",
+      "status": "fallback",
+      "strategy": "服务端双列转移表单；ProForm 上下文与过滤分页由 SPA 承接"
+    },
+    {
       "name": "ProFormDependency",
       "uiComponent": "pro-form/ProFormDependency.svelte",
       "category": "advanced",
@@ -4870,6 +4894,14 @@
       "category": "fields",
       "status": "fallback",
       "strategy": "表格穿梭框复用双列转移表单，表格过滤与排序由客户端承接"
+    },
+    {
+      "name": "TableDropdown",
+      "uiComponent": "TableDropdown.svelte",
+      "liteComponent": "LiteRowActions.svelte",
+      "category": "advanced",
+      "status": "fallback",
+      "strategy": "服务端行操作列表；溢出菜单弹层、键盘漫游与复制由 SPA 承接"
     },
     {
       "name": "FileUploadCropDialog",

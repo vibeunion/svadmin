@@ -289,8 +289,8 @@
   });
 </script>
 
-<section class="svadmin-dashboard-view tabular-nums" aria-label={title ?? i18n.t('dashboard.title')}>
-  <header class="svadmin-dashboard-view__header">
+<section class="svadmin-dashboard-view grid min-w-0 gap-4 tabular-nums" aria-label={title ?? i18n.t('dashboard.title')}>
+  <header class="svadmin-dashboard-view__header flex items-center justify-between gap-2">
     <h2>{title ?? i18n.t('dashboard.title')}</h2>
     <div class="flex items-center gap-2">
       {#if crossFilter}
@@ -306,7 +306,7 @@
         </button>
       {/if}
       <Button type="button" variant="outline" size="sm" aria-label={i18n.t('common.refresh')} onclick={() => void load()}>
-        <RefreshCw aria-hidden="true" class={loading ? 'svadmin-dashboard-view__spin' : undefined} />
+        <RefreshCw aria-hidden="true" class={loading ? 'svadmin-dashboard-view__spin animate-spin' : undefined} />
       </Button>
     </div>
   </header>
@@ -644,10 +644,3 @@
     <MetricStrip items={metricItems} ariaLabel={title ?? i18n.t('dashboard.metrics')} />
   {:else}<div role="status">{i18n.t('dashboard.empty')}</div>{/if}
 </section>
-
-<style>
-  .svadmin-dashboard-view { display: grid; gap: 1rem; min-width: 0; }
-  .svadmin-dashboard-view__header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-  :global(.svadmin-dashboard-view__spin) { animation: svadmin-dashboard-spin 1s linear infinite; }
-  @keyframes svadmin-dashboard-spin { to { transform: rotate(360deg); } }
-</style>

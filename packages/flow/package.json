@@ -4,7 +4,8 @@
   "description": "Optional node-based canvas components for Svelte 5 admin applications",
   "type": "module",
   "sideEffects": [
-    "./dist/flow.css"
+    "./dist/flow.css",
+    "./dist/tailwind.css"
   ],
   "files": [
     "dist",
@@ -28,6 +29,12 @@
       "style": "./dist/flow.css",
       "import": "./dist/flow.css",
       "default": "./dist/flow.css"
+    },
+    "./tailwind.css": {
+      "svelte": "./dist/tailwind.css",
+      "style": "./dist/tailwind.css",
+      "import": "./dist/tailwind.css",
+      "default": "./dist/tailwind.css"
     },
     "./components/*.svelte": {
       "types": "./dist/components/*.svelte.d.ts",

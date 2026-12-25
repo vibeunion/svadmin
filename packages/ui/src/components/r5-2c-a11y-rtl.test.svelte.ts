@@ -259,13 +259,13 @@ describe('Wave R5-2C: ConfigProvider, renderEmpty, A11y & RTL parity', () => {
       expect(tourDialog?.textContent).toContain('Step B');
     });
 
-    // Static CSS checks for ImagePreview centered left:50% & Tour/Trigger logical border-inline-start
+    // Static utility checks for ImagePreview centered left:50% & Tour/Trigger logical border-s
     const imagePreviewSrc = readSrc('components/ImagePreview.svelte');
     expect(imagePreviewSrc).not.toContain('<style');
     expect(imagePreviewSrc).toContain('left-1/2');
     expect(imagePreviewSrc).not.toContain('start-1/2');
-    expect(readSrc('components/Tour.svelte')).toContain('border-inline-start: 1px solid var(--border);');
-    expect(readSrc('components/Trigger.svelte')).toContain('border-inline-start: 1px solid var(--border);');
+    expect(readSrc('components/Tour.svelte')).toContain('border-s border-t border-border');
+    expect(readSrc('components/Trigger.svelte')).toContain('border-s border-t border-border');
     const testHostSrc = readSrc('components/r5-2c-a11y-rtl.test-host.svelte');
     expect(testHostSrc.length).toBeGreaterThan(0);
   });

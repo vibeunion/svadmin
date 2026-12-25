@@ -4,6 +4,7 @@
  */
 
 import { renderCertCronMigrationRiskWidgetMarkup } from './codegen-cert-cron-widgets.js';
+import { renderDesignA11yBundleHandoffWidgetMarkup } from './codegen-design-a11y-widgets.js';
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
 import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
 import { renderGatewayMeshVectorRetentionWidgetMarkup } from './codegen-gateway-mesh-widgets.js';
@@ -40,6 +41,7 @@ export function renderExtendedSurfaceWidgetMarkup(
     renderTenantBackupDnsAbTestWidgetMarkup(widget, innerIndent, title) ??
     renderSsoPoolReplicaFinOpsWidgetMarkup(widget, innerIndent, title) ??
     renderK8sCdnLineageRlsWidgetMarkup(widget, innerIndent, title) ??
+    renderDesignA11yBundleHandoffWidgetMarkup(widget, innerIndent, title) ??
     renderGatewayMeshVectorRetentionWidgetMarkup(widget, innerIndent, title) ??
     renderSloSbomChaosEntitlementWidgetMarkup(widget, innerIndent, title) ??
     renderDoraWafGpuFreezeWidgetMarkup(widget, innerIndent, title)

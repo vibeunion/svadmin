@@ -213,12 +213,12 @@
   role="region"
   aria-label={ariaLabel ?? i18n.t('gantt.title')}
   aria-busy={loading}
-  class={cn('svadmin-gantt border border-border bg-card p-4 text-xs space-y-3', className)}
+  class={cn('svadmin-gantt space-y-3 rounded-[var(--radius)] border border-border bg-card p-4 text-xs shadow-none [&_.svadmin-badge]:rounded-[2px] [&_.svadmin-badge]:text-[length:var(--svadmin-text-caption)] [&_.svadmin-badge]:font-medium [&_.svadmin-badge]:tracking-normal [&_.svadmin-badge]:normal-case [&_[role=button]]:min-h-[var(--svadmin-table-head-h)] [&_[role=group]]:min-h-[var(--svadmin-table-head-h)]', className)}
   onpointermove={handleDragMove}
   onpointerup={commitDragReschedule}
 >
   <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border/60">
-    <div class="font-semibold text-foreground">
+    <div class="text-[length:var(--svadmin-text-section)] font-semibold text-foreground">
       {i18n.t('gantt.title')} <span class="text-muted-foreground font-normal tabular-nums">({i18n.t('gantt.summary', { tasks: tasks.length, days: totalDays })})</span>
     </div>
     {#if available && tasks.length > 0 && (showZoomControls || showExportButton)}
@@ -266,10 +266,10 @@
   {:else if tasks.length === 0}
     <div role="status">{i18n.t('gantt.noData')}</div>
   {:else}
-  <div class="overflow-x-auto rounded-lg border border-border/60" style="overflow-x: auto;">
+  <div class="overflow-x-auto rounded-lg border border-border/60">
     <div class="min-w-[700px]">
       <!-- Timeline Header -->
-      <div class="svadmin-gantt__head flex border-b border-border/60 bg-muted/40 font-semibold text-muted-foreground">
+      <div class="svadmin-gantt__head flex min-h-[var(--svadmin-table-head-h)] border-b border-border/60 bg-muted/40 text-[length:var(--svadmin-text-caption)] font-semibold tracking-normal text-muted-foreground [&>div]:min-h-[var(--svadmin-table-head-h)]">
         <div class="w-56 p-2.5 border-e border-border/60 text-start shrink-0">{i18n.t('gantt.task')}</div>
         <div class="flex-1 flex tabular-nums" bind:this={gridEl}>
           {#each days as day (day)}
@@ -362,7 +362,7 @@
               {:else}
               <div
                 class={cn(
-                  'svadmin-gantt__bar relative h-6 flex items-center justify-between px-2 text-[10px] font-medium overflow-hidden transition-all group hover:brightness-110',
+                  'svadmin-gantt__bar relative h-6 flex items-center justify-between rounded-[2px] shadow-none px-2 text-[10px] font-medium overflow-hidden transition-all group hover:brightness-110',
                   onreschedule && 'cursor-grab active:cursor-grabbing',
                   getBarColor(task.status)
                 )}

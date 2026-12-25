@@ -156,7 +156,7 @@
     </div>
 
     <!-- Desktop: vertical nav with groups -->
-    <div class="svadmin-settings-layout__desktop-nav hidden space-y-6 px-3 py-6 lg:block">
+    <div class="svadmin-settings-layout__desktop-nav max-lg:[display:none] space-y-6 px-3 py-6 lg:block">
       <div class="px-3">
         <h2 class="text-lg font-semibold text-foreground">{i18n.t("settings.title")}</h2>
         <p class="text-xs text-muted-foreground mt-1">{i18n.t("settings.settingsDescription")}</p>

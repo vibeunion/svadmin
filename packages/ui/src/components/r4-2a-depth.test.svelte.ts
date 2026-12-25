@@ -162,7 +162,7 @@ describe('R4-2A Depth: Floating UI, DataTable, RichSelect, Tree, Form, Modal/She
     const svgMaskRect = tourEl.querySelector('.svadmin-tour__svg-mask > rect');
     expect(svgMaskRect?.getAttribute('fill')).toContain('--svadmin-mask');
     const source = readComp('Tour.svelte');
-    expect(source).toContain('calc(var(--svadmin-z-index-popup, 1001) + 10)');
+    expect(source).toContain('z-[calc(var(--svadmin-z-index-popup,1001)+10)]');
     target.remove();
   });
 

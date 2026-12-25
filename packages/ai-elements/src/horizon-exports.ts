@@ -673,7 +673,18 @@ export {
   type ComputerUseSummaryInput,
 } from './components/BrowserComputerUseCard.svelte';
 
-// Horizon-38 Lane 3: pure-Tailwind KnowledgeIngestionCard.
+// Horizon-38 Lane 3: pure-Tailwind AgentHandoffCard & KnowledgeIngestionCard.
+export {
+  default as AgentHandoffCard,
+  computeAgentHandoffCardSummary,
+  type AgentHandoffCardProps,
+  type AgentHandoffHop,
+  type AgentHandoffProtocol,
+  type AgentHandoffSemanticSlot,
+  type AgentHandoffState,
+  type AgentHandoffSummary,
+  type AgentHandoffSummaryInput,
+} from './components/AgentHandoffCard.svelte';
 export {
   default as KnowledgeIngestionCard,
   computeKnowledgeIngestionSummary,

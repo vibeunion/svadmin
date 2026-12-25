@@ -32,6 +32,6 @@
     stroke-dasharray={`${circumference} ${circumference}`}
     stroke-dashoffset={dashOffset}
     opacity="0.7"
-    style="transform-origin: center; transform: rotate(-90deg)"
+    class="origin-center -rotate-90"
   />
 </svg>

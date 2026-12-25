@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack, type Snippet } from 'svelte';
+  import { untrack } from 'svelte';
   import MentionsInput, { type MentionOption } from '../MentionsInput.svelte';
   import type { FormRule } from '../form-context.svelte.js';
   import type { ProFormColProps } from '../auto-form-pro-utils.js';
@@ -49,9 +49,6 @@
     wrapperCol?: ProFormColProps | undefined;
     convertValue?: ProFormValueHook | undefined;
     transform?: ProFormValueHook | undefined;
-    addonBefore?: string | Snippet | undefined;
-    addonAfter?: string | Snippet | undefined;
-    formItemProps?: Record<string, unknown> | undefined;
     fieldProps?: Record<string, unknown> | undefined;
     onchange?: ((value: string) => void) | undefined;
   }
@@ -87,9 +84,6 @@
     wrapperCol,
     convertValue,
     transform,
-    addonBefore,
-    addonAfter,
-    formItemProps,
     fieldProps,
     onchange,
   }: ProFormMentionsProps = $props();
@@ -126,9 +120,6 @@
   {wrapperCol}
   {convertValue}
   {transform}
-  {addonBefore}
-  {addonAfter}
-  {formItemProps}
   {fieldProps}
   value={currentValue}
 >

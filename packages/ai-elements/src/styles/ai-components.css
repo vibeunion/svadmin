@@ -183,6 +183,7 @@
     border-radius: min(var(--radius, 0.5rem), 0.375rem);
     background: transparent;
     color: var(--foreground, currentColor);
+    transition: background-color var(--svadmin-motion-fast, 150ms) ease;
   }
 
   .svadmin-ai-controls.svelte-flow__controls button:hover:not(:disabled) {
@@ -250,46 +251,6 @@
     stroke-dasharray: 5, 5;
   }
 
-  @keyframes svadmin-ai-stream-fade {
-    from { opacity: 0.35; transform: translateX(-4px); }
-    to { opacity: 1; transform: translateX(0); }
-  }
-
-  @keyframes svadmin-ai-stream-gradient {
-    0% { background-position: 100% 0; }
-    100% { background-position: -100% 0; }
-  }
-
-  .svadmin-ai__response[data-streaming-animation='fade'] .svadmin-ai__markdown {
-    animation: svadmin-ai-stream-fade 0.45s ease-out both;
-  }
-
-  .svadmin-ai__response[data-streaming-animation='gradient'] .svadmin-ai__markdown {
-    background-image: linear-gradient(
-      90deg,
-      transparent 0%,
-      color-mix(in srgb, var(--primary, currentColor) 12%, transparent) 50%,
-      transparent 100%
-    );
-    background-size: 200% 100%;
-    animation: svadmin-ai-stream-gradient 1.8s linear infinite;
-  }
-
-  .svadmin-math-block,
-  .svadmin-math-inline {
-    font-family: ui-serif, Georgia, serif;
-    color: var(--foreground, inherit);
-  }
-
-  .svadmin-math-block {
-    display: block;
-    margin: 0.5rem 0;
-    padding: 0.5rem 0.75rem;
-    border-left: 2px solid var(--primary, currentColor);
-    background: var(--muted, color-mix(in srgb, currentColor 8%, transparent));
-    overflow-x: auto;
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .svadmin-ai-connection path.animated {
       animation: none;
@@ -297,10 +258,8 @@
     .svadmin-ai-edge-animated__marker animateMotion {
       display: none;
     }
-    .svadmin-ai__response[data-streaming-animation='fade'] .svadmin-ai__markdown,
-    .svadmin-ai__response[data-streaming-animation='gradient'] .svadmin-ai__markdown {
-      animation: none;
-      background-image: none;
+    .svadmin-ai :where(button, [role='button']):active:not(:disabled) {
+      transform: none;
     }
   }
 }

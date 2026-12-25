@@ -218,7 +218,7 @@
   <button
     type="button"
     data-svadmin-theme-floating-trigger
-    class="svadmin-theme-settings__floating-handle"
+    class="svadmin-theme-settings__floating-handle fixed end-0 top-1/2 z-40 inline-flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-s-md border border-e-0 border-border bg-primary text-primary-foreground shadow-overlay"
     aria-label={resolvedTriggerLabel}
     title={resolvedTriggerLabel}
     onclick={() => (open = !open)}
@@ -228,10 +228,10 @@
 {/if}
 
 <Sheet.Root bind:open side="right" aria-label={resolvedTitle}>
-  <header class="svadmin-theme-settings__header">
+  <header class="svadmin-theme-settings__header flex items-start justify-between gap-[var(--svadmin-space-3)] border-b border-border px-[var(--svadmin-space-5)] pt-[var(--svadmin-space-5)] pb-[var(--svadmin-space-4)]">
     <div>
-      <h2>{resolvedTitle}</h2>
-      <p>{resolvedDescription}</p>
+      <h2 class="m-0 text-[length:var(--svadmin-text-section)] font-semibold text-foreground">{resolvedTitle}</h2>
+      <p class="mt-[var(--svadmin-space-1)] mb-0 text-[length:var(--svadmin-text-label)] text-muted-foreground">{resolvedDescription}</p>
     </div>
     <Button variant="outline" size="sm" onclick={handleResetAll}>
       <RotateCcw size={14} aria-hidden="true" />
@@ -239,7 +239,7 @@
     </Button>
   </header>
 
-  <div class="svadmin-theme-settings__body">
+  <div class="svadmin-theme-settings__body grid gap-[var(--svadmin-space-5)] overflow-auto p-[var(--svadmin-space-5)] [&_section]:grid [&_section]:gap-[var(--svadmin-space-3)] [&_section>h3]:m-0 [&_section>h3]:text-[length:var(--svadmin-text-body)] [&_section>h3]:font-semibold [&_section>h3]:text-foreground [&_.svadmin-theme-settings__choices]:grid [&_.svadmin-theme-settings__choices]:grid-cols-3 [&_.svadmin-theme-settings__choices]:gap-[var(--svadmin-space-2)] [&_.svadmin-theme-settings__choice]:inline-flex [&_.svadmin-theme-settings__choice]:min-h-[var(--svadmin-control-h)] [&_.svadmin-theme-settings__choice]:items-center [&_.svadmin-theme-settings__choice]:justify-center [&_.svadmin-theme-settings__choice]:gap-[var(--svadmin-space-1)] [&_.svadmin-theme-settings__choice]:rounded-sm [&_.svadmin-theme-settings__choice]:border [&_.svadmin-theme-settings__choice]:border-border [&_.svadmin-theme-settings__choice]:bg-background [&_.svadmin-theme-settings__choice]:text-[length:var(--svadmin-text-label)] [&_.svadmin-theme-settings__choice]:text-foreground [&_.svadmin-theme-settings__choice[aria-pressed='true']]:border-primary [&_.svadmin-theme-settings__choice[aria-pressed='true']]:bg-accent [&_.svadmin-theme-settings__choice[aria-pressed='true']]:text-primary [&_.svadmin-theme-settings__field]:grid [&_.svadmin-theme-settings__field]:gap-[var(--svadmin-space-1)] [&_.svadmin-theme-settings__field]:text-[length:var(--svadmin-text-label)] [&_.svadmin-theme-settings__field]:text-foreground [&_.svadmin-theme-settings__toggle]:flex [&_.svadmin-theme-settings__toggle]:items-center [&_.svadmin-theme-settings__toggle]:justify-between [&_.svadmin-theme-settings__toggle]:gap-[var(--svadmin-space-4)] [&_.svadmin-theme-settings__toggle>span]:grid [&_.svadmin-theme-settings__toggle>span]:gap-[0.1rem] [&_.svadmin-theme-settings__toggle_strong]:text-[length:var(--svadmin-text-label)] [&_.svadmin-theme-settings__toggle_strong]:font-semibold [&_.svadmin-theme-settings__toggle_strong]:text-foreground [&_.svadmin-theme-settings__toggle_small]:text-[length:var(--svadmin-text-caption)] [&_.svadmin-theme-settings__toggle_small]:text-muted-foreground [&_.svadmin-theme-settings__brand-row]:grid [&_.svadmin-theme-settings__brand-row]:gap-[var(--svadmin-space-2)] [&_.svadmin-theme-settings__brand-row]:pt-[var(--svadmin-space-1)] [&_.svadmin-theme-settings__brand-label]:text-[length:var(--svadmin-text-label)] [&_.svadmin-theme-settings__brand-label]:text-foreground [&_.svadmin-theme-settings__thumb-grid]:grid [&_.svadmin-theme-settings__thumb-grid]:grid-cols-2 [&_.svadmin-theme-settings__thumb-grid]:gap-[var(--svadmin-space-2)] [&_.svadmin-theme-settings__thumb-card]:grid [&_.svadmin-theme-settings__thumb-card]:cursor-pointer [&_.svadmin-theme-settings__thumb-card]:justify-items-center [&_.svadmin-theme-settings__thumb-card]:gap-[0.35rem] [&_.svadmin-theme-settings__thumb-card]:rounded-sm [&_.svadmin-theme-settings__thumb-card]:border [&_.svadmin-theme-settings__thumb-card]:border-border [&_.svadmin-theme-settings__thumb-card]:bg-background [&_.svadmin-theme-settings__thumb-card]:p-2 [&_.svadmin-theme-settings__thumb-card]:text-foreground [&_.svadmin-theme-settings__thumb-card]:transition-colors [&_.svadmin-theme-settings__thumb-card:hover]:bg-accent [&_.svadmin-theme-settings__thumb-card[aria-pressed='true']]:border-primary [&_.svadmin-theme-settings__thumb-card[aria-pressed='true']]:bg-accent [&_.svadmin-theme-settings__thumb-card[aria-pressed='true']]:text-primary [&_.svadmin-theme-settings__thumb-svg]:block [&_.svadmin-theme-settings__thumb-svg]:h-auto [&_.svadmin-theme-settings__thumb-svg]:w-full [&_.svadmin-theme-settings__thumb-svg]:max-w-[4.5rem] [&_.svadmin-theme-settings__thumb-label]:text-center [&_.svadmin-theme-settings__thumb-label]:text-[length:var(--svadmin-text-caption)] [&_.svadmin-theme-settings__thumb-label]:font-medium">
     <section class="svadmin-theme-settings__section">
       <h3>{i18n.t('settings.themeMode')}</h3>
       <div class="svadmin-theme-settings__choices">
@@ -256,13 +256,13 @@
 
     <section class="svadmin-theme-settings__section">
       <h3>{i18n.t('settings.colorAccent')}</h3>
-      <div class="svadmin-theme-settings__swatches" role="group" aria-label={i18n.t('settings.colorAccent')}>
+      <div class="svadmin-theme-settings__swatches flex flex-wrap gap-[var(--svadmin-space-2)]" role="group" aria-label={i18n.t('settings.colorAccent')}>
         {#each presets as preset (preset.name)}
           {@const active = currentColor === preset.name}
           {@const presetLabel = colorLabel(preset.name, preset.label)}
           <button
             type="button"
-            class="svadmin-theme-settings__swatch"
+            class="svadmin-theme-settings__swatch grid h-8 w-8 place-items-center rounded-full border-2 border-background text-primary-foreground shadow-[0_0_0_1px_var(--border)] aria-pressed:shadow-[0_0_0_2px_var(--foreground)]"
             style:background-color={preset.color}
             aria-label={presetLabel}
             title={presetLabel}
@@ -277,10 +277,11 @@
         <label class="svadmin-theme-settings__brand-label" for="svadmin-custom-brand-color">
           {componentText(i18n, i18n.locale, 'themeSettings.customBrandColor')}
         </label>
-        <div class="svadmin-theme-settings__brand-inputs">
+        <div class="svadmin-theme-settings__brand-inputs grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-[var(--svadmin-space-2)]">
           <input
             id="svadmin-custom-brand-color"
             type="color"
+            class="h-[var(--svadmin-control-h)] w-10 cursor-pointer rounded-sm border border-border bg-background p-0.5"
             value={brandColorValue}
             aria-label={componentText(i18n, i18n.locale, 'themeSettings.customBrandColor')}
             oninput={(event) => applyCustomBrandColor((event.currentTarget as HTMLInputElement).value)}
@@ -517,7 +518,7 @@
       </label>
       <div class="svadmin-theme-settings__brand-row">
         <span class="svadmin-theme-settings__brand-label">{componentText(i18n, i18n.locale, 'themeSettings.semanticColors')}</span>
-        <div class="svadmin-theme-settings__semantic-grid">
+        <div class="svadmin-theme-settings__semantic-grid grid grid-cols-2 gap-[var(--svadmin-space-2)] [&_.svadmin-theme-settings__semantic-item]:flex [&_.svadmin-theme-settings__semantic-item]:items-center [&_.svadmin-theme-settings__semantic-item]:justify-between [&_.svadmin-theme-settings__semantic-item]:gap-[var(--svadmin-space-2)] [&_.svadmin-theme-settings__semantic-item]:rounded-sm [&_.svadmin-theme-settings__semantic-item]:border [&_.svadmin-theme-settings__semantic-item]:border-border [&_.svadmin-theme-settings__semantic-item]:px-2 [&_.svadmin-theme-settings__semantic-item]:py-1 [&_.svadmin-theme-settings__semantic-item]:text-[length:var(--svadmin-text-caption)] [&_.svadmin-theme-settings__semantic-item]:text-foreground [&_.svadmin-theme-settings__semantic-item_input[type='color']]:h-6 [&_.svadmin-theme-settings__semantic-item_input[type='color']]:w-6 [&_.svadmin-theme-settings__semantic-item_input[type='color']]:cursor-pointer [&_.svadmin-theme-settings__semantic-item_input[type='color']]:border-0 [&_.svadmin-theme-settings__semantic-item_input[type='color']]:bg-transparent [&_.svadmin-theme-settings__semantic-item_input[type='color']]:p-0">
           <label class="svadmin-theme-settings__semantic-item">
             <span>{tText('modal.success', 'Success', '成功')}</span>
             <input
@@ -623,8 +624,8 @@
       </label>
     </section>
 
-    <div class="svadmin-theme-settings__footer">
-      <label class="svadmin-theme-settings__field" style="margin-block-end: var(--svadmin-space-2);">
+    <div class="svadmin-theme-settings__footer grid gap-[var(--svadmin-space-2)] border-t border-border pt-[var(--svadmin-space-2)]">
+      <label class="svadmin-theme-settings__field mb-[var(--svadmin-space-2)]">
         <span>{componentText(i18n, i18n.locale, 'themeSettings.exportFormat')}</span>
         <select
           class="svadmin-select"
@@ -650,7 +651,7 @@
       <Button
         variant="outline"
         size="sm"
-        class="svadmin-theme-settings__copy-layout-btn"
+        class="svadmin-theme-settings__copy-layout-btn w-full"
         data-theme-copy-layout-config
         data-copied={copiedLayoutConfig ? 'true' : undefined}
         onclick={copyLayoutConfigSnippet}
@@ -658,7 +659,7 @@
         <Copy size={14} aria-hidden="true" />
         {copiedLayoutConfig ? componentText(i18n, i18n.locale, 'themeSettings.copied') : tText('themeSettings.copyLayoutConfig', 'Copy ProLayout Config', '复制 ProLayout 配置')}
       </Button>
-      <div class="svadmin-theme-settings__import">
+      <div class="svadmin-theme-settings__import grid gap-[var(--svadmin-space-2)] border-t border-dashed border-border pt-[var(--svadmin-space-2)]">
         <label class="svadmin-theme-settings__field">
           <span>{componentText(i18n, i18n.locale, 'themeSettings.importConfig')}</span>
           <textarea
@@ -672,7 +673,7 @@
             }}
           ></textarea>
         </label>
-        <div class="svadmin-theme-settings__import-actions">
+        <div class="svadmin-theme-settings__import-actions flex items-center justify-between gap-[var(--svadmin-space-2)]">
           <div class="flex items-center gap-1.5">
             <Button type="button" variant="outline" size="sm" data-theme-import-apply onclick={handleImportConfig}>
               {componentText(i18n, i18n.locale, 'themeSettings.importConfig')}
@@ -683,11 +684,11 @@
             </label>
           </div>
           {#if importStatus === 'success'}
-            <span class="svadmin-theme-settings__import-status" data-theme-import-status="success">
+            <span class="svadmin-theme-settings__import-status text-[length:var(--svadmin-text-caption)] text-[var(--svadmin-success)]" data-theme-import-status="success">
               {componentText(i18n, i18n.locale, 'themeSettings.importSuccess')}
             </span>
           {:else if importStatus === 'invalid'}
-            <span class="svadmin-theme-settings__import-status is-invalid" data-theme-import-status="invalid">
+            <span class="svadmin-theme-settings__import-status is-invalid text-[length:var(--svadmin-text-caption)] text-destructive" data-theme-import-status="invalid">
               {componentText(i18n, i18n.locale, 'themeSettings.importInvalid')}
             </span>
           {/if}
@@ -696,80 +697,3 @@
     </div>
   </div>
 </Sheet.Root>
-
-<style>
-  .svadmin-theme-settings__header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--svadmin-space-3);
-    padding: var(--svadmin-space-5) var(--svadmin-space-5) var(--svadmin-space-4);
-    border-block-end: 1px solid var(--border);
-  }
-  .svadmin-theme-settings__header h2 { margin: 0; font-size: var(--svadmin-text-section); font-weight: 600; color: var(--foreground); }
-  .svadmin-theme-settings__header p { margin: var(--svadmin-space-1) 0 0; color: var(--muted-foreground); font-size: var(--svadmin-text-label); }
-  .svadmin-theme-settings__body { display: grid; gap: var(--svadmin-space-5); padding: var(--svadmin-space-5); overflow: auto; }
-  .svadmin-theme-settings__section { display: grid; gap: var(--svadmin-space-3); }
-  .svadmin-theme-settings__section h3 { margin: 0; font-size: var(--svadmin-text-body); font-weight: 600; color: var(--foreground); }
-  .svadmin-theme-settings__choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--svadmin-space-2); }
-  .svadmin-theme-settings__choice {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--svadmin-space-1);
-    min-height: var(--svadmin-control-h);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--background);
-    color: var(--foreground);
-    font-size: var(--svadmin-text-label);
-  }
-  .svadmin-theme-settings__choice[aria-pressed='true'] { border-color: var(--primary); color: var(--primary); background: var(--accent); }
-  .svadmin-theme-settings__swatches { display: flex; flex-wrap: wrap; gap: var(--svadmin-space-2); }
-  .svadmin-theme-settings__swatch {
-    display: grid;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    border: 2px solid var(--background);
-    border-radius: 999px;
-    color: var(--primary-foreground);
-    box-shadow: 0 0 0 1px var(--border);
-  }
-  .svadmin-theme-settings__swatch[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--foreground); }
-  .svadmin-theme-settings__field { display: grid; gap: var(--svadmin-space-1); color: var(--foreground); font-size: var(--svadmin-text-label); }
-  .svadmin-theme-settings__field select { width: 100%; }
-  .svadmin-theme-settings__toggle { display: flex; align-items: center; justify-content: space-between; gap: var(--svadmin-space-4); }
-  .svadmin-theme-settings__toggle span { display: grid; gap: 0.1rem; }
-  .svadmin-theme-settings__toggle strong { font-size: var(--svadmin-text-label); font-weight: 600; color: var(--foreground); }
-  .svadmin-theme-settings__toggle small { color: var(--muted-foreground); font-size: var(--svadmin-text-caption); }
-  .svadmin-theme-settings__brand-row { display: grid; gap: var(--svadmin-space-2); padding-block-start: var(--svadmin-space-1); }
-  .svadmin-theme-settings__brand-label { font-size: var(--svadmin-text-label); color: var(--foreground); }
-  .svadmin-theme-settings__brand-inputs { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: var(--svadmin-space-2); align-items: center; }
-  .svadmin-theme-settings__brand-inputs input[type='color'] { height: var(--svadmin-control-h); width: 2.5rem; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.125rem; background: var(--background); cursor: pointer; }
-  .svadmin-theme-settings__semantic-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--svadmin-space-2); }
-  .svadmin-theme-settings__semantic-item { display: flex; align-items: center; justify-content: space-between; gap: var(--svadmin-space-2); padding: 0.25rem 0.5rem; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: var(--svadmin-text-caption); color: var(--foreground); }
-  .svadmin-theme-settings__semantic-item input[type='color'] { width: 1.5rem; height: 1.5rem; border: 0; padding: 0; background: transparent; cursor: pointer; }
-  .svadmin-theme-settings__footer { display: grid; gap: var(--svadmin-space-2); padding-block-start: var(--svadmin-space-2); border-block-start: 1px solid var(--border); }
-  :global(.svadmin-theme-settings__copy-layout-btn) { width: 100%; }
-  .svadmin-theme-settings__import { display: grid; gap: var(--svadmin-space-2); padding-block-start: var(--svadmin-space-2); border-block-start: 1px dashed var(--border); }
-  .svadmin-theme-settings__import-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--svadmin-space-2); }
-  .svadmin-theme-settings__import-status { font-size: var(--svadmin-text-caption); color: var(--success, var(--primary)); }
-  .svadmin-theme-settings__import-status.is-invalid { color: var(--destructive); }
-  .svadmin-theme-settings__thumb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--svadmin-space-2); }
-  .svadmin-theme-settings__thumb-card {
-    display: grid; gap: 0.35rem; justify-items: center; padding: 0.5rem;
-    border: 1px solid var(--border); border-radius: var(--radius-sm);
-    background: var(--background); color: var(--foreground); cursor: pointer; transition: border-color 0.15s, background-color 0.15s;
-  }
-  .svadmin-theme-settings__thumb-card:hover { background: var(--accent); }
-  .svadmin-theme-settings__thumb-card[aria-pressed='true'] { border-color: var(--primary); background: var(--accent); color: var(--primary); }
-  .svadmin-theme-settings__thumb-svg { width: 100%; max-width: 4.5rem; height: auto; display: block; }
-  .svadmin-theme-settings__thumb-label { font-size: var(--svadmin-text-caption); font-weight: 500; text-align: center; }
-  .svadmin-theme-settings__floating-handle {
-    position: fixed; inset-inline-end: 0; top: 50%; transform: translateY(-50%); z-index: 40;
-    display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem;
-    border: 1px solid var(--border); border-inline-end: 0; border-start-start-radius: var(--radius-md); border-end-start-radius: var(--radius-md);
-    background: var(--primary); color: var(--primary-foreground); box-shadow: 0 4px 12px rgb(0 0 0 / 0.15); cursor: pointer;
-  }
-</style>

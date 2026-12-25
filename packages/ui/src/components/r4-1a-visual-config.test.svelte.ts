@@ -233,7 +233,7 @@ describe('R4-1A P0 component visual fixes & ConfigProvider wiring', () => {
 
     const tooltipSource = readComponent('ui/tooltip/tooltip-content.svelte');
     for (const color of colors) {
-      expect(tooltipSource).toContain(`${color}: "var(--color-${color}-6)"`);
+      expect(tooltipSource).toContain(`${color}: "var(--svadmin-palette-${color}-6,`);
     }
     expect(Tooltip).toBeTruthy();
   });
@@ -379,7 +379,7 @@ describe('R5-2A design-token alignment & base component refinements', () => {
     inputView.unmount();
 
     const tooltipSource = readComponent('ui/tooltip/tooltip-content.svelte');
-    expect(tooltipSource).toContain('yellow: "var(--color-yellow-6)"');
+    expect(tooltipSource).toContain('yellow: "var(--svadmin-palette-yellow-6, var(--warning))"');
     expect(tooltipSource).not.toContain('dark:bg-card');
   });
 

@@ -121,6 +121,8 @@ test.describe('CRUD Operations', () => {
 
       const editBtn = page.locator('table:visible tbody tr:visible').first().locator('[data-slot="row-actions"]').getByRole('button', { name: /^(edit|编辑)$/i });
       await editBtn.scrollIntoViewIfNeeded();
+      // Reset the pointer so each freshly navigated row action receives a real hover enter.
+      await page.mouse.move(0, 0);
       await editBtn.hover();
       await expect(page.getByRole('tooltip')).toBeVisible();
       await editBtn.click();

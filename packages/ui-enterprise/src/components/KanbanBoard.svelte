@@ -262,7 +262,7 @@
     <div
       role="region"
       aria-label={col.title}
-      class="svadmin-kanban__column flex flex-col w-72 shrink-0 border max-h-[80vh]"
+      class="svadmin-kanban__column flex max-h-[80vh] w-72 shrink-0 flex-col rounded-[var(--radius)] border border-border bg-muted shadow-none"
       ondragover={handleDragOver}
       ondrop={(event) => { event.preventDefault(); handleDrop(col.id); }}
     >
@@ -270,7 +270,7 @@
       <div class="flex items-center justify-between p-3 border-b border-border/50">
         <div class="flex items-center gap-2 font-semibold text-foreground">
           <span>{col.title}</span>
-          <span class="svadmin-kanban__count flex h-5 w-5 items-center justify-center bg-muted text-[10px] font-mono text-muted-foreground">
+          <span class="svadmin-kanban__count flex h-5 min-w-5 items-center justify-center rounded-[2px] bg-card px-1 text-[length:var(--svadmin-text-caption)] font-medium font-mono text-muted-foreground">
             {colCards.length}
           </span>
         </div>
@@ -303,7 +303,7 @@
             aria-busy={busy && movingCardId === card.id}
             draggable={canDragCard(card)}
             class={cn(
-              'svadmin-kanban__card group relative flex flex-col gap-2 border border-border/60 bg-card p-3 transition-all cursor-grab active:cursor-grabbing hover:border-border hover:shadow-sm text-start',
+              'svadmin-kanban__card group relative flex cursor-grab flex-col gap-2 rounded-[var(--radius)] border border-border bg-card p-3 text-start shadow-none transition-all hover:border-primary active:cursor-grabbing',
               draggedCardId === card.id ? 'opacity-40 ring-2 ring-primary/40' : ''
             )}
             ondragstart={(e) => handleDragStart(e, card.id)}
@@ -348,7 +348,7 @@
             {#if oncardmove}
               <div class="flex items-center gap-2">
                 <select aria-label={i18n.t('kanban.move', { card: card.title })} value={card.columnId} disabled={busy}
-                  style="min-width: 0; max-width: 100%;"
+                  class="min-w-0 max-w-full rounded border border-border bg-background px-1.5 py-0.5 text-xs text-foreground"
                   onchange={(event) => {
                     const target = event.currentTarget.value;
                     event.currentTarget.value = card.columnId;
@@ -372,7 +372,7 @@
         {/each}
 
         {#if addingColumnId === col.id}
-          <div class="svadmin-kanban__composer border border-primary/40 bg-card p-2.5 space-y-2">
+          <div class="svadmin-kanban__composer space-y-2 rounded-[var(--radius)] border border-border bg-card p-2.5 shadow-none">
             <textarea
               bind:value={newCardTitle}
               aria-label={i18n.t('kanban.cardTitle')}

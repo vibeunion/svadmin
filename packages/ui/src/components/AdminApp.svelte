@@ -639,7 +639,7 @@
 </script>
 
 <QueryClientProvider client={queryClient}>
-  <div class="svadmin-admin-app" dir={currentIsRtl ? 'rtl' : undefined} style="display: contents" use:bindNotificationRoot={appNotifications} use:bindConfirmDialogRoot={appConfirmDialog}>
+  <div class="svadmin-admin-app contents" dir={currentIsRtl ? 'rtl' : undefined} use:bindNotificationRoot={appNotifications} use:bindConfirmDialogRoot={appConfirmDialog}>
   {#if !resolvedDataProvider}
     {#await getConfigErrorScreenModule() then configErrorModule}
       <configErrorModule.default title="{title} — {translation.t('common.dataProviderRequired')}" />

@@ -93,7 +93,6 @@ export type {
   AdminPluginDocs,
   AdminResourceDefinition,
   AdminResourceInput,
-  MicroAppRegistration,
   ResolvedAdminConfig,
   ResolvedAdminContextSource,
 } from './admin-config';
@@ -329,7 +328,7 @@ export { createPermitAccessControl } from './adapters/permit';
 export type { PermitAdapterOptions, PermitOptions } from './adapters/permit';
 export type { CasbinAdapterOptions } from './adapters/casbin';
 export { downloadData, toCsv, toJson, toXlsx, toXlsxBytes, toPdfBytes, parseCSV } from './data-transfer.svelte';
-export type { DownloadDataOptions, PdfColumnDefinition, ToXlsxBytesOptions, ToPdfBytesOptions, XlsxColumnDefinition, XlsxSheetInput } from './data-transfer.svelte';
+export type { ToXlsxBytesOptions, ToPdfBytesOptions } from './data-transfer.svelte';
 export { parseSpreadsheetClipboard, serializeSpreadsheetClipboard } from './spreadsheet-clipboard';
 export { parseSpreadsheetWorkbook, serializeSpreadsheetWorkbook, snapshotSpreadsheetWorkbook, SPREADSHEET_WORKBOOK_LIMITS } from './spreadsheet-workbook';
 export type { SpreadsheetCellFormat, SpreadsheetSheet, SpreadsheetWorkbook } from './spreadsheet-workbook';
@@ -421,11 +420,10 @@ export type {
 } from './inferencer-openapi';
 export { inferFromDatabaseColumns, inferFromJSONSchema } from './inferencer-schema';
 export type { DatabaseColumnMeta, InferFromDatabaseOptions, JSONSchemaInput, JSONSchemaProperty } from './inferencer-schema';
-export { inferFromGraphQL, parseGraphQLSDL, GRAPHQL_INTROSPECTION_QUERY } from './inferencer-graphql';
+export { inferFromGraphQL, GRAPHQL_INTROSPECTION_QUERY } from './inferencer-graphql';
 export type {
   InferFromGraphQLOptions, GraphQLIntrospectionSchema, GraphQLSchemaBody, GraphQLTypeDescriptor,
   GraphQLFieldDescriptor, GraphQLInputValueDescriptor, GraphQLTypeRef,
-  GraphQLOperationArgument, GraphQLOperationDefinition, GraphQLOperationKind, GraphQLPaginationShape, GraphQLParsedDocument,
 } from './inferencer-graphql';
 export {
   getDefaultFilter, getDefaultSortOrder,
@@ -745,7 +743,6 @@ export type {
   RemoteEntryStyle,
   RemoteMicroAppLifecycleContext,
   RemoteMicroAppLifecycles,
-  SandboxCookieIsolationMode,
   SandboxWindow,
   SandboxWindowOptions,
 } from './micro-app';

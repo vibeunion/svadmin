@@ -165,8 +165,7 @@
 <Dialog.Root {open} onOpenChange={setOpen}>
   <Dialog.Content
     showCloseButton={false}
-    class="hotkeys-modal-overlay"
-    style="padding: 0; width: min(42rem, calc(100vw - 2rem)); max-width: 42rem;"
+    class="hotkeys-modal-overlay w-[min(42rem,calc(100vw-2rem))] max-w-[42rem] p-0"
     onOpenAutoFocus={(event) => { event.preventDefault(); searchInput?.focus(); }}
   >
     <div

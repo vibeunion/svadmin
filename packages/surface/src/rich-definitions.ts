@@ -25,6 +25,7 @@ import { certCronMigrationRiskWidgetDefinitions } from './cert-cron-migration-ri
 import { tenantBackupDnsAbTestWidgetDefinitions } from './tenant-backup-dns-abtest-definitions.js';
 import { ssoPoolReplicaFinOpsWidgetDefinitions } from './sso-pool-replica-finops-definitions.js';
 import { k8sCdnLineageRlsWidgetDefinitions } from './k8s-cdn-lineage-rls-definitions.js';
+import { designA11yBundleHandoffWidgetDefinitions } from './design-a11y-bundle-handoff-definitions.js';
 import { gatewayMeshVectorRetentionWidgetDefinitions } from './gateway-mesh-vector-retention-definitions.js';
 import { doraWafGpuFreezeWidgetDefinitions } from './dora-waf-gpu-freeze-definitions.js';
 import { sloSbomChaosEntitlementWidgetDefinitions } from './slo-sbom-chaos-entitlement-definitions.js';
@@ -346,6 +347,7 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...tenantBackupDnsAbTestWidgetDefinitions,
     ...ssoPoolReplicaFinOpsWidgetDefinitions,
     ...k8sCdnLineageRlsWidgetDefinitions,
+    ...designA11yBundleHandoffWidgetDefinitions,
     ...gatewayMeshVectorRetentionWidgetDefinitions,
     ...sloSbomChaosEntitlementWidgetDefinitions,
     ...doraWafGpuFreezeWidgetDefinitions,

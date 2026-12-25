@@ -55,10 +55,10 @@
   const i18n = useTranslation();
 </script>
 
-<div class="svadmin-auto-table__mobile space-y-3 p-2">
+<div class="svadmin-auto-table__mobile block space-y-3 p-2 md:hidden">
   {#each entries as entry (entry.rowKeyId)}
     <div
-      class="rounded-[20px] shadow-[0_4px_20px_rgb(0,0,0,0.03)] ring-1 ring-border/20 bg-card p-5 transition-all {entry.selected ? 'ring-2 ring-primary/50 bg-primary/5' : ''}"
+      class="rounded-[20px] bg-card p-5 shadow-surface ring-1 ring-border/20 transition-all {entry.selected ? 'ring-2 ring-primary/50 bg-primary/5' : ''}"
     >
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">

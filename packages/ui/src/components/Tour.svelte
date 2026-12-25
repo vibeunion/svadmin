@@ -497,12 +497,15 @@
 <svelte:document onkeydown={handleDocumentKeydown} />
 
 {#snippet tourMarkup()}
-  <div data-svadmin-component="TourGuide" data-targeted={rect ? 'true' : 'false'} data-mask={mask} data-tour-type={effectiveType} class={cn('svadmin-tour', className)}>
+  <div data-svadmin-component="TourGuide" data-targeted={rect ? 'true' : 'false'} data-mask={mask} data-tour-type={effectiveType} class={cn('svadmin-tour group/tour', className)}>
     {#if mask}
       <button
         type="button"
         tabindex="-1"
-        class={cn('svadmin-tour__dismiss', anatomy.classes.mask)}
+        class={cn(
+          'svadmin-tour__dismiss fixed inset-0 z-[calc(var(--svadmin-z-index-popup,1001)+7)] cursor-default border-0 bg-transparent group-data-[targeted=false]/tour:bg-[var(--svadmin-mask,color-mix(in_oklab,CanvasText_45%,transparent))]',
+          anatomy.classes.mask,
+        )}
         style={anatomy.styles.mask}
         data-slot="tour-mask"
         aria-label={resolvedSkipText}
@@ -521,7 +524,7 @@
     {/if}
 
     {#if mask && rect}
-      <svg class={cn('svadmin-tour__svg-mask fixed inset-0 w-full h-full pointer-events-none', anatomy.classes.mask)} aria-hidden="true">
+      <svg class={cn('svadmin-tour__svg-mask pointer-events-none fixed inset-0 z-[calc(var(--svadmin-z-index-popup,1001)+8)] h-full w-full', anatomy.classes.mask)} aria-hidden="true">
         <defs>
           <mask id={maskId}>
             <rect x="0" y="0" width="100%" height="100%" fill="white" />
@@ -541,12 +544,15 @@
           y="0"
           width="100%"
           height="100%"
-          fill="var(--svadmin-mask, var(--color-mask-bg))"
+          fill="var(--svadmin-mask, color-mix(in oklab, CanvasText 45%, transparent))"
           mask="url(#{maskId})"
         />
       </svg>
       <div
-        class={cn('svadmin-tour__spotlight', anatomy.classes.spotlight)}
+        class={cn(
+          'svadmin-tour__spotlight pointer-events-none fixed z-[calc(var(--svadmin-z-index-popup,1001)+9)] rounded-[var(--radius-md)] shadow-[0_0_0_2px_var(--primary),0_0_16px_color-mix(in_srgb,var(--primary)_35%,transparent)] transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]',
+          anatomy.classes.spotlight,
+        )}
         data-slot="tour-spotlight"
         aria-hidden="true"
         style={joinInlineStyles(
@@ -558,7 +564,10 @@
 
     <div
       bind:this={panel}
-      class={cn('svadmin-tour__panel', anatomy.classes.popover)}
+      class={cn(
+        'svadmin-tour__panel group/tour-panel fixed z-[calc(var(--svadmin-z-index-popup,1001)+10)] grid max-w-[calc(100vw-1.5rem)] gap-[var(--svadmin-space-4)] rounded-[var(--radius-lg)] border border-border bg-card p-[var(--svadmin-space-4)] text-foreground shadow-[var(--shadow-lg,0_16px_44px_color-mix(in_srgb,var(--foreground)_18%,transparent))] group-data-[targeted=false]/tour:start-1/2 group-data-[targeted=false]/tour:top-1/2 group-data-[targeted=false]/tour:w-[min(24rem,calc(100vw-2rem))] group-data-[targeted=false]/tour:-translate-x-1/2 group-data-[targeted=false]/tour:-translate-y-1/2 data-[tour-type=primary]:border-primary data-[tour-type=primary]:bg-primary data-[tour-type=primary]:text-primary-foreground',
+        anatomy.classes.popover,
+      )}
       data-slot="tour-popover"
       data-tour-type={effectiveType}
       data-non-modal={!mask ? 'true' : undefined}
@@ -573,7 +582,7 @@
       {#if arrow && rect && arrowSide}
         <span
           bind:this={arrowEl}
-          class="svadmin-tour__arrow"
+          class="svadmin-tour__arrow pointer-events-none absolute h-[10px] w-[10px] rotate-45 border-s border-t border-border bg-inherit data-[arrow-side=bottom]:rotate-[225deg] data-[arrow-side=left]:-rotate-45 data-[arrow-side=right]:rotate-[135deg] data-[arrow-side=top]:rotate-45 rtl:data-[arrow-side=bottom]:rotate-[135deg] rtl:data-[arrow-side=left]:rotate-[225deg] rtl:data-[arrow-side=right]:rotate-45 rtl:data-[arrow-side=top]:-rotate-45"
           data-arrow-side={arrowCoords.side ?? arrowSide}
           style={arrowInlineStyle}
           aria-hidden="true"
@@ -581,20 +590,20 @@
       {/if}
       <header class={cn('svadmin-tour__header', anatomy.classes.header)} style={anatomy.styles.header} data-slot="tour-header">
         <div class="flex items-center justify-between gap-2">
-          <p class="svadmin-tour__eyebrow">{resolvedTourTitle}</p>
+          <p class="svadmin-tour__eyebrow m-0 text-[length:var(--svadmin-text-caption)] text-muted-foreground group-data-[tour-type=primary]/tour-panel:text-primary-foreground/85">{resolvedTourTitle}</p>
           <div class="flex items-center gap-1.5">
-            <span class="svadmin-tour__counter text-xs font-mono px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
+            <span class="svadmin-tour__counter rounded-full bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground group-data-[tour-type=primary]/tour-panel:bg-primary-foreground/18 group-data-[tour-type=primary]/tour-panel:text-primary-foreground">
               {current + 1} / {steps.length}
             </span>
             {#if closable}
-              <button type="button" class="svadmin-tour__close" aria-label={resolvedCloseText} onclick={close}>
+              <button type="button" class="svadmin-tour__close inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border-0 bg-transparent p-0 text-muted-foreground hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-foreground focus-visible:[outline:var(--svadmin-focus-width)_solid_var(--ring)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] group-data-[tour-type=primary]/tour-panel:text-primary-foreground/85" aria-label={resolvedCloseText} onclick={close}>
                 <X size={14} aria-hidden="true" />
               </button>
             {/if}
           </div>
         </div>
-        <h2 id={titleId}>{step?.title}</h2>
-        {#if step?.description}<p class="svadmin-tour__description">{step.description}</p>{/if}
+        <h2 id={titleId} class="mt-[var(--svadmin-space-1)] mb-0 text-[length:var(--svadmin-text-title)] leading-[var(--svadmin-leading-tight)]">{step?.title}</h2>
+        {#if step?.description}<p class="svadmin-tour__description mt-[var(--svadmin-space-2)] mb-0 text-[length:var(--svadmin-text-label)] leading-[var(--svadmin-leading-body)] text-muted-foreground group-data-[tour-type=primary]/tour-panel:text-primary-foreground/85">{step.description}</p>{/if}
       </header>
       {#if step?.cover}
         <div class="svadmin-tour__cover">{@render step.cover()}</div>
@@ -604,9 +613,9 @@
           {@render children(step, current)}
         </div>
       {/if}
-      <footer class={cn('svadmin-tour__footer', anatomy.classes.footer)} style={anatomy.styles.footer} data-slot="tour-footer">
+      <footer class={cn('svadmin-tour__footer flex items-center justify-between gap-[var(--svadmin-space-2)]', anatomy.classes.footer)} style={anatomy.styles.footer} data-slot="tour-footer">
         <div class="flex items-center gap-2">
-          <button type="button" class="svadmin-tour__button" onclick={close}>{resolvedSkipText}</button>
+          <button type="button" class="svadmin-tour__button min-h-[var(--svadmin-control-h-sm)] cursor-pointer rounded-[var(--radius-sm)] border border-border bg-background px-[var(--svadmin-space-3)] text-[length:var(--svadmin-text-label)] text-foreground focus-visible:[outline:var(--svadmin-focus-width)_solid_var(--ring)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] disabled:cursor-not-allowed disabled:border-border disabled:bg-[var(--svadmin-fill-2,var(--muted))] disabled:text-[var(--svadmin-text-4)] disabled:opacity-100 group-data-[tour-type=primary]/tour-panel:border-primary-foreground/35 group-data-[tour-type=primary]/tour-panel:bg-transparent group-data-[tour-type=primary]/tour-panel:text-primary-foreground" onclick={close}>{resolvedSkipText}</button>
           {#if indicators && steps.length > 1}
             <div
               class={cn('svadmin-tour__indicators flex items-center gap-1', anatomy.classes.indicators)}
@@ -616,7 +625,10 @@
               {#each steps as stepItem, idx (idx)}
                 <button
                   type="button"
-                  class={cn('svadmin-tour__dot', idx === current && 'is-active')}
+                  class={cn(
+                    'svadmin-tour__dot h-[0.45rem] w-[0.45rem] cursor-pointer rounded-full border-0 bg-[var(--svadmin-fill-3,var(--border))] p-0 transition-[width,background-color] duration-150 focus-visible:[outline:var(--svadmin-focus-width)_solid_var(--ring)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] group-data-[tour-type=primary]/tour-panel:bg-primary-foreground/40',
+                    idx === current && 'is-active w-[0.9rem] bg-primary group-data-[tour-type=primary]/tour-panel:bg-primary-foreground',
+                  )}
                   data-tour-indicator={idx}
                   aria-label={`${stepItem.title} (${idx + 1}/${steps.length})`}
                   aria-current={idx === current ? 'step' : undefined}
@@ -626,9 +638,9 @@
             </div>
           {/if}
         </div>
-        <div class="svadmin-tour__actions">
-          <button type="button" class="svadmin-tour__button" disabled={current === 0} onclick={() => move(-1)}>{resolvedPrevText}</button>
-          <button type="button" class="svadmin-tour__button is-primary" onclick={() => (last ? finish() : move(1))}>{last ? resolvedFinishText : resolvedNextText}</button>
+        <div class="svadmin-tour__actions flex gap-[var(--svadmin-space-2)]">
+          <button type="button" class="svadmin-tour__button min-h-[var(--svadmin-control-h-sm)] cursor-pointer rounded-[var(--radius-sm)] border border-border bg-background px-[var(--svadmin-space-3)] text-[length:var(--svadmin-text-label)] text-foreground focus-visible:[outline:var(--svadmin-focus-width)_solid_var(--ring)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] disabled:cursor-not-allowed disabled:border-border disabled:bg-[var(--svadmin-fill-2,var(--muted))] disabled:text-[var(--svadmin-text-4)] disabled:opacity-100 group-data-[tour-type=primary]/tour-panel:border-primary-foreground/35 group-data-[tour-type=primary]/tour-panel:bg-transparent group-data-[tour-type=primary]/tour-panel:text-primary-foreground" disabled={current === 0} onclick={() => move(-1)}>{resolvedPrevText}</button>
+          <button type="button" class="svadmin-tour__button is-primary min-h-[var(--svadmin-control-h-sm)] cursor-pointer rounded-[var(--radius-sm)] border border-primary bg-primary px-[var(--svadmin-space-3)] text-[length:var(--svadmin-text-label)] text-primary-foreground focus-visible:[outline:var(--svadmin-focus-width)_solid_var(--ring)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] disabled:cursor-not-allowed disabled:border-border disabled:bg-[var(--svadmin-fill-2,var(--muted))] disabled:text-[var(--svadmin-text-4)] disabled:opacity-100 group-data-[tour-type=primary]/tour-panel:border-primary-foreground group-data-[tour-type=primary]/tour-panel:bg-primary-foreground group-data-[tour-type=primary]/tour-panel:text-primary" onclick={() => (last ? finish() : move(1))}>{last ? resolvedFinishText : resolvedNextText}</button>
         </div>
       </footer>
     </div>
@@ -650,118 +662,3 @@
     {@render tourMarkup()}
   {/if}
 {/if}
-
-<style>
-  .svadmin-tour__dismiss { position: fixed; inset: 0; z-index: calc(var(--svadmin-z-index-popup, 1001) + 7); border: 0; background: transparent; cursor: default; }
-  .svadmin-tour[data-targeted='false'] .svadmin-tour__dismiss { background: var(--svadmin-mask, var(--color-mask-bg)); }
-  .svadmin-tour__svg-mask { z-index: calc(var(--svadmin-z-index-popup, 1001) + 8); }
-  .svadmin-tour__spotlight {
-    position: fixed;
-    z-index: calc(var(--svadmin-z-index-popup, 1001) + 9);
-    border-radius: var(--radius-md);
-    box-shadow: 0 0 0 2px var(--primary), 0 0 16px color-mix(in srgb, var(--primary) 35%, transparent);
-    pointer-events: none;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .svadmin-tour__panel {
-    position: fixed;
-    z-index: calc(var(--svadmin-z-index-popup, 1001) + 10);
-    display: grid;
-    max-width: calc(100vw - 1.5rem);
-    gap: var(--svadmin-space-4);
-    padding: var(--svadmin-space-4);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--card);
-    color: var(--foreground);
-    box-shadow: var(--shadow-lg, 0 16px 44px color-mix(in srgb, var(--foreground) 18%, transparent));
-  }
-  .svadmin-tour[data-targeted='false'] .svadmin-tour__panel { inset: 50% auto auto 50%; width: min(24rem, calc(100vw - 2rem)); transform: translate(-50%, -50%); }
-  .svadmin-tour__eyebrow { margin: 0; color: var(--muted-foreground); font-size: var(--svadmin-text-caption); }
-  .svadmin-tour__close {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.5rem;
-    height: 1.5rem;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--muted-foreground);
-    cursor: pointer;
-  }
-  .svadmin-tour__close:hover { background: var(--svadmin-fill-2, var(--muted)); color: var(--foreground); }
-  .svadmin-tour__close:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
-  .svadmin-tour__header h2 { margin: var(--svadmin-space-1) 0 0; font-size: var(--svadmin-text-title); line-height: var(--svadmin-leading-tight); }
-  .svadmin-tour__description { margin: var(--svadmin-space-2) 0 0; color: var(--muted-foreground); font-size: var(--svadmin-text-label); line-height: var(--svadmin-leading-body); }
-  .svadmin-tour__footer { display: flex; align-items: center; justify-content: space-between; gap: var(--svadmin-space-2); }
-  .svadmin-tour__actions { display: flex; gap: var(--svadmin-space-2); }
-  .svadmin-tour__dot {
-    width: 0.45rem;
-    height: 0.45rem;
-    padding: 0;
-    border: 0;
-    border-radius: 9999px;
-    background: var(--svadmin-fill-3, var(--border));
-    cursor: pointer;
-    transition: width 0.16s ease, background-color 0.16s ease;
-  }
-  .svadmin-tour__dot.is-active {
-    width: 0.9rem;
-    background: var(--primary);
-  }
-  .svadmin-tour__panel[data-tour-type='primary'] .svadmin-tour__dot {
-    background: color-mix(in srgb, var(--primary-foreground) 40%, transparent);
-  }
-  .svadmin-tour__panel[data-tour-type='primary'] .svadmin-tour__dot.is-active {
-    background: var(--primary-foreground);
-  }
-  .svadmin-tour__button { min-height: var(--svadmin-control-h-sm); padding-inline: var(--svadmin-space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--background); color: var(--foreground); font-size: var(--svadmin-text-label); cursor: pointer; }
-  .svadmin-tour__button:disabled { color: var(--svadmin-text-4); background: var(--svadmin-fill-2, var(--muted)); border-color: var(--border); opacity: 1; cursor: not-allowed; }
-  .svadmin-tour__button.is-primary { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
-  .svadmin-tour__panel[data-tour-type='primary'] {
-    border-color: var(--primary);
-    background: var(--primary);
-    color: var(--primary-foreground);
-  }
-  .svadmin-tour__panel[data-tour-type='primary'] .svadmin-tour__eyebrow,
-  .svadmin-tour__panel[data-tour-type='primary'] .svadmin-tour__description,
-  .svadmin-tour__panel[data-tour-type='primary'] .svadmin-tour__close {
-    color: color-mix(in srgb, var(--primary-foreground) 85%, transparent);
-  }
-  .svadmin-tour__panel[data-tour-type='primary'] .svadmin-tour__counter {
-    background: color-mix(in srgb, var(--primary-foreground) 18%, transparent);
-    color: var(--primary-foreground);
-  }
-  .svadmin-tour__panel[data-tour-type='primary'] .svadmin-tour__button {
-    border-color: color-mix(in srgb, var(--primary-foreground) 35%, transparent);
-    background: transparent;
-    color: var(--primary-foreground);
-  }
-  .svadmin-tour__panel[data-tour-type='primary'] .svadmin-tour__button.is-primary {
-    border-color: var(--primary-foreground);
-    background: var(--primary-foreground);
-    color: var(--primary);
-  }
-  .svadmin-tour__button:focus-visible,
-  .svadmin-tour__dot:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
-  .svadmin-tour__arrow {
-    position: absolute;
-    width: 10px;
-    height: 10px;
-    background: inherit;
-    border-inline-start: 1px solid var(--border);
-    border-block-start: 1px solid var(--border);
-    transform: rotate(45deg);
-    pointer-events: none;
-  }
-  .svadmin-tour__arrow[data-arrow-side='top'] { transform: rotate(45deg); }
-  .svadmin-tour__arrow[data-arrow-side='bottom'] { transform: rotate(225deg); }
-  .svadmin-tour__arrow[data-arrow-side='left'] { transform: rotate(-45deg); }
-  .svadmin-tour__arrow[data-arrow-side='right'] { transform: rotate(135deg); }
-  :global([dir='rtl']) .svadmin-tour__arrow[data-arrow-side='top'] { transform: rotate(-45deg); }
-  :global([dir='rtl']) .svadmin-tour__arrow[data-arrow-side='bottom'] { transform: rotate(135deg); }
-  :global([dir='rtl']) .svadmin-tour__arrow[data-arrow-side='left'] { transform: rotate(225deg); }
-  :global([dir='rtl']) .svadmin-tour__arrow[data-arrow-side='right'] { transform: rotate(45deg); }
-</style>

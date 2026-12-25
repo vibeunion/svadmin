@@ -638,23 +638,3 @@
 	</div>
 	</PopupPortal>
 {/if}
-
-<style>
-	.svadmin-sheet-panel {
-		transition:
-			transform var(--svadmin-motion-normal, 220ms) var(--svadmin-motion-easing, cubic-bezier(0.16, 1, 0.3, 1)),
-			opacity var(--svadmin-motion-fast, 150ms) ease;
-	}
-	.svadmin-sheet-panel[data-state="open"][data-side="right"] { animation: svadmin-sheet-enter-right 220ms cubic-bezier(0.16, 1, 0.3, 1); }
-	.svadmin-sheet-panel[data-state="open"][data-side="left"] { animation: svadmin-sheet-enter-left 220ms cubic-bezier(0.16, 1, 0.3, 1); }
-	.svadmin-sheet-panel[data-state="open"][data-side="top"] { animation: svadmin-sheet-enter-top 220ms cubic-bezier(0.16, 1, 0.3, 1); }
-	.svadmin-sheet-panel[data-state="open"][data-side="bottom"] { animation: svadmin-sheet-enter-bottom 220ms cubic-bezier(0.16, 1, 0.3, 1); }
-	.svadmin-sheet-panel[data-state="closed"] { opacity: 0; pointer-events: none; }
-	@keyframes svadmin-sheet-enter-right { from { transform: translateX(100%); opacity: 0.6; } to { transform: translateX(0); opacity: 1; } }
-	@keyframes svadmin-sheet-enter-left { from { transform: translateX(-100%); opacity: 0.6; } to { transform: translateX(0); opacity: 1; } }
-	@keyframes svadmin-sheet-enter-top { from { transform: translateY(-100%); opacity: 0.6; } to { transform: translateY(0); opacity: 1; } }
-	@keyframes svadmin-sheet-enter-bottom { from { transform: translateY(100%); opacity: 0.6; } to { transform: translateY(0); opacity: 1; } }
-	@media (prefers-reduced-motion: reduce) {
-		.svadmin-sheet-panel { transition: none; animation: none !important; }
-	}
-</style>

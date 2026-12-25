@@ -38,7 +38,8 @@ test('the example loads tailwindcss followed by the single @svadmin/ui/tailwind.
     css.indexOf('@import "@svadmin/ui-enterprise/tailwind.css";'),
   );
   expect(app).not.toMatch(/import ["']@svadmin\/ui\/app(?:\.theme)?\.css["']/);
-  expect(app).toContain("import '@svadmin/ai-elements/ai.css';");
+  expect(css).toContain('@import "@svadmin/ai-elements/tailwind.css";');
+  expect(app).not.toContain("@svadmin/ai-elements/ai.css");
   expect(existsSync(resolve(root, 'example/styles/compatibility.css'))).toBe(false);
   expect(existsSync(resolve(root, 'example/src/compatibility.css'))).toBe(false);
 });

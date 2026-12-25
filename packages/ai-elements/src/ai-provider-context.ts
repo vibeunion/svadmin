@@ -36,6 +36,7 @@ export type AIComponentName =
   | 'StructuredOutputValidatorCard'
   | 'VoiceSessionTelemetryCard'
   | 'BrowserComputerUseCard'
+  | 'AgentHandoffCard'
   | 'KnowledgeIngestionCard'
   | 'BatchInferenceJobCard'
   | 'FineTuningJobCard'

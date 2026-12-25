@@ -113,7 +113,7 @@
 <div
   class={cn(
     applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-ai-think-block'),
-    'my-1.5 rounded-[4px] border border-[var(--color-border-2,var(--border))] bg-[var(--svadmin-fill-1,var(--muted))]',
+    'my-1.5 rounded-[4px] border border-border bg-[var(--svadmin-fill-1,var(--muted))]',
     className,
   )}
   dir={defaults.direction}
@@ -164,7 +164,7 @@
 
   {#if isOpen}
     <div
-      class="svadmin-ai-think-block__content mx-2.5 mb-2 border-s-2 border-[var(--color-border-2,var(--border))] ps-2.5 pb-0.5 text-xs leading-relaxed whitespace-pre-wrap text-muted-foreground"
+      class="svadmin-ai-think-block__content mx-2.5 mb-2 border-s-2 border-border ps-2.5 pb-0.5 text-xs leading-relaxed whitespace-pre-wrap text-muted-foreground"
       data-slot="think-block-content"
       data-testid="think-block-content"
     >{displayContent}</div>

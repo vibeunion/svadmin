@@ -32,6 +32,7 @@ import CertCronMigrationRiskSurfaceWidget from './components/CertCronMigrationRi
 import TenantBackupDnsAbTestSurfaceWidget from './components/TenantBackupDnsAbTestSurfaceWidget.svelte';
 import SsoPoolReplicaFinOpsSurfaceWidget from './components/SsoPoolReplicaFinOpsSurfaceWidget.svelte';
 import K8sCdnLineageRlsSurfaceWidget from './components/K8sCdnLineageRlsSurfaceWidget.svelte';
+import DesignA11yBundleHandoffSurfaceWidget from './components/DesignA11yBundleHandoffSurfaceWidget.svelte';
 import GatewayMeshVectorRetentionSurfaceWidget from './components/GatewayMeshVectorRetentionSurfaceWidget.svelte';
 import DoraWafGpuFreezeSurfaceWidget from './components/DoraWafGpuFreezeSurfaceWidget.svelte';
 import SloSbomChaosEntitlementSurfaceWidget from './components/SloSbomChaosEntitlementSurfaceWidget.svelte';
@@ -57,6 +58,7 @@ import { certCronMigrationRiskWidgetDefinitions } from './cert-cron-migration-ri
 import { tenantBackupDnsAbTestWidgetDefinitions } from './tenant-backup-dns-abtest-definitions.js';
 import { ssoPoolReplicaFinOpsWidgetDefinitions } from './sso-pool-replica-finops-definitions.js';
 import { k8sCdnLineageRlsWidgetDefinitions } from './k8s-cdn-lineage-rls-definitions.js';
+import { designA11yBundleHandoffWidgetDefinitions } from './design-a11y-bundle-handoff-definitions.js';
 import { gatewayMeshVectorRetentionWidgetDefinitions } from './gateway-mesh-vector-retention-definitions.js';
 import { doraWafGpuFreezeWidgetDefinitions } from './dora-waf-gpu-freeze-definitions.js';
 import { sloSbomChaosEntitlementWidgetDefinitions } from './slo-sbom-chaos-entitlement-definitions.js';
@@ -238,6 +240,9 @@ export function createRichSurfaceCatalog(
   }
   for (const kclr of k8sCdnLineageRlsWidgetDefinitions) {
     components.set(kclr.type, K8sCdnLineageRlsSurfaceWidget);
+  }
+  for (const dabh of designA11yBundleHandoffWidgetDefinitions) {
+    components.set(dabh.type, DesignA11yBundleHandoffSurfaceWidget);
   }
   for (const gmvr of gatewayMeshVectorRetentionWidgetDefinitions) {
     components.set(gmvr.type, GatewayMeshVectorRetentionSurfaceWidget);

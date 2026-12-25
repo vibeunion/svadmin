@@ -617,7 +617,7 @@
   data-actions-layout={actionsLayout}
   style={[labelWidthStyle, slotMap.styles.root].filter(Boolean).join('') || undefined}
   class={cn(
-    'svadmin-query-filter group/qf relative rounded-[4px] border border-border bg-card p-4 text-card-foreground transition-all duration-200',
+    'svadmin-query-filter group/qf relative rounded-[4px] border border-border bg-card p-4 text-card-foreground transition-all duration-200 data-[layout=horizontal]:data-[label-width]:[&_.svadmin-pro-field>label]:w-[var(--svadmin-qf-label-width)] data-[layout=horizontal]:data-[label-width]:[&_.svadmin-pro-field>label]:shrink-0 data-[layout=horizontal]:data-[label-width]:[&_.svadmin-auto-table__filter-item>label]:w-[var(--svadmin-qf-label-width)] data-[layout=horizontal]:data-[label-width]:[&_.svadmin-auto-table__filter-item>label]:shrink-0',
     split && 'svadmin-query-filter--split',
     actionsLayout === 'vertical-split' && 'svadmin-query-filter--vertical-split',
     slotMap.classes.root,
@@ -629,7 +629,7 @@
     bind:this={gridEl}
     class={cn(
       'svadmin-query-filter-grid grid gap-x-4 gap-y-3.5',
-      actionsLayout !== 'vertical-split' && gridColsClass,
+      actionsLayout === 'vertical-split' ? 'grid-cols-[minmax(0,1fr)_auto] items-start max-md:grid-cols-[minmax(0,1fr)]' : gridColsClass,
       layout === 'vertical' && 'items-start',
       layout === 'horizontal' && 'items-center',
       layout === 'inline' && 'flex flex-wrap items-center'
@@ -639,7 +639,7 @@
       <div
         bind:this={itemsHostEl}
         class={cn(
-          'svadmin-query-filter-items',
+          'svadmin-query-filter-items [&>*]:max-h-96 [&>*]:translate-y-0 [&>*]:opacity-100 [&>*]:visible [&>*]:transition-[opacity,max-height,transform,visibility] [&>*]:duration-[220ms] [&>*]:ease-out [&_[data-qf-hidden=true]]:pointer-events-none [&_[data-qf-hidden=true]]:m-0 [&_[data-qf-hidden=true]]:max-h-0 [&_[data-qf-hidden=true]]:-translate-y-1 [&_[data-qf-hidden=true]]:overflow-hidden [&_[data-qf-hidden=true]]:py-0 [&_[data-qf-hidden=true]]:opacity-0 [&_[data-qf-hidden=true]]:invisible',
           actionsLayout === 'vertical-split' ? `grid gap-x-4 gap-y-3.5 ${gridColsClass}` : 'contents',
           slotMap.classes.fields,
         )}
@@ -659,7 +659,7 @@
         'svadmin-query-filter-actions',
         slotMap.classes.actions,
         actionsLayout === 'vertical-split'
-          ? 'flex flex-col items-stretch justify-start gap-2 border-s border-border ps-4'
+          ? 'flex flex-col items-stretch justify-start gap-2 border-s border-border ps-4 max-md:flex-row max-md:border-s-0 max-md:border-t max-md:ps-0 max-md:pt-3'
           : 'flex flex-wrap items-center justify-end gap-2 pt-1 sm:pt-0 justify-self-end w-full',
         actionsLayout !== 'vertical-split' && split && actionsOnFullRow && realFieldCount > 0 && 'border-t border-dashed border-border/70 pt-3'
       )}
@@ -739,48 +739,3 @@
     </div>
   </div>
 </form>
-
-<style>
-  .svadmin-query-filter[data-layout="horizontal"][data-label-width] :global(.svadmin-pro-field > label),
-  .svadmin-query-filter[data-layout="horizontal"][data-label-width] :global(.svadmin-auto-table__filter-item > label) {
-    width: var(--svadmin-qf-label-width);
-    flex-shrink: 0;
-  }
-  .svadmin-query-filter--vertical-split .svadmin-query-filter-grid {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: start;
-  }
-  @media (max-width: 48rem) {
-    .svadmin-query-filter--vertical-split .svadmin-query-filter-grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .svadmin-query-filter--vertical-split .svadmin-query-filter-actions {
-      flex-direction: row;
-      border-inline-start: 0;
-      border-block-start: 1px solid var(--border);
-      padding-inline-start: 0;
-      padding-block-start: 0.75rem;
-    }
-  }
-
-  .svadmin-query-filter-items > :global(*) {
-    transition: opacity 0.22s ease, max-height 0.24s ease, transform 0.22s ease, visibility 0.22s ease;
-    max-height: 24rem;
-    opacity: 1;
-    transform: translateY(0);
-    visibility: visible;
-  }
-
-  .svadmin-query-filter-items > :global([data-qf-hidden="true"]),
-  .svadmin-query-filter-items :global([data-qf-hidden="true"]) {
-    max-height: 0;
-    opacity: 0;
-    overflow: hidden;
-    visibility: hidden;
-    pointer-events: none;
-    margin: 0;
-    padding-top: 0;
-    padding-bottom: 0;
-    transform: translateY(-4px);
-  }
-</style>

@@ -1,9 +1,9 @@
 # @svadmin/ui ↔ @svadmin/lite 组件对齐矩阵
 
-> 自动生成时间：`2026-12-23T14:12:04.750Z`
-> 清单映射覆盖率：**100%**（652/652 组件）
-> 1:1 对齐率 (Exact)：**40.6%**（265）· 语义降级率 (Fallback)：**50.6%**（330）
-> 行为验证覆盖：**91.4%**（596/652 映射组件具备断言预算）· 仅被引用：0
+> 自动生成时间：`2026-12-25T05:50:16.502Z`
+> 清单映射覆盖率：**100%**（656/656 组件）
+> 1:1 对齐率 (Exact)：**40.4%**（265）· 语义降级率 (Fallback)：**50.9%**（334）
+> 行为验证覆盖：**91.5%**（600/656 映射组件具备断言预算）· 仅被引用：0
 >
 > 映射覆盖率包含语义降级与免适配，不能单独作为发布口径。推进目标看后两项：1:1 对齐率与行为断言覆盖。
 > 行为断言覆盖按"测试文件断言数 ÷ 该文件引入的 Lite 组件数 ≥ 2"估算，是文件级预算，不等价于逐组件深度验收。
@@ -13,9 +13,9 @@
 | 模块分类 | 组件总数 | 1:1 对齐 (Exact) | 语义降级 (Fallback) | 免适配 (SPA Only) | 待补齐 (Missing) | 1:1 对齐率 | 行为断言 | 仅引用 |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | **pages** | 64 | 18 | 46 | 0 | 0 | **28.1%** | 64/64 | 0 |
-| **advanced** | 212 | 45 | 128 | 39 | 0 | **21.2%** | 173/212 | 0 |
+| **advanced** | 213 | 45 | 129 | 39 | 0 | **21.1%** | 174/213 | 0 |
 | **widgets** | 126 | 39 | 77 | 10 | 0 | **31%** | 116/126 | 0 |
-| **fields** | 122 | 82 | 38 | 2 | 0 | **67.2%** | 121/122 | 0 |
+| **fields** | 125 | 82 | 41 | 2 | 0 | **65.6%** | 124/125 | 0 |
 | **layout** | 113 | 69 | 38 | 6 | 0 | **61.1%** | 107/113 | 0 |
 | **buttons** | 15 | 12 | 3 | 0 | 0 | **80%** | 15/15 | 0 |
 
@@ -314,6 +314,7 @@
 | `AdminLockController` | — | 🚫 免适配 | 免适配 (客户端空闲锁定与倒计时控制器) |
 | `InfiniteList` | — | 🚫 免适配 | 免适配 (无限滚动列表) |
 | `DevTools` | — | 🚫 免适配 | 免适配 (SPA 调试器) |
+| `TableDropdown` | `LiteRowActions.svelte` | ⚡ 语义降级 | 服务端行操作列表；溢出菜单弹层、键盘漫游与复制由 SPA 承接 |
 | `Modal` | `LiteModalForm.svelte` | ⚡ 语义降级 | SSR 使用服务端模态表单容器；客户端拖拽、关闭销毁与动画由 SPA 承接 |
 | `MicroApp` | `LiteMicroAppFrame.svelte` | ⚡ 语义降级 | SSR 降级为微应用宿主框；远程 HTML/ESM 沙箱挂载与生命周期卸载由 SPA 承接 |
 | `ThemeStudio` | — | 🚫 免适配 | 免适配 (客户端实时 OKLCH 感知调色、WCAG 对比度自愈预览与令牌导出工作台) |
@@ -556,6 +557,9 @@
 | `ProFormRate` | `fields/LiteRatingField.svelte` | ✅ 1:1 对齐 | 服务端评分控件 |
 | `ProFormColorPicker` | `fields/LiteTextField.svelte` | ✅ 1:1 对齐 | 服务端原生颜色选择器 |
 | `ProFormSegmented` | `LiteTabs.svelte` | ✅ 1:1 对齐 | 服务端分段控制器 |
+| `ProFormOtp` | `LiteOtpInput.svelte` | ⚡ 语义降级 | 服务端一次性验证码输入；ProForm 上下文校验由 SPA 承接 |
+| `ProFormTags` | `fields/LiteTagField.svelte` | ⚡ 语义降级 | 服务端标签字段复用原生同名输入；ProForm 上下文与拖拽排序由 SPA 承接 |
+| `ProFormTransfer` | `LiteTransfer.svelte` | ⚡ 语义降级 | 服务端双列转移表单；ProForm 上下文与过滤分页由 SPA 承接 |
 | `FieldRenderer` | `LiteShowField.svelte` | ⚡ 语义降级 | 服务端只读字段值渲染；行内编辑与动态控件切换由 SPA 承接 |
 | `Form` | `LiteForm.svelte` | ✅ 1:1 对齐 | 复用服务端原生 POST 表单、字段契约与服务端错误回显 |
 | `SettingsFieldRow` | `LiteFormItem.svelte` | ✅ 1:1 对齐 | 服务端设置字段行、标签与帮助文本 |

@@ -201,7 +201,7 @@ const dialogRecipeStyles = tv({
 const sheetRecipeStyles = tv({
   slots: {
     overlay: "svadmin-sheet-overlay",
-    panel: "svadmin-sheet-panel",
+    panel: "svadmin-sheet-panel transition-[transform,opacity] duration-[var(--svadmin-motion-normal,220ms)] ease-[var(--svadmin-motion-easing,cubic-bezier(0.16,1,0.3,1))] data-[state=open]:data-[side=right]:animate-sv-sheet-enter-right data-[state=open]:data-[side=left]:animate-sv-sheet-enter-left data-[state=open]:data-[side=top]:animate-sv-sheet-enter-top data-[state=open]:data-[side=bottom]:animate-sv-sheet-enter-bottom data-[state=closed]:opacity-0 data-[state=closed]:pointer-events-none motion-reduce:transition-none motion-reduce:animate-none",
     content: "svadmin-sheet-content",
     resizeHandle: "svadmin-sheet-resize-handle",
     loading: "absolute inset-0 z-20 flex items-center justify-center bg-background/70",
@@ -485,9 +485,9 @@ const treeRecipeStyles = tv({
 const datePickerRecipeStyles = tv({
   slots: {
     root: "svadmin-date-picker relative flex w-full items-center gap-1",
-    trigger: "svadmin-date-picker__trigger",
-    panel: "svadmin-date-picker-panel w-auto p-0",
-    cell: "svadmin-date-picker__cell",
+    trigger: "svadmin-date-picker__trigger flex w-full cursor-pointer items-center justify-between border border-[var(--svadmin-input-border-color,transparent)] rounded-[var(--svadmin-date-picker-trigger-radius,var(--border-radius-small,2px))] bg-[var(--svadmin-input-bg,var(--svadmin-fill-2,var(--muted)))] px-3 text-start text-[length:var(--svadmin-text-body)] leading-[1.5715] text-foreground min-h-[var(--svadmin-control-h)] hover:not(:disabled):not([data-disabled=true]):not([data-variant=outlined]):not([data-variant=borderless]):not([data-variant=underlined]):bg-[var(--svadmin-input-hover-bg,var(--svadmin-fill-3,var(--border)))] data-[variant=outlined]:border-border data-[variant=outlined]:bg-card focus-visible:border-ring focus-visible:bg-[var(--svadmin-input-focus-bg,var(--card))] focus-visible:[outline:var(--svadmin-input-focus-ring-width,0px)_solid_var(--ring)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] disabled:cursor-not-allowed disabled:opacity-100 disabled:border-transparent disabled:bg-[var(--svadmin-fill-2,var(--muted))] disabled:text-[var(--svadmin-text-4)] data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-100 data-[disabled=true]:border-transparent data-[disabled=true]:bg-[var(--svadmin-fill-2,var(--muted))] data-[disabled=true]:text-[var(--svadmin-text-4)]",
+    panel: "svadmin-date-picker-panel z-80 w-auto p-0",
+    cell: "svadmin-date-picker__cell inline-flex min-h-8 cursor-pointer items-center justify-center rounded-[var(--border-radius-small,2px)] border-0 bg-transparent text-[length:var(--svadmin-text-body)] font-medium text-foreground disabled:cursor-not-allowed disabled:opacity-100 disabled:text-[var(--svadmin-text-4)]",
     footer: "svadmin-date-picker__footer",
   },
 });
