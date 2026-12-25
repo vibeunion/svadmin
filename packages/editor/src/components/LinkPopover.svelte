@@ -2,6 +2,7 @@
   import type { Editor } from '@tiptap/core';
   import { ExternalLink, Unlink, Check } from '@lucide/svelte';
   import { t } from '@svadmin/core';
+  import { EDITOR_LINK_INPUT_CLASS, EDITOR_TOOLBAR_BTN_CLASS } from './ToolbarButton.svelte';
 
   let { editor, onclose }: {
     editor: Editor;
@@ -11,7 +12,6 @@
   let url = $state('');
   let openInNewTab = $state(true);
 
-  // Initialize from current link
   $effect(() => {
     const attrs = editor.getAttributes('link');
     url = (attrs['href'] as string) ?? '';
@@ -46,9 +46,11 @@
   }
 </script>
 
-<div class="svadmin-link-popover">
+<div
+  class="svadmin-link-popover z-50 flex animate-[svadmin-menu-in_0.15s_ease-out] items-center gap-1.5 rounded-lg border border-[var(--editor-border,var(--border))] bg-popover px-2 py-1.5 shadow-popup motion-reduce:animate-none"
+>
   <input
-    class="svadmin-link-input"
+    class={EDITOR_LINK_INPUT_CLASS}
     type="url"
     placeholder={t('editor.link.url')}
     bind:value={url}
@@ -57,7 +59,7 @@
 
   <button
     type="button"
-    class="svadmin-toolbar-btn"
+    class={EDITOR_TOOLBAR_BTN_CLASS}
     title={t('editor.link.openInNewTab')}
     data-active={openInNewTab}
     onclick={() => { openInNewTab = !openInNewTab; }}
@@ -67,7 +69,7 @@
 
   <button
     type="button"
-    class="svadmin-toolbar-btn"
+    class={EDITOR_TOOLBAR_BTN_CLASS}
     title={t('editor.link.apply')}
     onclick={applyLink}
   >
@@ -77,7 +79,7 @@
   {#if editor.isActive('link')}
     <button
       type="button"
-      class="svadmin-toolbar-btn"
+      class={EDITOR_TOOLBAR_BTN_CLASS}
       title={t('editor.link.remove')}
       onclick={removeLink}
     >

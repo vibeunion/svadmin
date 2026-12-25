@@ -1,0 +1,11 @@
+/**
+ * `@svadmin/editor/tailwind.css` — Single Tailwind v4 CSS-first stylesheet entry.
+ *
+ * Host usage (`src/app.css`):
+ *   @import "tailwindcss";
+ *   @import "@svadmin/editor/tailwind.css";
+ */
+@layer theme, base, components, utilities;
+@import "./styles/editor.css";
+@source "./components";
+@custom-variant dark (&:where(.dark, .dark *, [data-color-scheme="dark"], [data-color-scheme="dark"] *));

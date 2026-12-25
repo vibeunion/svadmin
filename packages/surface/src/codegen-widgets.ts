@@ -4,21 +4,9 @@
  * 完整覆盖 `SurfaceCatalog` 全部 16+ 组件（含 `resource-detail`、`activity-feed`、`svar-data-grid`、
  * 7 类统计图表完整字段映射、W3C Open UI 原生互斥 `<details name>` 折叠组、受控表单字段类型与 DataProvider Mutation）。
  */
+import { renderExtendedSurfaceWidgetMarkup } from './codegen-extra-widgets.js';
 import type { SurfaceMutationBinding } from './mutations.js';
 import type { SurfaceParamBindingsSpec } from './reactive-params.js';
-import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
-import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
-import { renderIncidentGovernanceWidgetMarkup } from './codegen-incident-widgets.js';
-import { renderRolloutSchemaCostBreadcrumbWidgetMarkup } from './codegen-rollout-schema-widgets.js';
-import { renderTimelineAuditRateLimitEnvWidgetMarkup } from './codegen-timeline-audit-widgets.js';
-import { renderKanbanPostmortemFlagApiWidgetMarkup } from './codegen-kanban-postmortem-widgets.js';
-import { renderWebhookSecretQueueComplianceWidgetMarkup } from './codegen-webhook-queue-widgets.js';
-import { renderCertCronMigrationRiskWidgetMarkup } from './codegen-cert-cron-widgets.js';
-import { renderTenantBackupDnsAbTestWidgetMarkup } from './codegen-tenant-backup-widgets.js';
-import { renderSsoPoolReplicaFinOpsWidgetMarkup } from './codegen-sso-pool-widgets.js';
-import { renderK8sCdnLineageRlsWidgetMarkup } from './codegen-k8s-cdn-widgets.js';
-import { renderOpsCohortTopologyWidgetMarkup } from './codegen-ops-cohort-widgets.js';
-import { renderPivotCheckCascaderSlaWidgetMarkup } from './codegen-pivot-check-widgets.js';
 import type {
   JsonObject,
   SurfaceDataSource,
@@ -736,20 +724,7 @@ export function renderSurfaceWidgetMarkup(
     }
     lines.push(`${innerIndent}  </dl></Card.Content></Card.Root>`);
   } else {
-    const extraLines =
-      renderIncidentGovernanceWidgetMarkup(widget, innerIndent, title) ??
-      renderFinOpsTraceWidgetMarkup(widget, innerIndent, title) ??
-      renderOpsCohortTopologyWidgetMarkup(widget, innerIndent, title) ??
-      renderPivotCheckCascaderSlaWidgetMarkup(widget, innerIndent, title) ??
-      renderGanttTransferDiffPermissionWidgetMarkup(widget, innerIndent, title) ??
-      renderRolloutSchemaCostBreadcrumbWidgetMarkup(widget, innerIndent, title) ??
-      renderTimelineAuditRateLimitEnvWidgetMarkup(widget, innerIndent, title) ??
-      renderKanbanPostmortemFlagApiWidgetMarkup(widget, innerIndent, title) ??
-      renderWebhookSecretQueueComplianceWidgetMarkup(widget, innerIndent, title) ??
-      renderCertCronMigrationRiskWidgetMarkup(widget, innerIndent, title) ??
-      renderTenantBackupDnsAbTestWidgetMarkup(widget, innerIndent, title) ??
-      renderSsoPoolReplicaFinOpsWidgetMarkup(widget, innerIndent, title) ??
-      renderK8sCdnLineageRlsWidgetMarkup(widget, innerIndent, title);
+    const extraLines = renderExtendedSurfaceWidgetMarkup(widget, innerIndent, title);
     if (extraLines) {
       lines.push(...extraLines);
     } else {

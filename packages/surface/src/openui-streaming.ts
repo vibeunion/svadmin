@@ -15,7 +15,7 @@ import {
   splitBalancedOpenUIStatements,
 } from './openui-streaming-node.js';
 import type { SurfaceMutationBinding } from './mutations.js';
-import { ACTION_PARAM_WIDGET_TYPES, PARAM_BOUND_WIDGET_TYPES } from './openui-param-widget-registry.js';
+import { resolveIntrinsicWidgetActionBindings } from './openui-param-widget-registry.js';
 import { coerceSurfaceParamValue, validateSurfaceParamBindings, type SurfaceParamActionBinding, type SurfaceParamBindingsSpec, type SurfaceParamDefinition, type SurfaceParamFilterBinding, type SurfaceParamFilterOperator, type SurfaceParamKind, type SurfaceWidgetVisibilityBinding } from './reactive-params.js';
 import type { PartialStreamingWidgetSnapshot } from './streaming-partial.js';
 import { SURFACE_SCHEMA_VERSION, type JsonPrimitive, type SurfaceCatalog, type SurfaceDataSource, type SurfacePolicy, type SurfaceSpec, type SurfaceVisibilityOperator, type SurfaceWidget, type SurfaceWidgetDefinition } from './types.js';
@@ -393,42 +393,7 @@ function evaluateOpenUILexerSnapshot(
     const createdNode = instantiateCompactWidgetNode(sig, def, stmt.args, knownIds);
     widgetsByVar.set(stmt.lhs, createdNode);
     orderedWidgetVars.push(stmt.lhs);
-    const boundParamRaw = ACTION_PARAM_WIDGET_TYPES.has(createdNode.type)
-      ? createdNode.props['actionParam']
-      : createdNode.type === 'empty-placeholder'
-        ? createdNode.props['resetParam']
-        : PARAM_BOUND_WIDGET_TYPES.has(createdNode.type)
-          ? createdNode.props['param']
-          : undefined;
-    if (typeof boundParamRaw === 'string') {
-      const cleanParam = boundParamRaw.trim().replace(/^\$/u, '');
-      if (cleanParam) {
-        actionBindings.push({
-          widgetId: createdNode.id,
-          event: 'submit-values',
-          paramMap: { [cleanParam]: cleanParam },
-        });
-      }
-    }
-    if (createdNode.type === 'release-rollout-card' && typeof createdNode.props['actionParam'] === 'string') {
-      const cleanAct = createdNode.props['actionParam'].trim().replace(/^\$/u, '');
-      if (cleanAct) {
-        actionBindings.push({ widgetId: createdNode.id, event: 'submit-values', paramMap: { [cleanAct]: cleanAct } });
-      }
-    } else if (createdNode.type === 'action-bar' && Array.isArray(createdNode.props['actions'])) {
-      const paramMap: Record<string, string> = {};
-      for (const rawAct of createdNode.props['actions']) {
-        if (!rawAct || typeof rawAct !== 'object') continue;
-        const rawP = (rawAct as Record<string, unknown>)['param'];
-        if (typeof rawP === 'string') {
-          const cleanP = rawP.trim().replace(/^\$/u, '');
-          if (cleanP) paramMap[cleanP] = cleanP;
-        }
-      }
-      if (Object.keys(paramMap).length > 0) {
-        actionBindings.push({ widgetId: createdNode.id, event: 'submit-values', paramMap });
-      }
-    }
+    actionBindings.push(...resolveIntrinsicWidgetActionBindings(createdNode));
   }
   const partialWidget = final ? null : extractInFlightOpenUIPartialWidget(pendingBuffer);
   const pendingPropSlots = final ? null : extractPendingWidgetPropSlots(pendingBuffer, options.catalog);

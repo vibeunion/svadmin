@@ -5,7 +5,7 @@
     MergeIcon, SplitIcon,
     ArrowDownToLine, ArrowRightToLine,
   } from '@lucide/svelte';
-  import ToolbarButton from './ToolbarButton.svelte';
+  import ToolbarButton, { EDITOR_POPOVER_SURFACE_CLASS } from './ToolbarButton.svelte';
   import { t } from '@svadmin/core';
 
   let { editor, onclose }: {
@@ -37,12 +37,12 @@
     <TableIcon />
   </ToolbarButton>
 {:else}
-  <div class="svadmin-color-picker svadmin-color-picker--table">
-    <div class="svadmin-table-menu-stack">
-      <div class="svadmin-table-menu-heading">
+  <div class="{EDITOR_POPOVER_SURFACE_CLASS} svadmin-color-picker--table min-w-[180px]">
+    <div class="svadmin-table-menu-stack flex flex-col gap-0.5">
+      <div class="svadmin-table-menu-heading px-1 py-0.5 text-[11px] font-semibold tracking-wider text-[var(--editor-muted,var(--muted-foreground))] uppercase">
         Rows
       </div>
-      <div class="svadmin-table-menu-row">
+      <div class="svadmin-table-menu-row flex gap-0.5">
         <ToolbarButton title={t('editor.table.insertRowAbove')} onclick={addRowBefore}>
           <Plus />
         </ToolbarButton>
@@ -54,10 +54,10 @@
         </ToolbarButton>
       </div>
 
-      <div class="svadmin-table-menu-heading svadmin-table-menu-heading--spaced">
+      <div class="svadmin-table-menu-heading svadmin-table-menu-heading--spaced mt-1 px-1 py-0.5 text-[11px] font-semibold tracking-wider text-[var(--editor-muted,var(--muted-foreground))] uppercase">
         Columns
       </div>
-      <div class="svadmin-table-menu-row">
+      <div class="svadmin-table-menu-row flex gap-0.5">
         <ToolbarButton title={t('editor.table.insertColumnLeft')} onclick={addColumnBefore}>
           <Plus />
         </ToolbarButton>
@@ -69,10 +69,10 @@
         </ToolbarButton>
       </div>
 
-      <div class="svadmin-table-menu-heading svadmin-table-menu-heading--spaced">
+      <div class="svadmin-table-menu-heading svadmin-table-menu-heading--spaced mt-1 px-1 py-0.5 text-[11px] font-semibold tracking-wider text-[var(--editor-muted,var(--muted-foreground))] uppercase">
         Cells
       </div>
-      <div class="svadmin-table-menu-row">
+      <div class="svadmin-table-menu-row flex gap-0.5">
         <ToolbarButton title={t('editor.table.mergeCells')} onclick={mergeCells}>
           <MergeIcon />
         </ToolbarButton>
@@ -84,7 +84,7 @@
         </ToolbarButton>
       </div>
 
-      <div class="svadmin-table-menu-divider">
+      <div class="svadmin-table-menu-divider mt-1 border-t border-[var(--editor-border,var(--border))] pt-1">
         <ToolbarButton title={t('editor.table.deleteTable')} onclick={deleteTable}>
           <Trash2 />
         </ToolbarButton>

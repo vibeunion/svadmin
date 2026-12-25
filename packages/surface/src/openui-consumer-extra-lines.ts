@@ -400,5 +400,53 @@ export function summarizeExtendedEnterpriseWidget(
       html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
     };
   }
+  if (w.type === 'api-gateway-route-card') {
+    const routes = Array.isArray(p['routes']) ? p['routes'] : [];
+    const parts = routes
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['method'] ?? 'ANY')} ${String(it['routePrefix'] ?? '/')} (${String(it['rps'] ?? 0)} rps · 5xx ${String(it['error5xxPercent'] ?? 0)}%)`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'service-mesh-mtls-card') {
+    const edges = Array.isArray(p['edges']) ? p['edges'] : [];
+    const parts = edges
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['sourceService'] ?? '')}->${String(it['destinationService'] ?? '')} [${String(it['mtlsMode'] ?? 'STRICT')}]`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'vector-index-health-card') {
+    const indexes = Array.isArray(p['indexes']) ? p['indexes'] : [];
+    const parts = indexes
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['collectionName'] ?? '')} [${String(it['indexType'] ?? 'HNSW')}] R@10 ${String(it['recallAt10Percent'] ?? 0)}%`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'audit-retention-policy-table') {
+    const streams = Array.isArray(p['streams']) ? p['streams'] : [];
+    const parts = streams
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['logStream'] ?? '')} [${String(it['framework'] ?? 'SOC2')}] ${String(it['retentionDays'] ?? 0)}d/${String(it['requiredMinDays'] ?? 0)}d`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
   return null;
 }

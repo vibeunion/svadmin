@@ -50,6 +50,7 @@
   import { Editor as TiptapEditor } from '@tiptap/core';
   import { fullPreset, minimalPreset, prosePreset, type EditorPresetOptions } from '../extensions/index.js';
   import Toolbar from './Toolbar.svelte';
+  import { EDITOR_TOOLBAR_BTN_CLASS } from './ToolbarButton.svelte';
   import BubbleMenuComp from './BubbleMenu.svelte';
   import FloatingMenuComp from './FloatingMenu.svelte';
   import { t } from '@svadmin/core';
@@ -170,10 +171,8 @@
     void startImageUpload(editor, task.file, task.position, task.end, task);
   }
 
-  // Track whether we're updating externally to prevent loops
   let isUpdatingFromExternal = false;
 
-  // Build extensions based on preset
   function buildExtensions(): AnyExtension[] {
     if (extensionOverride) return extensionOverride;
 
@@ -191,13 +190,11 @@
     }
   }
 
-  // Create editor when element is available
   $effect(() => {
     const element = editorElement;
     if (!element) return;
     const ext = buildExtensions();
 
-    // 内容、反馈和禁用状态另行同步，避免普通字段更新销毁选区与编辑历史。
     const instance: TiptapEditor = untrack(() => new TiptapEditor({
       element,
       extensions: ext,
@@ -208,7 +205,6 @@
         attributes: {
           class: 'tiptap',
         },
-        // Handle image drop
         handleDrop(view, event, slice, moved) {
           if (!canEdit || editor !== instance || !instance.schema.nodes['image']) return false;
           if (!moved && event.dataTransfer?.files?.length && onUpload) {
@@ -226,7 +222,6 @@
           }
           return false;
         },
-        // Handle image paste
         handlePaste(view, event) {
           if (!canEdit || editor !== instance || !instance.schema.nodes['image']) return false;
           const items = event.clipboardData?.items;
@@ -250,7 +245,6 @@
       onTransaction({ transaction, appendedTransactions }) {
         const transactions = [transaction, ...appendedTransactions].filter(item => item.docChanged);
         if (!transactions.length) return;
-        // 跟随文档交易映射插入点，不使用异步回执到达时的鼠标坐标或当前选区。
         untrack(() => {
           uploadTasks = uploadTasks.map(task => {
             let position = task.position;
@@ -286,7 +280,6 @@
     };
   });
 
-  // Sync external value changes into the editor
   $effect(() => {
     if (!editor) return;
     const currentHtml = editor.getHTML();
@@ -299,7 +292,6 @@
     }
   });
 
-  // Sync editable state
   $effect(() => {
     if (editor) editor.setEditable(canEdit, false);
   });
@@ -326,36 +318,53 @@
     });
   });
 
-  // Character count
   const charCount = $derived.by(() => editor?.storage.characterCount?.characters() ?? 0);
   const wordCount = $derived.by(() => editor?.storage.characterCount?.words() ?? 0);
 </script>
 
-<div class="svadmin-editor {className}">
+<div
+  class="svadmin-editor relative overflow-hidden rounded-[var(--editor-radius,var(--radius,0.5rem))] border border-[var(--editor-border,var(--border))] bg-[var(--editor-bg,var(--background))] transition-[border-color,box-shadow] duration-200 ease-out focus-within:border-[var(--editor-ring,var(--ring))] focus-within:shadow-[0_0_0_2px_color-mix(in_srgb,var(--ring)_15%,transparent)] motion-reduce:transition-none{className ? ` ${className}` : ''}"
+>
   {#if showToolbar && editor && canEdit}
     <Toolbar {editor} {...definedOptions({ "onUpload": onUpload })} {preset} />
   {/if}
 
   <div
-    class="svadmin-editor-content"
+    class="svadmin-editor-content overflow-y-auto px-5 py-4"
     style="min-height: {minHeight}; max-height: {maxHeight};"
     bind:this={editorElement}
   ></div>
 
   {#if uploadTasks.length}
-    <div class="svadmin-editor-upload-feedback" role="group" aria-label={t('editor.image.upload')}>
+    <div
+      class="svadmin-editor-upload-feedback border-t border-[var(--editor-border,var(--border))] p-2"
+      role="group"
+      aria-label={t('editor.image.upload')}
+    >
       {#each uploadTasks as task (task.id)}
-        <div class="svadmin-editor-upload-item" aria-busy={task.pending}>
-          <span class="svadmin-editor-upload-name">{task.file.name}</span>
+        <div class="svadmin-editor-upload-item flex flex-wrap items-center gap-2 text-[13px]" aria-busy={task.pending}>
+          <span class="svadmin-editor-upload-name min-w-0 flex-[1_1_160px] [overflow-wrap:anywhere]">{task.file.name}</span>
           {#if task.error}
-            <span role="alert">{t('common.error')}</span>
-            <button type="button" class="svadmin-toolbar-btn" title={t('common.retry')} aria-label={`${t('common.retry')}: ${task.file.name}`} onclick={() => retryImageUpload(task)}>
+            <span role="alert" class="text-destructive">{t('common.error')}</span>
+            <button
+              type="button"
+              class={EDITOR_TOOLBAR_BTN_CLASS}
+              title={t('common.retry')}
+              aria-label={`${t('common.retry')}: ${task.file.name}`}
+              onclick={() => retryImageUpload(task)}
+            >
               <RotateCw aria-hidden="true" />
             </button>
           {:else}
-            <span role="status">{t('editor.image.uploading')}</span>
+            <span role="status" class="text-[var(--editor-muted,var(--muted-foreground))]">{t('editor.image.uploading')}</span>
           {/if}
-          <button type="button" class="svadmin-toolbar-btn" title={t('common.remove')} aria-label={`${t('common.remove')}: ${task.file.name}`} onclick={() => removeUploadTask(task.id)}>
+          <button
+            type="button"
+            class={EDITOR_TOOLBAR_BTN_CLASS}
+            title={t('common.remove')}
+            aria-label={`${t('common.remove')}: ${task.file.name}`}
+            onclick={() => removeUploadTask(task.id)}
+          >
             <X aria-hidden="true" />
           </button>
         </div>
@@ -372,7 +381,9 @@
   {/if}
 
   {#if showCharCount && editor}
-    <div class="svadmin-editor-footer">
+    <div
+      class="svadmin-editor-footer flex items-center justify-end gap-3 border-t border-[var(--editor-border,var(--border))] bg-muted/20 px-3 py-1 text-[11px] text-[var(--editor-muted,var(--muted-foreground))]"
+    >
       <span>{wordCount} words</span>
       <span>{charCount} characters{maxLength ? ` / ${maxLength}` : ''}</span>
     </div>

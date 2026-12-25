@@ -3,6 +3,7 @@
  * OpenUI Surface widget types used by `openui-streaming.ts` and `SurfaceRenderer.svelte`.
  */
 
+import type { SurfaceParamActionBinding } from './reactive-params.js';
 import type { SurfaceWidget } from './types.js';
 
 export const ACTION_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -20,6 +21,11 @@ export const ACTION_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'backup-snapshot-table',
   'connection-pool-gauge',
   'cdn-cache-analytics-card',
+  'service-mesh-mtls-card',
+]);
+
+export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
+  'release-rollout-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -76,7 +82,60 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'k8s-workload-card',
   'data-lineage-card',
   'row-level-policy-table',
+  'api-gateway-route-card',
+  'vector-index-health-card',
+  'audit-retention-policy-table',
 ]);
+
+export function resolveIntrinsicWidgetActionBindings(
+  createdNode: SurfaceWidget,
+): SurfaceParamActionBinding[] {
+  const bindings: SurfaceParamActionBinding[] = [];
+  const boundParamRaw = ACTION_PARAM_WIDGET_TYPES.has(createdNode.type)
+    ? createdNode.props['actionParam']
+    : createdNode.type === 'empty-placeholder'
+      ? createdNode.props['resetParam']
+      : PARAM_BOUND_WIDGET_TYPES.has(createdNode.type)
+        ? createdNode.props['param']
+        : undefined;
+  if (typeof boundParamRaw === 'string') {
+    const cleanParam = boundParamRaw.trim().replace(/^\$/u, '');
+    if (cleanParam) {
+      bindings.push({
+        widgetId: createdNode.id,
+        event: 'submit-values',
+        paramMap: { [cleanParam]: cleanParam },
+      });
+    }
+  }
+  if (
+    DUAL_ACTION_AND_PARAM_WIDGET_TYPES.has(createdNode.type) &&
+    typeof createdNode.props['actionParam'] === 'string'
+  ) {
+    const cleanAct = createdNode.props['actionParam'].trim().replace(/^\$/u, '');
+    if (cleanAct) {
+      bindings.push({
+        widgetId: createdNode.id,
+        event: 'submit-values',
+        paramMap: { [cleanAct]: cleanAct },
+      });
+    }
+  } else if (createdNode.type === 'action-bar' && Array.isArray(createdNode.props['actions'])) {
+    const paramMap: Record<string, string> = {};
+    for (const rawAct of createdNode.props['actions']) {
+      if (!rawAct || typeof rawAct !== 'object') continue;
+      const rawP = (rawAct as Record<string, unknown>)['param'];
+      if (typeof rawP === 'string') {
+        const cleanP = rawP.trim().replace(/^\$/u, '');
+        if (cleanP) paramMap[cleanP] = cleanP;
+      }
+    }
+    if (Object.keys(paramMap).length > 0) {
+      bindings.push({ widgetId: createdNode.id, event: 'submit-values', paramMap });
+    }
+  }
+  return bindings;
+}
 
 export function widgetHasIntrinsicSubmitParam(widget: SurfaceWidget): boolean {
   const p = widget.props as Record<string, unknown>;
@@ -88,7 +147,8 @@ export function widgetHasIntrinsicSubmitParam(widget: SurfaceWidget): boolean {
     return true;
   }
   if (
-    (ACTION_PARAM_WIDGET_TYPES.has(widget.type) || widget.type === 'release-rollout-card') &&
+    (ACTION_PARAM_WIDGET_TYPES.has(widget.type) ||
+      DUAL_ACTION_AND_PARAM_WIDGET_TYPES.has(widget.type)) &&
     typeof p['actionParam'] === 'string' &&
     p['actionParam'].length > 0
   ) {

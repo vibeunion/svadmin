@@ -405,7 +405,7 @@
         {#if showTooltip}
           <span
             class={cn(
-              'svadmin-slider__tooltip pointer-events-none absolute z-10 rounded bg-[var(--color-tooltip-bg,var(--popover))] px-2 py-0.5 text-xs whitespace-nowrap text-[var(--svadmin-text-white,var(--popover-foreground))] shadow-md',
+              'svadmin-slider__tooltip pointer-events-none absolute z-10 rounded bg-[var(--svadmin-tooltip-bg,var(--popover))] px-2 py-0.5 text-xs whitespace-nowrap text-[var(--svadmin-text-white,var(--popover-foreground))] shadow-md',
               vertical ? 'start-full ms-2 translate-y-1/2' : '-top-8 -translate-x-1/2 rtl:translate-x-1/2',
             )}
             data-slot="slider-tooltip"
@@ -426,8 +426,8 @@
             disabled
               ? 'cursor-not-allowed border-[var(--svadmin-text-4,var(--muted-foreground))] bg-[var(--svadmin-fill-2,var(--muted))]'
               : invalid
-                ? 'cursor-grab border-destructive bg-[var(--color-bg-2,var(--background))] hover:scale-[1.15] hover:shadow-[var(--svadmin-shadow-control),0_0_0_4px_var(--danger-light-2,color-mix(in_srgb,var(--destructive)_20%,transparent))] focus-visible:shadow-[var(--svadmin-shadow-control),0_0_0_4px_var(--danger-light-2,color-mix(in_srgb,var(--destructive)_20%,transparent))] data-[dragging=true]:shadow-[var(--svadmin-shadow-control),0_0_0_4px_var(--danger-light-2,color-mix(in_srgb,var(--destructive)_20%,transparent))]'
-                : 'cursor-grab border-[var(--svadmin-slider-thumb-border-color,var(--primary))] bg-[var(--color-bg-2,var(--background))] hover:scale-[1.15] hover:shadow-[var(--svadmin-shadow-control),0_0_0_4px_var(--primary-light-2,color-mix(in_srgb,var(--primary)_20%,transparent))] focus-visible:shadow-[var(--svadmin-shadow-control),0_0_0_4px_var(--primary-light-2,color-mix(in_srgb,var(--primary)_20%,transparent))] data-[dragging=true]:shadow-[var(--svadmin-shadow-control),0_0_0_4px_var(--primary-light-2,color-mix(in_srgb,var(--primary)_20%,transparent))]',
+                ? 'cursor-grab border-destructive bg-[var(--svadmin-bg-2,var(--background))] hover:scale-[1.15] hover:shadow-[var(--svadmin-shadow-control),0_0_0_4px_var(--danger-light-2,color-mix(in_srgb,var(--destructive)_20%,transparent))] focus-visible:shadow-[var(--svadmin-shadow-control),0_0_0_4px_var(--danger-light-2,color-mix(in_srgb,var(--destructive)_20%,transparent))] data-[dragging=true]:shadow-[var(--svadmin-shadow-control),0_0_0_4px_var(--danger-light-2,color-mix(in_srgb,var(--destructive)_20%,transparent))]'
+                : 'cursor-grab border-[var(--svadmin-slider-thumb-border-color,var(--primary))] bg-[var(--svadmin-bg-2,var(--background))] hover:scale-[1.15] hover:shadow-[var(--svadmin-shadow-control),0_0_0_4px_var(--primary-light-2,color-mix(in_srgb,var(--primary)_20%,transparent))] focus-visible:shadow-[var(--svadmin-shadow-control),0_0_0_4px_var(--primary-light-2,color-mix(in_srgb,var(--primary)_20%,transparent))] data-[dragging=true]:shadow-[var(--svadmin-shadow-control),0_0_0_4px_var(--primary-light-2,color-mix(in_srgb,var(--primary)_20%,transparent))]',
             slotMap.classes.thumb,
           )}
           aria-label={ariaLabel}

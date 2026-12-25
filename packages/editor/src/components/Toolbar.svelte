@@ -25,7 +25,6 @@
     preset?: 'full' | 'minimal' | 'prose';
   } = $props();
 
-  // ─── Reactive state: re-read on every transaction ────────────
   let txn = $state(0);
 
   $effect(() => {
@@ -34,8 +33,6 @@
     return () => { editor.off('transaction', handler); };
   });
 
-  // We use txn to make derived values reactive.
-  // The `void txn` below ensures Svelte tracks the dependency.
   const isBold = $derived((void txn, editor.isActive('bold')));
   const isItalic = $derived((void txn, editor.isActive('italic')));
   const isUnderline = $derived((void txn, editor.isActive('underline')));
@@ -65,7 +62,6 @@
   const canUndo = $derived((void txn, editor.can().undo()));
   const canRedo = $derived((void txn, editor.can().redo()));
 
-  // ─── Popover states ──────────────────────────────────────────
   let showTextColor = $state(false);
   let showHighlight = $state(false);
   let showLink = $state(false);
@@ -100,7 +96,6 @@
     }
   }
 
-  // ─── Heading selection ───────────────────────────────────────
   const headingOptions = $derived([
     { value: '0', label: 'Paragraph' },
     { value: '1', label: t('editor.h1') },
@@ -121,8 +116,9 @@
   const isFullOrProse = $derived(preset === 'full' || preset === 'prose');
 </script>
 
-<div class="svadmin-editor-toolbar">
-  <!-- History -->
+<div
+  class="svadmin-editor-toolbar flex min-h-10 flex-wrap items-center gap-px border-b border-[var(--editor-border,var(--border))] bg-muted/30 px-1.5 py-1"
+>
   <ToolbarGroup>
     <ToolbarButton title={t('editor.undo')} disabled={!canUndo} onclick={() => editor.chain().focus().undo().run()}>
       <Undo2 />
@@ -132,7 +128,6 @@
     </ToolbarButton>
   </ToolbarGroup>
 
-  <!-- Block type -->
   <ToolbarGroup>
     <ToolbarSelect
       title="Block type"
@@ -142,7 +137,6 @@
     />
   </ToolbarGroup>
 
-  <!-- Text formatting -->
   <ToolbarGroup>
     <ToolbarButton title={t('editor.bold')} active={isBold} onclick={() => editor.chain().focus().toggleBold().run()}>
       <Bold />
@@ -166,15 +160,14 @@
     {/if}
   </ToolbarGroup>
 
-  <!-- Colors -->
   {#if isFullOrProse}
     <ToolbarGroup>
-      <div class="svadmin-toolbar-anchor">
+      <div class="svadmin-toolbar-anchor relative">
         <ToolbarButton title={t('editor.color')} onclick={() => togglePopover('textColor')}>
           <Palette />
         </ToolbarButton>
         {#if showTextColor}
-          <div class="svadmin-toolbar-popover">
+          <div class="svadmin-toolbar-popover absolute start-0 top-9 z-50">
             <ColorPicker
               onselect={(color) => {
                 if (color) {
@@ -189,12 +182,12 @@
           </div>
         {/if}
       </div>
-      <div class="svadmin-toolbar-anchor">
+      <div class="svadmin-toolbar-anchor relative">
         <ToolbarButton title={t('editor.highlight')} onclick={() => togglePopover('highlight')}>
           <Highlighter />
         </ToolbarButton>
         {#if showHighlight}
-          <div class="svadmin-toolbar-popover">
+          <div class="svadmin-toolbar-popover absolute start-0 top-9 z-50">
             <ColorPicker
               onselect={(color) => {
                 if (color) {
@@ -212,7 +205,6 @@
     </ToolbarGroup>
   {/if}
 
-  <!-- Lists -->
   <ToolbarGroup>
     <ToolbarButton title={t('editor.bulletList')} active={isBulletList} onclick={() => editor.chain().focus().toggleBulletList().run()}>
       <List />
@@ -227,7 +219,6 @@
     {/if}
   </ToolbarGroup>
 
-  <!-- Alignment -->
   {#if isFullOrProse}
     <ToolbarGroup>
       <ToolbarButton title={t('editor.alignLeft')} active={isAlignLeft} onclick={() => editor.chain().focus().setTextAlign('left').run()}>
@@ -245,7 +236,6 @@
     </ToolbarGroup>
   {/if}
 
-  <!-- Block elements -->
   <ToolbarGroup>
     <ToolbarButton title={t('editor.blockquote')} active={isBlockquote} onclick={() => editor.chain().focus().toggleBlockquote().run()}>
       <Quote />
@@ -261,38 +251,37 @@
     </ToolbarButton>
   </ToolbarGroup>
 
-  <!-- Insert: Link, Image, Table -->
   <ToolbarGroup>
-    <div class="svadmin-toolbar-anchor">
+    <div class="svadmin-toolbar-anchor relative">
       <ToolbarButton title={t('editor.link')} active={isLink} onclick={() => togglePopover('link')}>
         <LinkIcon />
       </ToolbarButton>
       {#if showLink}
-        <div class="svadmin-toolbar-popover">
+        <div class="svadmin-toolbar-popover absolute start-0 top-9 z-50">
           <LinkPopover {editor} onclose={() => { showLink = false; }} />
         </div>
       {/if}
     </div>
 
-    <div class="svadmin-toolbar-anchor">
+    <div class="svadmin-toolbar-anchor relative">
       <ToolbarButton title={t('editor.image')} onclick={() => togglePopover('image')}>
         <ImageIcon />
       </ToolbarButton>
       {#if showImage}
-        <div class="svadmin-toolbar-popover svadmin-toolbar-popover--end">
+        <div class="svadmin-toolbar-popover svadmin-toolbar-popover--end absolute end-0 top-9 z-50">
           <ImageUpload {editor} {onUpload} onclose={() => { showImage = false; }} />
         </div>
       {/if}
     </div>
 
     {#if preset === 'full'}
-      <div class="svadmin-toolbar-anchor">
+      <div class="svadmin-toolbar-anchor relative">
         {#if isTable}
           <ToolbarButton title={t('editor.table')} active={true} onclick={() => togglePopover('table')}>
             <TableIcon />
           </ToolbarButton>
           {#if showTable}
-            <div class="svadmin-toolbar-popover svadmin-toolbar-popover--end">
+            <div class="svadmin-toolbar-popover svadmin-toolbar-popover--end absolute end-0 top-9 z-50">
               <TableMenu {editor} onclose={() => { showTable = false; }} />
             </div>
           {/if}

@@ -2,6 +2,11 @@
   import type { Editor } from '@tiptap/core';
   import { ImageIcon, Upload, Link as LinkIcon, RotateCw } from '@lucide/svelte';
   import { t } from '@svadmin/core';
+  import {
+    EDITOR_LINK_INPUT_CLASS,
+    EDITOR_POPOVER_SURFACE_CLASS,
+    EDITOR_TOOLBAR_BTN_CLASS,
+  } from './ToolbarButton.svelte';
 
   let { editor, onUpload, onclose }: {
     editor: Editor;
@@ -116,7 +121,7 @@
   function handleDrop(e: DragEvent) {
     e.preventDefault();
     dragover = false;
-    handleFiles(e.dataTransfer?.files ?? null);
+    void handleFiles(e.dataTransfer?.files ?? null);
   }
 
   function handleDragOver(e: DragEvent) {
@@ -151,43 +156,43 @@
   }
 </script>
 
-<div class="svadmin-color-picker svadmin-color-picker--image">
-  <div class="svadmin-editor-tabs-row">
+<div class="{EDITOR_POPOVER_SURFACE_CLASS} svadmin-color-picker--image min-w-[300px]">
+  <div class="svadmin-editor-tabs-row mb-2 flex gap-0.5">
     <button
       type="button"
-      class="svadmin-toolbar-btn svadmin-toolbar-btn--pill"
+      class="{EDITOR_TOOLBAR_BTN_CLASS} svadmin-toolbar-btn--pill w-auto gap-1 px-2.5 text-xs [&_svg]:h-3 [&_svg]:w-3"
       data-active={mode === 'url'}
       disabled={uploading}
       onclick={() => { mode = 'url'; }}
     >
-      <LinkIcon class="svadmin-icon-xs" />
+      <LinkIcon />
       URL
     </button>
     {#if onUpload}
       <button
         type="button"
-        class="svadmin-toolbar-btn svadmin-toolbar-btn--pill"
+        class="{EDITOR_TOOLBAR_BTN_CLASS} svadmin-toolbar-btn--pill w-auto gap-1 px-2.5 text-xs [&_svg]:h-3 [&_svg]:w-3"
         data-active={mode === 'upload'}
         disabled={uploading}
         onclick={() => { mode = 'upload'; }}
       >
-        <Upload class="svadmin-icon-xs" />
+        <Upload />
         Upload
       </button>
     {/if}
   </div>
 
   {#if mode === 'url'}
-    <div class="svadmin-editor-stack">
+    <div class="svadmin-editor-stack flex flex-col gap-1.5">
       <input
-        class="svadmin-link-input svadmin-link-input--full"
+        class="{EDITOR_LINK_INPUT_CLASS} svadmin-link-input--full w-full min-w-0"
         type="url"
         placeholder={t('editor.image.url')}
         bind:value={url}
         onkeydown={handleKeydown}
       />
       <input
-        class="svadmin-link-input svadmin-link-input--full"
+        class="{EDITOR_LINK_INPUT_CLASS} svadmin-link-input--full w-full min-w-0"
         type="text"
         placeholder="Alt (optional)"
         bind:value={alt}
@@ -195,7 +200,7 @@
       />
       <button
         type="button"
-        class="svadmin-toolbar-btn svadmin-toolbar-btn--primary-wide"
+        class="{EDITOR_TOOLBAR_BTN_CLASS} svadmin-toolbar-btn--primary-wide h-[34px] w-full bg-primary/12 text-[13px] font-medium text-[var(--editor-primary,var(--primary))] hover:bg-primary/20"
         onclick={insertByUrl}
         disabled={!url.trim()}
       >
@@ -209,7 +214,7 @@
       aria-disabled={uploading}
       aria-busy={uploading}
       aria-label={t('editor.image.upload')}
-      class="svadmin-editor-dropzone"
+      class="svadmin-editor-dropzone cursor-pointer rounded-lg border-2 border-dashed border-[var(--editor-border,var(--border))] bg-transparent p-6 text-center transition-colors duration-150 ease-out data-[dragover=true]:border-[var(--editor-primary,var(--primary))] data-[dragover=true]:bg-primary/8"
       data-dragover={dragover ? 'true' : undefined}
       ondrop={handleDrop}
       ondragover={handleDragOver}
@@ -218,19 +223,24 @@
       onclick={() => { if (!uploading) fileInput?.click(); }}
     >
       {#if uploading}
-        <div class="svadmin-editor-muted-note">{t('editor.image.uploading')}</div>
+        <div class="svadmin-editor-muted-note text-[13px] text-[var(--editor-muted,var(--muted-foreground))]">{t('editor.image.uploading')}</div>
       {:else}
-        <ImageIcon class="svadmin-editor-dropzone-icon" />
-        <div class="svadmin-editor-muted-note">
+        <ImageIcon class="svadmin-editor-dropzone-icon mx-auto mb-2 h-6 w-6 text-[var(--editor-muted,var(--muted-foreground))]" />
+        <div class="svadmin-editor-muted-note text-[13px] text-[var(--editor-muted,var(--muted-foreground))]">
           {t('editor.image.upload')}
         </div>
       {/if}
     </div>
     {#if uploadError}
-      <div role="alert" class="svadmin-editor-upload-alert">
+      <div role="alert" class="svadmin-editor-upload-alert mt-2 flex flex-wrap items-center justify-between gap-2 text-[13px] text-destructive">
         <span>{t('common.error')}</span>
-        <button type="button" class="svadmin-toolbar-btn svadmin-toolbar-btn--compact" onclick={retryUpload} disabled={uploading || !retryFiles.length}>
-          <RotateCw aria-hidden="true" class="svadmin-icon-xs" />
+        <button
+          type="button"
+          class="{EDITOR_TOOLBAR_BTN_CLASS} svadmin-toolbar-btn--compact w-auto gap-1 px-2 text-[11px] [&_svg]:h-3 [&_svg]:w-3"
+          onclick={retryUpload}
+          disabled={uploading || !retryFiles.length}
+        >
+          <RotateCw aria-hidden="true" />
           {t('common.retry')}
         </button>
       </div>
@@ -241,7 +251,7 @@
       accept="image/*"
       multiple
       disabled={uploading}
-      class="svadmin-editor-sr-file"
+      class="svadmin-editor-sr-file hidden"
       onchange={chooseFiles}
     />
   {/if}
