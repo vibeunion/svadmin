@@ -249,7 +249,7 @@
   aria-modal="true"
   aria-label={componentText(i18n, i18n.locale, 'notificationDrawer.ariaLabel')}
 >
-  <header class="notification-header flex items-center justify-between gap-4 border-b border-border py-4" style="padding-inline: 1rem 3rem;">
+  <header class="notification-header flex items-center justify-between gap-4 border-b border-border py-4 ps-4 pe-12">
     <div>
       <h2 class="m-0 text-[length:var(--svadmin-text-section)] font-medium">{componentText(i18n, i18n.locale, 'notificationDrawer.title')}</h2>
       <p class="m-0 mt-1 text-[length:var(--svadmin-text-caption)] text-muted-foreground">{componentText(i18n, i18n.locale, (unreadCounts['ALL'] ?? 0) === 1 ? 'notificationDrawer.unreadSingle' : 'notificationDrawer.unreadPlural').replace('{count}', String(unreadCounts['ALL'] ?? 0))}</p>
@@ -292,7 +292,7 @@
     {/each}
   </nav>
   <div class="notification-toolbar flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 text-[length:var(--svadmin-text-caption)]">
-    <span class="me-auto text-muted-foreground" style="margin-inline-end: auto;">{componentText(i18n, i18n.locale, filteredItems.length === 1 ? 'notificationDrawer.itemSingle' : 'notificationDrawer.itemPlural').replace('{count}', String(filteredItems.length))}</span>
+    <span class="me-auto text-muted-foreground">{componentText(i18n, i18n.locale, filteredItems.length === 1 ? 'notificationDrawer.itemSingle' : 'notificationDrawer.itemPlural').replace('{count}', String(filteredItems.length))}</span>
     <button
       type="button"
       class="notification-unread-toggle cursor-pointer rounded-full border border-border bg-transparent px-2 py-[0.1875rem] text-muted-foreground transition-colors aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:font-medium aria-pressed:text-primary focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-[var(--ring)]"

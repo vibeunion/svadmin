@@ -68,7 +68,7 @@
     flex-direction: column;
     width: 100%;
     min-width: 0;
-    color: var(--color-surface-content);
+    color: var(--card-foreground, CanvasText);
   }
 
   .svadmin-layerchart-container .lc-axis text {
@@ -83,71 +83,5 @@
 
   .svadmin-layerchart-container .lc-grid line {
     stroke: var(--lc-grid-stroke);
-  }
-
-  .svadmin-layerchart-tooltip {
-    min-width: 8rem;
-    border-radius: var(--radius, 0.25rem);
-    border: 1px solid var(--lc-tooltip-border);
-    background-color: var(--lc-tooltip-bg);
-    color: var(--lc-tooltip-fg);
-    padding: 0.375rem 0.625rem;
-    font-size: 0.75rem;
-    line-height: 1.4;
-    box-shadow: var(--lc-tooltip-shadow);
-  }
-
-  .svadmin-layerchart-tooltip__header {
-    margin-bottom: 0.25rem;
-    font-weight: 600;
-    color: var(--lc-tooltip-fg);
-  }
-
-  .svadmin-layerchart-tooltip__list {
-    display: grid;
-    gap: 0.25rem;
-  }
-
-  .svadmin-layerchart-tooltip__row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-  }
-
-  .svadmin-layerchart-tooltip__label-group {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    color: var(--lc-axis-tick-color);
-  }
-
-  .svadmin-layerchart-tooltip__indicator {
-    display: inline-block;
-    flex-shrink: 0;
-  }
-
-  .svadmin-layerchart-tooltip__indicator--dot {
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 2px;
-  }
-
-  .svadmin-layerchart-tooltip__indicator--line {
-    width: 0.25rem;
-    height: 0.75rem;
-    border-radius: 1px;
-  }
-
-  .svadmin-layerchart-tooltip__indicator--dashed {
-    width: 0;
-    height: 0.75rem;
-    border-left: 1.5px dashed currentColor;
-  }
-
-  .svadmin-layerchart-tooltip__value {
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    color: var(--lc-tooltip-fg);
   }
 }

@@ -206,7 +206,7 @@
       return cn(
         'fixed z-[var(--svadmin-z-index-popup,1050)] m-0 min-w-48 list-none gap-sv-1 rounded-md border p-sv-1 shadow-overlay',
         isDarkTheme
-          ? 'border-[color-mix(in_srgb,white_12%,transparent)] bg-[var(--svadmin-menu-dark-bg,var(--color-menu-dark-bg))]'
+          ? 'border-[color-mix(in_srgb,var(--svadmin-text-white,Canvas)_12%,transparent)] bg-[var(--svadmin-menu-dark-bg)]'
           : 'border-border bg-card',
         parentOpen ? 'grid' : 'hidden group-focus-within/menuitem:grid',
       );
@@ -215,7 +215,7 @@
       return cn(
         'fixed z-[var(--svadmin-z-index-popup,1050)] m-0 grid min-w-48 list-none gap-sv-1 rounded-md border p-sv-1 shadow-[var(--shadow-lg,0_12px_30px_color-mix(in_srgb,var(--foreground)_16%,transparent))]',
         isDarkTheme
-          ? 'border-[color-mix(in_srgb,white_12%,transparent)] bg-[var(--svadmin-menu-dark-bg,var(--color-menu-dark-bg))]'
+          ? 'border-[color-mix(in_srgb,var(--svadmin-text-white,Canvas)_12%,transparent)] bg-[var(--svadmin-menu-dark-bg)]'
           : 'border-border bg-card',
       );
     }
@@ -241,7 +241,7 @@
         : isDarkTheme
           ? isSelected
             ? 'cursor-pointer bg-primary font-medium text-primary-foreground'
-            : 'cursor-pointer text-[var(--svadmin-menu-dark-fg,var(--color-menu-dark-fg,oklch(0.78_0.008_265)))] hover:bg-[var(--svadmin-menu-dark-hover-bg,color-mix(in_srgb,white_8%,transparent))] hover:text-[var(--svadmin-menu-dark-active-fg,oklch(0.98_0_0))]'
+            : 'cursor-pointer text-[var(--svadmin-menu-dark-fg,oklch(0.78_0.008_265))] hover:bg-[var(--svadmin-menu-dark-hover-bg,color-mix(in_srgb,var(--svadmin-text-white,Canvas)_8%,transparent))] hover:text-[var(--svadmin-menu-dark-active-fg,oklch(0.98_0_0))]'
           : isSelected
             ? 'cursor-pointer bg-[var(--svadmin-fill-2,var(--muted))] font-medium text-primary'
             : 'cursor-pointer text-muted-foreground hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-foreground',
@@ -701,7 +701,7 @@
     anatomy.classes.root,
     'min-w-0',
     isDarkTheme
-      ? 'svadmin-menu--dark bg-[var(--svadmin-menu-dark-bg,var(--color-menu-dark-bg))] text-[var(--svadmin-menu-dark-fg,var(--color-menu-dark-fg,oklch(0.92_0.004_265)))]'
+      ? 'svadmin-menu--dark bg-[var(--svadmin-menu-dark-bg)] text-[var(--svadmin-menu-dark-fg,oklch(0.92_0.004_265))]'
       : 'text-foreground',
     className,
   )}

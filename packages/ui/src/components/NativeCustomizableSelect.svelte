@@ -50,7 +50,10 @@
   {required}
   aria-label={ariaLabel}
   bind:value
-  class={cn('svadmin-base-select', className)}
+  class={cn(
+    'svadmin-base-select inline-flex min-h-[var(--svadmin-control-height,2.25rem)] min-w-44 cursor-pointer items-center rounded-[var(--radius,0.375rem)] border border-[var(--input,var(--border))] bg-background px-3 py-1.5 text-sm leading-5 text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-55',
+    className,
+  )}
   data-slot="native-customizable-select"
   data-selected-badge={selectedOption?.badge}
   onchange={(ev) => {
@@ -92,31 +95,6 @@
 </select>
 
 <style>
-  .svadmin-base-select {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--svadmin-control-height, 2.25rem);
-    min-width: 11rem;
-    border-radius: var(--radius, 0.375rem);
-    border: 1px solid var(--input, var(--border));
-    background: var(--background);
-    color: var(--foreground);
-    padding: 0.375rem 0.75rem;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-    cursor: pointer;
-  }
-
-  .svadmin-base-select:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
-  }
-
-  .svadmin-base-select:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
-
   @supports (appearance: base-select) {
     .svadmin-base-select,
     .svadmin-base-select::picker(select) {
@@ -130,7 +108,7 @@
       background: var(--popover, var(--card));
       color: var(--popover-foreground, var(--foreground));
       padding: 0.25rem;
-      box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.14);
+      box-shadow: var(--svadmin-shadow-popup, 0 10px 25px -5px color-mix(in oklab, CanvasText 14%, transparent));
       opacity: 1;
       transform: translateY(0);
       transition:

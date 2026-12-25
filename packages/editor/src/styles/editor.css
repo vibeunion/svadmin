@@ -340,7 +340,7 @@
   padding: 2px 6px;
   border-radius: 4px;
   font-size: 0.875em;
-  font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
 }
 
 .svadmin-editor-content .tiptap pre {
@@ -349,7 +349,7 @@
   border-radius: 8px;
   padding: 16px 20px;
   overflow-x: auto;
-  font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 0.875em;
   line-height: 1.6;
 }
@@ -661,6 +661,32 @@
 .svadmin-link-input:focus {
   border-color: var(--editor-ring);
 }
+
+.svadmin-toolbar-anchor { position: relative; }
+.svadmin-toolbar-popover { position: absolute; top: 36px; inset-inline-start: 0; z-index: 50; }
+.svadmin-toolbar-popover--end { inset-inline-start: auto; inset-inline-end: 0; }
+.svadmin-toolbar-btn--pill { width: auto; padding: 0 10px; font-size: 12px; gap: 4px; }
+.svadmin-toolbar-btn--compact { width: auto; padding: 0 8px; font-size: 11px; gap: 4px; }
+.svadmin-toolbar-btn--primary-wide { width: 100%; height: 34px; font-size: 13px; font-weight: 500; background: var(--primary-light-1, color-mix(in srgb, var(--editor-primary) 12%, transparent)); color: var(--editor-primary); }
+.svadmin-toolbar-btn svg.svadmin-icon-xs { width: 12px; height: 12px; }
+.svadmin-color-picker--image { min-width: 300px; }
+.svadmin-color-picker--table { min-width: 180px; }
+.svadmin-color-picker-footer { margin-top: 6px; display: flex; gap: 4px; align-items: center; }
+.svadmin-color-native-input { width: 28px; height: 28px; border: none; padding: 0; cursor: pointer; border-radius: 4px; }
+.svadmin-editor-tabs-row { display: flex; gap: 2px; margin-bottom: 8px; }
+.svadmin-editor-stack { display: flex; flex-direction: column; gap: 6px; }
+.svadmin-link-input--full { width: 100%; min-width: 0; }
+.svadmin-editor-dropzone { border: 2px dashed var(--editor-border); border-radius: 8px; padding: 24px; text-align: center; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; background: transparent; }
+.svadmin-editor-dropzone[data-dragover="true"] { border-color: var(--editor-primary); background: var(--primary-light-1, color-mix(in srgb, var(--editor-primary) 8%, transparent)); }
+.svadmin-editor-dropzone-icon { width: 24px; height: 24px; margin: 0 auto 8px; color: var(--editor-muted); }
+.svadmin-editor-muted-note { font-size: 13px; color: var(--editor-muted); }
+.svadmin-editor-upload-alert { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 8px; color: var(--destructive); font-size: 13px; }
+.svadmin-editor-sr-file { display: none; }
+.svadmin-table-menu-stack { display: flex; flex-direction: column; gap: 2px; }
+.svadmin-table-menu-heading { font-size: 11px; font-weight: 600; color: var(--editor-muted); padding: 2px 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+.svadmin-table-menu-heading--spaced { margin-top: 4px; }
+.svadmin-table-menu-row { display: flex; gap: 2px; }
+.svadmin-table-menu-divider { border-top: 1px solid var(--editor-border); margin-top: 4px; padding-top: 4px; }
 
 /* ─── Footer / Status bar ─────────────────────────────────────── */
 

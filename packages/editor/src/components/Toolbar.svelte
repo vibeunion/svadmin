@@ -169,12 +169,12 @@
   <!-- Colors -->
   {#if isFullOrProse}
     <ToolbarGroup>
-      <div style="position: relative;">
+      <div class="svadmin-toolbar-anchor">
         <ToolbarButton title={t('editor.color')} onclick={() => togglePopover('textColor')}>
           <Palette />
         </ToolbarButton>
         {#if showTextColor}
-          <div style="position: absolute; top: 36px; left: 0; z-index: 50;">
+          <div class="svadmin-toolbar-popover">
             <ColorPicker
               onselect={(color) => {
                 if (color) {
@@ -189,12 +189,12 @@
           </div>
         {/if}
       </div>
-      <div style="position: relative;">
+      <div class="svadmin-toolbar-anchor">
         <ToolbarButton title={t('editor.highlight')} onclick={() => togglePopover('highlight')}>
           <Highlighter />
         </ToolbarButton>
         {#if showHighlight}
-          <div style="position: absolute; top: 36px; left: 0; z-index: 50;">
+          <div class="svadmin-toolbar-popover">
             <ColorPicker
               onselect={(color) => {
                 if (color) {
@@ -263,36 +263,36 @@
 
   <!-- Insert: Link, Image, Table -->
   <ToolbarGroup>
-    <div style="position: relative;">
+    <div class="svadmin-toolbar-anchor">
       <ToolbarButton title={t('editor.link')} active={isLink} onclick={() => togglePopover('link')}>
         <LinkIcon />
       </ToolbarButton>
       {#if showLink}
-        <div style="position: absolute; top: 36px; left: 0; z-index: 50;">
+        <div class="svadmin-toolbar-popover">
           <LinkPopover {editor} onclose={() => { showLink = false; }} />
         </div>
       {/if}
     </div>
 
-    <div style="position: relative;">
+    <div class="svadmin-toolbar-anchor">
       <ToolbarButton title={t('editor.image')} onclick={() => togglePopover('image')}>
         <ImageIcon />
       </ToolbarButton>
       {#if showImage}
-        <div style="position: absolute; top: 36px; right: 0; z-index: 50;">
+        <div class="svadmin-toolbar-popover svadmin-toolbar-popover--end">
           <ImageUpload {editor} {onUpload} onclose={() => { showImage = false; }} />
         </div>
       {/if}
     </div>
 
     {#if preset === 'full'}
-      <div style="position: relative;">
+      <div class="svadmin-toolbar-anchor">
         {#if isTable}
           <ToolbarButton title={t('editor.table')} active={true} onclick={() => togglePopover('table')}>
             <TableIcon />
           </ToolbarButton>
           {#if showTable}
-            <div style="position: absolute; top: 36px; right: 0; z-index: 50;">
+            <div class="svadmin-toolbar-popover svadmin-toolbar-popover--end">
               <TableMenu {editor} onclose={() => { showTable = false; }} />
             </div>
           {/if}

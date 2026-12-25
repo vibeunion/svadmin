@@ -248,7 +248,6 @@
       data-column-resizer={columnId}
       data-resizing={resizing ? 'true' : undefined}
       class="svadmin-table-resizer cursor-col-resize"
-      style="cursor: col-resize;"
       onpointerdown={startPointerResize}
       ondblclick={handleAutoFit}
     ></span>

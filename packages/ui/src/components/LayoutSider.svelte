@@ -127,7 +127,7 @@
   class={cn(
     'relative flex shrink-0 flex-col border-e border-border transition-all',
     theme === 'dark'
-      ? 'svadmin-layout-sider--dark [--sidebar:var(--svadmin-menu-dark-bg)] [--sidebar-foreground:var(--svadmin-menu-dark-fg)] [--sidebar-border:var(--svadmin-menu-dark-border)] [--sidebar-accent:var(--svadmin-menu-dark-hover)] [--sidebar-accent-foreground:var(--color-bg-white)] [--muted-foreground:var(--svadmin-menu-dark-muted)] bg-[var(--svadmin-menu-dark-bg)] text-[var(--svadmin-menu-dark-fg)] border-[var(--svadmin-menu-dark-border)]'
+      ? 'svadmin-layout-sider--dark [--sidebar:var(--svadmin-menu-dark-bg)] [--sidebar-foreground:var(--svadmin-menu-dark-fg)] [--sidebar-border:var(--svadmin-menu-dark-border)] [--sidebar-accent:var(--svadmin-menu-dark-hover)] [--sidebar-accent-foreground:var(--svadmin-text-white,Canvas)] [--muted-foreground:var(--svadmin-menu-dark-muted)] bg-[var(--svadmin-menu-dark-bg)] text-[var(--svadmin-menu-dark-fg)] border-[var(--svadmin-menu-dark-border)]'
       : 'bg-sidebar text-sidebar-foreground',
     className
   )}

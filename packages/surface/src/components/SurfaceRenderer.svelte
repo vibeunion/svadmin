@@ -14,6 +14,7 @@
     type SurfaceMutationBinding,
     type SurfaceMutationResult,
   } from '../mutations.js';
+  import { widgetHasIntrinsicSubmitParam } from '../openui-param-widget-registry.js';
   import { createSurfaceWidgetMemoizer, sanitizeWidgetPropsForStreaming } from '../openui-render-isolation.js';
   import {
     getSurfaceTelemetryBus,
@@ -282,38 +283,8 @@
       const p = widget.props as Record<string, unknown>;
       if (typeof p['brushStartParam'] === 'string' || typeof p['brushEndParam'] === 'string') return true;
     }
-    if (eventKind === 'submit-values' && widget) {
-      const p = widget.props as Record<string, unknown>;
-      if (
-        (widget.type === 'segmented-filter' ||
-          widget.type === 'filter-pills' ||
-          widget.type === 'ranked-list' ||
-          widget.type === 'tag-group' ||
-          widget.type === 'checklist-card' ||
-          widget.type === 'step-tracker' ||
-          widget.type === 'search-box' ||
-          widget.type === 'toggle-card' ||
-          widget.type === 'tree-outline' ||
-          widget.type === 'range-filter' ||
-          widget.type === 'select-filter' ||
-          widget.type === 'log-stream' ||
-          widget.type === 'multi-select-filter' ||
-          widget.type === 'approval-gate' ||
-          widget.type === 'runbook-step-list' || widget.type === 'trace-span-waterfall' || widget.type === 'decision-matrix-card' || widget.type === 'date-preset-bar' || widget.type === 'filter-chip-bar' || widget.type === 'cohort-heatmap-card' || widget.type === 'dependency-graph-card' || widget.type === 'check-card-group' || widget.type === 'pivot-cross-tab' || widget.type === 'cascader-path-bar' || widget.type === 'gantt-milestone-track' || widget.type === 'transfer-bucket-card' || widget.type === 'diff-stat-summary' || widget.type === 'permission-matrix-card' || widget.type === 'breadcrumb-bar' || widget.type === 'schema-field-table' || widget.type === 'release-rollout-card' || widget.type === 'cost-breakdown-card' || widget.type === 'timeline-feed' || widget.type === 'audit-diff-card' || widget.type === 'environment-matrix' || widget.type === 'kanban-swimlane' || widget.type === 'feature-flag-table' || widget.type === 'api-endpoint-catalog' || widget.type === 'webhook-delivery-table' || widget.type === 'queue-backlog-card' || widget.type === 'compliance-control-table' || widget.type === 'certificate-expiry-table' || widget.type === 'migration-history-table' || widget.type === 'risk-matrix-card' || widget.type === 'tenant-isolation-card' || widget.type === 'dns-record-table' || widget.type === 'ab-experiment-card' || widget.type === 'sso-federation-card' || widget.type === 'replication-topology-table' || widget.type === 'finops-anomaly-card') &&
-        typeof p['param'] === 'string' &&
-        p['param'].length > 0
-      ) {
-        return true;
-      }
-      if ((widget.type === 'alert-banner' || widget.type === 'command-snippet' || widget.type === 'property-card' || widget.type === 'slo-burn-card' || widget.type === 'quota-usage-card' || widget.type === 'anomaly-alert-card' || widget.type === 'sla-countdown-card' || widget.type === 'release-rollout-card' || widget.type === 'rate-limit-gauge' || widget.type === 'incident-postmortem-card' || widget.type === 'secret-rotation-card' || widget.type === 'cron-job-schedule-card' || widget.type === 'backup-snapshot-table' || widget.type === 'connection-pool-gauge') && typeof p['actionParam'] === 'string' && p['actionParam'].length > 0) {
-        return true;
-      }
-      if (widget.type === 'empty-placeholder' && typeof p['resetParam'] === 'string' && p['resetParam'].length > 0) {
-        return true;
-      }
-      if (widget.type === 'action-bar' && Array.isArray(p['actions']) && p['actions'].length > 0) {
-        return true;
-      }
+    if (eventKind === 'submit-values' && widget && widgetHasIntrinsicSubmitParam(widget)) {
+      return true;
     }
     return Boolean(paramBindings?.actions?.some((a) => a.widgetId === widgetId && a.event === eventKind));
   }

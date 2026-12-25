@@ -21,6 +21,9 @@
     readonly destroyOnHide: boolean;
     readonly lazyload: boolean;
     readonly size: 'mini' | 'small' | 'default' | 'large';
+    readonly bordered: boolean;
+    readonly ghost: boolean;
+    readonly split: boolean;
     readonly anatomy?: import('../semantic-anatomy.js').ResolvedSemanticAnatomy<import('../semantic-anatomy.js').SemanticSlotsFor<'Collapse'>> | undefined;
     isOpen: (id: string | number) => boolean;
     shouldMount: (id: string | number, itemDestroyOnHide?: boolean) => boolean;
@@ -131,6 +134,97 @@
       styles: slotStyles,
     }),
   );
+  const isTransparentHeader = $derived(!bordered || ghost);
+
+  function getRootClass(rootSlot: string): string {
+    if (split) {
+      return cn(
+        rootSlot,
+        'flex flex-col gap-[var(--svadmin-space-2,8px)] overflow-visible rounded-none border-0 bg-transparent',
+      );
+    }
+    return cn(
+      rootSlot,
+      'overflow-hidden [&>.svadmin-collapse__item+.svadmin-collapse__item]:border-t [&>.svadmin-collapse__item+.svadmin-collapse__item]:border-[var(--svadmin-collapse-border-color,var(--border))]',
+      isTransparentHeader
+        ? 'rounded-none border-0 bg-transparent'
+        : 'rounded-[var(--radius-md)] border border-[var(--svadmin-collapse-border-color,var(--border))] bg-[var(--svadmin-collapse-bg,var(--card))]',
+    );
+  }
+
+  function getItemClass(itemSlot: string, isNative = false): string {
+    return cn(
+      itemSlot,
+      split &&
+        'overflow-hidden rounded-[var(--radius-md)] border border-[var(--svadmin-collapse-border-color,var(--border))] bg-[var(--svadmin-collapse-bg,var(--card))]',
+      isNative &&
+        'svadmin-collapse__native-details [interpolate-size:allow-keywords] [&>summary]:list-none [&>summary::-webkit-details-marker]:hidden [&::details-content]:overflow-clip [&::details-content]:[block-size:0] [&::details-content]:transition-[block-size,content-visibility] [&::details-content]:duration-[var(--svadmin-motion-standard,180ms)] [&::details-content]:[transition-behavior:allow-discrete] open:[&::details-content]:[block-size:auto] motion-reduce:[&::details-content]:transition-none',
+    );
+  }
+
+  function getHeaderClass(headerSlot: string): string {
+    return cn(
+      headerSlot,
+      'flex w-full items-center',
+      isTransparentHeader
+        ? 'bg-transparent'
+        : 'bg-[var(--svadmin-collapse-header-bg,var(--svadmin-fill-1,var(--muted)))]',
+    );
+  }
+
+  function getTriggerClass(triggerSlot: string, open: boolean): string {
+    const sizeClass =
+      size === 'mini'
+        ? 'px-2 py-1 text-[length:var(--svadmin-text-caption,0.75rem)]'
+        : size === 'small'
+          ? 'px-2.5 py-1.5 text-[length:var(--svadmin-text-caption,0.75rem)]'
+          : size === 'large'
+            ? 'px-4 py-3 text-[length:var(--svadmin-text-section,1rem)]'
+            : 'px-[13px] py-2 text-[length:var(--svadmin-text-body)]';
+    return cn(
+      triggerSlot,
+      'flex min-w-0 flex-1 cursor-pointer items-center gap-[var(--svadmin-space-2)] border-0 text-start leading-[var(--svadmin-control-h-mini)] text-foreground focus-visible:bg-[var(--svadmin-fill-2,var(--muted))] focus-visible:outline-[length:var(--svadmin-focus-width,2px)] focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:text-[var(--svadmin-text-4)] disabled:opacity-100',
+      isTransparentHeader
+        ? 'bg-transparent hover:bg-[var(--svadmin-collapse-header-hover-bg,var(--svadmin-fill-2,var(--muted)))]'
+        : 'bg-[var(--svadmin-collapse-header-bg,var(--svadmin-fill-1,var(--muted)))] hover:bg-[var(--svadmin-collapse-header-hover-bg,var(--svadmin-fill-2,var(--muted)))]',
+      sizeClass,
+      open && 'is-open',
+    );
+  }
+
+  function getIconClass(iconSlot: string, open: boolean): string {
+    return cn(
+      iconSlot,
+      'inline-flex flex-none text-muted-foreground transition-transform duration-[var(--svadmin-motion-fast)] ease-[var(--svadmin-motion-easing)] motion-reduce:transition-none',
+      open && 'rotate-180',
+    );
+  }
+
+  function getContentClass(contentSlot: string, open: boolean): string {
+    return cn(
+      contentSlot,
+      'grid border-t bg-card text-[length:var(--svadmin-text-body)] leading-[var(--svadmin-leading-body)] text-muted-foreground transition-[grid-template-rows,border-color] duration-[var(--svadmin-motion-standard)] ease-[var(--svadmin-motion-easing)] motion-reduce:transition-none',
+      open ? 'grid-rows-[1fr] border-border' : 'grid-rows-[0fr] border-transparent',
+    );
+  }
+
+  function getBodyClass(bodySlot: string, open: boolean): string {
+    const padInline =
+      size === 'mini'
+        ? 'px-[var(--svadmin-space-2,0.5rem)]'
+        : size === 'small'
+          ? 'px-[var(--svadmin-space-3,0.75rem)]'
+          : size === 'large'
+            ? 'px-[var(--svadmin-space-5,1.25rem)]'
+            : 'px-[var(--svadmin-space-4)]';
+    return cn(
+      bodySlot,
+      'min-h-0 overflow-hidden',
+      padInline,
+      open && 'pt-[var(--svadmin-space-3)] pb-[var(--svadmin-space-4)]',
+    );
+  }
+
   const clampAccordion = (ids: (string | number)[]): (string | number)[] =>
     (accordion || !multiple) && ids.length > 1 ? ids.slice(0, 1) : ids;
 
@@ -223,6 +317,9 @@
     get destroyOnHide() { return effectiveDestroyOnHide; },
     get lazyload() { return lazyload; },
     get size() { return size; },
+    get bordered() { return bordered; },
+    get ghost() { return ghost; },
+    get split() { return Boolean(split); },
     get anatomy() { return anatomy; },
     isOpen: isOpenById,
     shouldMount: shouldMountById,
@@ -233,7 +330,7 @@
 {#snippet collapseBody()}
   {@const slots = anatomy.classes}
   <div
-    class={cn(slots.root, className)}
+    class={cn(getRootClass(slots.root), className)}
     style={joinInlineStyles(styleProp, anatomy.styles.root)}
     data-bordered={bordered}
     data-ghost={ghost ? 'true' : undefined}
@@ -248,7 +345,7 @@
       {@const panelId = `svadmin-collapse-${collapseUid}-${item.id}`}
       {#if nativeDetails}
         <details
-          class={cn(slots.item, 'svadmin-collapse__native-details')}
+          class={getItemClass(slots.item, true)}
           style={anatomy.styles.item}
           name={accordion || !multiple ? (exclusiveGroupName ?? `svadmin-accordion-${collapseUid}`) : undefined}
           open={open}
@@ -259,7 +356,7 @@
           }}
         >
           <summary
-            class={cn(slots.trigger, open && 'is-open')}
+            class={getTriggerClass(slots.trigger, open)}
             style={anatomy.styles.trigger}
             aria-disabled={item.disabled || collapsible === 'disabled' ? 'true' : undefined}
             onclick={(ev) => {
@@ -267,33 +364,33 @@
             }}
           >
             {#if showExpandIcon && expandIconPosition === 'left'}
-              <span class={slots.icon} style={anatomy.styles.icon} aria-hidden="true">
+              <span class={getIconClass(slots.icon, open)} style={anatomy.styles.icon} aria-hidden="true">
                 {#if expandIcon}{@render expandIcon()}{:else}<ChevronDown class="svadmin-collapse__chevron" size={16} />{/if}
               </span>
             {/if}
-            <span class="svadmin-collapse__label">
-              <strong>{item.title}</strong>
-              {#if item.description}<small>{item.description}</small>{/if}
+            <span class="svadmin-collapse__label grid min-w-0 flex-1 gap-[0.1rem]">
+              <strong class={cn('text-[length:var(--svadmin-text-body)]', open ? 'font-medium' : 'font-normal')}>{item.title}</strong>
+              {#if item.description}<small class="text-[length:var(--svadmin-text-caption)] text-muted-foreground">{item.description}</small>{/if}
             </span>
             {#if item.extra}
-              <span class="svadmin-collapse__extra">{@render item.extra()}</span>
+              <span class="svadmin-collapse__extra me-[var(--svadmin-space-2,0.5rem)] inline-flex shrink-0 items-center text-[length:var(--svadmin-text-caption,0.75rem)] text-muted-foreground">{@render item.extra()}</span>
             {/if}
             {#if showExpandIcon && expandIconPosition === 'right'}
-              <span class={slots.icon} style={anatomy.styles.icon} aria-hidden="true">
+              <span class={getIconClass(slots.icon, open)} style={anatomy.styles.icon} aria-hidden="true">
                 {#if expandIcon}{@render expandIcon()}{:else}<ChevronDown class="svadmin-collapse__chevron" size={16} />{/if}
               </span>
             {/if}
           </summary>
-          <div id={panelId} class={slots.body} style={anatomy.styles.body}>
+          <div id={panelId} class={getBodyClass(slots.body, open)} style={anatomy.styles.body}>
             {@render item.content()}
           </div>
         </details>
       {:else}
-      <section class={slots.item} style={anatomy.styles.item} data-state={open ? 'open' : 'closed'}>
-        <div class={slots.header} style={anatomy.styles.header} data-state={open ? 'open' : 'closed'}>
+      <section class={getItemClass(slots.item)} style={anatomy.styles.item} data-state={open ? 'open' : 'closed'}>
+        <div class={getHeaderClass(slots.header)} style={anatomy.styles.header} data-state={open ? 'open' : 'closed'}>
           <button
             type="button"
-            class={cn(slots.trigger, open && 'is-open')}
+            class={getTriggerClass(slots.trigger, open)}
             style={anatomy.styles.trigger}
             aria-expanded={open}
             aria-controls={panelId}
@@ -309,7 +406,7 @@
           >
             {#if showExpandIcon && expandIconPosition === 'left'}
               <span
-                class={slots.icon}
+                class={getIconClass(slots.icon, open)}
                 style={anatomy.styles.icon}
                 aria-hidden="true"
                 onclick={collapsible === 'icon' ? (e) => { e.stopPropagation(); toggle(item.id, item.disabled); } : undefined}
@@ -317,13 +414,13 @@
                 {#if expandIcon}{@render expandIcon()}{:else}<ChevronDown class="svadmin-collapse__chevron" size={16} />{/if}
               </span>
             {/if}
-            <span class="svadmin-collapse__label">
-              <strong>{item.title}</strong>
-              {#if item.description}<small>{item.description}</small>{/if}
+            <span class="svadmin-collapse__label grid min-w-0 flex-1 gap-[0.1rem]">
+              <strong class={cn('text-[length:var(--svadmin-text-body)]', open ? 'font-medium' : 'font-normal')}>{item.title}</strong>
+              {#if item.description}<small class="text-[length:var(--svadmin-text-caption)] text-muted-foreground">{item.description}</small>{/if}
             </span>
             {#if showExpandIcon && expandIconPosition === 'right'}
               <span
-                class={slots.icon}
+                class={getIconClass(slots.icon, open)}
                 style={anatomy.styles.icon}
                 aria-hidden="true"
                 onclick={collapsible === 'icon' ? (e) => { e.stopPropagation(); toggle(item.id, item.disabled); } : undefined}
@@ -333,7 +430,7 @@
             {/if}
           </button>
           {#if item.extra}
-            <div class="svadmin-collapse__extra">
+            <div class="svadmin-collapse__extra me-[var(--svadmin-space-2,0.5rem)] inline-flex shrink-0 items-center text-[length:var(--svadmin-text-caption,0.75rem)] text-muted-foreground">
               {@render item.extra()}
             </div>
           {/if}
@@ -341,13 +438,13 @@
         {#if shouldMountById(item.id)}
           <div
             id={panelId}
-            class={slots.content}
+            class={getContentClass(slots.content, open)}
             style={anatomy.styles.content}
             data-state={open ? 'open' : 'closed'}
             inert={!open}
             aria-hidden={!open}
           >
-            <div class={slots.body} style={anatomy.styles.body}>
+            <div class={getBodyClass(slots.body, open)} style={anatomy.styles.body}>
               {@render item.content()}
             </div>
           </div>
@@ -361,150 +458,3 @@
   </div>
 {/snippet}
 {@render collapseBody()}
-
-<style>
-  .svadmin-collapse {
-    overflow: hidden;
-    border: 1px solid var(--svadmin-collapse-border-color, var(--border));
-    border-radius: var(--radius-md);
-    background: var(--svadmin-collapse-bg, var(--card));
-  }
-  .svadmin-collapse--borderless { border: 0; border-radius: 0; background: transparent; }
-  .svadmin-collapse--borderless :global(.svadmin-collapse-item__header),
-  .svadmin-collapse--borderless :global(.svadmin-collapse__trigger),
-  .svadmin-collapse--borderless :global(.svadmin-collapse__trigger[aria-expanded='true']) { background: transparent; }
-  .svadmin-collapse--ghost :global(.svadmin-collapse-item__header),
-  .svadmin-collapse--ghost :global(.svadmin-collapse__trigger),
-  .svadmin-collapse--ghost :global(.svadmin-collapse__trigger[aria-expanded='true']) { background: transparent; }
-  .svadmin-collapse--borderless > :global(.svadmin-collapse__item + .svadmin-collapse__item) { border-block-start: 1px solid var(--svadmin-collapse-border-color, var(--border)); }
-  .svadmin-collapse :global(.svadmin-collapse__item + .svadmin-collapse__item) { border-block-start: 1px solid var(--svadmin-collapse-border-color, var(--border)); }
-  .svadmin-collapse[data-split='true'],
-  .svadmin-collapse--split {
-    display: flex;
-    flex-direction: column;
-    gap: var(--svadmin-space-2, 8px);
-    overflow: visible;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-  }
-  .svadmin-collapse[data-split='true'] > :global(.svadmin-collapse__item),
-  .svadmin-collapse--split > :global(.svadmin-collapse__item) {
-    overflow: hidden;
-    border: 1px solid var(--svadmin-collapse-border-color, var(--border));
-    border-radius: var(--radius-md);
-    background: var(--svadmin-collapse-bg, var(--card));
-  }
-  .svadmin-collapse[data-split='true'] > :global(.svadmin-collapse__item + .svadmin-collapse__item),
-  .svadmin-collapse--split > :global(.svadmin-collapse__item + .svadmin-collapse__item) {
-    border-block-start: 1px solid var(--svadmin-collapse-border-color, var(--border));
-  }
-  .svadmin-collapse :global(.svadmin-collapse-item__header) {
-    display: flex;
-    align-items: center;
-    width: 100%;
-    background: var(--svadmin-collapse-header-bg, var(--svadmin-fill-1, var(--muted)));
-  }
-  .svadmin-collapse :global(.svadmin-collapse__trigger) {
-    display: flex;
-    align-items: center;
-    gap: var(--svadmin-space-2);
-    flex: 1;
-    min-width: 0;
-    padding: 8px 13px;
-    font-size: var(--svadmin-text-body);
-    line-height: var(--svadmin-control-h-mini);
-    border: 0;
-    background: var(--svadmin-collapse-header-bg, var(--svadmin-fill-1, var(--muted)));
-    color: var(--foreground);
-    text-align: start;
-    cursor: pointer;
-  }
-  .svadmin-collapse :global(.svadmin-collapse__trigger:hover) { background: var(--svadmin-collapse-header-hover-bg, var(--svadmin-fill-2, var(--muted))); }
-  .svadmin-collapse :global(.svadmin-collapse__trigger:focus-visible) {
-    background: var(--svadmin-fill-2, var(--muted));
-    outline: var(--svadmin-focus-width, 2px) solid var(--ring);
-    outline-offset: -2px;
-  }
-  .svadmin-collapse :global(.svadmin-collapse__trigger[aria-expanded='true']) { background: var(--svadmin-collapse-header-bg, var(--svadmin-fill-1, var(--muted))); }
-  .svadmin-collapse :global(.svadmin-collapse__label) { display: grid; flex: 1; gap: 0.1rem; min-width: 0; }
-  .svadmin-collapse :global(.svadmin-collapse__label strong) { font-size: var(--svadmin-text-body); font-weight: 400; }
-  .svadmin-collapse :global(.svadmin-collapse__trigger[aria-expanded='true'] .svadmin-collapse__label strong) { font-weight: 500; }
-  .svadmin-collapse :global(.svadmin-collapse__label small) { color: var(--muted-foreground); font-size: var(--svadmin-text-caption); }
-  .svadmin-collapse :global(.svadmin-collapse__extra) {
-    display: inline-flex;
-    align-items: center;
-    margin-inline-end: var(--svadmin-space-2, 0.5rem);
-    color: var(--muted-foreground);
-    font-size: var(--svadmin-text-caption, 0.75rem);
-  }
-  .svadmin-collapse :global(.svadmin-collapse__icon) { display: inline-flex; flex: 0 0 auto; color: var(--muted-foreground); transition: transform var(--svadmin-motion-fast) var(--svadmin-motion-easing); }
-  .svadmin-collapse :global(.svadmin-collapse__trigger.is-open .svadmin-collapse__icon) { transform: rotate(180deg); }
-  .svadmin-collapse :global(.svadmin-collapse__trigger:disabled) { cursor: not-allowed; opacity: 1; color: var(--svadmin-text-4); }
-  .svadmin-collapse :global(.svadmin-collapse__content) {
-    display: grid;
-    grid-template-rows: 0fr;
-    border-block-start: 1px solid transparent;
-    background: var(--card);
-    color: var(--muted-foreground);
-    font-size: var(--svadmin-text-body);
-    line-height: var(--svadmin-leading-body);
-    transition:
-      grid-template-rows var(--svadmin-motion-standard) var(--svadmin-motion-easing),
-      border-color var(--svadmin-motion-standard) var(--svadmin-motion-easing);
-  }
-  .svadmin-collapse :global(.svadmin-collapse__content[data-state='open']) { grid-template-rows: 1fr; border-block-start-color: var(--border); }
-  .svadmin-collapse :global(.svadmin-collapse__content-inner) { min-height: 0; overflow: hidden; padding-inline: var(--svadmin-space-4); }
-  .svadmin-collapse :global(.svadmin-collapse__content[data-state='open'] .svadmin-collapse__content-inner) {
-    padding-block: var(--svadmin-space-3) var(--svadmin-space-4);
-  }
-
-  /* Size variations */
-  .svadmin-collapse[data-size='mini'] :global(.svadmin-collapse__trigger) {
-    padding: 4px 8px;
-    font-size: var(--svadmin-text-caption, 0.75rem);
-  }
-  .svadmin-collapse[data-size='mini'] :global(.svadmin-collapse__content-inner) {
-    padding-inline: var(--svadmin-space-2, 0.5rem);
-  }
-  .svadmin-collapse[data-size='small'] :global(.svadmin-collapse__trigger) {
-    padding: 6px 10px;
-    font-size: var(--svadmin-text-caption, 0.75rem);
-  }
-  .svadmin-collapse[data-size='small'] :global(.svadmin-collapse__content-inner) {
-    padding-inline: var(--svadmin-space-3, 0.75rem);
-  }
-  .svadmin-collapse[data-size='large'] :global(.svadmin-collapse__trigger) {
-    padding: 12px 16px;
-    font-size: var(--svadmin-text-section, 1rem);
-  }
-  .svadmin-collapse[data-size='large'] :global(.svadmin-collapse__content-inner) {
-    padding-inline: var(--svadmin-space-5, 1.25rem);
-  }
-
-  .svadmin-collapse__native-details {
-    interpolate-size: allow-keywords;
-  }
-  .svadmin-collapse__native-details > summary {
-    list-style: none;
-  }
-  .svadmin-collapse__native-details > summary::-webkit-details-marker {
-    display: none;
-  }
-  .svadmin-collapse__native-details::details-content {
-    overflow: clip;
-    block-size: 0;
-    transition:
-      block-size var(--svadmin-motion-standard, 180ms) var(--svadmin-motion-easing, ease),
-      content-visibility var(--svadmin-motion-standard, 180ms) allow-discrete;
-  }
-  .svadmin-collapse__native-details[open]::details-content {
-    block-size: auto;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .svadmin-collapse :global(.svadmin-collapse__icon),
-    .svadmin-collapse :global(.svadmin-collapse__content),
-    .svadmin-collapse__native-details::details-content { transition: none; }
-  }
-</style>

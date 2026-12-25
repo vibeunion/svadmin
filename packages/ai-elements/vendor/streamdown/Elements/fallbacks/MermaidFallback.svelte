@@ -23,7 +23,7 @@
 		<div class={streamdown.theme.code.header}>
 			<span class={streamdown.theme.code.language}>mermaid</span>
 		</div>
-		<div style="height: fit-content; width: 100%;" class={streamdown.theme.code.container}>
+		<div class="h-fit w-full {streamdown.theme.code.container}">
 			<pre class={streamdown.theme.code.pre}><code
 					>{#each token.text.split('\n') as line}<span class={streamdown.theme.code.line}
 							><span style={streamdown.isMounted ? streamdown.animationTextStyle : ''}

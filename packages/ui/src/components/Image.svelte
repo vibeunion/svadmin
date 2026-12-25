@@ -194,7 +194,7 @@
     {#if previewEnabled}
       <span
         class={cn(
-          "svadmin-image__overlay pointer-events-none absolute inset-0 flex items-center justify-center bg-[var(--svadmin-mask,var(--color-mask-bg))] text-[var(--svadmin-text-white,Canvas)] opacity-0 transition-opacity duration-100 ease-linear group-hover/img-btn:opacity-100 group-focus-visible/img-btn:opacity-100",
+          "svadmin-image__overlay pointer-events-none absolute inset-0 flex items-center justify-center bg-[var(--svadmin-mask,color-mix(in_oklab,CanvasText_45%,transparent))] text-[var(--svadmin-text-white,Canvas)] opacity-0 transition-opacity duration-100 ease-linear group-hover/img-btn:opacity-100 group-focus-visible/img-btn:opacity-100",
           slotMap.classes.overlay,
         )}
         style={slotMap.styles.overlay}

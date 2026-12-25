@@ -115,8 +115,7 @@
   <div
     bind:this={viewportRef}
     onscroll={handleScroll}
-    class="relative w-full overflow-y-auto"
-    style="height: 500px;"
+    class="relative h-[500px] w-full overflow-y-auto"
   >
     <!-- Inner Sizer matching total computed grid height -->
     <div class="relative w-full" style="height: {totalHeight}px;">

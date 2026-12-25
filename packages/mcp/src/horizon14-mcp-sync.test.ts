@@ -293,5 +293,8 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('SsoFederationCard').components.some((c) => c.name === 'SsoPoolReplicaFinOpsWidgets')).toBe(true);
     expect(searchCatalog('@PoolSaturation').components.some((c) => c.name === 'OpenUIPoolReplicaFinOpsStdlib')).toBe(true);
     expect(searchCatalog('VoiceSessionTelemetryCard').components.some((c) => c.name === 'VoiceSessionTelemetryCard')).toBe(true);
+    expect(searchCatalog('K8sWorkloadCard').components.some((c) => c.name === 'K8sCdnLineageRlsWidgets')).toBe(true);
+    expect(searchCatalog('@CacheHitRatio').components.some((c) => c.name === 'OpenUIK8sCdnLineageStdlib')).toBe(true);
+    expect(searchCatalog('BrowserComputerUseCard').components.some((c) => c.name === 'BrowserComputerUseCard')).toBe(true);
   });
 });

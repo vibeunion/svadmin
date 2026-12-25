@@ -35,6 +35,7 @@ export type AIComponentName =
   | 'ContextCacheMetricsCard'
   | 'StructuredOutputValidatorCard'
   | 'VoiceSessionTelemetryCard'
+  | 'BrowserComputerUseCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'
