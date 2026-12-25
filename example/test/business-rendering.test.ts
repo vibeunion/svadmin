@@ -87,7 +87,6 @@ describe('business rendering migration inventory', () => {
           'features/templates/demos/FeedbackDemo.svelte',
           'features/templates/demos/GroupFormDemo.svelte',
           'features/templates/demos/LoginDemo.svelte',
-          'features/templates/demos/MenuManagementDemo.svelte',
           'features/templates/demos/RegisterDemo.svelte',
           'features/templates/demos/RegisterResultDemo.svelte',
           'features/templates/demos/SchemaFormDemo.svelte',

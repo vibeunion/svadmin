@@ -279,7 +279,7 @@
 <div
   bind:this={desktopTableEl}
   use:tableOverflowDelegate={{ disabled: overflowTooltip === false, ...(typeof overflowTooltip === 'object' ? overflowTooltip : {}) }}
-  class="svadmin-auto-table__desktop hidden md:block data-[stripe=true]:[&_tbody_tr[data-svadmin-table-row]:nth-child(even):not([data-state=selected]):not(:hover)>td[data-slot=table-cell]]:bg-[var(--svadmin-fill-1,var(--muted))] dark:data-[stripe=true]:[&_tbody_tr[data-svadmin-table-row]:nth-child(even):not([data-state=selected]):not(:hover)>td[data-slot=table-cell]]:bg-muted"
+  class="svadmin-auto-table__desktop max-md:[display:none] md:block data-[stripe=true]:[&_tbody_tr[data-svadmin-table-row]:nth-child(even):not([data-state=selected]):not(:hover)>td[data-slot=table-cell]]:bg-[var(--svadmin-fill-1,var(--muted))] dark:data-[stripe=true]:[&_tbody_tr[data-svadmin-table-row]:nth-child(even):not([data-state=selected]):not(:hover)>td[data-slot=table-cell]]:bg-muted"
   data-overflow-tooltip={overflowTooltip === false ? undefined : 'true'}
   role={rangeEnabled ? 'application' : undefined}
   tabindex={rangeEnabled ? 0 : undefined}

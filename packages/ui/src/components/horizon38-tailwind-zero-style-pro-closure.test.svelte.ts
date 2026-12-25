@@ -35,7 +35,7 @@ afterEach(() => {
   cleanup();
 });
 
-describe('Horizon-38 Lane 1: 100% Non-Engine Zero-<style> @svadmin/ui Closure, Enterprise/Flow/Editor Tailwind Unification & Arco/AntD ProControls', () => {
+describe('Horizon-38 Lane 1: 100% Non-Engine Zero-<style> @svadmin/ui Closure, Enterprise/Flow/Editor Tailwind Unification & Enterprise ProControls', () => {
   it('enforces zero <style> across EVERY non-engine Svelte component in @svadmin/ui (only NativeCustomizableSelect retains @supports base-select)', () => {
     const uiComponentsDir = resolve(REPO_ROOT, 'packages/ui/src/components');
     const files = collectSvelteFiles(uiComponentsDir);

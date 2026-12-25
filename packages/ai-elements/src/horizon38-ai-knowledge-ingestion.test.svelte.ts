@@ -91,7 +91,6 @@ describe('Horizon-38 Wave 3: Zero-<style> Pure-Tailwind KnowledgeIngestionCard',
       props: {
         locale: 'zh-CN',
         telemetry: { onFeedback },
-        children: undefined,
       },
     });
     view.unmount();

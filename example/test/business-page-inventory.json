@@ -192,10 +192,6 @@
     "mode": "local-state"
   },
   {
-    "file": "features/templates/demos/MenuManagementDemo.svelte",
-    "mode": "local-state"
-  },
-  {
     "file": "features/templates/demos/MonitorDemo.svelte",
     "mode": "query-rendering"
   },

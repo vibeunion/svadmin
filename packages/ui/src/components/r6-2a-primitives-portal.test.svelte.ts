@@ -467,7 +467,7 @@ describe('R6-2A: Tokens, PopupPortal/ConfigProvider, RTL, componentDisabled, Mod
     await waitFor(() => {
       const overlay = document.querySelector<HTMLElement>('.svadmin-spin--fullscreen');
       expect(overlay).not.toBeNull();
-      expect(overlay?.getAttribute('style')).toContain('calc(var(--svadmin-z-index-popup, 1050) + 50)');
+      expect(overlay?.className).toContain('z-[calc(var(--svadmin-z-index-popup,1050)+50)]');
     });
 
     // Toast in RTL with an open sheet panel

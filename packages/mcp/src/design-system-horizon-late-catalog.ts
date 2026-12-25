@@ -115,7 +115,7 @@ export const HORIZON_LATE_COMPONENT_CATALOG: readonly HorizonDesignSpec[] = [
     [], [], ['root', 'header', 'summary', 'steps', 'actions'], '--svadmin-ai-',
     ['Mount `BrowserComputerUseCard` in browser-automation or computer-use agent threads to audit DOM/coordinate clicks, surface SSO/CAPTCHA auth gates, and allow instant operator HITL takeover and resume.']),
   lateSpec('TableDropdownAndProFormControls', '@svadmin/ui', '@svadmin/ui/pro', '@svadmin/ui/tailwind.css', 'pro-crud',
-    'Pure-Tailwind zero-`<style>` AntD ProComponents `TableDropdown` row-action overflow menu (keyboard roving focus, clipboard copy, danger tone) plus declarative `ProFormOtp` (`ProFormVerificationCode`), `ProFormTags` (`ProFormInputTag`), and `ProFormTransfer` wrappers synced with `ProFormFieldShell`, plus root `@svadmin/ui` re-exports of `ProList` and Horizon-16/17 helpers.',
+    'Pure-Tailwind zero-`<style>` enterprise ProComponents `TableDropdown` row-action overflow menu (keyboard roving focus, clipboard copy, danger tone) plus declarative `ProFormOtp` (`ProFormVerificationCode`), `ProFormTags` (`ProFormInputTag`), and `ProFormTransfer` wrappers synced with `ProFormFieldShell`, plus root `@svadmin/ui` re-exports of `ProList` and Horizon-16/17 helpers.',
     ['TableDropdown', 'menus', 'onSelect', 'onCopy', 'ProFormOtp', 'ProFormVerificationCode', 'ProFormTags', 'ProFormInputTag', 'ProFormTransfer', 'ProList'],
     ['value'], [], ['root', 'trigger', 'menu', 'item'], '--svadmin-',
     ['Use `TableDropdown` inside `AutoTable`/`ProTable` action columns instead of ad-hoc popovers, and prefer `ProFormOtp`, `ProFormTags`, and `ProFormTransfer` inside declarative `ProForm` schemas.']),

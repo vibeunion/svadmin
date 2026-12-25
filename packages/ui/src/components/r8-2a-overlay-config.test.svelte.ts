@@ -102,15 +102,15 @@ describe('R8-2A: Tokens, ThemeProvider, Scroll-Lock & Overlays', () => {
     );
 
     const notifSrc = readUiFile('components/NotificationDrawer.svelte');
-    expect(notifSrc).toContain('padding-inline: 1rem 3rem;');
-    expect(notifSrc).toContain('margin-inline-end: auto;');
+    expect(notifSrc).toContain('py-4 ps-4 pe-12');
+    expect(notifSrc).toContain('me-auto');
 
     const tourSrc = readUiFile('components/Tour.svelte');
-    expect(tourSrc).toContain('border-inline-start: 1px solid var(--border);');
+    expect(tourSrc).toContain('border-s border-t border-border');
     expect(tourSrc).not.toContain('border-left: 1px solid var(--border);');
 
     const triggerSrc = readUiFile('components/Trigger.svelte');
-    expect(triggerSrc).toContain('border-inline-start: 1px solid var(--border);');
+    expect(triggerSrc).toContain('border-s border-t border-border');
     expect(triggerSrc).not.toContain('border-left: 1px solid var(--border);');
   });
 
