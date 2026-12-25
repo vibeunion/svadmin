@@ -352,5 +352,53 @@ export function summarizeExtendedEnterpriseWidget(
       html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
     };
   }
+  if (w.type === 'k8s-workload-card') {
+    const workloads = Array.isArray(p['workloads']) ? p['workloads'] : [];
+    const parts = workloads
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['name'] ?? '')} ${String(it['readyReplicas'] ?? 0)}/${String(it['desiredReplicas'] ?? 0)} (${String(it['status'] ?? 'running')})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'cdn-cache-analytics-card') {
+    const regions = Array.isArray(p['regions']) ? p['regions'] : [];
+    const parts = regions
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['popRegion'] ?? '')} hit ${String(it['hitRatioPercent'] ?? 0)}%`)
+      .join(' | ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'data-lineage-card') {
+    const nodes = Array.isArray(p['nodes']) ? p['nodes'] : [];
+    const parts = nodes
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['assetName'] ?? '')} (${String(it['freshnessLagMinutes'] ?? 0)}m/${String(it['slaMinutes'] ?? 0)}m ${String(it['status'] ?? 'fresh')})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'row-level-policy-table') {
+    const policies = Array.isArray(p['policies']) ? p['policies'] : [];
+    const parts = policies
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['tableName'] ?? '')}.${String(it['policyName'] ?? '')} [${String(it['mode'] ?? 'RESTRICTIVE')}] (${String(it['status'] ?? 'enforced')})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
   return null;
 }

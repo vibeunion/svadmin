@@ -195,7 +195,7 @@
     {#each rows as row, i (row.key)}
       {@const item = row.item}
       <div role="group" aria-label={`${field.label} ${i + 1}`} class="relative rounded-md border bg-card p-4 pt-6 shadow-sm">
-        <div style="display: flex; justify-content: flex-end; gap: 4px;">
+        <div class="flex justify-end gap-1">
           <TooltipButton
             disabled={disabled || i === 0}
             tooltip={i18n.t('common.moveUp') || 'Move up'}

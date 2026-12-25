@@ -72,8 +72,9 @@ describe('Horizon-16 Lane 1A styles', () => {
     expect(collapse.container.querySelectorAll('.svadmin-collapse__item')).toHaveLength(2);
 
     const collapseSource = readSource('./Collapse.svelte');
-    expect(collapseSource).toContain('gap: var(--svadmin-space-2, 8px);');
-    expect(collapseSource).toContain('var(--svadmin-collapse-header-bg, var(--svadmin-fill-1, var(--muted)))');
+    expect(collapseSource).not.toContain('<style');
+    expect(collapseSource).toContain('gap-[var(--svadmin-space-2,8px)]');
+    expect(collapseSource).toContain('var(--svadmin-collapse-header-bg,var(--svadmin-fill-1,var(--muted)))');
 
     cleanup();
     const steps = render(Steps, {

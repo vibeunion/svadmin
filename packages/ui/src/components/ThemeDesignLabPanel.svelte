@@ -520,11 +520,11 @@
           {#if activeSandboxTemplate === 'dashboard'}
             <div class="svadmin-designlab__mini-kpis grid grid-cols-2 gap-1">
               <div style="background:{surfaceHex};border:1px solid {borderHex};border-radius:{Math.max(2, borderRadiusPx - 2)}px;padding:{padRem};">
-                <div style="opacity:0.7;">MRR</div>
+                <div class="opacity-70">MRR</div>
                 <strong style="color:{primaryHex};">$128.4k</strong>
               </div>
               <div style="background:{surfaceHex};border:1px solid {borderHex};border-radius:{Math.max(2, borderRadiusPx - 2)}px;padding:{padRem};">
-                <div style="opacity:0.7;">SLA</div>
+                <div class="opacity-70">SLA</div>
                 <strong>99.98%</strong>
               </div>
             </div>

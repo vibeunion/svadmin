@@ -42,5 +42,4 @@
   {...definedOptions({ "interactionWidth": interactionWidth })}
   {...definedOptions({ markerStart, markerEnd })}
   class="svadmin-ai-edge-temporary"
-  style="stroke-dasharray: 5, 5"
 />

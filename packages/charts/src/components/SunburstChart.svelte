@@ -223,7 +223,7 @@
           role="button"
           tabindex="0"
           aria-label={`${node.data.name}: ${format(node.value ?? 0)}`}
-          style="cursor:pointer"
+          class="cursor-pointer"
           onmouseenter={() => (hoveredNode = { name: node.data.name, value: node.value ?? 0, color: colorOf(node) })}
           onmouseleave={() => (hoveredNode = null)}
           onclick={() => activate(node.data)}

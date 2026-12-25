@@ -37,12 +37,12 @@
     <TableIcon />
   </ToolbarButton>
 {:else}
-  <div class="svadmin-color-picker" style="min-width: 180px;">
-    <div style="display: flex; flex-direction: column; gap: 2px;">
-      <div style="font-size: 11px; font-weight: 600; color: var(--editor-muted); padding: 2px 4px; text-transform: uppercase; letter-spacing: 0.05em;">
+  <div class="svadmin-color-picker svadmin-color-picker--table">
+    <div class="svadmin-table-menu-stack">
+      <div class="svadmin-table-menu-heading">
         Rows
       </div>
-      <div style="display: flex; gap: 2px;">
+      <div class="svadmin-table-menu-row">
         <ToolbarButton title={t('editor.table.insertRowAbove')} onclick={addRowBefore}>
           <Plus />
         </ToolbarButton>
@@ -54,10 +54,10 @@
         </ToolbarButton>
       </div>
 
-      <div style="font-size: 11px; font-weight: 600; color: var(--editor-muted); padding: 2px 4px; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px;">
+      <div class="svadmin-table-menu-heading svadmin-table-menu-heading--spaced">
         Columns
       </div>
-      <div style="display: flex; gap: 2px;">
+      <div class="svadmin-table-menu-row">
         <ToolbarButton title={t('editor.table.insertColumnLeft')} onclick={addColumnBefore}>
           <Plus />
         </ToolbarButton>
@@ -69,10 +69,10 @@
         </ToolbarButton>
       </div>
 
-      <div style="font-size: 11px; font-weight: 600; color: var(--editor-muted); padding: 2px 4px; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px;">
+      <div class="svadmin-table-menu-heading svadmin-table-menu-heading--spaced">
         Cells
       </div>
-      <div style="display: flex; gap: 2px;">
+      <div class="svadmin-table-menu-row">
         <ToolbarButton title={t('editor.table.mergeCells')} onclick={mergeCells}>
           <MergeIcon />
         </ToolbarButton>
@@ -84,7 +84,7 @@
         </ToolbarButton>
       </div>
 
-      <div style="border-top: 1px solid var(--editor-border); margin-top: 4px; padding-top: 4px;">
+      <div class="svadmin-table-menu-divider">
         <ToolbarButton title={t('editor.table.deleteTable')} onclick={deleteTable}>
           <Trash2 />
         </ToolbarButton>

@@ -31,6 +31,7 @@ import WebhookSecretQueueComplianceSurfaceWidget from './components/WebhookSecre
 import CertCronMigrationRiskSurfaceWidget from './components/CertCronMigrationRiskSurfaceWidget.svelte';
 import TenantBackupDnsAbTestSurfaceWidget from './components/TenantBackupDnsAbTestSurfaceWidget.svelte';
 import SsoPoolReplicaFinOpsSurfaceWidget from './components/SsoPoolReplicaFinOpsSurfaceWidget.svelte';
+import K8sCdnLineageRlsSurfaceWidget from './components/K8sCdnLineageRlsSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -52,6 +53,7 @@ import { webhookSecretQueueComplianceWidgetDefinitions } from './webhook-secret-
 import { certCronMigrationRiskWidgetDefinitions } from './cert-cron-migration-risk-definitions.js';
 import { tenantBackupDnsAbTestWidgetDefinitions } from './tenant-backup-dns-abtest-definitions.js';
 import { ssoPoolReplicaFinOpsWidgetDefinitions } from './sso-pool-replica-finops-definitions.js';
+import { k8sCdnLineageRlsWidgetDefinitions } from './k8s-cdn-lineage-rls-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -227,6 +229,9 @@ export function createRichSurfaceCatalog(
   }
   for (const sprf of ssoPoolReplicaFinOpsWidgetDefinitions) {
     components.set(sprf.type, SsoPoolReplicaFinOpsSurfaceWidget);
+  }
+  for (const kclr of k8sCdnLineageRlsWidgetDefinitions) {
+    components.set(kclr.type, K8sCdnLineageRlsSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

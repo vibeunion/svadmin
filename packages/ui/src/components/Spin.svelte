@@ -226,17 +226,12 @@
   <PopupPortal>
     <div
       class={cn(
-        'svadmin-spin svadmin-spin--fullscreen fixed inset-0 flex flex-col items-center justify-center gap-2',
+        'svadmin-spin svadmin-spin--fullscreen fixed inset-0 z-[calc(var(--svadmin-z-index-popup,1050)+50)] flex flex-col items-center justify-center gap-2 bg-[var(--svadmin-spin-layer-bg,color-mix(in_oklch,var(--background)_78%,transparent))]',
         maskBlur && 'backdrop-blur-[1px]',
         slotMap.classes.root,
         className,
       )}
-      style={[
-        'background-color: var(--color-spin-layer-bg, color-mix(in oklch, var(--background) 78%, transparent)); z-index: calc(var(--svadmin-z-index-popup, 1050) + 50);',
-        slotMap.styles.root,
-      ]
-        .filter(Boolean)
-        .join('; ')}
+      style={slotMap.styles.root}
       data-fullscreen="true"
       data-mask-blur={maskBlur ? 'true' : 'false'}
       data-percent={percent}
@@ -276,10 +271,9 @@
     {#if visibleLoading && !fullscreen}
       <div
         class={cn(
-          'absolute inset-0 z-10 flex flex-col items-center justify-center gap-2',
+          'absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[var(--svadmin-spin-layer-bg,transparent)]',
           maskBlur && 'backdrop-blur-[0.5px]',
         )}
-        style="background-color: var(--color-spin-layer-bg, transparent);"
         role="status"
         aria-live="polite"
       >

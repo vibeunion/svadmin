@@ -334,7 +334,7 @@
 		style={joinInlineStyles("display: inline-flex; flex-direction: column; align-items: flex-start; gap: .375rem; min-width: 0; max-width: 100%", restrictionStyle, anatomy.styles.restriction)}
 	>
 		{@render control()}
-		<span id={restrictionId} data-slot="button-restriction-description" style="font-size: .875rem; line-height: 1.4; overflow-wrap: anywhere;">{restriction}</span>
+		<span id={restrictionId} data-slot="button-restriction-description" class="text-sm leading-[1.4] [overflow-wrap:anywhere]">{restriction}</span>
 	</span>
 {:else if restriction}
 	<Tooltip.Root>

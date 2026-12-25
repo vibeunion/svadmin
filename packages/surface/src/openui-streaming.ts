@@ -15,6 +15,7 @@ import {
   splitBalancedOpenUIStatements,
 } from './openui-streaming-node.js';
 import type { SurfaceMutationBinding } from './mutations.js';
+import { ACTION_PARAM_WIDGET_TYPES, PARAM_BOUND_WIDGET_TYPES } from './openui-param-widget-registry.js';
 import { coerceSurfaceParamValue, validateSurfaceParamBindings, type SurfaceParamActionBinding, type SurfaceParamBindingsSpec, type SurfaceParamDefinition, type SurfaceParamFilterBinding, type SurfaceParamFilterOperator, type SurfaceParamKind, type SurfaceWidgetVisibilityBinding } from './reactive-params.js';
 import type { PartialStreamingWidgetSnapshot } from './streaming-partial.js';
 import { SURFACE_SCHEMA_VERSION, type JsonPrimitive, type SurfaceCatalog, type SurfaceDataSource, type SurfacePolicy, type SurfaceSpec, type SurfaceVisibilityOperator, type SurfaceWidget, type SurfaceWidgetDefinition } from './types.js';
@@ -56,23 +57,6 @@ const FILTER_OPERATORS = new Set<SurfaceParamFilterOperator>([
 ]);
 const VISIBILITY_OPERATORS = new Set<SurfaceVisibilityOperator>([
   'eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'truthy', 'falsy', 'in', 'notIn',
-]);
-const ACTION_PARAM_WIDGET_TYPES = new Set<string>([
-  'alert-banner', 'command-snippet', 'property-card', 'slo-burn-card',
-  'quota-usage-card', 'anomaly-alert-card', 'sla-countdown-card', 'rate-limit-gauge',
-  'incident-postmortem-card', 'secret-rotation-card', 'cron-job-schedule-card', 'backup-snapshot-table', 'connection-pool-gauge',
-]);
-const PARAM_BOUND_WIDGET_TYPES = new Set<string>([
-  'segmented-filter', 'filter-pills', 'ranked-list', 'tag-group', 'checklist-card', 'step-tracker',
-  'search-box', 'toggle-card', 'tree-outline', 'range-filter', 'select-filter', 'log-stream',
-  'multi-select-filter', 'approval-gate', 'runbook-step-list', 'trace-span-waterfall', 'decision-matrix-card',
-  'date-preset-bar', 'filter-chip-bar', 'cohort-heatmap-card', 'dependency-graph-card', 'check-card-group',
-  'pivot-cross-tab', 'cascader-path-bar', 'gantt-milestone-track', 'transfer-bucket-card', 'diff-stat-summary',
-  'permission-matrix-card', 'breadcrumb-bar', 'schema-field-table', 'release-rollout-card', 'cost-breakdown-card',
-  'timeline-feed', 'audit-diff-card', 'environment-matrix',
-  'kanban-swimlane', 'feature-flag-table', 'api-endpoint-catalog',
-  'webhook-delivery-table', 'queue-backlog-card', 'compliance-control-table',
-  'certificate-expiry-table', 'migration-history-table', 'risk-matrix-card', 'tenant-isolation-card', 'dns-record-table', 'ab-experiment-card', 'sso-federation-card', 'replication-topology-table', 'finops-anomaly-card',
 ]);
 export interface StreamingOpenUIOptions {
   readonly catalog: SurfaceCatalog;

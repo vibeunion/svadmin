@@ -200,23 +200,24 @@
     "utils/useKeyDown.svelte.js": "380a2278d34cf51e8ac348ab2a814fca8168ecccfac79270299b7da119438ddb"
   },
   "modifiedFiles": [
-    "theme.js",
+    "Block.svelte",
+    "Elements/Code.svelte",
+    "Elements/Image.svelte",
+    "Elements/LinkSafetyModal.svelte",
+    "Elements/Mermaid.svelte",
+    "Elements/MermaidDownload.svelte",
+    "Elements/TableDownload.svelte",
+    "Elements/fallbacks/CodeFallback.svelte",
+    "Elements/fallbacks/MermaidFallback.svelte",
     "Elements/popover.svelte.js",
+    "Streamdown.svelte",
     "contracts/streamdown.js",
     "marked/marked-footnotes.js",
     "marked/marked-list.js",
     "marked/marked-mdx.js",
-    "utils/panzoom.svelte.js",
-    "Streamdown.svelte",
-    "Elements/Image.svelte",
-    "Elements/LinkSafetyModal.svelte",
-    "Elements/Mermaid.svelte",
-    "Elements/TableDownload.svelte",
     "site/home/HomePage.svelte",
-    "Block.svelte",
-    "Elements/Code.svelte",
-    "Elements/MermaidDownload.svelte",
-    "Elements/fallbacks/CodeFallback.svelte"
+    "theme.js",
+    "utils/panzoom.svelte.js"
   ],
   "runtimeDependencies": {
     "@floating-ui/dom": "^1.7.4",
@@ -259,6 +260,7 @@
     "Block.svelte": "d9e958889ab71d70b2036793cba18f8094e80b85ccc5b3a9e1e5d77abd21b918",
     "Elements/Code.svelte": "a0fb2a89b692afa9da23055c86371bab720a44aee41d32e2505ebfc0d76c992c",
     "Elements/MermaidDownload.svelte": "02375f36440668218f4c74a4bfeebe96a57aa2c17fbbc4e931742d2dd89419b4",
-    "Elements/fallbacks/CodeFallback.svelte": "cd09aa59445510fb1490ffb1f103a3ec09d2263e3ff6763c2a0d688e31cf8c03"
+    "Elements/fallbacks/CodeFallback.svelte": "cd09aa59445510fb1490ffb1f103a3ec09d2263e3ff6763c2a0d688e31cf8c03",
+    "Elements/fallbacks/MermaidFallback.svelte": "904d4ea15085ee7ebe34f3fa6b7281fc33bd237bd2a51925e21bb76ed828a9ad"
   }
 }

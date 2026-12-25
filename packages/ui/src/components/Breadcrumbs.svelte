@@ -189,7 +189,7 @@
           {/if}
         {/if}
         <Breadcrumb.Item>
-          <span class="svadmin-breadcrumbs__item svadmin-page-enter" style="animation-duration: 0.2s;">
+          <span class="svadmin-breadcrumbs__item svadmin-page-enter [animation-duration:0.2s]">
           {#if crumb.hidden}
             <DropdownMenu.Root>
               <DropdownMenu.Trigger

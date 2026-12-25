@@ -16,6 +16,7 @@ import { renderWebhookSecretQueueComplianceWidgetMarkup } from './codegen-webhoo
 import { renderCertCronMigrationRiskWidgetMarkup } from './codegen-cert-cron-widgets.js';
 import { renderTenantBackupDnsAbTestWidgetMarkup } from './codegen-tenant-backup-widgets.js';
 import { renderSsoPoolReplicaFinOpsWidgetMarkup } from './codegen-sso-pool-widgets.js';
+import { renderK8sCdnLineageRlsWidgetMarkup } from './codegen-k8s-cdn-widgets.js';
 import { renderOpsCohortTopologyWidgetMarkup } from './codegen-ops-cohort-widgets.js';
 import { renderPivotCheckCascaderSlaWidgetMarkup } from './codegen-pivot-check-widgets.js';
 import type {
@@ -747,7 +748,8 @@ export function renderSurfaceWidgetMarkup(
       renderWebhookSecretQueueComplianceWidgetMarkup(widget, innerIndent, title) ??
       renderCertCronMigrationRiskWidgetMarkup(widget, innerIndent, title) ??
       renderTenantBackupDnsAbTestWidgetMarkup(widget, innerIndent, title) ??
-      renderSsoPoolReplicaFinOpsWidgetMarkup(widget, innerIndent, title);
+      renderSsoPoolReplicaFinOpsWidgetMarkup(widget, innerIndent, title) ??
+      renderK8sCdnLineageRlsWidgetMarkup(widget, innerIndent, title);
     if (extraLines) {
       lines.push(...extraLines);
     } else {

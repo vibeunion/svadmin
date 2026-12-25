@@ -49,17 +49,16 @@
       ></button>
     {/each}
   </div>
-  <div style="margin-top: 6px; display: flex; gap: 4px; align-items: center;">
+  <div class="svadmin-color-picker-footer">
     <input
       type="color"
-      style="width: 28px; height: 28px; border: none; padding: 0; cursor: pointer; border-radius: 4px;"
+      class="svadmin-color-native-input"
       oninput={(e) => onselect((e.target as HTMLInputElement).value)}
       aria-label="Custom color"
     />
     <button
       type="button"
-      class="svadmin-toolbar-btn"
-      style="font-size: 11px; width: auto; padding: 0 8px;"
+      class="svadmin-toolbar-btn svadmin-toolbar-btn--compact"
       title="Remove color"
       onclick={() => onselect('')}
     >

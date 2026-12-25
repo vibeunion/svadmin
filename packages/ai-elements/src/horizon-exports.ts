@@ -658,3 +658,17 @@ export {
   type VoiceSessionTransportKind,
   type VoiceTurnLatencyEntry,
 } from './components/VoiceSessionTelemetryCard.svelte';
+
+// Horizon-37 Lane 3: pure-Tailwind BrowserComputerUseCard.
+export {
+  default as BrowserComputerUseCard,
+  computeComputerUseSummary,
+  type BrowserComputerUseCardProps,
+  type ComputerUseActionKind,
+  type ComputerUseActionStep,
+  type ComputerUseEngineKind,
+  type ComputerUseSemanticSlot,
+  type ComputerUseSessionStatus,
+  type ComputerUseSummary,
+  type ComputerUseSummaryInput,
+} from './components/BrowserComputerUseCard.svelte';

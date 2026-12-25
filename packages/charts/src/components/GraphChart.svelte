@@ -281,7 +281,7 @@
             role="button"
             tabindex="0"
             aria-label={`${node.label ?? node.id}${node.value ? `: ${fmt(node.value)}` : ''}`}
-            style="cursor:grab"
+            class="cursor-grab"
             onpointerdown={(event) => {
               event.stopPropagation();
               draggingNodeId = node.id;
