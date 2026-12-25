@@ -110,7 +110,7 @@ export function verifyStyleBoundary({ sourceOnly = false, packages = ['ui', 'ui-
       assert.ok(existsSync(directory), `${packageName} must be built before published-style verification`);
       for (const file of readdirSync(directory, { recursive: true })) {
         const normalized = String(file).replaceAll('\\', '/');
-        if (['ui', 'ui-enterprise', 'ai-elements', 'surface', 'dock'].includes(packageName) && normalized === 'tailwind.css') continue;
+        if (['ui', 'ui-enterprise', 'ai-elements', 'surface', 'dock', 'editor', 'flow'].includes(packageName) && normalized === 'tailwind.css') continue;
         if (normalized.endsWith('.css')) report(`${packageName}/dist/${normalized}`, cssProblems(readFileSync(resolve(directory, normalized), 'utf8')));
       }
     }

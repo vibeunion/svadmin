@@ -24,6 +24,7 @@ import { BUILTIN_CERT_CRON_RISK_STDLIB_FUNCTIONS } from './openui-cert-cron-risk
 import { BUILTIN_TENANT_EXPERIMENT_STDLIB_FUNCTIONS } from './openui-tenant-experiment-stdlib.js';
 import { BUILTIN_POOL_REPLICA_FINOPS_STDLIB_FUNCTIONS } from './openui-pool-replica-finops-stdlib.js';
 import { BUILTIN_K8S_CDN_LINEAGE_STDLIB_FUNCTIONS } from './openui-k8s-cdn-lineage-stdlib.js';
+import { BUILTIN_DESIGN_A11Y_PERF_STDLIB_FUNCTIONS } from './openui-design-a11y-perf-stdlib.js';
 import { BUILTIN_GATEWAY_VECTOR_STDLIB_FUNCTIONS } from './openui-gateway-vector-stdlib.js';
 
 export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] = [
@@ -48,5 +49,6 @@ export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] 
   ...BUILTIN_TENANT_EXPERIMENT_STDLIB_FUNCTIONS,
   ...BUILTIN_POOL_REPLICA_FINOPS_STDLIB_FUNCTIONS,
   ...BUILTIN_K8S_CDN_LINEAGE_STDLIB_FUNCTIONS,
+  ...BUILTIN_DESIGN_A11Y_PERF_STDLIB_FUNCTIONS,
   ...BUILTIN_GATEWAY_VECTOR_STDLIB_FUNCTIONS,
 ];

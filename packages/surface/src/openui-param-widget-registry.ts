@@ -21,11 +21,13 @@ export const ACTION_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'backup-snapshot-table',
   'connection-pool-gauge',
   'cdn-cache-analytics-card',
+  'css-bundle-budget-card',
   'service-mesh-mtls-card',
 ]);
 
 export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'release-rollout-card',
+  'design-token-audit-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -82,6 +84,9 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'k8s-workload-card',
   'data-lineage-card',
   'row-level-policy-table',
+  'design-token-audit-card',
+  'a11y-contrast-matrix-table',
+  'agent-handoff-topology-card',
   'api-gateway-route-card',
   'vector-index-health-card',
   'audit-retention-policy-table',

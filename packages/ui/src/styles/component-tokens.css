@@ -405,7 +405,7 @@
   background: var(--svadmin-switch-checked-bg, var(--primary));
 }
 .svadmin-switch-thumb {
-  background: var(--svadmin-switch-thumb-bg, var(--color-bg-white, var(--color-white, var(--card))));
+  background: var(--svadmin-switch-thumb-bg, var(--card));
 }
 
 .svadmin-slider__rail,
@@ -675,18 +675,18 @@
   border-radius: var(--svadmin-tour-radius, var(--radius-md));
 }
 .svadmin-tour-mask {
-  background: var(--svadmin-tour-mask-color, var(--svadmin-mask, rgba(0, 0, 0, 0.45)));
+  background: var(--svadmin-tour-mask-color, var(--svadmin-mask, color-mix(in oklab, CanvasText 45%, transparent)));
 }
 
 .svadmin-watermark {
-  color: var(--svadmin-watermark-font-color, rgba(128, 128, 128, 0.16));
+  color: var(--svadmin-watermark-font-color, color-mix(in oklab, CanvasText 16%, transparent));
   font-size: var(--svadmin-watermark-font-size, 14px);
 }
 
 /* 6. Horizon-12 Global Flat & Dark-Mode Surface Refinements */
 :is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"]) [data-stripe="true"] [data-slot="table-row"]:nth-child(even):not([data-state="selected"]):not(:hover) [data-slot="table-cell"],
 :is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"]) .svadmin-auto-table__desktop[data-stripe="true"] tbody tr[data-svadmin-table-row]:nth-child(even):not([data-state="selected"]):not(:hover) > td[data-slot="table-cell"] {
-  background: var(--color-bg-3, var(--muted));
+  background: var(--muted);
 }
 
 @keyframes svadmin-wave-pulse {

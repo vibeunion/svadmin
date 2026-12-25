@@ -303,5 +303,19 @@ export {
 export { default as StepsFormStepForm } from '../components/pro-form/StepsFormStepForm.svelte';
 export { default as StepsFormIndicators } from '../components/pro-form/StepsFormIndicators.svelte';
 export type { StepsFormStepsProps, StepsFormStepProps } from '../components/pro-form/pro-form-context.svelte.js';
+export {
+  default as TableDropdown,
+  type TableDropdownMenuItem,
+  type TableDropdownProps,
+} from '../components/TableDropdown.svelte';
+export {
+  default as ProFormOtp,
+  default as ProFormVerificationCode,
+} from '../components/pro-form/ProFormOtp.svelte';
+export {
+  default as ProFormTags,
+  default as ProFormInputTag,
+} from '../components/pro-form/ProFormTags.svelte';
+export { default as ProFormTransfer } from '../components/pro-form/ProFormTransfer.svelte';
 export * from '../semantic-anatomy.js';
 export * from '../virtual-window.js';

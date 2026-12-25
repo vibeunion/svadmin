@@ -168,7 +168,7 @@
   </div>
 {/snippet}
 
-<span bind:this={marker} class="svadmin-popup-anchor" data-svadmin-popup-anchor={kind ?? ''} aria-hidden="true"></span>
+<span bind:this={marker} class="svadmin-popup-anchor contents" data-svadmin-popup-anchor={kind ?? ''} aria-hidden="true"></span>
 {#if portalReady}
   {#if target}
     <Portal to={target} {...restProps}>
@@ -180,7 +180,3 @@
     </Portal>
   {/if}
 {/if}
-
-<style>
-  .svadmin-popup-anchor { display: contents; }
-</style>

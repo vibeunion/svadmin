@@ -476,6 +476,7 @@
       class={cn(
         'relative z-[1] flex-1 flex flex-col transition-all duration-300',
         unfixedLayout ? 'min-w-0' : 'overflow-hidden',
+        'md:group-data-[svadmin-fix-siderbar=true]/layout:data-[svadmin-content-expanded=true]:[margin-inline-start:var(--svadmin-custom-menu-width,240px)] md:group-data-[svadmin-fix-siderbar=true]/layout:group-data-[svadmin-navigation=split]/layout:data-[svadmin-content-expanded=true]:[margin-inline-start:calc(var(--svadmin-custom-menu-width,240px)+4rem)]',
       )}
       class:svadmin-sidebar-content-expanded={showSidebar && !collapsed}
       class:sidebar-content-expanded={showSidebar && !collapsed}
@@ -522,7 +523,7 @@
       {@render viewportRegion()}
 
       {#if shell.footerEnabled}
-        <footer data-svadmin-layout-footer class="flex min-h-14 shrink-0 items-center justify-end gap-2 border-t border-border/60 bg-background px-4 empty:hidden">
+        <footer data-svadmin-layout-footer class="flex min-h-14 shrink-0 items-center justify-end gap-2 border-t border-border/60 bg-background px-4 pb-[env(safe-area-inset-bottom,0px)] empty:hidden">
           {#if typeof footer === 'function'}
             {@render footer()}
           {:else if footer === true}
@@ -561,7 +562,7 @@
     style:--svadmin-sidebar-width={layoutSidebarWidth}
     style:--svadmin-custom-menu-width="{effectiveMenuWidth}px"
     aria-busy="false"
-    class={cn('relative flex bg-background', isMixWithHeader && 'flex-col', unfixedLayout ? 'min-h-screen' : 'h-screen', className)}
+    class={cn('group/layout relative flex bg-background **:data-[svadmin-sidebar]:data-[sidebar-expanded=true]:md:[--svadmin-sidebar-width:var(--svadmin-custom-menu-width,240px)] **:data-[svadmin-sidebar]:data-[sidebar-expanded=true]:md:w-[var(--svadmin-custom-menu-width,240px)] data-[svadmin-content-width=fluid]:**:data-[svadmin-main]:*:max-w-none data-[svadmin-content-width=wide]:**:data-[svadmin-main]:*:max-w-[92rem]', isMixWithHeader && 'flex-col', unfixedLayout ? 'min-h-screen' : 'h-screen h-dvh', className)}
     in:fade={{ duration: 200, delay: 50 }}
   >
     {#if p.bgLayoutImgList && p.bgLayoutImgList.length > 0}
@@ -637,15 +638,3 @@
     {/await}
   {/if}
 {/if}
-
-<style>
-  [data-svadmin-layout] { height: 100vh; height: 100dvh; }
-  [data-svadmin-layout-footer] { padding-block-end: env(safe-area-inset-bottom, 0px); }
-  @media (min-width: 768px) {
-    [data-svadmin-layout] :global([data-svadmin-sidebar][data-sidebar-expanded='true']) { --svadmin-sidebar-width: var(--svadmin-custom-menu-width, 240px); width: var(--svadmin-custom-menu-width, 240px); }
-    [data-svadmin-layout][data-svadmin-fix-siderbar='true'] [data-svadmin-content-expanded='true'] { margin-inline-start: var(--svadmin-custom-menu-width, 240px); }
-    [data-svadmin-layout][data-svadmin-fix-siderbar='true'][data-svadmin-navigation='split'] [data-svadmin-content-expanded='true'] { margin-inline-start: calc(var(--svadmin-custom-menu-width, 240px) + 4rem); }
-  }
-  :global([data-svadmin-layout][data-svadmin-content-width='fluid']) :global([data-svadmin-main] > div) { max-width: none; }
-  :global([data-svadmin-layout][data-svadmin-content-width='wide']) :global([data-svadmin-main] > div) { max-width: 92rem; }
-</style>

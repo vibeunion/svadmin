@@ -415,7 +415,7 @@
   data-svadmin-component="ProDescriptions"
   data-cq-container="svadmin-descriptions"
   class={cn(
-    'svadmin-pro-descriptions rounded-[4px] bg-card text-card-foreground',
+    'svadmin-pro-descriptions @container/descriptions rounded-[4px] bg-card text-card-foreground',
     anatomy.classes.root,
     className
   )}
@@ -457,7 +457,11 @@
       class={cn(
         'grid',
         bordered && '-me-px -mb-px',
-        responsiveColumns ? 'svadmin-descriptions-grid' : gridColsClass,
+        responsiveColumns
+          ? 'svadmin-descriptions-grid [grid-template-columns:repeat(var(--responsive-columns,var(--svadmin-desc-cols-xs,1)),minmax(0,1fr))] @[520px]/descriptions:[grid-template-columns:repeat(var(--responsive-columns,var(--svadmin-desc-cols-sm,var(--svadmin-desc-cols-xs,1))),minmax(0,1fr))] @[720px]/descriptions:[grid-template-columns:repeat(var(--responsive-columns,var(--svadmin-desc-cols-md,var(--svadmin-desc-cols-sm,2))),minmax(0,1fr))] @[960px]/descriptions:[grid-template-columns:repeat(var(--responsive-columns,var(--svadmin-desc-cols-lg,var(--svadmin-desc-cols-md,3))),minmax(0,1fr))] @[1200px]/descriptions:[grid-template-columns:repeat(var(--responsive-columns,var(--svadmin-desc-cols-xl,var(--svadmin-desc-cols-lg,3))),minmax(0,1fr))]'
+          : gridColsClass === 'svadmin-descriptions-grid-custom'
+            ? 'svadmin-descriptions-grid-custom [grid-template-columns:minmax(0,1fr)] @[520px]/descriptions:[grid-template-columns:repeat(min(2,var(--svadmin-desc-cols,3)),minmax(0,1fr))] @[720px]/descriptions:[grid-template-columns:repeat(var(--svadmin-desc-cols,3),minmax(0,1fr))]'
+            : gridColsClass,
         anatomy.classes.table
       )}
     >
@@ -472,7 +476,8 @@
           class={cn(
             'svadmin-descriptions-item flex flex-col border-border',
             bordered && 'border-b border-e',
-            layout === 'horizontal' && 'svadmin-descriptions-item--horizontal',
+            layout === 'horizontal' && 'svadmin-descriptions-item--horizontal @[420px]/descriptions:flex-row',
+            "@[680px]/descriptions:[&:not([data-span='1'])]:[grid-column:span_var(--svadmin-item-span,1)_/_span_var(--svadmin-item-span,1)]",
             anatomy.classes.row
           )}
         >
@@ -485,7 +490,7 @@
               bordered
                 ? 'bg-muted/40 border-border'
                 : 'bg-transparent text-muted-foreground',
-              layout === 'horizontal' ? 'svadmin-descriptions-label--horizontal' : 'border-b',
+              layout === 'horizontal' ? 'svadmin-descriptions-label--horizontal border-b border-border @[420px]/descriptions:w-36 @[420px]/descriptions:shrink-0 @[420px]/descriptions:border-b-0 @[420px]/descriptions:border-e' : 'border-b',
               anatomy.classes.label
             )}
             style={anatomy.styles.label}
@@ -705,76 +710,3 @@
     {@render children()}
   {/if}
 </div>
-
-<style>
-  .svadmin-pro-descriptions {
-    container-type: inline-size;
-    container-name: svadmin-descriptions;
-  }
-  .svadmin-descriptions-grid {
-    grid-template-columns: repeat(var(--responsive-columns, var(--svadmin-desc-cols-xs, 1)), minmax(0, 1fr));
-  }
-  .svadmin-descriptions-grid-custom {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .svadmin-descriptions-label--horizontal {
-    border-bottom: 1px solid var(--border);
-  }
-  @container svadmin-descriptions (min-width: 420px) {
-    .svadmin-descriptions-item--horizontal {
-      flex-direction: row;
-    }
-    .svadmin-descriptions-label--horizontal {
-      width: 9rem;
-      flex-shrink: 0;
-      border-bottom: 0;
-      border-inline-end: 1px solid var(--border);
-    }
-  }
-  @container svadmin-descriptions (min-width: 520px) {
-    .svadmin-descriptions-grid {
-      grid-template-columns: repeat(var(--responsive-columns, var(--svadmin-desc-cols-sm, var(--svadmin-desc-cols-xs, 1))), minmax(0, 1fr));
-    }
-    .svadmin-descriptions-grid-custom {
-      grid-template-columns: repeat(min(2, var(--svadmin-desc-cols, 3)), minmax(0, 1fr));
-    }
-  }
-  @container svadmin-descriptions (min-width: 720px) {
-    .svadmin-descriptions-grid {
-      grid-template-columns: repeat(var(--responsive-columns, var(--svadmin-desc-cols-md, var(--svadmin-desc-cols-sm, 2))), minmax(0, 1fr));
-    }
-    .svadmin-descriptions-grid-custom {
-      grid-template-columns: repeat(var(--svadmin-desc-cols, 3), minmax(0, 1fr));
-    }
-    .svadmin-descriptions-item[data-span]:not([data-span='1']) {
-      grid-column: span var(--svadmin-item-span, 1) / span var(--svadmin-item-span, 1);
-    }
-  }
-  @container svadmin-descriptions (min-width: 960px) {
-    .svadmin-descriptions-grid {
-      grid-template-columns: repeat(var(--responsive-columns, var(--svadmin-desc-cols-lg, var(--svadmin-desc-cols-md, 3))), minmax(0, 1fr));
-    }
-  }
-  @container svadmin-descriptions (min-width: 1200px) {
-    .svadmin-descriptions-grid {
-      grid-template-columns: repeat(var(--responsive-columns, var(--svadmin-desc-cols-xl, var(--svadmin-desc-cols-lg, 3))), minmax(0, 1fr));
-    }
-  }
-  @supports not (container-type: inline-size) {
-    @media (min-width: 640px) {
-      .svadmin-descriptions-item--horizontal { flex-direction: row; }
-      .svadmin-descriptions-label--horizontal { width: 9rem; flex-shrink: 0; border-bottom: 0; border-inline-end: 1px solid var(--border); }
-      .svadmin-descriptions-grid { grid-template-columns: repeat(var(--responsive-columns, var(--svadmin-desc-cols-sm, var(--svadmin-desc-cols-xs, 1))), minmax(0, 1fr)); }
-      .svadmin-descriptions-grid-custom { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @media (min-width: 768px) {
-      .svadmin-descriptions-grid { grid-template-columns: repeat(var(--responsive-columns, var(--svadmin-desc-cols-md, var(--svadmin-desc-cols-sm, 2))), minmax(0, 1fr)); }
-      .svadmin-descriptions-grid-custom { grid-template-columns: repeat(var(--svadmin-desc-cols, 3), minmax(0, 1fr)); }
-      .svadmin-descriptions-item[data-span]:not([data-span='1']) {
-        grid-column: span var(--svadmin-item-span, 1) / span var(--svadmin-item-span, 1);
-      }
-    }
-    @media (min-width: 1024px) { .svadmin-descriptions-grid { grid-template-columns: repeat(var(--responsive-columns, var(--svadmin-desc-cols-lg, var(--svadmin-desc-cols-md, 3))), minmax(0, 1fr)); } }
-    @media (min-width: 1280px) { .svadmin-descriptions-grid { grid-template-columns: repeat(var(--responsive-columns, var(--svadmin-desc-cols-xl, var(--svadmin-desc-cols-lg, 3))), minmax(0, 1fr)); } }
-  }
-</style>

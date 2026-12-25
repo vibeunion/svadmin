@@ -214,8 +214,8 @@
     <pre class="svadmin-ai-mermaid__code m-0 overflow-x-auto p-3 font-mono text-xs text-foreground" data-testid="mermaid-code-view"><code>{code}</code></pre>
   {:else if !sourceReady}
     <div class="svadmin-ai-mermaid__skeleton flex flex-col gap-2 p-4" role="status" aria-busy="true" data-testid="mermaid-streaming-skeleton">
-      <div class="svadmin-ai-mermaid__skel-bar h-3.5 animate-pulse rounded-[2px] bg-muted" style="width:72%;"></div>
-      <div class="svadmin-ai-mermaid__skel-bar h-3.5 animate-pulse rounded-[2px] bg-muted" style="width:54%;"></div>
+      <div class="svadmin-ai-mermaid__skel-bar h-3.5 w-[72%] animate-pulse rounded-[2px] bg-muted"></div>
+      <div class="svadmin-ai-mermaid__skel-bar h-3.5 w-[54%] animate-pulse rounded-[2px] bg-muted"></div>
       <span class="svadmin-ai-mermaid__skel-caption text-xs text-muted-foreground">Synthesizing diagram topology…</span>
     </div>
   {:else if effectiveSvg}

@@ -309,10 +309,20 @@
     if (!target) return;
     event.preventDefault(); event.stopPropagation(); pair.focus(side === 0 ? 1 : 0, focus.row, target.id);
   }
+  const SVAR_THEME_VARS = '--wx-font-family:var(--font-sans,system-ui);--wx-font-size:var(--svadmin-text-label);--wx-font-size-md:var(--svadmin-text-label);--wx-color-font:var(--foreground,CanvasText);--wx-color-font-alt:var(--muted-foreground,GrayText);--wx-color-primary:var(--primary,Highlight);--wx-color-primary-font:var(--primary-foreground,HighlightText);--wx-background:var(--card,Canvas);--wx-background-alt:var(--muted,Canvas);--wx-background-hover:var(--accent,Canvas);--wx-border:1px solid var(--border,GrayText);--wx-border-medium:1px solid var(--border,GrayText);--wx-border-radius:var(--radius,6px);--wx-table-border:1px solid var(--border,GrayText);--wx-table-cell-border:var(--wx-table-border);--wx-table-header-border:var(--wx-table-border);--wx-table-header-cell-border:var(--wx-table-border);--wx-table-header-background:var(--muted,Canvas);--wx-table-select-background:var(--accent,Highlight);--wx-table-select-focus-background:var(--accent,Highlight);--wx-table-select-color:var(--accent-foreground,CanvasText);--wx-table-fixed-column-border:var(--wx-table-border);--wx-table-fixed-column-right-border:var(--wx-table-border);--wx-input-background:var(--background,Canvas);--wx-input-font-color:var(--foreground,CanvasText);--wx-input-border:var(--wx-border);';
 </script>
 
 <Theme fonts={false}>
-  <div class="svadmin-svar-grid" data-svadmin-svar-grid data-density={density} role="group" aria-label={resolvedLabel} aria-busy={isLoading || pending || morePending} aria-disabled={disabled}>
+  <div
+    class="svadmin-svar-grid min-w-0 bg-[var(--card,Canvas)] font-[family-name:var(--font-sans,system-ui)] text-[var(--foreground,CanvasText)] [&_p]:m-0 [&_p]:p-3 [&_button]:cursor-pointer [&_button]:rounded-[var(--radius,6px)] [&_button]:border [&_button]:border-[var(--border,GrayText)] [&_button]:bg-[var(--card,Canvas)] [&_button]:px-3 [&_button]:py-1.5 [&_button]:text-inherit [&_button:disabled]:cursor-not-allowed [&_button:disabled]:opacity-50 [&_button:focus-visible]:[outline:var(--svadmin-focus-width,2px)_solid_var(--ring,Highlight)] [&_button:focus-visible]:outline-offset-[var(--svadmin-focus-offset,2px)] [&_[role=alert]]:text-[var(--destructive,CanvasText)] [&_.wx-table-tree-toggle]:font-[family-name:system-ui] [&_.wx-table-tree-toggle]:not-italic [&_.wx-sort_i]:font-[family-name:system-ui] [&_.wx-sort_i]:not-italic [&_.wx-sort_.wxi-arrow-up]:before:content-['↑'] [&_.wx-sort_.wxi-arrow-down]:before:content-['↓'] [&_.wx-table-tree-toggle.wxi-menu-right]:before:content-['▸'] [&_.wx-table-tree-toggle.wxi-menu-down]:before:content-['▾']"
+    style={SVAR_THEME_VARS}
+    data-svadmin-svar-grid
+    data-density={density}
+    role="group"
+    aria-label={resolvedLabel}
+    aria-busy={isLoading || pending || morePending}
+    aria-disabled={disabled}
+  >
     {#if !model.ok || !records.ok}<p role="alert">{!model.ok ? model.message : !records.ok ? records.message : ''}</p>
     {:else}
       {#if activeError}<p role="alert">{activeError}</p>
@@ -325,20 +335,20 @@
       {#if branchPending.size}<p role="status">{componentText(i18n, locale, 'svarGrid.loadingChildren')}</p>{/if}
       {#each [...branchErrors] as [key, failure] (key)}<p role="alert">{failure.message}: {failure.id} <button type="button" disabled={disabled} onclick={() => openBranch(key, true)}>{componentText(i18n, locale, 'svarGrid.retryChildren')}</button></p>{/each}
       {#if mounted}
-        {#key dataOwner}<div class="grid-panes" inert={disabled}>
-          <div class="grid-viewport center-pane" data-svar-pane="center" style:height="{height}px" role="region" aria-label={componentText(i18n, locale, 'svarGrid.scrollableColumns')} onkeydowncapture={event => navigatePane(event, 0)}>
+        {#key dataOwner}<div class="grid-panes flex w-full min-w-0 data-[inert]:opacity-60 [&[inert]]:opacity-60" inert={disabled}>
+          <div class="grid-viewport center-pane min-w-0 flex-1" data-svar-pane="center" style:height="{height}px" role="region" aria-label={componentText(i18n, locale, 'svarGrid.scrollableColumns')} onkeydowncapture={event => navigatePane(event, 0)}>
             <Grid columns={model.center} data={activeError || isLoading ? [] : records.rows} tree={treeKey !== undefined}
               split={{ left: freezeLeft }} sizes={{ rowHeight, headerHeight, columnWidth: 160 }} select={selectable} multiselect={selectable} {selectedRows}
               reorder={false} draggableRows={false} undo={false} {...queryProps} {...dynamicProps} init={api => init(api, 0)} />
           </div>
-          {#if freezeRight > 0}<div class="grid-viewport right-pane" data-svar-pane="right" style:height="{height}px" style:width="{model.rightWidth}px" role="region" aria-label={componentText(i18n, locale, 'svarGrid.frozenRightColumns')} onkeydowncapture={event => navigatePane(event, 1)}>
+          {#if freezeRight > 0}<div class="grid-viewport right-pane max-w-[55%] min-w-0 flex-none border-s border-[var(--border,GrayText)] shadow-[-3px_0_6px_color-mix(in_oklab,CanvasText_8%,transparent)]" data-svar-pane="right" style:height="{height}px" style:width="{model.rightWidth}px" role="region" aria-label={componentText(i18n, locale, 'svarGrid.frozenRightColumns')} onkeydowncapture={event => navigatePane(event, 1)}>
             <Grid columns={model.right} data={activeError || isLoading ? [] : rightRows} tree={treeKey !== undefined}
               split={{ left: 0 }} sizes={{ rowHeight, headerHeight, columnWidth: 160 }} select={selectable} multiselect={selectable} {selectedRows}
               reorder={false} draggableRows={false} undo={false} {...queryProps} {...dynamicProps} init={api => init(api, 1)} />
           </div>{/if}
         </div>{/key}
       {:else if !loading && !error}
-        <div class="static-preview"><table><caption>{resolvedFallbackLabel}</caption>
+        <div class="static-preview overflow-x-auto [&_table]:w-full [&_table]:border-collapse [&_th]:border-b [&_th]:border-[var(--border,GrayText)] [&_th]:p-2 [&_th]:text-start [&_td]:border-b [&_td]:border-[var(--border,GrayText)] [&_td]:p-2 [&_td]:text-start [&_caption]:text-start [&_caption]:text-[var(--muted-foreground,GrayText)]"><table><caption>{resolvedFallbackLabel}</caption>
           <thead><tr>{#each model.engineColumns as column, index (column.id)}<th scope="col">{model.columns[index]?.label}</th>{/each}</tr></thead>
           <tbody>{#each records.rows.slice(0, 20) as row (row.id)}<tr>{#each model.engineColumns as column (column.id)}<td>{row[column.id] ?? ''}</td>{/each}</tr>{/each}</tbody>
         </table></div>
@@ -348,39 +358,3 @@
     {/if}
   </div>
 </Theme>
-
-<style>
-  .svadmin-svar-grid {
-    min-width: 0; color: var(--foreground, CanvasText); background: var(--card, Canvas); font-family: var(--font-sans, system-ui);
-    --wx-font-family: var(--font-sans, system-ui); --wx-font-size: var(--svadmin-text-label); --wx-font-size-md: var(--svadmin-text-label);
-    --wx-color-font: var(--foreground, CanvasText); --wx-color-font-alt: var(--muted-foreground, GrayText);
-    --wx-color-primary: var(--primary, Highlight); --wx-color-primary-font: var(--primary-foreground, HighlightText);
-    --wx-background: var(--card, Canvas); --wx-background-alt: var(--muted, Canvas); --wx-background-hover: var(--accent, Canvas);
-    --wx-border: 1px solid var(--border, GrayText); --wx-border-medium: 1px solid var(--border, GrayText); --wx-border-radius: var(--radius, 6px);
-    --wx-table-border: 1px solid var(--border, GrayText); --wx-table-cell-border: var(--wx-table-border);
-    --wx-table-header-border: var(--wx-table-border); --wx-table-header-cell-border: var(--wx-table-border);
-    --wx-table-header-background: var(--muted, Canvas); --wx-table-select-background: var(--accent, Highlight);
-    --wx-table-select-focus-background: var(--accent, Highlight); --wx-table-select-color: var(--accent-foreground, CanvasText);
-    --wx-table-fixed-column-border: var(--wx-table-border); --wx-table-fixed-column-right-border: var(--wx-table-border);
-    --wx-input-background: var(--background, Canvas); --wx-input-font-color: var(--foreground, CanvasText); --wx-input-border: var(--wx-border);
-  }
-  .grid-panes { display: flex; min-width: 0; width: 100%; }
-  .grid-viewport { min-width: 0; }
-  .center-pane { flex: 1; }
-  .right-pane { flex: none; max-width: 55%; border-inline-start: 1px solid var(--border, GrayText); box-shadow: -3px 0 6px color-mix(in oklab, CanvasText 8%, transparent); }
-  .grid-panes[inert] { opacity: 0.6; }
-  p { margin: 0; padding: 0.75rem; }
-  button { font: inherit; color: inherit; background: var(--card, Canvas); border: var(--wx-border); border-radius: var(--radius, 6px); padding: 0.375rem 0.75rem; cursor: pointer; }
-  button:disabled { cursor: not-allowed; opacity: 0.5; }
-  button:focus-visible { outline: var(--svadmin-focus-width, 2px) solid var(--ring, Highlight); outline-offset: var(--svadmin-focus-offset, 2px); }
-  [role='alert'] { color: var(--destructive, CanvasText); }
-  .static-preview { overflow-x: auto; }
-  table { border-collapse: collapse; width: 100%; }
-  th, td { padding: 0.5rem; text-align: start; border-bottom: var(--wx-border); }
-  caption { text-align: start; color: var(--muted-foreground, GrayText); }
-  .svadmin-svar-grid :global(.wx-table-tree-toggle), .svadmin-svar-grid :global(.wx-sort i) { font-family: system-ui; font-style: normal; }
-  .svadmin-svar-grid :global(.wx-sort .wxi-arrow-up)::before { content: '↑'; }
-  .svadmin-svar-grid :global(.wx-sort .wxi-arrow-down)::before { content: '↓'; }
-  .svadmin-svar-grid :global(.wx-table-tree-toggle.wxi-menu-right)::before { content: '▸'; }
-  .svadmin-svar-grid :global(.wx-table-tree-toggle.wxi-menu-down)::before { content: '▾'; }
-</style>

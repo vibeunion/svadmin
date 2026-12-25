@@ -149,9 +149,22 @@
   function resolveStampFillColor(color: string, darkOverride?: string): string {
     if (isDarkSurface) {
       if (darkOverride) return darkOverride;
-      if (color === 'currentColor') return 'rgba(226, 232, 240, 0.78)';
+      if (color === 'currentColor') {
+        if (typeof getComputedStyle !== 'undefined' && typeof document !== 'undefined') {
+          const fg = getComputedStyle(document.documentElement).getPropertyValue('--foreground').trim();
+          if (fg) return fg;
+        }
+        return 'CanvasText';
+      }
     }
-    return color === 'currentColor' ? 'rgba(128, 128, 128, 0.85)' : color;
+    if (color === 'currentColor') {
+      if (typeof getComputedStyle !== 'undefined' && typeof document !== 'undefined') {
+        const muted = getComputedStyle(document.documentElement).getPropertyValue('--muted-foreground').trim();
+        if (muted) return muted;
+      }
+      return 'GrayText';
+    }
+    return color;
   }
 
   setWatermarkContext(() => ({

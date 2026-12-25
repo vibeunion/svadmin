@@ -281,12 +281,12 @@
   }
 
   function resolveOpaqueBg(): string {
-    if (typeof getComputedStyle === 'undefined' || !bodyEl) return 'rgb(255, 255, 255)';
+    if (typeof getComputedStyle === 'undefined' || !bodyEl) return 'Canvas';
     const rootStyle = getComputedStyle(bodyEl);
     const bodyBg = rootStyle.backgroundColor;
-    if (bodyBg && bodyBg !== 'rgba(0, 0, 0, 0)' && bodyBg !== 'transparent') return bodyBg;
+    if (bodyBg && !/^transparent$/i.test(bodyBg) && !/,\s*0\s*\)$/i.test(bodyBg)) return bodyBg;
     const cardVar = rootStyle.getPropertyValue('--card').trim() || getComputedStyle(document.documentElement).getPropertyValue('--background').trim();
-    return cardVar || 'rgb(255, 255, 255)';
+    return cardVar || 'Canvas';
   }
 
   function parseSvgDimension(raw: string | null): number {

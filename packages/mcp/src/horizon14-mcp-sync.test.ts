@@ -299,5 +299,9 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('ApiGatewayRouteCard').components.some((c) => c.name === 'GatewayMeshVectorRetentionWidgets')).toBe(true);
     expect(searchCatalog('@RecallGapPct').components.some((c) => c.name === 'OpenUIGatewayVectorStdlib')).toBe(true);
     expect(searchCatalog('KnowledgeIngestionCard').components.some((c) => c.name === 'KnowledgeIngestionCard')).toBe(true);
+    expect(searchCatalog('TableDropdown').components.some((c) => c.name === 'TableDropdownAndProFormControls')).toBe(true);
+    expect(searchCatalog('DesignTokenAuditCard').components.some((c) => c.name === 'DesignA11yBundleHandoffWidgets')).toBe(true);
+    expect(searchCatalog('@ContrastRatio').components.some((c) => c.name === 'OpenUIDesignA11yPerfStdlib')).toBe(true);
+    expect(searchCatalog('AgentHandoffCard').components.some((c) => c.name === 'AgentHandoffCard')).toBe(true);
   });
 });

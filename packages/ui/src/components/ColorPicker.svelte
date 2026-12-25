@@ -611,10 +611,10 @@
             }
           }}
         >
-          <div class="svadmin-color-panel__sv-white absolute inset-0 rtl:[background:linear-gradient(to_left,var(--color-white,Canvas),transparent)]"></div>
+          <div class="svadmin-color-panel__sv-white absolute inset-0 rtl:[background:linear-gradient(to_left,var(--svadmin-text-white,Canvas),transparent)]"></div>
           <div class="svadmin-color-panel__sv-black absolute inset-0"></div>
           <span
-            class="pointer-events-none absolute h-3 w-3 -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--color-white,Canvas)] shadow"
+            class="pointer-events-none absolute h-3 w-3 -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--svadmin-text-white,Canvas)] shadow"
             style={`inset-inline-start: ${hsva.s}%; top: ${100 - hsva.v}%;`}
           ></span>
         </div>

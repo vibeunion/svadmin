@@ -400,6 +400,54 @@ export function summarizeExtendedEnterpriseWidget(
       html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
     };
   }
+  if (w.type === 'design-token-audit-card') {
+    const pkgs = Array.isArray(p['packages']) ? p['packages'] : [];
+    const parts = pkgs
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['packageName'] ?? '')} ${String(it['zeroStyleComponents'] ?? 0)}/${String(it['totalComponents'] ?? 0)} (${String(it['status'] ?? 'compliant')})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'a11y-contrast-matrix-table') {
+    const pairs = Array.isArray(p['pairs']) ? p['pairs'] : [];
+    const parts = pairs
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['pairName'] ?? '')} ${String(it['contrastRatio'] ?? 0)}:1 [${String(it['status'] ?? 'aa')}]`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'css-bundle-budget-card') {
+    const bundles = Array.isArray(p['bundles']) ? p['bundles'] : [];
+    const parts = bundles
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['entryName'] ?? '')} ${String(it['brotliKb'] ?? 0)}/${String(it['budgetKb'] ?? 0)}KB (${String(it['status'] ?? 'within-budget')})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'agent-handoff-topology-card') {
+    const handoffs = Array.isArray(p['handoffs']) ? p['handoffs'] : [];
+    const parts = handoffs
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['fromAgent'] ?? '')}→${String(it['toAgent'] ?? '')} (${String(it['transferredTokens'] ?? 0)} tok, ${String(it['status'] ?? 'completed')})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
   if (w.type === 'api-gateway-route-card') {
     const routes = Array.isArray(p['routes']) ? p['routes'] : [];
     const parts = routes

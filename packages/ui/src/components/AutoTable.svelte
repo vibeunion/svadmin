@@ -694,7 +694,7 @@
       onGoToPage={goToPage} />
   {/if}
 
-  <div bind:this={tableRegion} class={ghost ? 'svadmin-auto-table__region overflow-hidden bg-transparent' : cardBorderFlags.tableBordered ? 'svadmin-auto-table__region overflow-hidden rounded-lg border border-border bg-card shadow-sm' : 'svadmin-auto-table__region overflow-hidden bg-card'}
+  <div bind:this={tableRegion} class={ghost ? 'svadmin-auto-table__region overflow-hidden bg-transparent [&:fullscreen]:overflow-auto [&:fullscreen]:rounded-none [&:fullscreen]:border-0 [&:fullscreen]:bg-background' : cardBorderFlags.tableBordered ? 'svadmin-auto-table__region overflow-hidden rounded-lg border border-border bg-card shadow-sm [&:fullscreen]:overflow-auto [&:fullscreen]:rounded-none [&:fullscreen]:border-0 [&:fullscreen]:bg-background' : 'svadmin-auto-table__region overflow-hidden bg-card [&:fullscreen]:overflow-auto [&:fullscreen]:rounded-none [&:fullscreen]:border-0 [&:fullscreen]:bg-background'}
     role="region" aria-label="{resource.label} {i18n.t('common.list')}" data-table-density={currentDensity} data-card-bordered={cardBorderFlags.tableBordered ? 'true' : 'false'}>
     {#if listPermission.isLoading || (canRead && query.isLoading && !query.isError)}
       <AutoTableLoadingView {currentDensity} headerGroups={tableModel.tableView.headerGroups} {visibleFields}
@@ -781,10 +781,3 @@
 </div>
 
 <AutoTableOverlays {resourceName} {activeRendering} {detailWorkspace} {detailRecordId} {detailOpen} {quickEditId} {canRead} {canEdit} {confirmOpen} {confirmMessage} {confirmPending} deletePermissionLoading={deletePermission.isLoading} onConfirmDelete={confirmAction} onCancelDelete={deletionModel.cancel} onCloseDetail={closeDetail} onCloseQuickEdit={() => { quickEditId = undefined; }} />
-
-<style>
-  :global(.svadmin-auto-table__desktop) { display: none; }
-  :global(.svadmin-auto-table__mobile) { display: block; }
-  @media (min-width: 48rem) { :global(.svadmin-auto-table__desktop) { display: block; } :global(.svadmin-auto-table__mobile) { display: none; } }
-  .svadmin-auto-table__region:fullscreen { overflow: auto; border: 0; border-radius: 0; background: var(--background); }
-</style>

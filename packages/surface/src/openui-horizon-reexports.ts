@@ -39,5 +39,7 @@ export * from './sso-pool-replica-finops-definitions.js';
 export * from './openui-pool-replica-finops-stdlib.js';
 export * from './k8s-cdn-lineage-rls-definitions.js';
 export * from './openui-k8s-cdn-lineage-stdlib.js';
+export * from './design-a11y-bundle-handoff-definitions.js';
+export * from './openui-design-a11y-perf-stdlib.js';
 export * from './gateway-mesh-vector-retention-definitions.js';
 export * from './openui-gateway-vector-stdlib.js';

@@ -412,6 +412,22 @@ export {
   type MultiTabRouteStateSnapshot,
   type MultiTabTableStateSnapshot,
 } from "./components/multi-tab-route-registry.js";
+export * from './horizon16-exports.js';
+export * from './horizon17-exports.js';
+export {
+  default as TableDropdown,
+  type TableDropdownMenuItem,
+  type TableDropdownProps,
+} from './components/TableDropdown.svelte';
+export {
+  default as ProFormOtp,
+  default as ProFormVerificationCode,
+} from './components/pro-form/ProFormOtp.svelte';
+export {
+  default as ProFormTags,
+  default as ProFormInputTag,
+} from './components/pro-form/ProFormTags.svelte';
+export { default as ProFormTransfer } from './components/pro-form/ProFormTransfer.svelte';
 export {
   isReducedMotionActive,
   resolveWaveEnabled,

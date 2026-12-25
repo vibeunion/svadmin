@@ -287,8 +287,7 @@
     {@const item = currentItem}
     <Dialog.Content
       showCloseButton={false}
-      class="flex flex-col bg-background/95 backdrop-blur-md"
-      style="inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; transform: none; padding: 0; gap: 0; border-radius: 0;"
+      class="inset-0 flex h-dvh max-h-none w-screen max-w-none translate-none flex-col gap-0 rounded-none bg-background/95 p-0 backdrop-blur-md"
       onkeydown={handleKeyDown}
     >
       <!-- Watermark Protection Layer -->

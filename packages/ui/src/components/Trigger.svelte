@@ -510,12 +510,12 @@
     baseClasses: {
       root: cn('svadmin-trigger-wrapper inline-flex', className),
       popup: cn(
-        'svadmin-trigger-popup',
-        effectiveTopLayer && 'svadmin-trigger-popup--top-layer',
-        !isOpen && 'svadmin-trigger-popup--hidden',
+        'svadmin-trigger-popup rounded-[var(--radius-md)] border border-border bg-popover p-[var(--svadmin-space-2)] text-popover-foreground shadow-[var(--svadmin-shadow-overlay)] transition-[opacity,transform] duration-[var(--svadmin-motion-fast)] ease-[var(--svadmin-motion-easing)]',
+        effectiveTopLayer && 'svadmin-trigger-popup--top-layer m-0 inset-auto [transition-behavior:allow-discrete] [transition-property:opacity,transform,overlay,display] duration-[var(--svadmin-motion-fast,140ms)] ease-[var(--svadmin-motion-easing,ease)] [&:popover-open]:translate-y-0 [&:popover-open]:scale-100 [&:popover-open]:opacity-100 starting:[&:popover-open]:translate-y-1 starting:[&:popover-open]:scale-[0.98] starting:[&:popover-open]:opacity-0',
+        !isOpen && 'svadmin-trigger-popup--hidden hidden',
         popupClass,
       ),
-      arrow: 'svadmin-trigger-arrow',
+      arrow: 'svadmin-trigger-arrow pointer-events-none absolute h-2 w-2 rotate-45 border-s border-t border-border bg-popover data-[arrow-side=bottom]:rotate-[225deg] data-[arrow-side=left]:-rotate-45 data-[arrow-side=right]:rotate-[135deg] data-[arrow-side=top]:rotate-45 rtl:data-[arrow-side=bottom]:rotate-[135deg] rtl:data-[arrow-side=left]:rotate-[225deg] rtl:data-[arrow-side=right]:rotate-45 rtl:data-[arrow-side=top]:-rotate-45',
     },
     baseStyles: { root: cssAnchor ? `anchor-name:${anchorToken};` : undefined },
     configClassNames: config.semanticClassNames,
@@ -621,86 +621,3 @@
     </div>
   </PopupPortal>
 {/if}
-
-<style>
-  .svadmin-trigger-popup {
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--popover);
-    color: var(--popover-foreground);
-    box-shadow: var(--svadmin-shadow-overlay);
-    padding: var(--svadmin-space-2);
-    transition:
-      opacity var(--svadmin-motion-fast) var(--svadmin-motion-easing),
-      transform var(--svadmin-motion-fast) var(--svadmin-motion-easing);
-  }
-
-  .svadmin-trigger-popup--top-layer {
-    margin: 0;
-    inset: auto;
-    transition:
-      opacity var(--svadmin-motion-fast, 140ms) var(--svadmin-motion-easing, ease),
-      transform var(--svadmin-motion-fast, 140ms) var(--svadmin-motion-easing, ease),
-      overlay var(--svadmin-motion-fast, 140ms) allow-discrete,
-      display var(--svadmin-motion-fast, 140ms) allow-discrete;
-  }
-
-  .svadmin-trigger-popup--top-layer:popover-open {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-
-  @starting-style {
-    .svadmin-trigger-popup--top-layer:popover-open {
-      opacity: 0;
-      transform: translateY(4px) scale(0.98);
-    }
-  }
-
-  .svadmin-trigger-popup--hidden {
-    display: none;
-  }
-
-  .svadmin-trigger-arrow {
-    position: absolute;
-    width: 8px;
-    height: 8px;
-    background: var(--popover);
-    border-inline-start: 1px solid var(--border);
-    border-block-start: 1px solid var(--border);
-    transform: rotate(45deg);
-    pointer-events: none;
-  }
-
-  .svadmin-trigger-arrow[data-arrow-side='top'] {
-    transform: rotate(45deg);
-  }
-
-  .svadmin-trigger-arrow[data-arrow-side='bottom'] {
-    transform: rotate(225deg);
-  }
-
-  .svadmin-trigger-arrow[data-arrow-side='left'] {
-    transform: rotate(-45deg);
-  }
-
-  .svadmin-trigger-arrow[data-arrow-side='right'] {
-    transform: rotate(135deg);
-  }
-
-  :global([dir='rtl']) .svadmin-trigger-arrow[data-arrow-side='top'] {
-    transform: rotate(-45deg);
-  }
-
-  :global([dir='rtl']) .svadmin-trigger-arrow[data-arrow-side='bottom'] {
-    transform: rotate(135deg);
-  }
-
-  :global([dir='rtl']) .svadmin-trigger-arrow[data-arrow-side='left'] {
-    transform: rotate(225deg);
-  }
-
-  :global([dir='rtl']) .svadmin-trigger-arrow[data-arrow-side='right'] {
-    transform: rotate(45deg);
-  }
-</style>

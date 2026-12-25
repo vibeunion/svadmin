@@ -516,7 +516,7 @@
                   {#if tagRender}
                     {@render tagRender({ label: formattedItem, value: item, closable: !disabled, onClose: () => removeMultipleValue(item) })}
                   {:else}
-                    <span data-date-chip={item} class="inline-flex items-center gap-1 rounded-[2px] bg-[var(--color-bg-2,var(--card))] px-1.5 py-0.5 text-xs text-foreground">
+                    <span data-date-chip={item} class="inline-flex items-center gap-1 rounded-[2px] bg-card px-1.5 py-0.5 text-xs text-foreground">
                       <span>{formattedItem}</span>
                       {#if !disabled}
                         <button
@@ -534,7 +534,7 @@
                 {/each}
                 {#if omittedItems.length > 0}
                   {#if maxTagPlaceholder}
-                    <span data-date-chip-overflow class="inline-flex items-center rounded-[2px] bg-[var(--color-bg-2,var(--card))] px-1.5 py-0.5 text-xs font-medium text-foreground">{maxTagPlaceholder(omittedItems)}</span>
+                    <span data-date-chip-overflow class="inline-flex items-center rounded-[2px] bg-card px-1.5 py-0.5 text-xs font-medium text-foreground">{maxTagPlaceholder(omittedItems)}</span>
                   {:else}
                     <ResponsiveOverflowTagsPopover
                       items={omittedItems.map((raw) => ({ key: raw, label: formatValue(raw) || raw, rawValue: raw }))}
@@ -594,7 +594,7 @@
           </div>
 
         {#if viewMode === 'day' && picker === 'week'}
-          <div class="svadmin-date-picker__weekdays svadmin-date-picker__weekdays--week">
+          <div class="svadmin-date-picker__weekdays svadmin-date-picker__weekdays--week grid grid-cols-[2rem_repeat(7,minmax(0,1fr))] rounded-[var(--border-radius-small,2px)] [&>span]:flex [&>span]:h-8 [&>span]:items-center [&>span]:justify-center [&>span]:text-center [&>span]:text-[length:var(--svadmin-text-body)] [&>span]:leading-none [&>span]:font-medium [&>span]:text-muted-foreground">
             <span>{copy.week}</span>
             {#each weekdays as weekday, index (index)}<span>{weekday}</span>{/each}
           </div>
@@ -604,15 +604,21 @@
               {@const weekDisabled = week.days.every((d) => d.disabled)}
               {@const weekPresetPreview = presetPreviewKey !== null && week.days.some((d) => d.iso === presetPreviewKey)}
               <div
-                class={cn('svadmin-date-picker__week-row', weekPresetPreview && 'is-preset-preview')}
-                class:is-week-selected={weekSelected}
+                class={cn(
+                  'svadmin-date-picker__week-row group/week grid grid-cols-[2rem_repeat(7,minmax(0,1fr))] rounded-[var(--border-radius-small,2px)] hover:bg-[var(--svadmin-fill-2,var(--muted))]',
+                  weekSelected && 'is-week-selected bg-[var(--svadmin-date-picker-cell-active-bg,var(--primary))] text-primary-foreground hover:bg-[var(--svadmin-date-picker-cell-active-bg,var(--primary))]',
+                  weekPresetPreview && 'is-preset-preview bg-[var(--primary-light-1,color-mix(in_srgb,var(--primary)_12%,transparent))] shadow-[inset_0_0_0_1px_var(--primary)]',
+                )}
                 data-week={week.weekKey}
               >
                 <button
                   type="button"
                   disabled={weekDisabled}
                   aria-pressed={weekSelected}
-                  class={cn('svadmin-date-picker__cell svadmin-date-picker__week-num', weekPresetPreview && 'is-preset-preview')}
+                  class={cn(
+                    'svadmin-date-picker__cell svadmin-date-picker__week-num inline-flex min-h-8 cursor-pointer items-center justify-center rounded-[var(--border-radius-small,2px)] border-0 bg-transparent text-[length:var(--svadmin-text-caption,0.75rem)] font-medium text-muted-foreground group-[.is-week-selected]/week:text-primary-foreground disabled:cursor-not-allowed disabled:opacity-100 disabled:text-[var(--svadmin-text-4)]',
+                    weekPresetPreview && 'is-preset-preview bg-[var(--primary-light-1,color-mix(in_srgb,var(--primary)_12%,transparent))] shadow-[inset_0_0_0_1px_var(--primary)]',
+                  )}
                   onclick={() => chooseWeek(week.weekKey, weekDisabled)}
                 >
                   {week.weekNumber}
@@ -622,10 +628,13 @@
                     type="button"
                     disabled={day.disabled}
                     aria-pressed={weekSelected}
-                    class={cn('svadmin-date-picker__cell svadmin-date-picker__day', weekPresetPreview && day.iso === presetPreviewKey && 'is-preset-preview')}
-                    class:is-outside={day.outside}
-                    class:is-today={day.today}
-                    class:is-selected={weekSelected}
+                    class={cn(
+                      'svadmin-date-picker__cell svadmin-date-picker__day relative inline-flex min-h-8 cursor-pointer items-center justify-center rounded-none border-0 bg-transparent pt-0.5 pb-1.5 text-[length:var(--svadmin-text-body)] font-medium text-foreground focus-visible:[outline:var(--svadmin-focus-width)_solid_var(--ring)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-1,var(--background))] disabled:opacity-100 [&>span]:inline-grid [&>span]:h-[24px] [&>span]:min-w-[24px] [&>span]:place-items-center [&>span]:rounded-full [&>span]:leading-none disabled:[&>span]:bg-transparent disabled:[&>span]:text-[var(--svadmin-text-4)] hover:not(:disabled):not(.is-selected):[&>span]:bg-[var(--svadmin-fill-3,var(--border))] hover:not(:disabled):not(.is-selected):[&>span]:text-foreground',
+                      day.outside && 'is-outside [&>span]:text-[var(--svadmin-text-4)]',
+                      day.today && 'is-today after:absolute after:start-1/2 after:-bottom-0.5 after:-ms-0.5 after:h-[4px] after:w-[4px] after:rounded-full after:bg-primary after:content-[""]',
+                      weekSelected && 'is-selected [&>span]:bg-[var(--svadmin-date-picker-cell-active-bg,var(--primary))] [&>span]:text-primary-foreground',
+                      weekPresetPreview && day.iso === presetPreviewKey && 'is-preset-preview bg-[var(--primary-light-1,color-mix(in_srgb,var(--primary)_12%,transparent))] shadow-[inset_0_0_0_1px_var(--primary)]',
+                    )}
                     onclick={() => chooseWeek(week.weekKey, day.disabled)}
                   ><span>{day.day}</span></button>
                 {/each}
@@ -633,24 +642,28 @@
             {/each}
           </div>
         {:else if viewMode === 'day'}
-          <div class="svadmin-date-picker__weekdays">
+          <div class="svadmin-date-picker__weekdays grid grid-cols-7 [&>span]:flex [&>span]:h-8 [&>span]:items-center [&>span]:justify-center [&>span]:text-center [&>span]:text-[length:var(--svadmin-text-body)] [&>span]:leading-none [&>span]:font-medium [&>span]:text-muted-foreground">
             {#each weekdays as weekday, index (index)}<span>{weekday}</span>{/each}
           </div>
-          <div bind:this={panelGridEl} class="svadmin-date-picker__days" role="grid" aria-label={componentText(i18n, activeLocale, 'datePicker.calendarDates')}>
+          <div bind:this={panelGridEl} class="svadmin-date-picker__days grid grid-cols-7" role="grid" aria-label={componentText(i18n, activeLocale, 'datePicker.calendarDates')}>
             {#each days as day (day.iso)}
               {@const isFocusable = day.iso === defaultFocusedIso}
+              {@const isDaySelected = requiresConfirm ? (draftDate === day.iso || day.selected) : day.selected}
               <button
                 type="button"
                 data-iso={day.iso}
                 disabled={day.disabled}
                 tabindex={day.disabled ? -1 : isFocusable ? 0 : -1}
                 aria-pressed={day.selected}
-                class={cn(slots.cell, 'svadmin-date-picker__day')}
+                class={cn(
+                  slots.cell,
+                  'svadmin-date-picker__day relative min-h-8 rounded-none bg-transparent pt-0.5 pb-1.5 focus-visible:[outline:var(--svadmin-focus-width)_solid_var(--ring)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] disabled:bg-[var(--svadmin-fill-1,var(--background))] [&>span]:inline-grid [&>span]:h-[24px] [&>span]:min-w-[24px] [&>span]:place-items-center [&>span]:rounded-full [&>span]:leading-none disabled:[&>span]:bg-transparent disabled:[&>span]:text-[var(--svadmin-text-4)] hover:not(:disabled):not(.is-selected):[&>span]:bg-[var(--svadmin-fill-3,var(--border))] hover:not(:disabled):not(.is-selected):[&>span]:text-foreground',
+                  day.outside && 'is-outside [&>span]:text-[var(--svadmin-text-4)]',
+                  day.today && 'is-today after:absolute after:start-1/2 after:-bottom-0.5 after:-ms-0.5 after:h-[4px] after:w-[4px] after:rounded-full after:bg-primary after:content-[""]',
+                  presetPreviewKey !== null && day.iso === presetPreviewKey && 'is-preset-preview bg-[var(--primary-light-1,color-mix(in_srgb,var(--primary)_12%,transparent))] shadow-[inset_0_0_0_1px_var(--primary)]',
+                  isDaySelected && 'is-selected [&>span]:bg-[var(--svadmin-date-picker-cell-active-bg,var(--primary))] [&>span]:text-primary-foreground',
+                )}
                 style={anatomy.styles.cell}
-                class:is-outside={day.outside}
-                class:is-today={day.today}
-                class:is-preset-preview={presetPreviewKey !== null && day.iso === presetPreviewKey}
-                class:is-selected={requiresConfirm ? (draftDate === day.iso || day.selected) : day.selected}
                 onfocus={() => { focusedIso = day.iso; }}
                 onkeydown={(e) => handleDayKeydown(e, day.iso)}
                 onclick={() => chooseDay(day.iso, day.disabled)}
@@ -674,10 +687,14 @@
                 data-grid-key={item.key}
                 disabled={item.disabled}
                 tabindex={item.disabled ? -1 : item.key === subFocusKey ? 0 : -1}
-                class={cn(slots.cell, subGridConfig.cellHeight)}
+                class={cn(
+                  slots.cell,
+                  subGridConfig.cellHeight,
+                  'hover:not(:disabled):bg-[var(--svadmin-fill-3,var(--border))]',
+                  item.selected && 'is-selected bg-[var(--svadmin-date-picker-cell-active-bg,var(--primary))] text-primary-foreground hover:bg-[var(--svadmin-date-picker-cell-active-bg,var(--primary))]',
+                  presetPreviewKey !== null && item.key === presetPreviewKey && 'is-preset-preview bg-[var(--primary-light-1,color-mix(in_srgb,var(--primary)_12%,transparent))] shadow-[inset_0_0_0_1px_var(--primary)]',
+                )}
                 style={anatomy.styles.cell}
-                class:is-selected={item.selected}
-                class:is-preset-preview={presetPreviewKey !== null && item.key === presetPreviewKey}
                 onfocus={() => { focusedGridKey = item.key; }}
                 onkeydown={(e) => handleSubGridKeydown(e, subKeys, item.key, subGridConfig.cols, () => { if (!item.disabled) item.pick(); })}
                 onclick={() => { if (!item.disabled) item.pick(); }}
@@ -721,35 +738,3 @@
   {/if}
   </div>
 {/if}
-
-<style>
-  .svadmin-date-picker__trigger { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: var(--svadmin-control-h); border: 1px solid var(--svadmin-input-border-color, transparent); border-radius: var(--svadmin-date-picker-trigger-radius, var(--border-radius-small, 2px)); background: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted))); padding: 0 12px; color: var(--foreground); font-size: var(--svadmin-text-body); line-height: 1.5715; text-align: start; cursor: pointer; }
-  .svadmin-date-picker__trigger:hover:not(:disabled):not([data-disabled='true']):not([data-variant='outlined']):not([data-variant='borderless']):not([data-variant='underlined']) { background: var(--svadmin-input-hover-bg, var(--svadmin-fill-3, var(--border))); }
-  .svadmin-date-picker__trigger[data-variant='outlined'] { border-color: var(--border); background: var(--card); }
-  .svadmin-date-picker__trigger:focus-visible { border-color: var(--ring); background: var(--svadmin-input-focus-bg, var(--card)); outline: var(--svadmin-input-focus-ring-width, 0px) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
-  .svadmin-date-picker__trigger:disabled, .svadmin-date-picker__trigger[data-disabled='true'] { cursor: not-allowed; opacity: 1; border-color: transparent; background: var(--svadmin-fill-2, var(--muted)); color: var(--svadmin-text-4); }
-  .svadmin-date-picker__weekdays, .svadmin-date-picker__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  .svadmin-date-picker__weekdays--week, .svadmin-date-picker__week-row { display: grid; grid-template-columns: 2rem repeat(7, minmax(0, 1fr)); border-radius: var(--border-radius-small, 2px); }
-  .svadmin-date-picker__week-row:hover { background: var(--svadmin-fill-2, var(--muted)); }
-  .svadmin-date-picker__week-row.is-week-selected { background: var(--svadmin-date-picker-cell-active-bg, var(--primary)); color: var(--primary-foreground); }
-  .svadmin-date-picker__week-row.is-week-selected .svadmin-date-picker__week-num { color: var(--primary-foreground); }
-  .svadmin-date-picker__week-num { font-size: var(--svadmin-text-caption, 0.75rem); color: var(--muted-foreground); min-height: 32px; }
-  .svadmin-date-picker__weekdays span { display: flex; align-items: center; justify-content: center; height: 32px; color: var(--muted-foreground); font-size: var(--svadmin-text-body); font-weight: 500; line-height: 1; text-align: center; }
-  .svadmin-date-picker__cell { display: inline-flex; align-items: center; justify-content: center; min-height: 2rem; border: 0; border-radius: var(--border-radius-small, 2px); background: transparent; color: var(--foreground); font: inherit; font-size: var(--svadmin-text-body); font-weight: 500; cursor: pointer; }
-  .svadmin-date-picker__cell:hover:not(:disabled):not(.svadmin-date-picker__day) { background: var(--svadmin-fill-3, var(--border)); }
-  .svadmin-date-picker__cell.is-outside:not(.svadmin-date-picker__day) { color: var(--svadmin-text-4); opacity: 1; }
-  .svadmin-date-picker__cell.is-today:not(.svadmin-date-picker__day) { box-shadow: inset 0 0 0 1px var(--primary); }
-  .svadmin-date-picker__cell.is-selected:not(.svadmin-date-picker__day) { background: var(--svadmin-date-picker-cell-active-bg, var(--primary)); color: var(--primary-foreground); }
-  .svadmin-date-picker__cell.is-preset-preview, .svadmin-date-picker__week-row.is-preset-preview { box-shadow: inset 0 0 0 1px var(--primary); background: var(--primary-light-1, color-mix(in srgb, var(--primary) 12%, transparent)); }
-  .svadmin-date-picker__cell:disabled { opacity: 1; color: var(--svadmin-text-4); cursor: not-allowed; }
-  .svadmin-date-picker__day { position: relative; min-height: 32px; padding: 2px 0 6px; border-radius: 0; background: transparent; }
-  .svadmin-date-picker__day > span { display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 24px; line-height: 1; }
-  .svadmin-date-picker__day:hover:not(:disabled):not(.is-selected) > span { background: var(--svadmin-fill-3, var(--border)); color: var(--foreground); }
-  .svadmin-date-picker__day.is-outside > span { color: var(--svadmin-text-4); }
-  .svadmin-date-picker__day.is-selected > span { background: var(--svadmin-date-picker-cell-active-bg, var(--primary)); color: var(--primary-foreground); }
-  .svadmin-date-picker__day.is-today::after { content: ''; position: absolute; bottom: -2px; inset-inline-start: 50%; width: 4px; height: 4px; margin-inline-start: -2px; border-radius: 999px; background: var(--primary); }
-  .svadmin-date-picker__day:disabled { background: var(--svadmin-fill-1, var(--background)); }
-  .svadmin-date-picker__day:disabled > span { background: transparent; color: var(--svadmin-text-4); }
-  .svadmin-date-picker__day:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
-  :global(.svadmin-date-picker-panel) { z-index: 80; }
-</style>

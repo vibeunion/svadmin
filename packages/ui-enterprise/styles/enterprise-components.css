@@ -2,69 +2,22 @@
 
 @layer components {
 .svadmin-gantt.svadmin-gantt,
-.svadmin-kanban__column.svadmin-kanban__column,
-.svadmin-kanban__card.svadmin-kanban__card,
-.svadmin-kanban__composer.svadmin-kanban__composer {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: none;
-}
-.svadmin-gantt.svadmin-gantt,
 .svadmin-kanban.svadmin-kanban {
   color: var(--foreground);
   font-size: var(--svadmin-text-body);
   line-height: var(--svadmin-leading-body);
 }
-.svadmin-gantt > div:first-child {
-  color: var(--foreground);
-  font-size: var(--svadmin-text-section);
-  font-weight: 600;
-}
-.svadmin-kanban.svadmin-kanban { gap: var(--svadmin-space-4); }
-.svadmin-kanban__column.svadmin-kanban__column {
-  background: var(--muted);
-  border-color: var(--border);
-}
-.svadmin-kanban__card.svadmin-kanban__card,
-.svadmin-kanban__composer.svadmin-kanban__composer,
 .svadmin-gantt.svadmin-gantt {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   background: var(--card);
-}
-.svadmin-kanban__card.svadmin-kanban__card:hover { border-color: var(--primary); }
-.svadmin-kanban__count.svadmin-kanban__count {
-  min-width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 2px;
-  background: var(--card);
-  color: var(--muted-foreground);
-  font-size: var(--svadmin-text-caption);
-  font-weight: 500;
-}
-.svadmin-gantt__bar.svadmin-gantt__bar {
-  height: 1.5rem;
-  border-radius: 2px;
   box-shadow: none;
 }
-.svadmin-gantt__head.svadmin-gantt__head,
-.svadmin-gantt__head.svadmin-gantt__head div {
-  min-height: var(--svadmin-table-head-h);
-  color: var(--muted-foreground);
-  font-size: var(--svadmin-text-caption);
-  font-weight: 600;
-  letter-spacing: 0;
+.svadmin-kanban.svadmin-kanban {
+  gap: var(--svadmin-space-4);
 }
-.svadmin-gantt .svadmin-badge,
-.svadmin-kanban .svadmin-badge {
-  border-radius: 2px;
-  font-size: var(--svadmin-text-caption);
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.svadmin-gantt [role="button"],
-.svadmin-gantt [role="group"] { min-height: var(--svadmin-table-head-h); }
 
-.layout-clean-flat[data-theme="default"] :is(.svadmin-gantt, .svadmin-kanban__column, .svadmin-kanban__card, .svadmin-kanban__composer, .svadmin-resource-overview-card) {
+.layout-clean-flat[data-theme="default"] :is(.svadmin-gantt, .svadmin-kanban, .svadmin-resource-overview-card) {
   border-color: var(--border);
   border-radius: var(--radius);
   box-shadow: none;

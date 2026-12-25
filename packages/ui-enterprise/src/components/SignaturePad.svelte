@@ -71,7 +71,7 @@
 
   function setupContext(ctx: CanvasRenderingContext2D) {
     ctx.strokeStyle = strokeColor === 'currentColor'
-      ? (canvasEl ? getComputedStyle(canvasEl).color || 'rgb(24, 24, 27)' : 'rgb(24, 24, 27)')
+      ? (canvasEl ? getComputedStyle(canvasEl).color || 'CanvasText' : 'CanvasText')
       : strokeColor;
     ctx.lineWidth = strokeWidth;
     ctx.lineCap = 'round';
@@ -287,7 +287,7 @@
 
     ctx.drawImage(canvasEl, 0, 0);
     ctx.font = '10px monospace';
-    ctx.fillStyle = 'rgba(113, 113, 122, 0.8)';
+    ctx.fillStyle = (canvasEl ? getComputedStyle(canvasEl).getPropertyValue('--muted-foreground').trim() : '') || 'GrayText';
     ctx.textAlign = 'right';
     const ts = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
     ctx.fillText(`Signed: ${ts} (Verified)`, offscreen.width - 12, offscreen.height - 10);

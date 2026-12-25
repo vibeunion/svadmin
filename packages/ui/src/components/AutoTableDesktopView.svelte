@@ -279,7 +279,7 @@
 <div
   bind:this={desktopTableEl}
   use:tableOverflowDelegate={{ disabled: overflowTooltip === false, ...(typeof overflowTooltip === 'object' ? overflowTooltip : {}) }}
-  class="svadmin-auto-table__desktop"
+  class="svadmin-auto-table__desktop hidden md:block data-[stripe=true]:[&_tbody_tr[data-svadmin-table-row]:nth-child(even):not([data-state=selected]):not(:hover)>td[data-slot=table-cell]]:bg-[var(--svadmin-fill-1,var(--muted))] dark:data-[stripe=true]:[&_tbody_tr[data-svadmin-table-row]:nth-child(even):not([data-state=selected]):not(:hover)>td[data-slot=table-cell]]:bg-muted"
   data-overflow-tooltip={overflowTooltip === false ? undefined : 'true'}
   role={rangeEnabled ? 'application' : undefined}
   tabindex={rangeEnabled ? 0 : undefined}
@@ -731,7 +731,7 @@
   {#if !virtual && !stickyHeader && horizontalScrollWidth > containerViewportWidth + 2}
     <div
       bind:this={stickyScrollbarEl}
-      class="svadmin-sticky-x-scrollbar"
+      class="svadmin-sticky-x-scrollbar sticky bottom-0 z-25 h-3 w-full overflow-x-auto overflow-y-hidden border-t border-border bg-card/86"
       data-testid="svadmin-sticky-horizontal-scrollbar"
       aria-hidden="true"
       onscroll={(e) => {
@@ -749,23 +749,3 @@
     </div>
   {/if}
 </div>
-
-<style>
-  :global(.svadmin-auto-table__desktop[data-stripe="true"] tbody tr[data-svadmin-table-row]:nth-child(even):not([data-state="selected"]):not(:hover) > td[data-slot="table-cell"]) {
-    background: var(--svadmin-fill-1, var(--muted));
-  }
-  :global(:is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"]) .svadmin-auto-table__desktop[data-stripe="true"] tbody tr[data-svadmin-table-row]:nth-child(even):not([data-state="selected"]):not(:hover) > td[data-slot="table-cell"]) {
-    background: var(--color-bg-3, var(--muted));
-  }
-  .svadmin-sticky-x-scrollbar {
-    position: sticky;
-    bottom: 0;
-    z-index: 25;
-    width: 100%;
-    height: 12px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    background: color-mix(in oklch, var(--card) 86%, transparent);
-    border-top: 1px solid var(--border);
-  }
-</style>

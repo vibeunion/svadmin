@@ -4,7 +4,8 @@
   "description": "Modern Tiptap-based rich text editor for Svelte 5 — headless, modular, production-ready",
   "type": "module",
   "sideEffects": [
-    "./dist/styles/editor.css"
+    "./dist/styles/editor.css",
+    "./dist/tailwind.css"
   ],
   "files": [
     "dist",
@@ -33,6 +34,12 @@
       "style": "./dist/styles/editor.css",
       "import": "./dist/styles/editor.css",
       "default": "./dist/styles/editor.css"
+    },
+    "./tailwind.css": {
+      "svelte": "./dist/tailwind.css",
+      "style": "./dist/tailwind.css",
+      "import": "./dist/tailwind.css",
+      "default": "./dist/tailwind.css"
     }
   },
   "peerDependencies": {

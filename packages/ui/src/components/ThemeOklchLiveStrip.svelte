@@ -75,7 +75,7 @@
         aria-pressed={active}
         onclick={() => selectQuickSeed(seed.hex)}
       >
-        <span class="inline-block size-2.5 rounded-full border border-black/10" style:background-color={seed.hex}></span>
+        <span class="inline-block size-2.5 rounded-full border border-foreground/15" style:background-color={seed.hex}></span>
         <span>{isZh ? seed.labelZh : seed.labelEn}</span>
       </button>
     {/each}

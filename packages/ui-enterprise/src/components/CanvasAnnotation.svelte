@@ -121,7 +121,7 @@
       ctx.globalCompositeOperation = 'destination-out';
     } else {
       ctx.globalCompositeOperation = 'source-over';
-      ctx.strokeStyle = getComputedStyle(canvasEl).color || 'rgb(225, 29, 72)';
+      ctx.strokeStyle = getComputedStyle(canvasEl).color || 'Highlight';
     }
 
     if (activeTool === 'pen') {
@@ -146,7 +146,7 @@
       if (last) {
         ctx.putImageData(last, 0, 0);
       }
-      ctx.strokeStyle = getComputedStyle(canvasEl).color || 'rgb(225, 29, 72)';
+      ctx.strokeStyle = getComputedStyle(canvasEl).color || 'Highlight';
       ctx.lineWidth = strokeWidth;
 
       if (activeTool === 'rect') {
@@ -185,7 +185,7 @@
     saveHistory();
     const ctx = canvasEl.getContext('2d');
     if (ctx) {
-      ctx.fillStyle = getComputedStyle(canvasEl).color || 'rgb(225, 29, 72)';
+      ctx.fillStyle = getComputedStyle(canvasEl).color || 'Highlight';
       ctx.font = 'bold 14px sans-serif';
       ctx.fillText(textInputPrompt.trim(), textPos.x, textPos.y);
     }

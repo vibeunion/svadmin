@@ -254,8 +254,7 @@
           {/each}
           {#each snap.pendingSlots as slotRef (slotRef)}
             <div
-              class="svadmin-ai__openui-node svadmin-ai__openui-node--pending flex animate-pulse flex-col gap-0.5 rounded-[4px] border border-dashed border-border bg-background px-2.5 py-2 opacity-75"
-              style="grid-column: span 6 / span 6;"
+              class="svadmin-ai__openui-node svadmin-ai__openui-node--pending col-span-6 flex animate-pulse flex-col gap-0.5 rounded-[4px] border border-dashed border-border bg-background px-2.5 py-2 opacity-75"
               data-testid="live-openui-pending-{slotRef}"
             >
               <span class="svadmin-ai__fence-skeleton-meta font-mono text-[11px] text-muted-foreground">Pending {slotRef}…</span>
