@@ -269,7 +269,7 @@
   class={cn(
     'bg-muted/20 text-foreground',
     layout === 'split'
-      ? 'svadmin-login-shell--split'
+      ? 'svadmin-login-shell--split grid min-h-screen lg:grid-cols-[minmax(20rem,0.88fr)_minmax(0,1.12fr)]'
       : 'flex min-h-screen flex-col items-center justify-center p-4 sm:p-6',
     className,
   )}
@@ -295,8 +295,10 @@
       data-svadmin-login-brand
       data-hero-theme={heroTheme}
       class={cn(
-        'svadmin-login-brand xl:p-12',
-        heroTheme === 'dark-carousel' ? 'svadmin-login-brand--dark' : 'bg-card',
+        'svadmin-login-brand hidden flex-col justify-between border-e border-border p-10 lg:flex xl:p-12',
+        heroTheme === 'dark-carousel'
+          ? 'svadmin-login-brand--dark border-e-[var(--svadmin-menu-dark-border)] bg-[linear-gradient(160deg,var(--svadmin-menu-dark-bg)_0%,color-mix(in_srgb,var(--primary)_26%,var(--svadmin-menu-dark-bg))_100%)] text-[var(--svadmin-menu-dark-fg)]'
+          : 'bg-card',
       )}
     >
       {#if hero}
@@ -308,33 +310,44 @@
           {:else}
             <SvadminLogo size={36} />
           {/if}
-          <span class={cn('text-lg font-semibold', heroTheme === 'dark-carousel' ? 'svadmin-login-brand__title' : 'text-foreground')}>{brandTitle}</span>
+          <span class={cn('text-lg font-semibold', heroTheme === 'dark-carousel' ? 'svadmin-login-brand__title text-[var(--svadmin-menu-dark-fg)]' : 'text-foreground')}>{brandTitle}</span>
         </div>
         {#if heroTheme === 'dark-carousel'}
           <div class="svadmin-login-carousel max-w-sm space-y-5" data-svadmin-login-carousel>
-            <div class="svadmin-login-carousel__visual" aria-hidden="true">
-              <div class="svadmin-login-carousel__bar svadmin-login-carousel__bar--lg"></div>
-              <div class="svadmin-login-carousel__bar svadmin-login-carousel__bar--md"></div>
-              <div class="svadmin-login-carousel__grid">
-                <span></span><span></span><span></span>
+            <div
+              class="svadmin-login-carousel__visual grid gap-3 rounded-md border border-[color-mix(in_srgb,var(--svadmin-menu-dark-fg)_12%,transparent)] bg-[color-mix(in_srgb,var(--svadmin-menu-dark-surface)_78%,transparent)] p-5"
+              aria-hidden="true"
+            >
+              <div class="svadmin-login-carousel__bar svadmin-login-carousel__bar--lg h-2 w-[72%] rounded-full bg-[var(--primary-5,var(--primary))]"></div>
+              <div class="svadmin-login-carousel__bar svadmin-login-carousel__bar--md h-2 w-[48%] rounded-full bg-[color-mix(in_srgb,var(--svadmin-menu-dark-fg)_24%,transparent)]"></div>
+              <div class="svadmin-login-carousel__grid grid grid-cols-3 gap-2 pt-1">
+                <span class="h-11 rounded-[var(--border-radius-small,2px)] border border-[color-mix(in_srgb,var(--svadmin-menu-dark-fg)_10%,transparent)] bg-[color-mix(in_srgb,var(--svadmin-menu-dark-fg)_10%,transparent)]"></span>
+                <span class="h-11 rounded-[var(--border-radius-small,2px)] border border-[color-mix(in_srgb,var(--svadmin-menu-dark-fg)_10%,transparent)] bg-[color-mix(in_srgb,var(--svadmin-menu-dark-fg)_10%,transparent)]"></span>
+                <span class="h-11 rounded-[var(--border-radius-small,2px)] border border-[color-mix(in_srgb,var(--svadmin-menu-dark-fg)_10%,transparent)] bg-[color-mix(in_srgb,var(--svadmin-menu-dark-fg)_10%,transparent)]"></span>
               </div>
             </div>
             {#each slides as slide, idx (slide.title)}
               {#if idx === activeHeroSlide % slides.length}
                 <div class="space-y-2" data-login-slide-index={idx}>
-                  <h2 class="text-xl font-semibold svadmin-login-brand__title">{slide.title}</h2>
-                  <p class="text-sm leading-6 svadmin-login-brand__muted">{slide.description}</p>
+                  <h2 class="svadmin-login-brand__title text-xl font-semibold text-[var(--svadmin-menu-dark-fg)]">{slide.title}</h2>
+                  <p class="svadmin-login-brand__muted text-sm leading-6 text-[var(--svadmin-menu-dark-muted)]">{slide.description}</p>
                 </div>
               {/if}
             {/each}
             <div class="flex items-center gap-2 pt-1" role="tablist" aria-label={isZh ? '特性轮播' : 'Feature slides'}>
               {#each slides as slide, idx (slide.title)}
+                {@const isActiveDot = idx === activeHeroSlide % slides.length}
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={idx === activeHeroSlide % slides.length}
+                  aria-selected={isActiveDot}
                   aria-label={slide.title}
-                  class={cn('svadmin-login-carousel__dot', idx === activeHeroSlide % slides.length && 'is-active')}
+                  class={cn(
+                    'svadmin-login-carousel__dot h-1 cursor-pointer rounded-full border-0 p-0 transition-[width,background-color] duration-200 motion-reduce:transition-none',
+                    isActiveDot
+                      ? 'is-active w-6 bg-[var(--primary-5,var(--primary))]'
+                      : 'w-2 bg-[color-mix(in_srgb,var(--svadmin-menu-dark-fg)_30%,transparent)]',
+                  )}
                   onclick={() => { activeHeroSlide = idx; }}
                 ></button>
               {/each}
@@ -362,7 +375,7 @@
             </ul>
           </div>
         {/if}
-        <p class={cn('text-xs', heroTheme === 'dark-carousel' ? 'svadmin-login-brand__muted' : 'text-muted-foreground')}>{resolvedTagline}</p>
+        <p class={cn('text-xs', heroTheme === 'dark-carousel' ? 'svadmin-login-brand__muted text-[var(--svadmin-menu-dark-muted)]' : 'text-muted-foreground')}>{resolvedTagline}</p>
       {/if}
     </aside>
   {/if}

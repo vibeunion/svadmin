@@ -30,6 +30,9 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'release-rollout-card',
   'design-token-audit-card',
   'slo-burn-rate-card',
+  'cost-allocation-matrix',
+  'incident-oncall-schedule-card',
+  'model-registry-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -99,6 +102,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'waf-threat-rule-table',
   'gpu-cluster-utilization-card',
   'change-freeze-calendar-card',
+  'cost-allocation-matrix',
+  'incident-oncall-schedule-card',
+  'data-quality-rule-table',
+  'model-registry-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

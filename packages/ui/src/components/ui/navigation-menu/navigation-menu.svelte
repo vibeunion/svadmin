@@ -16,7 +16,7 @@
 	bind:ref
 	bind:value
 	data-slot="navigation-menu"
-	class={cn("svadmin-navigation-menu", className)}
+	class={cn("svadmin-navigation-menu relative z-10 flex max-w-max flex-1 items-center justify-center", className)}
 	{...restProps}
 >
 	{@render children?.()}

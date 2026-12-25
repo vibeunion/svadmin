@@ -35,6 +35,7 @@ import K8sCdnLineageRlsSurfaceWidget from './components/K8sCdnLineageRlsSurfaceW
 import DesignA11yBundleHandoffSurfaceWidget from './components/DesignA11yBundleHandoffSurfaceWidget.svelte';
 import GatewayMeshVectorRetentionSurfaceWidget from './components/GatewayMeshVectorRetentionSurfaceWidget.svelte';
 import DoraWafGpuFreezeSurfaceWidget from './components/DoraWafGpuFreezeSurfaceWidget.svelte';
+import FinopsOncallDqModelSurfaceWidget from './components/FinopsOncallDqModelSurfaceWidget.svelte';
 import SloSbomChaosEntitlementSurfaceWidget from './components/SloSbomChaosEntitlementSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
@@ -61,6 +62,7 @@ import { k8sCdnLineageRlsWidgetDefinitions } from './k8s-cdn-lineage-rls-definit
 import { designA11yBundleHandoffWidgetDefinitions } from './design-a11y-bundle-handoff-definitions.js';
 import { gatewayMeshVectorRetentionWidgetDefinitions } from './gateway-mesh-vector-retention-definitions.js';
 import { doraWafGpuFreezeWidgetDefinitions } from './dora-waf-gpu-freeze-definitions.js';
+import { finopsOncallDqModelWidgetDefinitions } from './finops-oncall-dq-model-definitions.js';
 import { sloSbomChaosEntitlementWidgetDefinitions } from './slo-sbom-chaos-entitlement-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
@@ -252,6 +254,9 @@ export function createRichSurfaceCatalog(
   }
   for (const dwgf of doraWafGpuFreezeWidgetDefinitions) {
     components.set(dwgf.type, DoraWafGpuFreezeSurfaceWidget);
+  }
+  for (const fodm of finopsOncallDqModelWidgetDefinitions) {
+    components.set(fodm.type, FinopsOncallDqModelSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

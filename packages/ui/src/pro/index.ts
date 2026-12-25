@@ -103,7 +103,7 @@ export { default as VirtualList, type VirtualListProps } from '../components/Vir
 export * from '../components/pro-form/index.js';
 export { default as AutoForm, type AutoFormProps } from '../components/AutoForm.svelte';
 export { default as JsonSchemaForm } from '../components/JsonSchemaForm.svelte';
-export { default as BetaSchemaForm, type BetaSchemaFormProps } from '../components/BetaSchemaForm.svelte';
+export { default as BetaSchemaForm, default as SchemaForm, type BetaSchemaFormProps } from '../components/BetaSchemaForm.svelte';
 export { default as StepForm, type FormStep } from '../components/StepForm.svelte';
 export { default as StepsForm } from '../components/StepsForm.svelte';
 export { default as ModalStepsForm } from '../components/ModalStepsForm.svelte';
@@ -322,3 +322,4 @@ export * from '../virtual-window.js';
 export { default as CheckTagGroup, type CheckTagGroupProps, type CheckTagOption } from '../components/CheckTagGroup.svelte';
 export { default as DescriptionsItem } from '../components/ProDescriptionsItem.svelte';
 export { default as Compact } from '../components/SpaceCompact.svelte';
+export { default as StatisticDivider, type StatisticDividerProps } from '../components/StatisticDivider.svelte';

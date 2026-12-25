@@ -23,8 +23,8 @@ export { default as ProFormMoney } from './ProFormMoney.svelte';
 export { default as ProFormSelect } from './ProFormSelect.svelte';
 export { default as ProFormTreeSelect } from './ProFormTreeSelect.svelte';
 export { default as ProFormCascader } from './ProFormCascader.svelte';
-export { default as ProFormRadio } from './ProFormRadio.svelte';
-export { default as ProFormCheckbox } from './ProFormCheckbox.svelte';
+export { default as ProFormRadio, default as ProFormRadioGroup } from './ProFormRadio.svelte';
+export { default as ProFormCheckbox, default as ProFormCheckboxGroup } from './ProFormCheckbox.svelte';
 export { default as ProFormSwitch } from './ProFormSwitch.svelte';
 export { default as ProFormDatePicker } from './ProFormDatePicker.svelte';
 export { default as ProFormDateTimePicker } from './ProFormDateTimePicker.svelte';
@@ -47,3 +47,7 @@ export { default as ProFormYearPicker, type ProFormYearPickerProps } from './Pro
 export { default as ProFormWeekPicker, type ProFormWeekPickerProps } from './ProFormWeekPicker.svelte';
 export { default as ProFormMentions, type ProFormMentionsProps } from './ProFormMentions.svelte';
 export { default as ProFormCheckTagGroup, type ProFormCheckTagGroupProps } from './ProFormCheckTagGroup.svelte';
+export { default as ProFormRangeSlider, type ProFormRangeSliderProps } from './ProFormRangeSlider.svelte';
+export { default as ProFormPercent, type ProFormPercentProps } from './ProFormPercent.svelte';
+export { default as ProFormAutoComplete, type ProFormAutoCompleteProps } from './ProFormAutoComplete.svelte';
+export { default as ProFormCheckCardGroup, type ProFormCheckCardGroupProps } from './ProFormCheckCardGroup.svelte';

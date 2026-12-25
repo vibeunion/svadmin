@@ -12,6 +12,6 @@
 <NavigationMenuPrimitive.Item
 	bind:ref
 	data-slot="navigation-menu-item"
-	class={cn("svadmin-navigation-item", className)}
+	class={cn("svadmin-navigation-item relative", className)}
 	{...restProps}
 />

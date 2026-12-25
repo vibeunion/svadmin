@@ -22,6 +22,6 @@
   );
 </script>
 
-<nav aria-label={resolvedLabel} data-slot="pagination" class={cn("svadmin-pagination", className)} {...restProps}>
+<nav aria-label={resolvedLabel} data-slot="pagination" class={cn("svadmin-pagination mx-auto flex w-full justify-center", className)} {...restProps}>
   {@render children?.()}
 </nav>

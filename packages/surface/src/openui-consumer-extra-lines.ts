@@ -592,5 +592,57 @@ export function summarizeExtendedEnterpriseWidget(
       html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
     };
   }
+  if (w.type === 'cost-allocation-matrix') {
+    const cur = typeof p['currency'] === 'string' && p['currency'] ? p['currency'] : '$';
+    const units = Array.isArray(p['allocations']) ? p['allocations'] : [];
+    const parts = units
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => {
+        const tot = Number(it['computeUsd'] ?? 0) + Number(it['aiTokensUsd'] ?? 0) + Number(it['storageUsd'] ?? 0);
+        return `${String(it['businessUnit'] ?? '')} ${cur}${tot}/${cur}${String(it['budgetUsd'] ?? 0)}`;
+      })
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'incident-oncall-schedule-card') {
+    const rots = Array.isArray(p['rotations']) ? p['rotations'] : [];
+    const parts = rots
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['rotationName'] ?? '')} @${String(it['primaryResponder'] ?? '')} (${String(it['handoffRemainingHours'] ?? 0)}h · ${String(it['coverageState'] ?? 'covered')})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'data-quality-rule-table') {
+    const rules = Array.isArray(p['rules']) ? p['rules'] : [];
+    const parts = rules
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['datasetName'] ?? '')} ${String(it['ruleName'] ?? '')} (fail ${String(it['failedRows'] ?? 0)}/${String(it['evaluatedRows'] ?? 0)})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'model-registry-card') {
+    const models = Array.isArray(p['models']) ? p['models'] : [];
+    const parts = models
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['modelName'] ?? '')}:${String(it['versionTag'] ?? '')} (${String(it['trafficWeightPercent'] ?? 0)}% · ${String(it['stage'] ?? 'champion')})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
   return null;
 }

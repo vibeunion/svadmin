@@ -106,3 +106,32 @@ export {
   default as ProFormWeekPicker,
   type ProFormWeekPickerProps,
 } from './components/pro-form/ProFormWeekPicker.svelte';
+
+// Horizon-41 Enterprise UI & ProForm parity exports (StatisticDivider, BetaSchemaForm/SchemaForm, ProFormPercent, ProFormAutoComplete, ProFormRangeSlider, ProFormCheckCardGroup & Group aliases)
+export {
+  default as StatisticDivider,
+  type StatisticDividerProps,
+} from './components/StatisticDivider.svelte';
+export {
+  default as BetaSchemaForm,
+  default as SchemaForm,
+  type BetaSchemaFormProps,
+} from './components/BetaSchemaForm.svelte';
+export {
+  default as ProFormPercent,
+  type ProFormPercentProps,
+} from './components/pro-form/ProFormPercent.svelte';
+export {
+  default as ProFormAutoComplete,
+  type ProFormAutoCompleteProps,
+} from './components/pro-form/ProFormAutoComplete.svelte';
+export {
+  default as ProFormRangeSlider,
+  type ProFormRangeSliderProps,
+} from './components/pro-form/ProFormRangeSlider.svelte';
+export {
+  default as ProFormCheckCardGroup,
+  type ProFormCheckCardGroupProps,
+} from './components/pro-form/ProFormCheckCardGroup.svelte';
+export { default as ProFormCheckboxGroup } from './components/pro-form/ProFormCheckbox.svelte';
+export { default as ProFormRadioGroup } from './components/pro-form/ProFormRadio.svelte';

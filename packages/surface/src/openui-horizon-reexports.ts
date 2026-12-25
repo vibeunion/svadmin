@@ -47,3 +47,5 @@ export * from './slo-sbom-chaos-entitlement-definitions.js';
 export * from './openui-slo-sbom-stdlib.js';
 export * from './dora-waf-gpu-freeze-definitions.js';
 export * from './openui-dora-gpu-waf-stdlib.js';
+export * from './finops-oncall-dq-model-definitions.js';
+export * from './openui-finops-oncall-dq-stdlib.js';

@@ -20,7 +20,11 @@
   <DataState {state} {...definedOptions({ title: message, retry: state === 'error' ? retry : undefined })} />
 {:else}
   {#if state === 'partial' || state === 'readonly'}
-    <div class="svadmin-audit-notice" data-state={state} role="status">
+    <div
+      class="svadmin-audit-notice flex flex-wrap items-center justify-between gap-3 border-s-4 bg-muted px-4 py-3 text-[length:var(--svadmin-text-body)] {state === 'readonly' ? 'border-s-muted-foreground' : 'border-s-warning'}"
+      data-state={state}
+      role="status"
+    >
       <span>{message ?? (state === 'partial'
         ? (i18n.locale === 'zh-CN' ? '部分数据暂不可用' : 'Some data is unavailable')
         : (i18n.locale === 'zh-CN' ? '只读' : 'Read only'))}</span>

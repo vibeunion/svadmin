@@ -12,6 +12,6 @@
 <NavigationMenuPrimitive.List
 	bind:ref
 	data-slot="navigation-menu-list"
-	class={cn("svadmin-navigation-list", className)}
+	class={cn("svadmin-navigation-list m-0 flex flex-1 list-none items-center justify-center gap-1 p-0", className)}
 	{...restProps}
 />

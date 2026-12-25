@@ -725,3 +725,17 @@ export {
   type FineTuningStatus,
   type FineTuningSummaryInput,
 } from './components/FineTuningJobCard.svelte';
+
+// Horizon-41 Lane 3: pure-Tailwind PolicyComplianceScorecard.
+export {
+  default as PolicyComplianceScorecard,
+  computePolicyComplianceSummary,
+  type PolicyComplianceControlItem,
+  type PolicyComplianceFramework,
+  type PolicyComplianceScorecardProps,
+  type PolicyComplianceSemanticSlot,
+  type PolicyComplianceSummary,
+  type PolicyComplianceSummaryInput,
+  type PolicyComplianceVerdict,
+  type PolicyControlStatus,
+} from './components/PolicyComplianceScorecard.svelte';
