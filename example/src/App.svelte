@@ -1,10 +1,31 @@
 <script lang="ts">
   import type { ComponentProps } from 'svelte';
-  import type { AgentProvider, AppListItem, DataProvider, MenuItem, ResourceDefinition } from '@svadmin/core';
+  import type {
+    AgentProvider,
+    AppListItem,
+    DataProvider,
+    MenuItem,
+    ResourceDefinition,
+  } from '@svadmin/core';
+  import {
+    COLOR_THEME_STORAGE_KEY,
+    THEME_STORAGE_KEY,
+    getColorTheme,
+    getTheme,
+    setColorTheme,
+    setTheme,
+  } from '@svadmin/core/theme';
   import { useTranslation } from '@svadmin/core/i18n';
   import AdminApp from '@svadmin/ui/components/AdminApp.svelte';
+  import { Button } from '@svadmin/ui/components/ui/button/index.js';
+  import {
+    DEFAULT_UI_PREFERENCES,
+    UI_PREFERENCES_STORAGE_KEY,
+    resetUiPreferences,
+    uiPreferences,
+  } from '@svadmin/ui/ui-preferences';
   import { setRichTextEditor } from '@svadmin/ui/editor-config';
-  import '@svadmin/ai-elements/ai.css';
+  import { RotateCcw } from '@lucide/svelte';
   import { mockAuthProvider } from './providers/mockAuth';
   import LazyDashboard from './components/LazyDashboard.svelte';
   import LazyResourcePage from './components/LazyResourcePage.svelte';
@@ -36,7 +57,7 @@
     'mail_sent', 'mail_archive', 'mail_snoozed', 'mail_spam', 'mail_trash',
   ] as const;
 
-  // DesignPrinciplesPage and other showcase resources are lazy-loaded via LazyResourcePage
+  // DesignPrinciplesPage and other showcase resources are lazy-loaded via LazyResourcePage.
   setRichTextEditor(LazyRichTextEditor);
 
   const i18n = useTranslation();
@@ -81,85 +102,8 @@
     ...baseResources,
     { name: 'health_office', label: officeLabel, icon: 'file', fields: [], showInMenu: false, canCreate: false, canEdit: false, canDelete: false, canShow: false },
   ]);
-  const groupedTemplateMenu = $derived.by<MenuItem>(() => ({
-    name: 'page_templates',
-    label: currentLocale === 'zh-CN' ? '页面模板' : 'Page Templates',
-    icon: 'layout',
-    href: '/templates',
-    children: [
-      {
-        name: 'templates_dashboard',
-        label: currentLocale === 'zh-CN' ? '数据驾驶舱' : 'Dashboards',
-        icon: 'layout',
-        children: [
-          { name: 'tpl_workplace', label: currentLocale === 'zh-CN' ? '工作台' : 'Workplace', href: '/templates/workplace' },
-          { name: 'tpl_monitor', label: currentLocale === 'zh-CN' ? '实时监控' : 'Monitor', href: '/templates/monitor' },
-          { name: 'tpl_analysis', label: currentLocale === 'zh-CN' ? '转化分析' : 'Analysis', href: '/templates/analysis' },
-          { name: 'tpl_analysis_multi', label: currentLocale === 'zh-CN' ? '多维分析' : 'Multi-dimension', href: '/templates/analysis-multi' },
-        ],
-      },
-      {
-        name: 'templates_list',
-        label: currentLocale === 'zh-CN' ? '列表页' : 'List Pages',
-        icon: 'list',
-        children: [
-          { name: 'tpl_search_table', label: currentLocale === 'zh-CN' ? '查询表格' : 'Search table', href: '/templates/search-table' },
-          { name: 'tpl_card_list', label: currentLocale === 'zh-CN' ? '卡片列表' : 'Card list', href: '/templates/card-list' },
-          { name: 'tpl_basic_list', label: currentLocale === 'zh-CN' ? '标准列表' : 'Basic list', href: '/templates/basic-list' },
-          { name: 'tpl_search_list', label: currentLocale === 'zh-CN' ? '搜索列表' : 'Search list', href: '/templates/search-list' },
-        ],
-      },
-      {
-        name: 'templates_form',
-        label: currentLocale === 'zh-CN' ? '表单页' : 'Form Pages',
-        icon: 'file',
-        children: [
-          { name: 'tpl_basic_form', label: currentLocale === 'zh-CN' ? '基础表单' : 'Basic form', href: '/templates/basic-form' },
-          { name: 'tpl_group_form', label: currentLocale === 'zh-CN' ? '分组表单' : 'Group form', href: '/templates/group-form' },
-          { name: 'tpl_step_form', label: currentLocale === 'zh-CN' ? '分步表单' : 'Step form', href: '/templates/step-form' },
-          { name: 'tpl_advanced_form', label: currentLocale === 'zh-CN' ? '高级表单' : 'Advanced form', href: '/templates/advanced-form' },
-          { name: 'tpl_schema_form', label: currentLocale === 'zh-CN' ? 'Schema 表单' : 'Schema form', href: '/templates/schema-form' },
-        ],
-      },
-      {
-        name: 'templates_profile',
-        label: currentLocale === 'zh-CN' ? '详情与资料页' : 'Profile & Detail',
-        icon: 'user',
-        children: [
-          { name: 'tpl_basic_detail', label: currentLocale === 'zh-CN' ? '基础详情' : 'Basic detail', href: '/templates/basic-detail' },
-          { name: 'tpl_advanced_detail', label: currentLocale === 'zh-CN' ? '高级详情' : 'Advanced detail', href: '/templates/advanced-detail' },
-          { name: 'tpl_basic_profile', label: currentLocale === 'zh-CN' ? '基础资料页' : 'Basic profile', href: '/templates/basic-profile' },
-          { name: 'tpl_advanced_profile', label: currentLocale === 'zh-CN' ? '高级资料页' : 'Advanced profile', href: '/templates/advanced-profile' },
-        ],
-      },
-      {
-        name: 'templates_result_exception',
-        label: currentLocale === 'zh-CN' ? '结果与异常页' : 'Result & Exception',
-        icon: 'alert-triangle',
-        children: [
-          { name: 'tpl_result', label: currentLocale === 'zh-CN' ? '成功页' : 'Result', href: '/templates/result' },
-          { name: 'tpl_result_error', label: currentLocale === 'zh-CN' ? '失败页' : 'Result error', href: '/templates/result-error' },
-          { name: 'tpl_register_result', label: currentLocale === 'zh-CN' ? '注册结果页' : 'Register result', href: '/templates/register-result' },
-          { name: 'tpl_exception_403', label: '403', href: '/templates/exception' },
-          { name: 'tpl_exception_404', label: '404', href: '/templates/exception-404' },
-          { name: 'tpl_exception_500', label: '500', href: '/templates/exception-500' },
-        ],
-      },
-      {
-        name: 'templates_user',
-        label: currentLocale === 'zh-CN' ? '个人中心' : 'User Center',
-        icon: 'settings',
-        children: [
-          { name: 'tpl_profile', label: currentLocale === 'zh-CN' ? '个人页' : 'Profile', href: '/templates/profile' },
-          { name: 'tpl_account_center', label: currentLocale === 'zh-CN' ? '个人中心' : 'Account center', href: '/templates/account-center' },
-          { name: 'tpl_user_info', label: currentLocale === 'zh-CN' ? '用户信息' : 'User info', href: '/templates/user-info' },
-          { name: 'tpl_user_settings', label: currentLocale === 'zh-CN' ? '账号设置' : 'User settings', href: '/templates/user-settings' },
-          { name: 'tpl_login', label: currentLocale === 'zh-CN' ? '登录页' : 'Login', href: '/templates/login' },
-          { name: 'tpl_register', label: currentLocale === 'zh-CN' ? '注册页' : 'Register', href: '/templates/register' },
-        ],
-      },
-    ],
-  }));
+
+
 
   const demoNotifications = $derived([
     {
@@ -210,13 +154,18 @@
   }
 
   const menu = $derived.by<MenuItem[]>(() => [
+    ...(menuCatalogModule ? [menuCatalogModule.createStandardCrudMenu(currentLocale)] : []),
     { name: 'health_office', label: officeLabel, icon: 'file', href: '/health_office' },
     { name: 'workspace_tabs', label: currentLocale === 'zh-CN' ? '多标签工作台' : 'Multi-tab Workspace', icon: 'folder', href: '/workspace' },
     { name: 'workspace_dock', label: currentLocale === 'zh-CN' ? '停靠工作区' : 'Dock Workspace', icon: 'layout', href: '/workspace/dock' },
     { name: 'workspace_generative', label: currentLocale === 'zh-CN' ? '生成式工作台' : 'Generative Workbench', icon: 'bot', href: '/workspace/generative' },
     { name: 'workspace_ecosystem', label: currentLocale === 'zh-CN' ? '高阶交互实验台' : 'Interactive Lab', icon: 'sparkles', href: '/workspace/ecosystem' },
-    groupedTemplateMenu,
-    ...(menuCatalogModule ? menuCatalogModule.createExampleMenu(currentLocale) : []),
+    ...(menuCatalogModule
+      ? [
+        menuCatalogModule.createGroupedTemplateMenu(currentLocale),
+        ...menuCatalogModule.createExampleMenu(currentLocale),
+      ]
+      : []),
   ]);
   const appTitle = 'svadmin example';
   const appList = $derived<AppListItem[]>([
@@ -225,6 +174,13 @@
       desc: currentLocale === 'zh-CN' ? '核心业务资源与仪表盘' : 'Core resource CRUD and KPIs',
       icon: 'dashboard',
       href: '/',
+      group: currentLocale === 'zh-CN' ? '工作台' : 'Workspaces',
+    },
+    {
+      title: currentLocale === 'zh-CN' ? '默认标准 CRUD' : 'Default CRUD',
+      desc: currentLocale === 'zh-CN' ? '零配置原生 ListPage 与 AutoTable 标准样式' : 'Zero-config native ListPage & AutoTable baseline',
+      icon: 'list',
+      href: '/products',
       group: currentLocale === 'zh-CN' ? '工作台' : 'Workspaces',
     },
     {
@@ -258,7 +214,42 @@
   ]);
   const loginHint = $derived(currentLocale === 'zh-CN' ? '已预填演示账号，方便快速测试。' : 'Demo credentials are prefilled for quick testing.');
 
-  // 登录页及首屏挂载不触发真实查询前，延迟加载本地示例库、账号演示模块与库存 AI。
+  // Surface a one-click reset button in the top bar whenever local theme or UI preferences diverge from factory defaults.
+  const hasCustomStyleOverrides = $derived.by(() => {
+    const d = DEFAULT_UI_PREFERENCES;
+    return (
+      getTheme() !== 'light' ||
+      getColorTheme() !== 'default' ||
+      uiPreferences.navigation !== d.navigation ||
+      uiPreferences.navigationTheme !== d.navigationTheme ||
+      uiPreferences.contentWidth !== d.contentWidth ||
+      uiPreferences.surfaceStyle !== d.surfaceStyle ||
+      uiPreferences.densityPreset !== d.densityPreset ||
+      uiPreferences.borderRadiusPx !== d.borderRadiusPx ||
+      uiPreferences.fontSizePx !== d.fontSizePx ||
+      uiPreferences.fontFamilyPreset !== d.fontFamilyPreset ||
+      uiPreferences.customBrandColor !== d.customBrandColor ||
+      uiPreferences.showTabs !== d.showTabs ||
+      uiPreferences.grayMode !== d.grayMode ||
+      uiPreferences.colorWeak !== d.colorWeak ||
+      uiPreferences.highContrast !== d.highContrast
+    );
+  });
+
+  function restoreFactoryDefaultStyle(): void {
+    try {
+      window.localStorage.removeItem(THEME_STORAGE_KEY);
+      window.localStorage.removeItem(COLOR_THEME_STORAGE_KEY);
+      window.localStorage.removeItem(UI_PREFERENCES_STORAGE_KEY);
+    } catch {
+      // Ignore storage removal errors in restricted browser contexts.
+    }
+    resetUiPreferences();
+    setColorTheme('default');
+    setTheme('light');
+  }
+
+  // Defer loading the in-memory sample database, account demo fixtures, and copilot runtime until first query/interaction.
   type InMemoryDbModule = typeof import('./providers/inMemoryDb');
   type AccountDemoModule = typeof import('./providers/accountDemo');
   type MemberDirectoryProvider = NonNullable<ComponentProps<typeof AdminApp>['memberDirectoryProvider']>;
@@ -334,7 +325,7 @@
     },
   };
 
-  // 仅在首次发送对话时按需加载 OpenAI SSE 流式推理适配器、ThoughtChain 追踪器与只读 MCP 库存助手。
+  // Lazy-load the OpenAI SSE streaming adapter, ThoughtChain tracker, and read-only MCP inventory assistant on first message.
   const agentProvider = $derived.by<AgentProvider>(() => {
     const snapshotResources = baseResources;
     let delegatePromise: Promise<AgentProvider> | null = null;
@@ -361,13 +352,13 @@
       };
     }
     pages['design_principles'] = { list: LazyResourcePage };
-    // 仅暴露独立工作区，不为合成报告自动生成通用 CRUD 路由。
+    // Expose only the standalone workspace route without generating generic CRUD routes for synthetic reports.
     pages['health_office'] = { list: LazyOfficeWorkspace };
     return pages;
   });
 
   const pageRoutes = [
-    // 直接打开这些路径时，若菜单项声明了 meta.resource，AdminApp 会按该权限拦截。
+    // When a menu item declares meta.resource, AdminApp enforces resource permissions on direct URL access.
     { path: '/workspace', component: LazyWorkspaceTabs, title: 'Multi-tab Workspace' },
     { path: '/workspace/dock', component: LazyWorkspaceDock, title: 'Dock Workspace' },
     { path: '/workspace/generative', component: LazyGenerativeWorkbench, title: 'Generative Workbench' },
@@ -394,9 +385,8 @@
   {menu}
   {appList}
   title={appTitle}
+  defaultTheme="light"
   bind:locale={currentLocale}
-  showTabs={true}
-  keepAliveTabs={true}
   showFullscreen={true}
   enableLockScreen={true}
   notifications={demoNotifications}
@@ -414,6 +404,20 @@
     hint: loginHint,
   }}
   >
+  {#snippet headerActions()}
+    {#if hasCustomStyleOverrides}
+      <Button
+        variant="outline"
+        size="sm"
+        data-reset-default-style
+        onclick={restoreFactoryDefaultStyle}
+        title={currentLocale === 'zh-CN' ? '检测到本地自定义主题或外观偏好，点击恢复默认样式' : 'Custom local theme or UI preferences active; click to restore default styles'}
+      >
+        <RotateCcw class="size-3.5" />
+        <span>{currentLocale === 'zh-CN' ? '恢复默认样式' : 'Reset style'}</span>
+      </Button>
+    {/if}
+  {/snippet}
   {#snippet aiAssistant({ docked, scope, ownerScope })}
     <LazyChatDialog {docked} {scope} {ownerScope} />
   {/snippet}

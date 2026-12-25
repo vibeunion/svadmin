@@ -389,6 +389,16 @@
 
 {#snippet actions()}
   <div class="flex flex-wrap items-center justify-end gap-2">
+    {#if ['products', 'skus', 'categories', 'suppliers', 'warehouses'].includes(resourceName)}
+      <Button
+        data-switch-default-crud
+        variant="outline"
+        size="sm"
+        onclick={() => void adminContext.navigate(`/${resourceName}`)}
+      >
+        {isZh ? '默认列表视图' : 'Default CRUD'}
+      </Button>
+    {/if}
     <Button data-domain-record-toggle variant="outline" size="sm" aria-expanded={showRecords} onclick={toggleRecords}>
       <Table2 class="size-4" />
       {showRecords ? (isZh ? '收起记录' : 'Hide records') : (isZh ? '查看记录' : 'View records')}

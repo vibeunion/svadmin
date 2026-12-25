@@ -93,6 +93,7 @@ export type {
   AdminPluginDocs,
   AdminResourceDefinition,
   AdminResourceInput,
+  MicroAppRegistration,
   ResolvedAdminConfig,
   ResolvedAdminContextSource,
 } from './admin-config';
@@ -270,10 +271,10 @@ export type {
   MessageStatus, ToolState, AgentProvider, AgentEvent, AgentOptions, ApprovalResponseOptions,
   AdminTool, ToolResult,
 } from './chatProvider.svelte';
-export { provideThemeScope, getTheme, setTheme, toggleTheme, getResolvedTheme, getColorTheme, setColorTheme, getColorThemes, configureTheme, getThemeConfig, clearCssOverrides, builtinPresets, registerColorPreset, getColorPresets, registerColorTheme, exportColorThemes, importColorThemes, registerThemeOwner, updateThemeOwner, unregisterThemeOwner, resetTheme } from './theme.svelte';
+export { THEME_STORAGE_KEY, COLOR_THEME_STORAGE_KEY, provideThemeScope, getTheme, setTheme, toggleTheme, getResolvedTheme, getColorTheme, setColorTheme, getColorThemes, configureTheme, getThemeConfig, clearCssOverrides, builtinPresets, registerColorPreset, getColorPresets, registerColorTheme, exportColorThemes, importColorThemes, registerThemeOwner, updateThemeOwner, unregisterThemeOwner, resetTheme } from './theme.svelte';
 export { deriveColorPreset, deriveSemanticColorScale, exportThemeTokens, generateColorScale, hexContrastRatio, hexLuminance, hexToOklch, interactionRamps, oklchToHex, parseThemeTokens, pickReadableForeground, withPrimaryInteractionRamps } from './color-scale';
 export type { ColorScaleStep, DerivedColorPreset, InteractionRamps, ThemeTokenDocument } from './color-scale';
-export type { ThemeMode, ColorTheme, BuiltinColorTheme, ThemeStrategy, ThemeConfig, ColorPreset, ThemeOwnerOptions, ThemeOwnerToken, ThemeScope } from './theme.svelte';
+export type { ThemeMode, ThemeLayoutPreset, ColorTheme, BuiltinColorTheme, ThemeStrategy, ThemeConfig, ColorPreset, ThemeOwnerOptions, ThemeOwnerToken, ThemeScope } from './theme.svelte';
 export { setUnsavedChanges, getUnsavedChanges, initUnsavedChangesNotifier, resetUnsavedChanges } from './unsaved-changes.svelte';
 export { setAdminOptions, getAdminOptions, getTextTransformers } from './options.svelte';
 export type { AdminOptions, TextTransformers, OvertimeConfig } from './options.svelte';
@@ -328,7 +329,7 @@ export { createPermitAccessControl } from './adapters/permit';
 export type { PermitAdapterOptions, PermitOptions } from './adapters/permit';
 export type { CasbinAdapterOptions } from './adapters/casbin';
 export { downloadData, toCsv, toJson, toXlsx, toXlsxBytes, toPdfBytes, parseCSV } from './data-transfer.svelte';
-export type { ToXlsxBytesOptions, ToPdfBytesOptions } from './data-transfer.svelte';
+export type { DownloadDataOptions, PdfColumnDefinition, ToXlsxBytesOptions, ToPdfBytesOptions, XlsxColumnDefinition, XlsxSheetInput } from './data-transfer.svelte';
 export { parseSpreadsheetClipboard, serializeSpreadsheetClipboard } from './spreadsheet-clipboard';
 export { parseSpreadsheetWorkbook, serializeSpreadsheetWorkbook, snapshotSpreadsheetWorkbook, SPREADSHEET_WORKBOOK_LIMITS } from './spreadsheet-workbook';
 export type { SpreadsheetCellFormat, SpreadsheetSheet, SpreadsheetWorkbook } from './spreadsheet-workbook';
@@ -420,8 +421,12 @@ export type {
 } from './inferencer-openapi';
 export { inferFromDatabaseColumns, inferFromJSONSchema } from './inferencer-schema';
 export type { DatabaseColumnMeta, InferFromDatabaseOptions, JSONSchemaInput, JSONSchemaProperty } from './inferencer-schema';
-export { inferFromGraphQL, GRAPHQL_INTROSPECTION_QUERY } from './inferencer-graphql';
-export type { InferFromGraphQLOptions, GraphQLIntrospectionSchema, GraphQLTypeDescriptor } from './inferencer-graphql';
+export { inferFromGraphQL, parseGraphQLSDL, GRAPHQL_INTROSPECTION_QUERY } from './inferencer-graphql';
+export type {
+  InferFromGraphQLOptions, GraphQLIntrospectionSchema, GraphQLSchemaBody, GraphQLTypeDescriptor,
+  GraphQLFieldDescriptor, GraphQLInputValueDescriptor, GraphQLTypeRef,
+  GraphQLOperationArgument, GraphQLOperationDefinition, GraphQLOperationKind, GraphQLPaginationShape, GraphQLParsedDocument,
+} from './inferencer-graphql';
 export {
   getDefaultFilter, getDefaultSortOrder,
   unionFilters, unionSorters,
@@ -740,6 +745,7 @@ export type {
   RemoteEntryStyle,
   RemoteMicroAppLifecycleContext,
   RemoteMicroAppLifecycles,
+  SandboxCookieIsolationMode,
   SandboxWindow,
   SandboxWindowOptions,
 } from './micro-app';

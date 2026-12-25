@@ -34,11 +34,29 @@ const tailwindCssFirstTargets = {
     entryCss: 'packages/surface/src/tailwind.css',
     expectedImports: ['./styles.css'],
   },
+  'dock-tailwind': {
+    sourceDir: 'packages/dock/src',
+    entryCss: 'packages/dock/src/tailwind.css',
+    expectedImports: [],
+  },
   example: {
     sourceDir: 'example/src',
     entryCss: 'example/src/app.css',
-    expectedImports: ['@svadmin/ui/tailwind.css', '@svadmin/ui-enterprise/tailwind.css'],
-    forbiddenImports: ['@svadmin/ui-enterprise/enterprise.css'],
+    expectedImports: [
+      '@svadmin/ui/tailwind.css',
+      '@svadmin/ui-enterprise/tailwind.css',
+      '@svadmin/ai-elements/tailwind.css',
+      '@svadmin/surface/tailwind.css',
+      '@svadmin/dock/tailwind.css',
+    ],
+    forbiddenImports: [
+      '@svadmin/ui-enterprise/enterprise.css',
+      '@svadmin/ai-elements/ai.css',
+    ],
+    forbiddenSourceImports: [
+      '@svadmin/ui-enterprise/enterprise.css',
+      '@svadmin/ai-elements/ai.css',
+    ],
   },
 };
 
@@ -85,13 +103,20 @@ for (const name of process.argv.slice(2)) {
     );
   }
   const staleAliases = [];
+  const forbiddenSourceHits = [];
   for (const file of readdirSync(source, { recursive: true })) {
     if (!file.endsWith('.svelte') && !file.endsWith('.ts')) continue;
     const content = readFileSync(resolve(source, file), 'utf8');
     for (const [alias] of content.matchAll(/svadmin-u-[a-f0-9]{12}/gu)) {
       staleAliases.push(`${file}:${alias}`);
     }
+    for (const forbiddenSourceImport of target.forbiddenSourceImports ?? []) {
+      if (content.includes(forbiddenSourceImport)) {
+        forbiddenSourceHits.push(`${file}:${forbiddenSourceImport}`);
+      }
+    }
   }
   assert.deepEqual(staleAliases, [], `${name}: retired svadmin-u-* utility aliases found`);
+  assert.deepEqual(forbiddenSourceHits, [], `${name}: legacy stylesheet imports found in source`);
   console.info(`[tailwind-v4-styles] ${name}: zero legacy utility hashes; CSS-first entry verified`);
 }

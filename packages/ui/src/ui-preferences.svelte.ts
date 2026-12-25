@@ -79,7 +79,8 @@ export interface UiPreferences {
   componentTokens?: ComponentTokenOverrides;
 }
 
-const STORAGE_KEY = 'svadmin-ui-preferences';
+export const UI_PREFERENCES_STORAGE_KEY = 'svadmin-ui-preferences';
+const STORAGE_KEY = UI_PREFERENCES_STORAGE_KEY;
 
 export const DEFAULT_UI_PREFERENCES: UiPreferences = Object.freeze({
   navigation: 'side',
