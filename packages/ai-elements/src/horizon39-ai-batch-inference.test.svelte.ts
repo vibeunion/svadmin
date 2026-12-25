@@ -98,7 +98,6 @@ describe('Horizon-39 Wave 3: Zero-<style> Pure-Tailwind BatchInferenceJobCard', 
     const providerView = render(AIProvider, {
       props: {
         locale: 'zh-CN',
-        children: undefined,
       },
     });
     providerView.unmount();
