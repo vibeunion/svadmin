@@ -234,3 +234,19 @@ bridge.send('theme-change', { mode: 'dark' });
 ```
 
 Standalone default-runtime helpers are also exported for singleton usage: `registerMicroApp`, `unregisterMicroApp`, `getMicroApps`, `matchMicroApp`, `mountMicroApp`, `unmountMicroApp`, `updateMicroAppProps`, `syncMicroAppRoute`, and `resetMicroApps`.
+
+## Router, Navigation, i18n, Dictionaries & Shell Context Hooks
+
+| Hook | Category | Purpose |
+| --- | --- | --- |
+| `useGo` | Router | Programmatic route navigation (`push`, `replace`, query/hash composition) |
+| `useBack` | Router | Navigates back one history entry via the active `RouterProvider` |
+| `useNavigation` | Router | High-level resource route helpers (`list`, `create`, `edit`, `show`, `clone`, `listUrl`, etc.) |
+| `useParsed` | Router | Reactive parsed route state (`pathname`, `resource`, `action`, `id`, `params`) |
+| `useLink` & `useGetToPath` | Router | Resolves href strings for resource actions respecting `basePath` and hash/history mode |
+| `useMenu` & `useBreadcrumb` | Navigation | Derives permission-filtered sidebar menu trees and active route breadcrumb trails |
+| `useMeta` & `useKeys` | Query & Context | Merges route/tenant query `meta` payloads and builds canonical TanStack Query cache keys |
+| `useTranslation` | i18n | Reactive `translate(key, params, fallback)`, `getLocale()`, and `changeLocale(locale)` across 16 locales |
+| `useDict` & `useDicts` | Dictionaries | Loads single or batched remote/cached enum dictionaries registered via `provideDictProvider` |
+| `useNotification` | Feedback | Imperative toast/notification dispatcher (`open`, `close`) aligned with the one-event feedback contract |
+| `useThemedLayoutContext` | App Shell | Reads and toggles sidebar collapse, mobile drawer state, and layout density inside `Layout` / `AdminApp` |

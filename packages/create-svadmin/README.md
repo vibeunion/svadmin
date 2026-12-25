@@ -1,8 +1,8 @@
 # @svadmin/create
 
-The official scaffolding CLI for `headless-admin-svelte` (svadmin).
+The official full-lifecycle CLI for `svadmin` (`@svadmin/create`).
 
-Quickly bootstrap a completely configured, headless admin panel project built on Svelte 5, the native-CSS `@svadmin/ui` components, and TanStack Query.
+Quickly bootstrap a completely configured, headless admin panel project built on Svelte 5, the pure-Tailwind CSS v4 `@svadmin/ui` components, TypeBox 1.x contracts, and TanStack Query.
 
 ## Quick Start
 
@@ -291,4 +291,14 @@ must declare them (SvelteKit 2 projects can run `npx sv migrate sveltekit-3`):
 
 ```json
 { "imports": { "#lib": "./src/lib/index.js", "#lib/*": "./src/lib/*" } }
+```
+
+## Design-System Lint, Theme Build & Agent Skill Sync
+
+```bash
+bunx @svadmin/create block list
+bunx @svadmin/create block add search-table --write
+bunx @svadmin/create theme build --seed "#165DFF" --out src/styles/brand-theme.css
+bunx @svadmin/create design-lint src/features --strict
+bunx @svadmin/create setup-agent --target all --mode both --write
 ```

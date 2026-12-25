@@ -178,3 +178,39 @@ const logs = useLogList({ resource: 'orders', action: 'export' });
 
 - 配置 `AuditLogProvider` 时 `useLog` 会等待 `create` 回执；没有 provider 时退化为本地审计 handler，输入沿用同一审计契约校验。
 - `useLogList` 读取 `AuditLogProvider.get`，缓存按资源、动作、租户和认证会话隔离。
+
+## 数据导入导出、实时订阅、资源契约与异步任务 Hook
+
+### 轻量列表、批量导入导出与变更模式
+
+| Hook | 用途 |
+| --- | --- |
+| `useSimpleList` | 面向卡片流与 `ProList` 的轻量级分页/筛选列表控制器（无需完整二维表格列状态） |
+| `useExport` | 基于 `DataProvider.getList` 的分批 CSV 导出器，支持字段映射与导出进度回调 |
+| `useImport` | 带契约校验的 CSV 批量导入器，自动编排 `createMany` / `create` 并汇总行级错误 |
+| `useMutationMode` | 读取当前树级变更模式（`'pessimistic' \| 'optimistic' \| 'undoable'`）及撤销倒计时配置 |
+
+### 实时事件流（`LiveProvider`）
+
+| Hook | 用途 |
+| --- | --- |
+| `useLive` | 获取当前 `AdminApp` 树注册的 `LiveProvider` 实例与连接状态 |
+| `useSubscription` | 订阅指定 `channel` / `resource` 实时变更流（SSE、Ably、Pusher、Supabase Realtime），组件销毁时自动退订 |
+| `usePublish` | 通过 `LiveProvider.publish` 发布强类型实时事件 |
+
+### 资源元数据与契约解析
+
+| Hook | 用途 |
+| --- | --- |
+| `useResource` | 解析当前或指定名称的 `ResourceDefinition` 元数据及增删改查可用操作 |
+| `useResourceContract` | 读取绑定到指定资源的闭合 TypeBox `ResourceContract` |
+| `useResourceParams` | 从当前 `RouterProvider` 提取标准化的 `{ resource, action, id }` 路由参数 |
+
+### 异步后台任务（`TaskProvider`）
+
+| Hook | 用途 |
+| --- | --- |
+| `useTask` | 按 `taskId` 查询单个长耗时后台任务（如 SupaCloud 任务或异步导出作业）状态 |
+| `useTaskList` | 分页查询与按状态筛选后台任务队列 |
+| `useSubmitTask` | 通过 `TaskProvider.submit` 提交带幂等键的异步任务 |
+| `useTaskSubscription` | 实时订阅后台任务的进度百分比与终态变更流 |

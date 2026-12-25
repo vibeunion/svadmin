@@ -1,7 +1,7 @@
 ---
-version: "alpha"
+version: "1.0"
 name: "svadmin Admin UI"
-description: "A neutral admin interface for repeated operational work, implemented with svadmin tokens and shadcn-svelte."
+description: "A neutral admin interface for repeated operational work, implemented with svadmin 3-tier OKLCH tokens, Tailwind CSS v4 single-entry layers, and Bits UI primitives."
 colors:
   background: "#F7F8FA"
   foreground: "#1D2129"
@@ -97,7 +97,7 @@ components:
 
 ## Overview
 
-### Visual update: October 29, 2026
+### Visual baseline: Tailwind CSS v4 Single-Entry & Zero-`<style>` Closure (December 2026)
 
 svadmin is the primary design system. The default canvas, type, radius,
 elevation, and action color follow The published light and dark ramps:
@@ -106,7 +106,7 @@ primary action color `#165DFF`. The same page patterns cover list,
 grouped form, detail, and result pages. shadcn-svelte remains the component
 implementation. This supersedes the Stripe-inspired default below.
 Keep SVAdmin's own branding, semantic tokens, OpenUI contracts and Bits UI behavior.
-Do not install a second component runtime or a second component runtime.
+Do not install a second component runtime.
 App chrome must use explicit anatomy hooks; never style every business `header`.
 Package utilities live in sublayers of `utilities`, so host-authored responsive
 utilities win regardless of lazy package stylesheet load order.
@@ -688,3 +688,4 @@ shell, illustrations, or card wall as a defect.
 - **Live theme tuning, rich pickers, Pro workflows & CLI blocks**: `ThemeSettingsDrawer` and docs `ThemeStudioWidget` expose `borderRadiusPx` (`0–8px`), `fontSizePx` (`13–16px`), `fontFamilyPreset`, orthogonal `densityPreset` (`compact`/`default`/`comfortable`), semantic colors, `grayMode`, `highContrast`, `exportThemeTokens()` (`CSS` / `Tailwind @theme` / `W3C DTCG` / `JSON`), and `importUiPreferencesSnapshot()`. Interactive controls include `NumberInput` (`controls`, `controlsMode`, `formatter`/`parser`, `prefix`/`suffix`, `stringMode`), chunked/directory `FileUpload`, month/year `Calendar`, column `TimePicker`/`TimeRangePicker`/`DateTimePicker` panels, `DateRangePanel`, solid & `linear-gradient` 2D HSV+Alpha `ColorPicker`, `ImagePreviewGroup` gallery lightbox, `create-svadmin --preset enterprise --framework sveltekit` full runnable routes + 19 `add block` templates, and live `@svadmin/ui` docs sandbox (`LiveUiSandbox`).
 - **Control variants, route error isolation & Wave 23–26 parity**: `ConfigProvider.variant` (`ControlVariant`: `'outlined' | 'filled' | 'borderless' | 'underlined'`) flows to `Input`, `Textarea`, `Select`, `NumericInput`, `NumberInput`, `DateTimeInput`, `DatePicker`, `Cascader`, and `TreeSelect`. `AdminApp` isolates route crashes with `isolateRouteErrors` (`ErrorBoundary inline`) and adds `menuHeader`/`menuFooter`/`headerActions` shell slots. `AutoTable` supports `headerFilter`, `multiSort`, `rowClassName`, `onRowClick`, and `onRowDoubleClick`. Form/layout controls include `CheckboxGroup` (+ `LiteCheckboxGroup` SSR parity & `'checkbox-group'` schema mapping), standalone local `AutoComplete`, `showCheckedStrategy` on `Cascader`/`TreeSelect`, 24-grid `ProCardGroup` + `ProCard.colSpan`, `PageContainer` `loading`/`tabBarExtraContent`/`watermark`, and `Steps` `percent` ring + `type="inline"`, paired with live `@svadmin/ui` docs demos (`client:only="svelte"`) and Storybook `play()` assertions.
 - **Wave 27–31 completeness**: `@svadmin/core` adds `createRequestClient()` (`ErrorShowType`, interceptors, single-flight 401 refresh) and `provideInitialState()`/`useInitialState()`. `AutoTable` supports standalone `request` + `fieldDefs`, `summaryColumns`, `childrenColumnName`/`defaultExpandAllRows` tree rows, virtualization, and unified 3-tier density (`compact | default | comfortable`). `@svadmin/ui` adds `App`/`useApp`/`modalConfirm`/`ModalConfirmHost`, `useBreakpoint`, `SliderCaptcha`, `ProFormFieldSet`, `InputSearch`, `ButtonGroup`, `CardMeta`/`CardGrid`, `DropdownButton` (+ `DropdownMenuSub*`), `CheckableTag`, `DirectoryTree`, `StatisticTimer`, `FloatButtonBackTop`, `RadioItem`, `TypographyParagraph`, and `LayoutHeader`/`Sider`/`Content`/`Footer`, while `@svadmin/charts` unifies the 12 core SVG charts (`AreaChart`, `BarChart`, `LineChart`, `PieChart`, `DonutChart`, `GaugeChart`, `RadarChart`, `FunnelChart`, `HeatmapChart`, `WaterfallChart`, `RoseChart`, `ScatterChart`) and the 15 advanced statistical visualizations (27 total). `@svadmin/core/locales` expands to 15 built-in locale packs with `ar-EG`/`he-IL` RTL, Theme Studio RTL toggling, logical directional CSS utilities, 14 Pro CLI blocks (22 total) + `--ssr`, SSR parity fallbacks in `@svadmin/lite`, and auto-generated English/Chinese `api-catalog.md` docs.
+- **Horizon 32–39 pure-Tailwind CSS v4 closure, OpenUI 119 Rich / 181 zero-eval stdlib & AI governance workbench**: Seven workspace packages export self-contained `./tailwind.css` entries (`@svadmin/ui`, `@svadmin/ui-enterprise`, `@svadmin/ai-elements`, `@svadmin/surface`, `@svadmin/editor`, `@svadmin/flow`, `@svadmin/dock`), retiring bespoke BEM and non-engine `<style>` blocks across `1,497/1,498` `.svelte` components (leaving only `NativeCustomizableSelect.svelte` for W3C `@supports (appearance: base-select)` `::picker(select)` rules) with Zero-FOUC theme hydration (`@svadmin/ui/zero-fouc-theme`) and `clean-flat` as the default layout preset. `@svadmin/ui/pro` adds `TableDropdown`, `ProFormOtp` (`ProFormVerificationCode`), `ProFormTags` (`ProFormInputTag`), `ProFormTransfer`, and root `ProList`. `@svadmin/surface` expands to `119` Rich / `131` total generative surface widgets, `181` prototype-safe zero-eval `@*` stdlib functions, zero-`<style>` `compileSurfaceToSvelte` codegen, and 8-channel IM card compilers. `@svadmin/ai-elements` adds enterprise HITL, RAG, and telemetry cards including `ToolApprovalBatchCard`, `CitationVerificationCard`, `ModelRoutingCard`, `AgentSandboxExecutionCard`, `ContextCacheMetricsCard`, `StructuredOutputValidatorCard`, `VoiceSessionTelemetryCard`, `BrowserComputerUseCard`, `KnowledgeIngestionCard`, and `AgentHandoffCard`.

@@ -104,3 +104,21 @@ Disable automatic success feedback when the page renders a completed state:
 ```typescript
 const forgot = useForgotPassword({ successNotification: false });
 ```
+
+## Fine-Grained Authorization & Profile Mutations
+
+| Hook | Purpose | Key Options / Return |
+| --- | --- | --- |
+| `useCan({ resource, action, params })` | Reactive query against `AccessControlProvider.can()` (OpenFGA, Casbin, Cerbos, or RBAC) | Returns `{ data: { can: boolean, reason?: string }, isLoading }` |
+| `useUpdateIdentity()` | Mutates the active operator identity via `AuthProvider.updateIdentity` and invalidates cached identity | Returns TanStack mutation handle (`mutate`, `mutateAsync`, `isPending`) |
+| `useUpdateProfile()` | Updates user profile fields (display name, avatar, locale, metadata) through `AuthProvider` | Returns TanStack mutation handle with automatic toast feedback |
+
+```ts
+import { useCan, useUpdateIdentity, useUpdateProfile } from '@svadmin/core';
+
+const canApprove = useCan(() => ({
+  resource: 'purchase_orders',
+  action: 'approve',
+  params: { id: orderId },
+}));
+```

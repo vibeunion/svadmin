@@ -10,6 +10,19 @@ svadmin ships reusable **enterprise admin building blocks** for real-world back 
 - **Layer A (Headless)**: Pure UI components driven by Props + Callbacks — zero backend coupling
 - **Layer B (Wrapper)**: Optional integration with `AuthProvider` for out-of-the-box experience
 
+Install `@svadmin/ui-enterprise` and import its self-contained Tailwind CSS v4 stylesheet entry after `@svadmin/ui/tailwind.css`:
+
+```bash
+bun add @svadmin/ui-enterprise @svadmin/ui @svadmin/core
+```
+
+```css
+/* src/app.css */
+@import "tailwindcss";
+@import "@svadmin/ui/tailwind.css";
+@import "@svadmin/ui-enterprise/tailwind.css";
+```
+
 ## Production boundary
 
 `AdminApp` accepts a typed `ProviderBundle` for tree-scoped backend capabilities:
@@ -861,7 +874,8 @@ Enterprise dashboard speedometer gauge & responsive metrics grid container suite
 
 ```svelte
 <script lang="ts">
-  import { GaugeChart, MetricGrid, StatisticCard } from '@svadmin/ui';
+  import { MetricGrid, StatisticCard } from '@svadmin/ui';
+  import { GaugeChart } from '@svadmin/charts';
 
   let cpuLoad = 78.5;
   let slaScore = 99.4;
@@ -938,7 +952,8 @@ Enterprise asynchronous background task tracking and long-running job management
 
 ```svelte
 <script lang="ts">
-  import { TaskCenter, type BackgroundTask } from '@svadmin/ui';
+  import { TaskCenter } from '@svadmin/ui';
+  import { type BackgroundTask } from '@svadmin/ui-enterprise';
 
   let tasks: BackgroundTask[] = [
     {
@@ -982,7 +997,8 @@ Mobile and weak-network resilience protection suite:
 
 ```svelte
 <script lang="ts">
-  import { OfflineBanner, OfflineGuard, useNetworkStatus } from '@svadmin/ui';
+  import { OfflineBanner, OfflineGuard } from '@svadmin/ui';
+  import { useNetworkStatus } from '@svadmin/ui-enterprise';
 
   const network = useNetworkStatus();
 </script>
@@ -1536,7 +1552,8 @@ Sensitive data dynamic masking and authorization reveal component for compliance
 
 ```svelte
 <script lang="ts">
-  import { SensitiveDataMask, MaskedText } from '@svadmin/ui';
+  import { SensitiveDataMask } from '@svadmin/ui';
+  import { MaskedText } from '@svadmin/ui-enterprise';
 
   async function checkPermissionAndAudit() {
     // E.g. verify permission or log audit trail
@@ -1593,7 +1610,8 @@ Presentation layer for two-person review (Maker-Checker) of dangerous and irreve
 
 ```svelte
 <script lang="ts">
-  import { DualApprovalGate, type DualApprovalRequest, type DualApprovalState } from '@svadmin/ui';
+  import { DualApprovalGate } from '@svadmin/ui';
+  import { type DualApprovalRequest, type DualApprovalState } from '@svadmin/ui-enterprise';
 
   let open = $state(false);
   let approvalState = $state<DualApprovalState>('idle');
@@ -1661,7 +1679,8 @@ Pure native Web Audio API acoustic feedback and operational sound effects suite:
 
 ```svelte
 <script lang="ts">
-  import { useAudioAlert, AudioFeedbackProvider } from '@svadmin/ui';
+  import { AudioFeedbackProvider } from '@svadmin/ui';
+  import { useAudioAlert } from '@svadmin/ui-enterprise';
 
   const audio = useAudioAlert({ volume: 0.8 });
 
@@ -1722,7 +1741,8 @@ Enterprise business conversion funnel and path flow diagram suite:
 
 ```svelte
 <script lang="ts">
-  import { FunnelChart, type FunnelStageItem } from '@svadmin/ui';
+  import { type FunnelStageItem } from '@svadmin/ui-enterprise';
+  import { FunnelChart } from '@svadmin/charts';
 
   const stages: FunnelStageItem[] = [
     { id: '1', label: 'Page Impressions', value: 120000 },
@@ -1766,7 +1786,8 @@ Enterprise micro-frontend sandbox bridge and cross-origin event bus:
 
 ```svelte
 <script lang="ts">
-  import { MicroAppBridge, useMicroAppEvent } from '@svadmin/ui';
+  import { MicroAppBridge } from '@svadmin/ui';
+  import { useMicroAppEvent } from '@svadmin/ui-enterprise';
 
   const bus = useMicroAppEvent({ channel: 'enterprise_portal' });
 
@@ -1830,7 +1851,8 @@ Time-travel audit snapshot replay and side-by-side revision comparator:
 
 ```svelte
 <script lang="ts">
-  import { SnapshotTimelineReplay, type SnapshotRevision } from '@svadmin/ui';
+  import { SnapshotTimelineReplay } from '@svadmin/ui';
+  import { type SnapshotRevision } from '@svadmin/ui-enterprise';
 
   const revisions: SnapshotRevision[] = [
     {
@@ -1889,7 +1911,8 @@ Dynamic runtime localization patch loader and online translation editor:
 
 ```svelte
 <script lang="ts">
-  import { I18nLanguagePackEditor, useDynamicLocale } from '@svadmin/ui';
+  import { I18nLanguagePackEditor } from '@svadmin/ui';
+  import { useDynamicLocale } from '@svadmin/ui-enterprise';
 
   const i18n = useDynamicLocale();
 </script>
@@ -1957,7 +1980,8 @@ Record-level collaborative discussion stream and threaded annotation drawer:
 
 ```svelte
 <script lang="ts">
-  import { ThreadedCommentDrawer, type ThreadedComment } from '@svadmin/ui';
+  import { ThreadedCommentDrawer } from '@svadmin/ui';
+  import { type ThreadedComment } from '@svadmin/ui-enterprise';
 
   let open = $state(false);
   let comments = $state<ThreadedComment[]>([
@@ -1988,7 +2012,7 @@ Enterprise cross-platform key-value cache and storage adapter suite:
 
 ```svelte
 <script lang="ts">
-  import { useStorageCache, LocalStorageAdapter } from '@svadmin/ui';
+  import { useStorageCache, LocalStorageAdapter } from '@svadmin/ui-enterprise';
 
   const userPrefs = useStorageCache('user_dashboard_prefs', { density: 'comfortable' }, {
     adapter: new LocalStorageAdapter('svadmin_enterprise'),
@@ -2009,7 +2033,8 @@ Deep organization tree transfer and multi-tiered batch assigner:
 
 ```svelte
 <script lang="ts">
-  import { TreeTransferSelect, type TreeTransferSelectNode } from '@svadmin/ui';
+  import { TreeTransferSelect } from '@svadmin/ui';
+  import { type TreeTransferSelectNode } from '@svadmin/ui-enterprise';
 
   const orgTree: TreeTransferSelectNode[] = [
     {
@@ -2070,7 +2095,8 @@ Visual multi-tier approval chain flow builder and node policy designer:
 
 ```svelte
 <script lang="ts">
-  import { ApprovalChainBuilder, type ApprovalChainNode } from '@svadmin/ui';
+  import { ApprovalChainBuilder } from '@svadmin/ui';
+  import { type ApprovalChainNode } from '@svadmin/ui-enterprise';
 
   let chain = $state<ApprovalChainNode[]>([
     { id: 'start', type: 'start', title: 'Initiator', roleName: 'All Employees' },
@@ -2142,7 +2168,8 @@ Enterprise SaaS multi-tenant quota usage and limit progress suite:
 
 ```svelte
 <script lang="ts">
-  import { PlanUsageQuotaBar, type QuotaItem } from '@svadmin/ui';
+  import { PlanUsageQuotaBar } from '@svadmin/ui';
+  import { type QuotaItem } from '@svadmin/ui-enterprise';
 
   const quotas: QuotaItem[] = [
     { id: 'api', label: 'API Request Quota', current: 78500, limit: 100000, unit: 'req' },
@@ -2167,7 +2194,8 @@ Multi-tier pricing plan feature matrix and capability comparison table:
 
 ```svelte
 <script lang="ts">
-  import { TierFeatureComparison, type PricingTier, type FeatureGroup } from '@svadmin/ui';
+  import { TierFeatureComparison } from '@svadmin/ui';
+  import { type PricingTier, type FeatureGroup } from '@svadmin/ui-enterprise';
 
   const tiers: PricingTier[] = [
     { key: 'starter', name: 'Starter', price: '$49', period: 'mo', isCurrent: true },
@@ -2194,7 +2222,8 @@ Enterprise monthly settlement ledger and invoice detail drawer:
 
 ```svelte
 <script lang="ts">
-  import { BillingInvoiceDrawer, type InvoiceData } from '@svadmin/ui';
+  import { BillingInvoiceDrawer } from '@svadmin/ui';
+  import { type InvoiceData } from '@svadmin/ui-enterprise';
 
   let open = $state(false);
   const invoice: InvoiceData = {
@@ -2322,7 +2351,8 @@ Cluster server node health matrix and metric grid:
 
 ```svelte
 <script lang="ts">
-  import { ServerStatusGrid, type ServerNode } from '@svadmin/ui';
+  import { ServerStatusGrid } from '@svadmin/ui';
+  import { type ServerNode } from '@svadmin/ui-enterprise';
 
   const nodes: ServerNode[] = [
     { id: '1', name: 'gateway-sh-01', region: 'cn-shanghai', status: 'healthy', latencyMs: 18, cpuPercent: 35, memoryPercent: 52 },
@@ -3239,7 +3269,8 @@ Create one registry in each application root (and each SSR request) and pass tha
 
 ```svelte
 <script lang="ts">
-  import { FeatureFlagStudio, createFeatureFlagRegistry, useFeatureFlag, type FeatureFlag } from '@svadmin/ui';
+  import { FeatureFlagStudio } from '@svadmin/ui';
+  import { createFeatureFlagRegistry, useFeatureFlag, type FeatureFlag } from '@svadmin/ui-enterprise';
 
   const flags: FeatureFlag[] = [
     { key: 'billing_v2', name: 'Billing Engine V2', enabled: true, percentage: 25, tags: ['billing', 'beta'] },
@@ -3282,7 +3313,8 @@ Enterprise network security IP access rule editor and whitelist/blacklist drawer
 
 ```svelte
 <script lang="ts">
-  import { IpWhitelistDrawer, type IpAccessRule } from '@svadmin/ui';
+  import { IpWhitelistDrawer } from '@svadmin/ui';
+  import { type IpAccessRule } from '@svadmin/ui-enterprise';
 
   let open = $state(false);
   let rules = $state<IpAccessRule[]>([
@@ -3432,7 +3464,8 @@ Enterprise microservice API gateway route orchestrator supporting URI path patte
 
 ```svelte
 <script lang="ts">
-  import { GatewayRouteEditor, type GatewayRouteConfig } from '@svadmin/ui';
+  import { GatewayRouteEditor } from '@svadmin/ui';
+  import { type GatewayRouteConfig } from '@svadmin/ui-enterprise';
 
   let routeConfig = $state<GatewayRouteConfig>({
     id: 'route-order-01',
@@ -3601,7 +3634,8 @@ Enterprise legal contract clause comparison and compliance decision suite:
 
 ```svelte
 <script lang="ts">
-  import { ContractClauseDiffViewer, type ContractClause } from '@svadmin/ui';
+  import { ContractClauseDiffViewer } from '@svadmin/ui';
+  import { type ContractClause } from '@svadmin/ui-enterprise';
 
   let clauses = $state<ContractClause[]>([
     {
@@ -3636,7 +3670,8 @@ Enterprise electronic seal anti-tampering verification and CA certificate inspec
 
 ```svelte
 <script lang="ts">
-  import { ElectronicSealInspector, type ElectronicSealInfo } from '@svadmin/ui';
+  import { ElectronicSealInspector } from '@svadmin/ui';
+  import { type ElectronicSealInfo } from '@svadmin/ui-enterprise';
 
   const seal: ElectronicSealInfo = {
     id: 'seal-001',
@@ -3783,7 +3818,8 @@ Enterprise audiovisual quality inspection and compliance review workbench:
 
 ```svelte
 <script lang="ts">
-  import { AudioVisualInspector, type AudioVisualMediaMeta, type ViolationMarker } from '@svadmin/ui';
+  import { AudioVisualInspector } from '@svadmin/ui';
+  import { type AudioVisualMediaMeta, type ViolationMarker } from '@svadmin/ui-enterprise';
 
   const media: AudioVisualMediaMeta = {
     title: 'Support_Call_Recording_10086.wav',
@@ -3815,7 +3851,8 @@ Enterprise media authenticity forensics, EXIF metadata audit, and blind watermar
 
 ```svelte
 <script lang="ts">
-  import { MediaAuthenticityAuditCard, type MediaAuthenticityData } from '@svadmin/ui';
+  import { MediaAuthenticityAuditCard } from '@svadmin/ui';
+  import { type MediaAuthenticityData } from '@svadmin/ui-enterprise';
 
   const data: MediaAuthenticityData = {
     id: 'media-001',
@@ -3870,7 +3907,8 @@ Multi-cloud and microservice real-time traffic topology and circuit-breaking ins
 
 ```svelte
 <script lang="ts">
-  import { TrafficTopologyInspector, type TopologyNode } from '@svadmin/ui';
+  import { TrafficTopologyInspector } from '@svadmin/ui';
+  import { type TopologyNode } from '@svadmin/ui-enterprise';
 
   const nodes: TopologyNode[] = [
     { id: 'gw-1', label: 'API Ingress Gateway', type: 'gateway', status: 'healthy', qps: 12500, latencyMsP99: 12, errorRatePercent: 0.01 },
@@ -3894,7 +3932,8 @@ Enterprise SSL/TLS digital certificate lifecycle monitor and expiration radar:
 
 ```svelte
 <script lang="ts">
-  import { SslCertificateMonitorCard, type SslCertificateData } from '@svadmin/ui';
+  import { SslCertificateMonitorCard } from '@svadmin/ui';
+  import { type SslCertificateData } from '@svadmin/ui-enterprise';
 
   const cert: SslCertificateData = {
     id: 'cert-1',

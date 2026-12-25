@@ -1,69 +1,74 @@
 ---
-title: Flow 画布
-description: 以可选插件方式添加拖拽节点画布，而不耦合 svadmin 核心
+title: 流程图画布 (@svadmin/flow)
+description: 按需引入纯 Tailwind CSS v4 可拖拽节点画布，不向核心运行时耦合 @xyflow/svelte
 ---
 
-`@svadmin/flow` 是面向 Svelte 5 图编辑器的可选浏览器端包。它提供 Svelte Flow 画布和可访问的模板调色板；图结构、权限、持久化和运行语义仍由宿主应用负责。
-
-它不会把 `@xyflow/svelte` 加入 `@svadmin/core` 或 `@svadmin/ui`；只有需要节点画布的应用才安装它。
+`@svadmin/flow` 是面向 Svelte 5 拓扑与工作流编辑器的可选浏览器端包。它封装了双向绑定的 `FlowCanvas` 与零 `<style>` 纯 Tailwind CSS v4 实现的 `FlowPalette` 节点面板，同时将图的存储模型、权限校验与执行语义保留给宿主应用控制。
 
 ```bash
 bun add @svadmin/flow svelte
 ```
 
-在渲染画布的路由或布局中导入一次样式：
+## 样式集成
 
-```ts
-import '@svadmin/flow/flow.css';
+在 Tailwind CSS v4 项目中（推荐），只需在全局 `src/app.css` 中引入一次 `@svadmin/flow/tailwind.css`，即可自动注册包内组件的 `@source` 扫描路径与 `@layer components` 画布桥接样式：
+
+```css
+/* src/app.css */
+@import "tailwindcss";
+@import "@svadmin/ui/tailwind.css";
+@import "@svadmin/flow/tailwind.css";
 ```
 
-## 构建可拖拽编辑器
+对于未启用 `@tailwindcss/vite` 的独立宿主，仍可单独引入 `@svadmin/flow/flow.css` 画布基础样式。
+
+## 构建可拖拽流程编辑器
 
 ```svelte
 <script lang="ts">
-  import { FlowCanvas, FlowPalette, type FlowEdge, type FlowNode } from '@svadmin/flow';
-  import '@svadmin/flow/flow.css';
+  import {
+    FlowCanvas,
+    FlowPalette,
+    type FlowEdge,
+    type FlowItemDropDetail,
+    type FlowNode,
+    type FlowPaletteItem,
+  } from '@svadmin/flow';
 
   let nodes = $state<FlowNode[]>([
     { id: 'start', type: 'input', position: { x: 80, y: 80 }, data: { label: '开始' } },
   ]);
   let edges = $state<FlowEdge[]>([]);
-  let number = 0;
+  let seq = 0;
 
-  const palette = [
-    { id: 'review', type: 'default', label: '人工审核', data: { label: '人工审核' } },
-    { id: 'finish', type: 'output', label: '结束', data: { label: '结束' } },
+  const palette: FlowPaletteItem[] = [
+    { id: 'review', type: 'default', label: '人工复核', data: { label: '人工复核' } },
+    { id: 'finish', type: 'output', label: '归档完成', data: { label: '归档完成' } },
   ];
 
-  function addNode({ template, position }) {
-    number += 1;
-    nodes = [...nodes, { id: `${template.id}-${number}`, type: template.type, position, data: template.data }];
+  function addNode({ item, position }: FlowItemDropDetail) {
+    seq += 1;
+    nodes = [
+      ...nodes,
+      { id: `${item.id}-${seq}`, type: item.type ?? 'default', position, data: item.data ?? { label: item.label } },
+    ];
   }
 </script>
 
-<div class="editor-layout">
+<div class="grid h-[560px] grid-cols-[220px_minmax(0,1fr)] gap-3">
   <FlowPalette items={palette} />
   <FlowCanvas bind:nodes bind:edges onitemdrop={addNode} showMiniMap />
 </div>
 ```
 
-`FlowPalette` 会写入包专用的 JSON 拖拽负载。放到 `FlowCanvas` 后，`onitemdrop` 会收到选中的模板和 flow 坐标。由宿主创建节点，因而可以分配 ID、限制节点类型并决定数据模型。用户拖拽、连线、选择或删除元素时，画布会同步更新 `nodes` 与 `edges`。
+`FlowPalette` 使用包级 `FLOW_PALETTE_MIME_TYPE` JSON 载荷传输拖拽模板，并原生支持键盘点击插入无障碍交互。节点落入 `FlowCanvas` 时，`onitemdrop` 回调返回模板项及换算后的画布坐标，由宿主负责分配节点 ID 与校验业务规则。
 
 ## 公开 API
 
-| 导出 | 用途 |
+| 导出符号 | 用途 |
 | --- | --- |
-| `FlowCanvas` | 双向绑定的图画布；可选背景、控制器、缩略图和调色板放置回调。 |
-| `FlowPalette` | 仅文本且键盘可访问的调色板，支持点击选择和浏览器拖拽。 |
-| `FlowNode`、`FlowEdge` | Svelte Flow 节点和边的类型别名。 |
-| `FlowPaletteItem`、`FlowItemDropDetail` | 由宿主拥有的调色板与放置契约。 |
-| `encodeFlowPaletteItem`、`decodeFlowPaletteItem`、`readFlowPaletteItem` | 自定义调色板或放置目标的辅助函数。 |
-
-如需可信的自定义组件，可把原生 Svelte Flow 的 `nodeTypes` 和 `edgeTypes` 传给 `FlowCanvas`。宿主工具栏需要 `fitView()` 或 `screenToFlowPosition()` 时，使用 `onready`。
-
-## 安全与持久化边界
-
-- 调色板负载只是 UI 传输数据，不是信任或权限边界。所有待保存图都必须在服务端按不可信输入校验。
-- 本包不会保存、发布、执行或授权图。租户隔离、版本控制、审计、业务状态流转和执行仍由宿主后端负责。
-- 保持在客户端使用；它不是 SSR 图渲染器。
-- 不要将节点标签或模板数据作为原始 HTML 渲染；内置调色板只渲染纯文本。
+| `FlowCanvas` | 零 `<style>` 双向绑定图画布，内置网格背景、缩放控制器、缩略图与拖放接收区 |
+| `FlowPalette` | 纯 Tailwind CSS v4 键盘无障碍节点模板面板，支持拖拽与点击添加 |
+| `FlowNode`、`FlowEdge`、`FlowCanvasApi` | 强类型节点、连线与画布视口控制句柄类型 |
+| `FlowPaletteItem`、`FlowItemDropDetail` | 面板模板项与落点坐标事件契约 |
+| `encodeFlowPaletteItem`、`decodeFlowPaletteItem`、`readFlowPaletteItem`、`FLOW_PALETTE_MIME_TYPE` | 自定义拖拽源/目标的载荷编解码工具函数 |

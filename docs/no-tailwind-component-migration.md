@@ -1,3 +1,5 @@
+> **Historical Architecture Record (Superseded by Horizon 21–39 Tailwind CSS v4 Single-Entry Closure)**: Active applications and packages now use `@tailwindcss/vite` with `@import "tailwindcss";` + `@import "@svadmin/ui/tailwind.css";` (and companion `./tailwind.css` entries). See `DESIGN.md` and `docs/public/design.md` for the authoritative specification.
+
 # Tailwind/OpenUI component migration
 
 本文档已替换旧的 no-Tailwind/Panda 迁移说明。当前方案是 Tailwind v4

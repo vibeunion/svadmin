@@ -88,3 +88,27 @@ result; render a neutral layout and enhance on the client.
 These hooks intentionally cover common admin needs only. Categories that need
 specialized or dependency-heavy implementations are delegated to the Svelte
 ecosystem instead — see [Ecosystem coverage](/guides/ecosystem-coverage/).
+
+## Controlled Storage, Offline Outbox & WebMCP Agent Tools
+
+| Hook | Purpose |
+| --- | --- |
+| `useStorage` | Reactive, TypeBox-validated browser storage hook (scoped by tenant/user identity to prevent cross-account data leaks) |
+| `useScopedOutbox` | Tenant- and user-isolated IndexedDB offline mutation outbox queue with idempotent replay and conflict diagnostics |
+| `useAgentTool` | Registers a Svelte 5 component or workflow action directly onto W3C WebMCP (`document.modelContext`), enforcing `readOnlyHint` / `consequentialHint` confirmation gates and automatic cleanup on unmount |
+
+```ts
+import { Type } from 'typebox';
+import { useAgentTool, useScopedOutbox, useStorage } from '@svadmin/core';
+
+useAgentTool({
+  name: 'orders_prefill_filter',
+  description: 'Prefill order status filter without mutating server records',
+  inputSchema: Type.Object({ status: Type.String() }),
+  annotations: { readOnlyHint: true },
+  execute: async ({ status }) => {
+    activeStatus = status;
+    return { ok: true };
+  },
+});
+```

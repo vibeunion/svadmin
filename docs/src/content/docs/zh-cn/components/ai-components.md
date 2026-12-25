@@ -71,7 +71,7 @@ const chatProvider = {
 组件样式请在应用入口引入：
 
 ```css
-@import '@svadmin/ai-elements/ai.css';
+@import '@svadmin/ai-elements/tailwind.css';
 ```
 
 Vite SSR 应将这个包使用的 Svelte 和 ESM 依赖边界加入 `ssr.noExternal`：
@@ -415,12 +415,12 @@ orchestrator.restoreCheckpoint(cp.id);
 
 ```svelte
 <script lang="ts">
-  import { ChatDialog, type ChatSlashCommand, type ChatMentionEntity } from '@svadmin/ai-elements';
+  import { ChatDialog, type ChatSlashCommandItem, type ChatMentionEntityItem } from '@svadmin/ai-elements';
 
-  const slashCommands: ChatSlashCommand[] = [
+  const slashCommands: ChatSlashCommandItem[] = [
     { id: 'audit', command: 'audit', label: '合规库存巡检', template: '/audit 排查库存异常 SKU ' },
   ];
-  const mentionItems: ChatMentionEntity[] = [
+  const mentionItems: ChatMentionEntityItem[] = [
     { id: 'SKU-101', label: '华东核心仓 #101', resource: 'warehouses' },
   ];
 </script>
@@ -470,3 +470,26 @@ orchestrator.restoreCheckpoint(cp.id);
 
 <ThoughtChain items={tracker.getNodes()} title="智能体执行轨迹" locale="zh" />
 ```
+
+---
+
+## 企业级 AI 治理、RAG、遥测与多智能体交接卡片
+
+`@svadmin/ai-elements` 内全部 `480/480` 个 `.svelte` 组件均已实现零 `<style>` 纯 Tailwind CSS v4 闭环（通过 `@svadmin/ai-elements/tailwind.css` 引入）。可在 `CopilotPanel`、`ChatDialog` 或独立审计工作台中直接组合以下企业级卡片：
+
+| 卡片组件 | 适用场景与核心能力 |
+| --- | --- |
+| `ToolCallCard` / `ThoughtToolResultCard` | 单次工具调用生命周期、入参/返回值折叠检视、耗时徽章与重试回调 |
+| `ToolApprovalBatchCard` | 多工具批量人机协同（HITL）审批门禁，支持 `low \| medium \| high` 风险分级、一键“仅选安全项”、审计备注及批量放行/拒绝 |
+| `ExecutionPlanCard` / `SubagentTaskCard` | 多步执行计划进度跟踪与并行子智能体（Subagent）任务状态监控 |
+| `AgentHandoffCard` | A2A / MCP Sampling / Swarm 跨智能体委派与上下文移交卡片，展示 Token 压缩率、敏感密钥脱敏计数、跳点过滤与人工放行/拦截 |
+| `KnowledgeIngestionCard` / `RetrievalProvenanceCard` | RAG 文档 OCR/AST 解析、切片去重、向量化入库流水线监控（单文档重试/全量重建索引）与检索溯源卡片 |
+| `CitationVerificationCard` | 声明级事实核查与幻觉审计卡片（`supported \| partial \| contradicted \| unverified`），提供接地得分与原文摘录对比抽屉 |
+| `StructuredOutputValidatorCard` | 受限解码与 TypeBox / JSON Schema / OpenUI AST 结构化输出校验器，支持字段路径级错误定位与 `onAutoRepair` |
+| `BrowserComputerUseCard` | 浏览器/GUI 智能体（`playwright-cdp \| cloud-browser \| desktop-vm \| webmcp-dom`）操作轨迹检视器，支持登录/验证码阻塞时操作员一键接管（`onTakeOver`）与恢复 |
+| `AgentSandboxExecutionCard` | 隔离沙箱命令/代码执行终端、退出码、资源配额与产物检视卡片 |
+| `ModelRoutingCard` / `ModelComparisonCard` | 多模型路由与熔断降级检视器（时延优先/成本优先/金丝雀对冲）及多模型输出并排评测卡片 |
+| `ContextBudgetBar` / `ContextCacheMetricsCard` | 上下文窗口预算条与 Prompt 前缀/KV 缓存命中率、节省金额（USD）及首字时延（TTFT）收益卡片 |
+| `VoiceSessionTelemetryCard` | WebRTC / WebSocket-PCM / SIP 全双工实时语音会话遥测卡片（RTT、抖动、丢包率、VAD 打断计数与静音/挂断控制） |
+| `McpServerStatusCard` / `GuardrailPolicyCard` | MCP 服务端连接健康度/工具清单卡片与输入输出安全护栏策略判定卡片 |
+| `MemoryContextCard` / `PromptVariableFormCard` | 作用域长期记忆检视器与强类型 `{{variable}}` 提示词模板参数运行卡片 |

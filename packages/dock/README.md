@@ -1,27 +1,32 @@
-# @svadmin/dock
+# `@svadmin/dock`
 
-Optional split-pane and dockable workspace components.
+Zero-`<style>` pure-Tailwind CSS v4 IDE split-pane and dockable workspace components (`SplitPane`, `DockLayout`, `DockWorkspace`) for Svelte 5 admin consoles.
+
+## Install & Tailwind CSS v4 Entry
 
 ```bash
-bun add @svadmin/dock paneforge
-# full dockable workspace
-bun add @svadmin/dock dockview
+bun add @svadmin/dock
 ```
+
+```css
+/* src/app.css */
+@import "tailwindcss";
+@import "@svadmin/ui/tailwind.css";
+@import "@svadmin/dock/tailwind.css";
+```
+
+## Usage
 
 ```svelte
 <script lang="ts">
-  import { SplitPane } from '@svadmin/dock';
+  import { SplitPane, DockWorkspace } from '@svadmin/dock';
 </script>
 
-<SplitPane panes={[{ id: 'left' }, { id: 'right' }]}>
+<SplitPane panes={[{ id: 'inspector', defaultSize: 28 }, { id: 'canvas', defaultSize: 72 }]}>
   {#snippet children(pane)}
-    <div>{pane.id}</div>
+    <div class="h-full p-3">{pane.id}</div>
   {/snippet}
 </SplitPane>
 ```
 
-Use `DockLayout` when tabs, split groups, drag-and-drop docking and layout
-serialization are required. Pass `storageKey` to persist and restore the layout
-automatically, or use `DockWorkspace` for the toolbar and workspace shell.
-
-Both engines are optional peer dependencies.
+License: MIT

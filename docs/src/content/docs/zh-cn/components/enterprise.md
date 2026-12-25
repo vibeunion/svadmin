@@ -10,6 +10,19 @@ svadmin 提供面向真实管理后台的**企业能力构建块**。组件和 P
 - **Layer A（无头层）**：纯 UI 组件，通过 Props + Callbacks 驱动 — 不耦合任何后端
 - **Layer B（封装层）**：可选的 `AuthProvider` 集成，实现开箱即用
 
+安装并引入自包含的 Tailwind CSS v4 企业组件样式入口：
+
+```bash
+bun add @svadmin/ui-enterprise @svadmin/ui @svadmin/core
+```
+
+```css
+/* src/app.css */
+@import "tailwindcss";
+@import "@svadmin/ui/tailwind.css";
+@import "@svadmin/ui-enterprise/tailwind.css";
+```
+
 ## 生产边界
 
 `AdminApp` 支持通过有类型的 `ProviderBundle` 向当前组件树注入后端能力：
@@ -629,7 +642,8 @@ const fields: FieldDefinition[] = [
 
 ```svelte
 <script lang="ts">
-  import { GaugeChart, MetricGrid, StatisticCard } from '@svadmin/ui';
+  import { MetricGrid, StatisticCard } from '@svadmin/ui';
+  import { GaugeChart } from '@svadmin/charts';
 
   let cpuLoad = 78.5;
   let slaScore = 99.4;
@@ -706,7 +720,8 @@ const fields: FieldDefinition[] = [
 
 ```svelte
 <script lang="ts">
-  import { TaskCenter, type BackgroundTask } from '@svadmin/ui';
+  import { TaskCenter } from '@svadmin/ui';
+  import { type BackgroundTask } from '@svadmin/ui-enterprise';
 
   let tasks: BackgroundTask[] = [
     {
@@ -750,7 +765,8 @@ const fields: FieldDefinition[] = [
 
 ```svelte
 <script lang="ts">
-  import { OfflineBanner, OfflineGuard, useNetworkStatus } from '@svadmin/ui';
+  import { OfflineBanner, OfflineGuard } from '@svadmin/ui';
+  import { useNetworkStatus } from '@svadmin/ui-enterprise';
 
   const network = useNetworkStatus();
 </script>
@@ -1304,7 +1320,8 @@ const fields: FieldDefinition[] = [
 
 ```svelte
 <script lang="ts">
-  import { SensitiveDataMask, MaskedText } from '@svadmin/ui';
+  import { SensitiveDataMask } from '@svadmin/ui';
+  import { MaskedText } from '@svadmin/ui-enterprise';
 
   async function checkPermissionAndAudit() {
     console.log('用户请求查看明文，核验操作权限');
@@ -1360,7 +1377,8 @@ const fields: FieldDefinition[] = [
 
 ```svelte
 <script lang="ts">
-  import { DualApprovalGate, type DualApprovalRequest, type DualApprovalState } from '@svadmin/ui';
+  import { DualApprovalGate } from '@svadmin/ui';
+  import { type DualApprovalRequest, type DualApprovalState } from '@svadmin/ui-enterprise';
 
   let open = $state(false);
   let approvalState = $state<DualApprovalState>('idle');
@@ -1428,7 +1446,8 @@ const fields: FieldDefinition[] = [
 
 ```svelte
 <script lang="ts">
-  import { useAudioAlert, AudioFeedbackProvider } from '@svadmin/ui';
+  import { AudioFeedbackProvider } from '@svadmin/ui';
+  import { useAudioAlert } from '@svadmin/ui-enterprise';
 
   const audio = useAudioAlert({ volume: 0.8 });
 
@@ -1489,7 +1508,8 @@ const fields: FieldDefinition[] = [
 
 ```svelte
 <script lang="ts">
-  import { FunnelChart, type FunnelStageItem } from '@svadmin/ui';
+  import { type FunnelStageItem } from '@svadmin/ui-enterprise';
+  import { FunnelChart } from '@svadmin/charts';
 
   const stages: FunnelStageItem[] = [
     { id: '1', label: '线索访问', value: 120000 },
@@ -1533,7 +1553,8 @@ SQL / JSON Schema 可视化逆向建模与资源生成器：
 
 ```svelte
 <script lang="ts">
-  import { MicroAppBridge, useMicroAppEvent } from '@svadmin/ui';
+  import { MicroAppBridge } from '@svadmin/ui';
+  import { useMicroAppEvent } from '@svadmin/ui-enterprise';
 
   const bus = useMicroAppEvent({ channel: 'enterprise_portal' });
 
@@ -1597,7 +1618,8 @@ SQL / JSON Schema 可视化逆向建模与资源生成器：
 
 ```svelte
 <script lang="ts">
-  import { SnapshotTimelineReplay, type SnapshotRevision } from '@svadmin/ui';
+  import { SnapshotTimelineReplay } from '@svadmin/ui';
+  import { type SnapshotRevision } from '@svadmin/ui-enterprise';
 
   const revisions: SnapshotRevision[] = [
     {
@@ -1656,7 +1678,8 @@ SQL / JSON Schema 可视化逆向建模与资源生成器：
 
 ```svelte
 <script lang="ts">
-  import { I18nLanguagePackEditor, useDynamicLocale } from '@svadmin/ui';
+  import { I18nLanguagePackEditor } from '@svadmin/ui';
+  import { useDynamicLocale } from '@svadmin/ui-enterprise';
 
   const i18n = useDynamicLocale();
 </script>
@@ -1724,7 +1747,8 @@ SQL / JSON Schema 可视化逆向建模与资源生成器：
 
 ```svelte
 <script lang="ts">
-  import { ThreadedCommentDrawer, type ThreadedComment } from '@svadmin/ui';
+  import { ThreadedCommentDrawer } from '@svadmin/ui';
+  import { type ThreadedComment } from '@svadmin/ui-enterprise';
 
   let open = $state(false);
   let comments = $state<ThreadedComment[]>([
@@ -1755,7 +1779,7 @@ SQL / JSON Schema 可视化逆向建模与资源生成器：
 
 ```svelte
 <script lang="ts">
-  import { useStorageCache, LocalStorageAdapter } from '@svadmin/ui';
+  import { useStorageCache, LocalStorageAdapter } from '@svadmin/ui-enterprise';
 
   const userPrefs = useStorageCache('user_dashboard_prefs', { density: 'comfortable' }, {
     adapter: new LocalStorageAdapter('svadmin_enterprise'),
@@ -1776,7 +1800,8 @@ SQL / JSON Schema 可视化逆向建模与资源生成器：
 
 ```svelte
 <script lang="ts">
-  import { TreeTransferSelect, type TreeTransferSelectNode } from '@svadmin/ui';
+  import { TreeTransferSelect } from '@svadmin/ui';
+  import { type TreeTransferSelectNode } from '@svadmin/ui-enterprise';
 
   const orgTree: TreeTransferSelectNode[] = [
     {
@@ -1837,7 +1862,8 @@ SQL / JSON Schema 可视化逆向建模与资源生成器：
 
 ```svelte
 <script lang="ts">
-  import { ApprovalChainBuilder, type ApprovalChainNode } from '@svadmin/ui';
+  import { ApprovalChainBuilder } from '@svadmin/ui';
+  import { type ApprovalChainNode } from '@svadmin/ui-enterprise';
 
   let chain = $state<ApprovalChainNode[]>([
     { id: 'start', type: 'start', title: '发起人', roleName: '全体员工' },
@@ -1909,7 +1935,8 @@ SQL / JSON Schema 可视化逆向建模与资源生成器：
 
 ```svelte
 <script lang="ts">
-  import { PlanUsageQuotaBar, type QuotaItem } from '@svadmin/ui';
+  import { PlanUsageQuotaBar } from '@svadmin/ui';
+  import { type QuotaItem } from '@svadmin/ui-enterprise';
 
   const quotas: QuotaItem[] = [
     { id: 'api', label: 'API 调用额度', current: 78500, limit: 100000, unit: '次', periodText: '本月度周期' },
@@ -1935,7 +1962,8 @@ SQL / JSON Schema 可视化逆向建模与资源生成器：
 
 ```svelte
 <script lang="ts">
-  import { TierFeatureComparison, type PricingTier, type FeatureGroup } from '@svadmin/ui';
+  import { TierFeatureComparison } from '@svadmin/ui';
+  import { type PricingTier, type FeatureGroup } from '@svadmin/ui-enterprise';
 
   const tiers: PricingTier[] = [
     { key: 'starter', name: '团队基础版', price: '¥299', period: '月', isCurrent: true },
@@ -1966,7 +1994,8 @@ SQL / JSON Schema 可视化逆向建模与资源生成器：
 
 ```svelte
 <script lang="ts">
-  import { BillingInvoiceDrawer, type InvoiceData } from '@svadmin/ui';
+  import { BillingInvoiceDrawer } from '@svadmin/ui';
+  import { type InvoiceData } from '@svadmin/ui-enterprise';
 
   let isDrawerOpen = $state(false);
 
@@ -2128,7 +2157,8 @@ HMAC 签名计算与现场验签沙箱：
 
 ```svelte
 <script lang="ts">
-  import { ServerStatusGrid, type ServerNode } from '@svadmin/ui';
+  import { ServerStatusGrid } from '@svadmin/ui';
+  import { type ServerNode } from '@svadmin/ui-enterprise';
 
   const nodes: ServerNode[] = [
     { id: '1', name: 'api-gateway-01', region: 'cn-shanghai', status: 'healthy', latencyMs: 18, cpuPercent: 32, memoryPercent: 54, diskPercent: 62 },
@@ -2465,7 +2495,8 @@ HMAC 签名计算与现场验签沙箱：
 
 ```svelte
 <script lang="ts">
-  import { ColumnMappingTable, type TargetFieldConfig } from '@svadmin/ui';
+  import { ColumnMappingTable } from '@svadmin/ui';
+  import { type TargetFieldConfig } from '@svadmin/ui-enterprise';
 
   const targetFields: TargetFieldConfig[] = [
     { key: 'name', label: '客户姓名', required: true },
@@ -2613,7 +2644,8 @@ HMAC 签名计算与现场验签沙箱：
 
 ```svelte
 <script lang="ts">
-  import { PivotMatrix, type PivotDimension, type PivotMeasure } from '@svadmin/ui';
+  import { PivotMatrix } from '@svadmin/ui';
+  import { type PivotDimension, type PivotMeasure } from '@svadmin/ui-enterprise';
 
   const rows: PivotDimension[] = [{ key: 'region', label: '大区' }];
   const cols: PivotDimension[] = [{ key: 'quarter', label: '季度' }];
@@ -2637,7 +2669,8 @@ HMAC 签名计算与现场验签沙箱：
 
 ```svelte
 <script lang="ts">
-  import { GeoScatterMap, type GeoRegionData } from '@svadmin/ui';
+  import { GeoScatterMap } from '@svadmin/ui';
+  import { type GeoRegionData } from '@svadmin/ui-enterprise';
 
   const regions: GeoRegionData[] = [
     { id: 'sh', name: '上海节点', x: 75, y: 55, value: 8840, label: '华东核心' },
@@ -2657,7 +2690,8 @@ HMAC 签名计算与现场验签沙箱：
 
 ```svelte
 <script lang="ts">
-  import { DataMaskPolicyEngine, type MaskingPolicyItem } from '@svadmin/ui';
+  import { DataMaskPolicyEngine } from '@svadmin/ui';
+  import { type MaskingPolicyItem } from '@svadmin/ui-enterprise';
 
   const policies: MaskingPolicyItem[] = [
     { field: 'phone', label: '客户手机号', ruleType: 'mobile', level: 'partial' },
@@ -2676,7 +2710,8 @@ HMAC 签名计算与现场验签沙箱：
 
 ```svelte
 <script lang="ts">
-  import { MockDataInterceptor, type MockRuleItem } from '@svadmin/ui';
+  import { MockDataInterceptor } from '@svadmin/ui';
+  import { type MockRuleItem } from '@svadmin/ui-enterprise';
 
   const rules: MockRuleItem[] = [
     { urlPattern: '/api/orders', method: 'GET', enabled: true, delayMs: 200, responseStatus: 200, mockData: '{"items":[]}' },
@@ -2694,7 +2729,8 @@ HMAC 签名计算与现场验签沙箱：
 
 ```svelte
 <script lang="ts">
-  import { SystemHealthCheckDashboard, type HealthServiceCheck } from '@svadmin/ui';
+  import { SystemHealthCheckDashboard } from '@svadmin/ui';
+  import { type HealthServiceCheck } from '@svadmin/ui-enterprise';
 
   const services: HealthServiceCheck[] = [
     { name: 'PostgreSQL 主数据库', status: 'healthy', latencyMs: 12, uptime: '99.99%' },
@@ -2754,7 +2790,8 @@ AI 规则语义解释卡片：
 
 ```svelte
 <script lang="ts">
-  import { WorkflowGraphDesigner, type WorkflowGraphNode } from '@svadmin/ui';
+  import { WorkflowGraphDesigner } from '@svadmin/ui';
+  import { type WorkflowGraphNode } from '@svadmin/ui-enterprise';
 
   const nodes: WorkflowGraphNode[] = [
     { id: '1', type: 'start', title: '发起请假申请' },
@@ -2775,7 +2812,8 @@ AI 规则语义解释卡片：
 
 ```svelte
 <script lang="ts">
-  import { WorkflowExecutionTracker, type ExecutionStep } from '@svadmin/ui';
+  import { WorkflowExecutionTracker } from '@svadmin/ui';
+  import { type ExecutionStep } from '@svadmin/ui-enterprise';
 
   const steps: ExecutionStep[] = [
     { id: 's1', nodeTitle: '提交采购单', status: 'completed', handlerName: '张三', actionTime: '2026-11-12 09:30' },
@@ -3131,7 +3169,8 @@ AI 规则语义解释卡片：
 
 ```svelte
 <script lang="ts">
-  import { FeatureFlagStudio, createFeatureFlagRegistry, useFeatureFlag, type FeatureFlag } from '@svadmin/ui';
+  import { FeatureFlagStudio } from '@svadmin/ui';
+  import { createFeatureFlagRegistry, useFeatureFlag, type FeatureFlag } from '@svadmin/ui-enterprise';
 
   const flags: FeatureFlag[] = [
     { key: 'billing_v2', name: 'Billing Engine V2', enabled: true, percentage: 25, tags: ['billing', 'beta'] },
@@ -3174,7 +3213,8 @@ AI 规则语义解释卡片：
 
 ```svelte
 <script lang="ts">
-  import { IpWhitelistDrawer, type IpAccessRule } from '@svadmin/ui';
+  import { IpWhitelistDrawer } from '@svadmin/ui';
+  import { type IpAccessRule } from '@svadmin/ui-enterprise';
 
   let open = $state(false);
   let rules = $state<IpAccessRule[]>([
@@ -3324,7 +3364,8 @@ AI 规则语义解释卡片：
 
 ```svelte
 <script lang="ts">
-  import { GatewayRouteEditor, type GatewayRouteConfig } from '@svadmin/ui';
+  import { GatewayRouteEditor } from '@svadmin/ui';
+  import { type GatewayRouteConfig } from '@svadmin/ui-enterprise';
 
   let routeConfig = $state<GatewayRouteConfig>({
     id: 'route-order-01',
@@ -3494,7 +3535,8 @@ AI 规则语义解释卡片：
 
 ```svelte
 <script lang="ts">
-  import { ContractClauseDiffViewer, type ContractClause } from '@svadmin/ui';
+  import { ContractClauseDiffViewer } from '@svadmin/ui';
+  import { type ContractClause } from '@svadmin/ui-enterprise';
 
   let clauses = $state<ContractClause[]>([
     {
@@ -3529,7 +3571,8 @@ AI 规则语义解释卡片：
 
 ```svelte
 <script lang="ts">
-  import { ElectronicSealInspector, type ElectronicSealInfo } from '@svadmin/ui';
+  import { ElectronicSealInspector } from '@svadmin/ui';
+  import { type ElectronicSealInfo } from '@svadmin/ui-enterprise';
 
   const seal: ElectronicSealInfo = {
     id: 'seal-001',
@@ -3676,7 +3719,8 @@ AI 规则语义解释卡片：
 
 ```svelte
 <script lang="ts">
-  import { AudioVisualInspector, type AudioVisualMediaMeta, type ViolationMarker } from '@svadmin/ui';
+  import { AudioVisualInspector } from '@svadmin/ui';
+  import { type AudioVisualMediaMeta, type ViolationMarker } from '@svadmin/ui-enterprise';
 
   const media: AudioVisualMediaMeta = {
     title: '客服呼叫中心录音_10086.wav',
@@ -3708,7 +3752,8 @@ AI 规则语义解释卡片：
 
 ```svelte
 <script lang="ts">
-  import { MediaAuthenticityAuditCard, type MediaAuthenticityData } from '@svadmin/ui';
+  import { MediaAuthenticityAuditCard } from '@svadmin/ui';
+  import { type MediaAuthenticityData } from '@svadmin/ui-enterprise';
 
   const data: MediaAuthenticityData = {
     id: 'media-001',
@@ -3763,7 +3808,8 @@ AI 规则语义解释卡片：
 
 ```svelte
 <script lang="ts">
-  import { TrafficTopologyInspector, type TopologyNode } from '@svadmin/ui';
+  import { TrafficTopologyInspector } from '@svadmin/ui';
+  import { type TopologyNode } from '@svadmin/ui-enterprise';
 
   const nodes: TopologyNode[] = [
     { id: 'gw-1', label: 'API Ingress Gateway', type: 'gateway', status: 'healthy', qps: 12500, latencyMsP99: 12, errorRatePercent: 0.01 },
@@ -3787,7 +3833,8 @@ AI 规则语义解释卡片：
 
 ```svelte
 <script lang="ts">
-  import { SslCertificateMonitorCard, type SslCertificateData } from '@svadmin/ui';
+  import { SslCertificateMonitorCard } from '@svadmin/ui';
+  import { type SslCertificateData } from '@svadmin/ui-enterprise';
 
   const cert: SslCertificateData = {
     id: 'cert-1',

@@ -77,7 +77,7 @@ business code inside `src/features/<module>/` and expose it through the module's
 - Use `DashboardPage` with `metrics`, `actions`, `secondary`, and default snippets
   for dashboards; use `PageSection`, `WorkspaceLayout`, `FilterToolbar`,
   `SettingsGroup`, and `SettingsFieldRow` for other page compositions.
-- Import components from `@svadmin/ui` and styles from `@svadmin/ui/app.css`.
+- Import components from `@svadmin/ui` and configure single-entry Tailwind CSS v4 (`@import "tailwindcss";` followed by `@import "@svadmin/ui/tailwind.css";` in `src/app.css`, appending `@svadmin/{ui-enterprise,ai-elements,surface,editor,flow,dock}/tailwind.css` only when those companion packages are mounted).
   Never import example files or copy example-only CSS into a consumer.
 - Metrics must come from the application's provider. Do not manufacture totals,
   success states, actions, or backend capabilities to fill a layout.

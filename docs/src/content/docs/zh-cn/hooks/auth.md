@@ -97,3 +97,21 @@ mutate(error); // 调用 authProvider.onError → 可能登出或重定向
 ```typescript
 const forgot = useForgotPassword({ successNotification: false });
 ```
+
+## 细粒度权限判定与个人资料变更
+
+| Hook | 用途 | 核心入参 / 返回值 |
+| --- | --- | --- |
+| `useCan({ resource, action, params })` | 调用 `AccessControlProvider.can()`（OpenFGA / Casbin / Cerbos / RBAC）执行响应式权限校验 | 返回 `{ data: { can: boolean, reason?: string }, isLoading }` |
+| `useUpdateIdentity()` | 通过 `AuthProvider.updateIdentity` 更新当前登录操作员身份并自动失效身份缓存 | 返回 TanStack Mutation 句柄（`mutate`、`mutateAsync`、`isPending`） |
+| `useUpdateProfile()` | 更新个人资料字段（姓名、头像、偏好语言与扩展元数据） | 返回带自动反馈的 TanStack Mutation 句柄 |
+
+```ts
+import { useCan, useUpdateIdentity, useUpdateProfile } from '@svadmin/core';
+
+const canApprove = useCan(() => ({
+  resource: 'purchase_orders',
+  action: 'approve',
+  params: { id: orderId },
+}));
+```

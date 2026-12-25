@@ -20,6 +20,10 @@ description: "@svadmin/create 完整命令手册（init、mock、infer、add、s
 | `migrate` | 扫描并自动改写 v2 遗留导入、CSS 路径与废弃属性 | 否（需 `--write`） |
 | `swizzle` | 生成单文件组件包装器或多文件完整源码弹射（`--eject`） | 否（需 `--write`） |
 | `eject` | 将核心 `@svadmin/ui` 组件源码复制到 `src/components/svadmin` | 是 |
+| `block` | 一级页面区块生命周期管理（`block add`、`block diff`、`block list`、`block pack`），支持三方冲突比对 | 否（`add`/`pack` 需 `--write`） |
+| `theme` | 从品牌种子色 / W3C DTCG / Figma 变量编译双模 OKLCH 主题 CSS 或独立可发布主题包（`theme build`） | 是（写入指定输出路径） |
+| `design-lint` | 静态设计系统合规门禁（拦截 Svelte 4 语法、硬编码色值、多入口旧 CSS 与单元格级观察器陷阱） | 否 |
+| `setup-agent` | 从单源 AST 目录自动生成分层 AI 编码技能包（`SKILL.md` + 组件目录）与 IDE MCP 配置 | 否（需 `--write`） |
 
 ---
 
@@ -206,4 +210,27 @@ npx @svadmin/create add block ops-cockpit \
   --block-registry https://materials.example.internal/registry.json \
   --registry-sha256 sha256-<base64-or-64-hex> \
   --diff
+```
+
+---
+
+## `block`、`theme build`、`design-lint` 与 `setup-agent`
+
+面向主题工程化与 AI 协同治理的一级子命令：
+
+```bash
+# 1. 拉取页面区块源码或执行三方本地变更差异比对
+bunx @svadmin/create block list
+bunx @svadmin/create block add search-table --write
+bunx @svadmin/create block diff search-table --json
+
+# 2. 从种子色编译亮/暗双模 OKLCH 主题 CSS 或可发布主题包
+bunx @svadmin/create theme build --seed "#165DFF" --out src/styles/brand-theme.css
+
+# 3. 在 CI 或提交钩子中运行静态设计系统与 Svelte 5 Runes 合规检查
+bunx @svadmin/create design-lint src/features --strict
+
+# 4. 生成面向 Claude Code / Cursor / VS Code / Codex 的分层技能包与 MCP 配置
+bunx @svadmin/create setup-agent --target all --mode both --write
+bunx @svadmin/create setup-agent --target default --check
 ```

@@ -1,63 +1,47 @@
 ---
 title: Introduction
-description: svadmin — Headless admin framework for Svelte 5
+description: svadmin — Headless, TypeBox-validated, Agent-Ready admin framework for Svelte 5
 ---
 
-**svadmin** is a headless admin framework for Svelte 5 that provides the building blocks for full-featured admin panels. Bring your own backend — svadmin connects to any REST, GraphQL, or custom API.
+**svadmin** is a headless, TypeBox-validated, Agent-Ready enterprise admin framework built natively on **Svelte 5 Runes** (`$props`, `$state`, `$derived`, `$effect`, Snippets) and **Tailwind CSS v4** cascade layers. Bring your own backend — svadmin connects to REST, PostgREST, Supabase, SupaCloud, Elysia, Drizzle ORM, GraphQL, search engines, vector databases, and fine-grained ReBAC/ABAC engines without coupling UI views to transport code.
 
-## What is svadmin?
+## Architectural Pillars
 
-svadmin is built natively for **Svelte 5 runes** and uses a provider-based architecture that separates concerns cleanly:
+- **Provider Isolation (`@svadmin/core`)** — 80 reactive hooks across `DataProvider`, `AuthProvider`, `AccessControlProvider`, `RouterProvider`, `LiveProvider`, `AuditLogProvider`, and `TaskProvider`. Business views never call raw `fetch()` or `axios`.
+- **Closed TypeBox 1.x Contracts** — Model resources (`defineResource`), mutations/commands (`defineCommand`), and controlled IndexedDB browser drafts (`defineDraftContract`) with compile-time `ResourceTypeMap` inference.
+- **Pure Tailwind CSS v4 & 3-Tier OKLCH Design System (`@svadmin/ui`)** — `1,497/1,498` zero-`<style>` `.svelte` components across 8 UI packages, 7 self-contained `./tailwind.css` package entries, `Seed -> 10-step OKLCH Map -> Semantic Alias -> 47 Groups / 184 Component Tokens`, `clean-flat` default layout preset, Zero-FOUC storage hydration, 4 density tiers (`mini` / `small` / `default` / `large`), and 16 built-in locales (including RTL `ar-EG` and `he-IL`).
+- **Agent-Ready Web & W3C WebMCP** — `AutoTable` and `AutoForm` automatically register live `document.modelContext` tools separating safe draft prefill (`fill`) from confirmation-gated writes (`submit`), paired with `/llms.txt`, `/design.md`, `/llms-semantic.md`, and the offline Design-System MCP server (`bunx @svadmin/create vibe mcp`).
+- **OpenUI Generative Surface & Enterprise AI Copilot (`@svadmin/surface` & `@svadmin/ai-elements`)** — `119` Rich / `131` total policy-validated generative surface widgets, `181` prototype-safe zero-eval `@*` stdlib functions, `$param` client-side cross-filtering, zero-`<style>` `compileSurfaceToSvelte` codegen, 8-channel IM card compilers, and multi-session `CopilotPanel` with HITL approval, RAG ingestion, citation verification, computer-use, and A2A agent handoff cards.
+- **SSR-First Progressive Enhancement (`@svadmin/lite` & `@svadmin/sveltekit`)** — 100% mapped `656/656` UI-to-Lite SSR parity matrix with native HTML `<form>` actions and zero-JS baseline rendering.
 
-- **DataProvider** — CRUD operations against any backend
-- **AuthProvider** — Authentication, identity, permissions
-- **RouterProvider** — Hash or history-based routing, or bring your own
-- **LiveProvider** — Real-time subscriptions via WebSocket or SSE
+## Workspace Packages (48 Packages)
 
-## Key Features
-
-- 🎯 **Provider Architecture** — Swap backends without changing UI code
-- ⚡ **TanStack Query** — Automatic caching, deduplication, background refetch
-- 🧩 **Pre-built Components** — AutoTable, AutoForm, CRUD pages, auth pages, CommandPalette, Sheet, Drawer, StepsForm
-- 🔠 **27 Field Components** — Complete set of mapped display and input fields (Text, Image, JSON, RichText, Combobox, MultiSelect, Date, Number, Currency, and more)
-- 🔑 **Auth System** — 9 hooks + 4 configurable auth page variants
-- 📡 **Real-time** — WebSocket & SSE live providers with auto-reconnect
-- 🎨 **Themeable** — 9 color presets, the built-in preset by default, light/dark mode, and configurable layout presets
-- 🛡️ **Access Control** — Role-based and attribute-based permissions
-- 🔍 **Inferencer** — Auto-generate admin UI from sample data or OpenAPI 3.x specs
-- 🧱 **Declarative Surfaces** — Render validated, policy-constrained dashboard specs with trusted Svelte components
-- 🏷️ **Resource Type Registry** — Compile-time resource name checking + auto type inference
-- 🔄 **Mutation Modes** — Pessimistic, optimistic, and undoable mutations
-- 📤 **Data Transfer** — CSV export/import with batch support
-- 🧰 **Helpers** — `unionFilters`, `unionSorters`, `file2Base64`, `getDefaultFilter`, `getDefaultSortOrder`
-- 📦 **24 Data Providers** — REST, Supabase, PocketBase, Appwrite, GraphQL, Elysia, Drizzle ORM, Strapi, Directus, Firebase, Hasura, Sanity, Airtable, Medusa, NestJS variants, search, analytics, and vector databases
-
-## Packages
+### Core, UI & Generative Layers
 
 | Package | Description |
-|---------|-------------|
-| `@svadmin/core` | Hooks, providers, types, Resource Type Registry, utilities |
-| [`@svadmin/ai-elements`](/components/ai-components) | Composable Svelte 5 AI conversation and agent components |
-| `@svadmin/ui` | Pre-built Svelte 5 components (Forms, Tables, 27 Fields, shadcn) |
-| [`@svadmin/surface`](/guides/declarative-surface) | Validated declarative dashboards with read-only resource bindings |
-| [`@svadmin/flow`](/guides/flow) | Optional draggable node canvas for client-side graph editors |
-| `@svadmin/simple-rest` | REST API data provider |
-| `@svadmin/supabase` | Supabase data + auth + live provider |
-| `@svadmin/pocketbase` | PocketBase data + auth + live provider |
-| `@svadmin/appwrite` | Appwrite data + auth + live provider |
-| `@svadmin/refine-adapter/graphql` | GraphQL data provider |
-| `@svadmin/elysia` | Elysia data provider (auto type inference) |
-| `@svadmin/drizzle` | Drizzle ORM data provider — SQLite, PostgreSQL, MySQL, D1 |
-| `@svadmin/sso` | OIDC/OAuth2 SSO AuthProvider — Okta, Azure AD, Cognito, Keycloak, Google |
-| `@svadmin/auth-utils` | Auth utilities — password hashing, session management, TOTP |
-| `@svadmin/sveltekit` | SvelteKit integration |
-| `@svadmin/refine-adapter/strapi` | Strapi CMS data provider |
-| `@svadmin/directus` | Directus data provider |
-| `@svadmin/refine-adapter/firebase` | Firebase / Firestore data provider |
-| `@svadmin/refine-adapter/hasura` | Hasura GraphQL data provider |
-| `@svadmin/sanity` | Sanity.io data provider |
-| `@svadmin/refine-adapter/airtable` | Airtable data provider |
-| `@svadmin/refine-adapter/medusa` | Medusa Commerce data provider |
-| `@svadmin/refine-adapter/nestjs-query` | NestJS GraphQL data provider |
-| `@svadmin/refine-adapter/nestjsx-crud` | NestJS CRUD data provider |
-| `@svadmin/create` | CLI scaffolding tool |
+| --- | --- |
+| `@svadmin/core` | 80 hooks, provider contracts, TypeBox 1.x schemas, Resource Type Registry, 16 locales, WebMCP, controlled IndexedDB outbox/drafts |
+| `@svadmin/app` | Application composition layer (`defineAdminConfig`, plugins, provider bundle, request client, initial state, dictionaries, AI manifest) |
+| `@svadmin/ui` | Pure-Tailwind CSS v4 Svelte 5 admin UI (`AdminApp`, `AutoTable`, `AutoForm`, `ProForm*`, `TableDropdown`, `ProList`, 184 component tokens) |
+| [`@svadmin/ui-enterprise`](/components/enterprise/) | Vertical enterprise suites (ApprovalCenter, Kanban, Gantt, Pivot, Spreadsheet, RBAC Simulator, BI & Ops monitors) |
+| [`@svadmin/surface`](/guides/declarative-surface/) | Policy-validated declarative & OpenUI generative dashboards (119 Rich / 131 total widgets, 181 zero-eval stdlib, Svelte 5 & 8-IM compilers) |
+| [`@svadmin/ai-elements`](/components/ai-components/) | Composable Svelte 5 AI Copilot, streaming Markdown, HITL batch approval, RAG ingestion, telemetry, and multi-agent handoff cards |
+| [`@svadmin/charts`](/components/charts/) | 45+ token-driven statistical SVG/Canvas charts plus optional LayerChart v2 and ECharts subpaths |
+| `@svadmin/editor` | Tiptap-based rich-text editor with `@svadmin/editor/tailwind.css` and ProseMirror typography layers |
+| [`@svadmin/flow`](/guides/flow/) | Draggable Svelte Flow node canvas and keyboard-accessible `FlowPalette` (`@svadmin/flow/tailwind.css`) |
+| `@svadmin/dock` | IDE-style `SplitPane`, `DockLayout`, and `DockWorkspace` (`@svadmin/dock/tailwind.css`) |
+| [`@svadmin/lite`](/guides/lite/) | SSR-first progressive-enhancement components with 100% (`656/656`) tracked parity matrix |
+| [`@svadmin/sveltekit`](/providers/sveltekit/) | SvelteKit 3 router, SSR load helpers, and Form Actions bridge |
+| [`@svadmin/create`](/guides/cli-reference/) | Full-lifecycle CLI (`init`, `infer`, `add`, `block`, `surface`, `theme build`, `design-lint`, `setup-agent`, `vibe mcp`, `doctor`, `swizzle`) |
+| [`@svadmin/mcp`](/guides/ai-mcp-and-openui/) | Runtime DataProvider MCP server and offline 8-tool Design-System MCP catalog (`@svadmin/mcp/design-system`) |
+| [`@svadmin/devtools`](/guides/devtools/) & `@svadmin/devtools-contract` | Headless query/mutation/permission trace collector, redaction contracts, and Vite inspector |
+
+### Data, Auth, Access, Realtime, Search & Storage Providers
+
+| Category | Packages |
+| --- | --- |
+| **REST & SQL / ORM** | [`@svadmin/simple-rest`](/providers/data-provider/), `@svadmin/rest`, [`@svadmin/jsonapi`](/providers/jsonapi/), [`@svadmin/postgrest`](/providers/postgrest/), [`@svadmin/drizzle`](/providers/drizzle/), [`@svadmin/elysia`](/providers/elysia/) |
+| **BaaS & Headless CMS** | [`@svadmin/supabase`](/providers/supacloud/) (incl. `./supacloud` tasks), [`@svadmin/pocketbase`](/providers/pocketbase/), `@svadmin/appwrite`, `@svadmin/directus`, `@svadmin/sanity`, [`@svadmin/refine-adapter`](/providers/refine-adapter/) (GraphQL, Hasura, Strapi, Firebase, Airtable, Medusa, NestJS) |
+| **Identity & Fine-Grained AuthZ** | [`@svadmin/sso`](/providers/sso/), [`@svadmin/auth-utils`](/providers/auth-utils/), [`@svadmin/auth0`](/providers/auth0/), [`@svadmin/clerk`](/providers/clerk/), [`@svadmin/keycloak`](/providers/keycloak/), [`@svadmin/kinde`](/providers/kinde/), [`@svadmin/openfga`](/providers/openfga/), [`@svadmin/casbin`](/providers/casbin/), [`@svadmin/cerbos`](/providers/cerbos/) |
+| **Search, Analytics & Vector** | [`@svadmin/meilisearch`](/providers/meilisearch/), [`@svadmin/typesense`](/providers/typesense/), [`@svadmin/elasticsearch`](/providers/elasticsearch/), [`@svadmin/clickhouse`](/providers/clickhouse/), [`@svadmin/qdrant`](/providers/qdrant/) |
+| **Realtime, Storage & Webhooks** | [`@svadmin/sse`](/providers/sse/), [`@svadmin/ably`](/providers/ably/), [`@svadmin/pusher`](/providers/pusher/), [`@svadmin/storage`](/providers/storage/), `@svadmin/s3`, [`@svadmin/webhooks`](/providers/webhooks/) |

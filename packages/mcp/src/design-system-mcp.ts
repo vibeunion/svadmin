@@ -26,7 +26,7 @@ export type DesignComponentCategory =
 
 export interface DesignComponentSpec {
   readonly name: string;
-  readonly packageName: '@svadmin/ui' | '@svadmin/ui-enterprise' | '@svadmin/surface' | '@svadmin/ai-elements' | '@svadmin/charts';
+  readonly packageName: '@svadmin/ui' | '@svadmin/ui-enterprise' | '@svadmin/surface' | '@svadmin/ai-elements' | '@svadmin/charts' | '@svadmin/editor' | '@svadmin/flow' | '@svadmin/dock';
   readonly importPath: string;
   readonly styleEntry: string;
   readonly category: DesignComponentCategory;
@@ -364,42 +364,50 @@ export const ANATOMY_MODULES: readonly { readonly module: string; readonly scope
 
 export function renderCanonicalDesignMd(): string {
   return [
-    '# SVAdmin Design System Specification (`design.md`)',
-    '',
-    '## 1. Visual & Architectural Principles',
-    '- **CSS-First Single Entry (Tailwind v4)**: Import exactly one stylesheet entry (`@import "@svadmin/ui/tailwind.css";`, or `@import "@svadmin/ui-enterprise/tailwind.css";` when using enterprise suites). Never stack legacy multi-CSS imports.',
-    '- **3-Tier Perceptual OKLCH Tokens**: All colors derive through `Seed -> Map (1..10 OKLCH ramp) -> Semantic Alias -> 184 Component Tokens`. Never hardcode hex/rgb Tailwind arbitrary classes (`bg-[#...]`) in business views.',
-    '- **4 Enterprise Density Tiers**: `mini` (24px control height, high-density trading/inspection toolbars), `small` (28px), `default` (32px), `large` (40px), switchable globally or per nested `<ConfigProvider>`.',
-    '- **Container-Query Responsive Surfaces**: Prefer `@container` (`cq-content`) over viewport media queries inside workspace panels, split panes, and drawers so layouts adapt to sidebars and docked copilots.',
-    '',
-    '## 2. Native Web Platform & W3C Open UI Baseline',
-    '- **Top-Layer Overlays**: Modals use native `<dialog>` (`showModal()`); popovers, dropdowns, and compact form error bubbles use `[popover]` + CSS Anchor Positioning (`anchor-name`, `position-anchor`, `position-try-fallbacks`) with explicit `margin: 0` reset.',
-    '- **Declarative Invokers & Focusgroups**: Prefer `commandfor` / `command` progressive enhancement (`invoker-commands.ts`) and `use:focusgroup` roving tabindex (`focusgroup.ts`) over ad-hoc keydown boilerplate.',
-    '- **Customizable Select**: `NativeCustomizableSelect` enhances `<select>` + `<selectedcontent>` under `@supports (appearance: base-select)` while synchronizing dynamic option state mutations.',
-    '',
-    '## 3. Semantic Slot Anatomy (`data-slot` & `classNames` / `styles`)',
-    '- Every component exposes deterministic `data-svadmin-component` and `data-slot` hooks backed by 7 modular `styles/anatomy/*.css` stylesheets (each capped <= 1,600 lines) and typed `classNames` / `styles` slot resolvers.',
-    '',
-    '## 4. Bilingual & Global RTL Readiness',
-    '- Built-in plug-and-play locale packs (`@svadmin/ui/locales`) cover 16 enterprise languages including RTL (`ar-EG`) using CSS logical properties (`ms-*`, `me-*`, `ps-*`, `pe-*`, `text-start`, `text-end`).',
-    '',
-  ].join('\n');
+    "# SVAdmin Design System Specification (`design.md`)",
+    "",
+    "## 1. Visual & Architectural Principles",
+    "- **CSS-First Single Entry & 7 Package Tailwind v4 Entries**: Import `@import \"tailwindcss\";` followed by `@import \"@svadmin/ui/tailwind.css\";` in your root `src/app.css`. Optional companion packages export self-contained `./tailwind.css` entries (`@svadmin/ui-enterprise/tailwind.css`, `@svadmin/ai-elements/tailwind.css`, `@svadmin/surface/tailwind.css`, `@svadmin/editor/tailwind.css`, `@svadmin/flow/tailwind.css`, `@svadmin/dock/tailwind.css`) with tarball-verified `@source` directives and `@layer components` rules. Never stack legacy multi-CSS imports.",
+    "- **Zero-`<style>` Pure-Tailwind Closure**: Across the 8 Tailwind CSS v4 component packages (`1,498` `.svelte` components), `1,497` (`99.93%`) ship zero `<style>` blocks (only `NativeCustomizableSelect.svelte` retains a W3C `@supports (appearance: base-select)` `::picker(select)` bridge).",
+    "- **3-Tier Perceptual OKLCH Tokens**: All colors derive through `Seed -> Map (1..10 OKLCH ramp) -> Semantic Alias -> 47 Groups / 184 Component Tokens`, supporting composable `default`, `dark` (automatic chroma attenuation + luminance inversion), and `compact` algorithms, `clean-flat` default layout preset, Zero-FOUC storage hydration (`@svadmin/ui/zero-fouc-theme`), nested `<ConfigProvider>` scoping, and W3C DTCG `.tokens.json` bidirectional sync. Never hardcode hex/rgb Tailwind arbitrary classes (`bg-[#...]`) in business views.",
+    "- **4 Enterprise Density Tiers**: `mini` (24px control height, high-density trading/inspection toolbars), `small` (28px), `default` (32px), `large` (40px), switchable globally or per nested `<ConfigProvider>`.",
+    "- **Container-Query Responsive Surfaces**: Prefer `@container` (`cq-content`) over viewport media queries inside workspace panels, split panes, and drawers so layouts adapt cleanly alongside collapsible sidebars and docked AI copilots.",
+    "",
+    "## 2. Native Web Platform & W3C Open UI Baseline",
+    "- **Top-Layer Overlays**: Modals use native `<dialog>` (`showModal()`); popovers, dropdowns, tooltips, and compact form error bubbles use `[popover]` + CSS Anchor Positioning (`anchor-name`, `position-anchor`, `position-try-fallbacks`) with explicit `margin: 0` reset and discrete `@starting-style` transitions.",
+    "- **Declarative Invokers & Focusgroups**: Prefer `commandfor` / `command` progressive enhancement (`invoker-commands.ts`) and `use:focusgroup` roving tabindex (`focusgroup.ts`) over ad-hoc keydown boilerplate.",
+    "- **Customizable Select**: `NativeCustomizableSelect` enhances `<select>` + `<selectedcontent>` under `@supports (appearance: base-select)` while synchronizing dynamic option state mutations.",
+    "",
+    "## 3. Semantic Slot Anatomy (`data-slot` & `classNames` / `styles`)",
+    "- Every component exposes deterministic `data-svadmin-component` and `data-slot` hooks backed by 7 modular `styles/anatomy/*.css` stylesheets (each capped <= 1,600 lines) and typed `classNames` / `styles` slot resolvers:",
+    "  1. `actions-and-badges.css` — Buttons, ButtonGroup, Tag, Badge, Ribbon, CopyButton, FloatButton",
+    "  2. `inputs-and-dialogs.css` — Input, NumericInput, Form, FormItem, Modal, Drawer, ConfirmDialog, FileUpload",
+    "  3. `selection-and-menus.css` — RichSelect, NativeCustomizableSelect, Cascader, TreeSelect, ComboboxField, Menu, ContextMenu",
+    "  4. `content-and-metrics.css` — AutoTable, DataTable, VirtualTable, ProCard, ProDescriptions, KpiCard, Statistic",
+    "  5. `activity-and-auth.css` — Timeline, Steps, AuditLogViewer, PresenceAvatarGroup, LoginPage, LockScreen",
+    "  6. `pickers-and-navigation.css` — DatePicker, DateRangePanel, TimePicker, ColorPicker, Tabs, Breadcrumbs, Pagination",
+    "  7. `shell-and-panels.css` — AdminApp, Layout, Sidebar, MultiTabKeepAlive, Splitter, ResizeBox, Tour, Watermark",
+    "",
+    "## 4. Bilingual & Global RTL Readiness",
+    "- Built-in plug-and-play locale packs (`@svadmin/ui/locales` & `@svadmin/core/locales`) cover 16 enterprise languages including RTL (`ar-EG`, `he-IL`) using CSS logical properties (`ms-*`, `me-*`, `ps-*`, `pe-*`, `inset-inline-*`, `text-start`, `text-end`).",
+    "",
+  ].join("\n");
 }
 
 export function renderCanonicalLlmsSemanticMd(): string {
   return [
-    '# SVAdmin Semantic Coding Blueprint (`llms-semantic.md`)',
-    '',
-    '## Mandatory Invariants for AI Coding Agents',
-    '1. **Svelte 5 Runes Only**: Always write `let { ... }: Props = $props()`, `$state()`, `$derived()`, `$effect()`, and `{@render children?.()}` Snippets. `export let`, `$:`, `<slot>`, and `on:click` are prohibited.',
-    '2. **Single-Entry Tailwind v4 CSS**: Entry `app.css` must import `@svadmin/ui/tailwind.css` (or `@svadmin/ui-enterprise/tailwind.css`). Use semantic tokens (`bg-background`, `text-foreground`, `border-border`, `bg-primary`, `text-muted-foreground`).',
-    '3. **DataProvider & TypeBox Isolation**: Define resources via closed TypeBox schemas (`defineResource`, `defineCommand`). Never call unmanaged `fetch()` or `axios` inside `.svelte` views; use `useList`, `useOne`, `useForm`, `useCreate`, `useUpdate`, `useDelete`.',
-    '4. **Unified Table & Compact Form Ergonomics**: Use `AutoTable` with `virtual`, `editable`, `tree`, and `summary` props rather than switching table packages; use `FormItem` `errorDisplay="popover"` in dense filter toolbars and `fieldCodecs` / `fieldTransforms` (`convertValue` / `transform`) for date-range tuple serialization.',
-    '5. **Agent-Ready Web & Generative Surface**: `AutoTable` and `AutoForm` auto-register W3C WebMCP tools (`fill` vs confirmation-gated `submit`). For streaming AI dashboards, emit compact positional OpenUI Lang declarations into `@svadmin/surface/openui` with `$param` bindings mapped to `reactive-params.ts`.',
-    '6. **Module Ceiling**: Keep every `.ts` and `.svelte` source module focused and under 800 lines (target < 650 lines by extracting pure runtime helpers).',
+    "# SVAdmin Semantic Coding Blueprint (`llms-semantic.md`)",
+    "",
+    "## Mandatory Invariants for AI Coding & Generative UI Agents",
+    "1. **Svelte 5 Runes Only**: Always write `let { value = $bindable(''), children }: Props = $props();`, `$state()`, `$derived()` / `$derived.by()`, `$effect()`, and `{@render children?.()}` Snippets. Legacy Svelte 4 `export let`, `$:`, `<slot>`, `createEventDispatcher`, and `on:click` directives are prohibited.",
+    "2. **Tailwind v4 CSS-First Single Entry & Zero-`<style>`**: Root `src/app.css` imports `@import \"tailwindcss\";` and `@import \"@svadmin/ui/tailwind.css\";` (adding `@svadmin/{ui-enterprise,ai-elements,surface,editor,flow,dock}/tailwind.css` only when those optional packages are mounted). Author components with zero `<style>` blocks using semantic tokens (`bg-background`, `text-foreground`, `bg-popover`, `border-border`, `bg-primary`, `text-muted-foreground`) and static named ESM imports.",
+    "3. **Closed TypeBox 1.x Contracts & DataProvider Isolation**: Import `Type` and `Static` from `typebox` (`Value` from `typebox/value`) and model resources, commands, and drafts via `defineResource`, `defineCommand`, and `defineDraftContract`. Never call unmanaged `fetch()` or `axios` inside `.svelte` views; route all reads and writes through `DataProvider` hooks (`useList`, `useOne`, `useForm`, `useCreate`, `useUpdate`, `useDelete`).",
+    "4. **Unified Table & High-Density ProForm Ergonomics**: Use `AutoTable` with declarative `virtual`, `editable`, `tree`, `summary`, `columnsState`, and `TableDropdown` row actions (reserve `SvarDataGrid` for 2D spreadsheet matrices), and attach `use:tableOverflowDelegate` at the container level. Prefer declarative `ProForm*` fields (including `ProFormOtp`, `ProFormTags`, `ProFormTransfer`) and `FormItem` `errorDisplay=\"popover\"` in compact filter bars.",
+    "5. **Agent-Ready Web, WebMCP & OpenUI Generative Surface (119 Rich / 131 Total Widgets · 181 Zero-Eval Stdlib)**: `AutoTable` and `AutoForm` auto-register W3C WebMCP (`document.modelContext`) tools separating safe draft prefill (`fill`) from confirmation-gated commits (`submit`). For streaming AI dashboards (`@svadmin/surface/openui`), emit compact positional OpenUI Lang declarations (`buildCompactSurfaceOpenUIMessages`), bind `$param` filters via `parseReactiveOpenUISurface`, use the 181 prototype-safe zero-eval `@*` stdlib functions, and compile static blocks via zero-`<style>` `compileSurfaceToSvelte`. For streaming chat (`@svadmin/ai-elements`), use `extractStreamingFenceSkeletons` and structured governance/telemetry/handoff cards (`CopilotPanel`, `ToolCallCard`, `ToolApprovalBatchCard`, `CitationVerificationCard`, `KnowledgeIngestionCard`, `AgentHandoffCard`).",
+    "6. **Module Ceiling & Governance Gates**: Keep every `.ts` and `.svelte` module focused and under 800 lines (target < 650 lines). Verify edits with `svadmin_design_lint` (`bunx @svadmin/create design-lint`), `bun run check:vibe-governance`, `bun run check:styles`, `bun run typecheck`, and `bun run test`.",
     ...HORIZON_SEMANTIC_GUIDANCE,
-    '',
-  ].join('\n');
+    "",
+  ].join("\n");
 }
 
 const DEMO_TEMPLATES: Readonly<Record<string, string>> = {

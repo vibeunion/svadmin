@@ -232,3 +232,19 @@ bridge.send('theme-change', { mode: 'dark' });
 ```
 
 同时导出默认单例辅助函数：`registerMicroApp`、`unregisterMicroApp`、`getMicroApps`、`matchMicroApp`、`mountMicroApp`、`unmountMicroApp`、`updateMicroAppProps`、`syncMicroAppRoute` 与 `resetMicroApps`。
+
+## 路由导航、国际化、数据字典与壳层上下文 Hook
+
+| Hook | 分类 | 用途 |
+| --- | --- | --- |
+| `useGo` | 路由 | 编程式路由跳转（支持 `push` / `replace` 与查询参数拼装） |
+| `useBack` | 路由 | 通过当前 `RouterProvider` 返回上一级历史记录 |
+| `useNavigation` | 路由 | 资源级语义跳转辅助方法（`list`、`create`、`edit`、`show`、`clone`、`listUrl` 等） |
+| `useParsed` | 路由 | 响应式读取解析后的当前路由状态（`pathname`、`resource`、`action`、`id`、`params`） |
+| `useLink` / `useGetToPath` | 路由 | 按当前 `basePath` 与 Hash/History 模式生成资源动作链接路径 |
+| `useMenu` / `useBreadcrumb` | 导航 | 生成经权限过滤的侧边栏菜单树与当前页面面包屑路径 |
+| `useMeta` / `useKeys` | 查询与缓存 | 合并路由/租户查询 `meta` 上下文并生成规范化 TanStack Query 缓存键 |
+| `useTranslation` | 国际化 | 响应式获取 `translate(key, params, fallback)`、当前语言及 16 语言动态切换方法 |
+| `useDict` / `useDicts` | 数据字典 | 按需加载单个或批量远程/缓存枚举字典（配合 `provideDictProvider`） |
+| `useNotification` | 通知反馈 | 遵循“单一事件单一反馈面”原则的命令式通知触发与关闭句柄 |
+| `useThemedLayoutContext` | 应用壳层 | 在 `Layout` / `AdminApp` 子树中读取或切换侧边栏折叠、移动端抽屉与布局密度状态 |

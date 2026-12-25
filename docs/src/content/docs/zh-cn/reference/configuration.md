@@ -27,7 +27,7 @@ description: svadmin 完整配置参考
 | `defaultTheme` | `'light' \| 'dark' \| 'system'` | — | `'system'` |
 | `themeConfig` | `ThemeConfig` | — | — |
 | `initialPreferences` | `Partial<UiPreferences>` | — | — |
-| `navigation` | `'side' \| 'top' \| 'mix'` | — | `'side'` |
+| `navigation` | `'side' \| 'top' \| 'mix' \| 'split'` | — | `'side'` |
 | `keepAliveTabs` | `boolean` | — | `true` |
 | `enableLockScreen` | `boolean` | — | `true` |
 | `getInitialState` | `() => Promise<Record<string, unknown>> \| Record<string, unknown>` | — | — |
@@ -247,3 +247,9 @@ Schema 表单可以直接声明排版：字段上的 `layout: { type: 'grid', co
 <p>当前语言: {i18n.locale}</p>
 <button onclick={() => i18n.setLocale('ja-JP')}>切到日语</button>
 ```
+
+## Zero-FOUC 主题无闪屏水合与 Tailwind CSS v4 样式入口
+
+- **默认布局预设**：`DEFAULT_ADMIN_LAYOUT_PRESET` 默认为 `'clean-flat'`（`@svadmin/ui`）；仅在需要传统描边控件风格时显式传入 `themeConfig={{ layoutPreset: 'classic' }}`。
+- **Zero-FOUC 无闪屏水合**：通过 `@svadmin/ui/zero-fouc-theme` 与 `@svadmin/ui/ui-preferences` 在首帧绘制前同步恢复持久化的品牌色预设、亮暗模式、密度档位与 RTL 方向。
+- **7 大自包含 `./tailwind.css` 样式入口**：在 `src/app.css` 中主引入 `@svadmin/ui/tailwind.css`，并按需追加已挂载扩展包的 `@svadmin/{ui-enterprise,ai-elements,surface,editor,flow,dock}/tailwind.css`。

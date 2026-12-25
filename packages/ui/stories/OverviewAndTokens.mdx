@@ -1,6 +1,14 @@
 # SVAdmin Design System Overview & Semantic Tokens
 
-`@svadmin/ui` implements an enterprise design-system token set with strict semantic isolation.
+`@svadmin/ui` implements a pure-Tailwind CSS v4 single-entry design system (`@import "@svadmin/ui/tailwind.css";`) backed by 3-tier perceptual OKLCH derivation (`47` groups / `184` component tokens) and `725/726` zero-`<style>` `.svelte` components.
+
+## Stylesheet Entrypoint
+
+```css
+/* src/app.css */
+@import "tailwindcss";
+@import "@svadmin/ui/tailwind.css";
+```
 
 ## Semantic Color Tokens
 
@@ -11,10 +19,10 @@
 
 > **Rule**: Never hardcode raw hex values or Tailwind palette utilities (e.g. `text-green-500`) inside `@svadmin/ui` components. Always reference semantic tokens (`text-success`, `bg-card`, `var(--svadmin-*)`).
 
-## Spacing & Control Scale
+## Spacing & 4 Density Tiers
 
 - **4 / 8 px Grid**: `xs = 4px`, `sm = 8px`, `md = 16px`, `lg = 24px`, `xl = 32px`
-- **Control Heights**: `--svadmin-control-h-mini` (`24px`), `--svadmin-control-h-sm` (`28px`), `--svadmin-control-h` (`32px`), `--svadmin-control-h-lg` (`36px`)
+- **Control Heights**: `--svadmin-control-h-mini` (`24px`), `--svadmin-control-h-sm` (`28px`), `--svadmin-control-h` (`32px`), `--svadmin-control-h-lg` (`40px`)
 
 ## 4-Tier Escape Hatch Ladder
 

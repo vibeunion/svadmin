@@ -1,8 +1,8 @@
 # SVAdmin Component Catalog Quick Reference
 
-Total indexed components: **1050**
+Total indexed components: **1251**
 
-## ai-workspace (416)
+## ai-workspace (462)
 
 | Component | Import Path | Key Props | Bindables | Anatomy Slots |
 | --- | --- | --- | --- | --- |
@@ -11,13 +11,17 @@ Total indexed components: **1050**
 | `AdminCopilotWidget` | `@svadmin/ui-enterprise` | `title, botName, placeholder, suggestedPrompts, defaultOpen, onapplyfilter` | `—` | `root` |
 | `Agent` | `@svadmin/ai-elements` | `—` | `—` | `root` |
 | `AgentContent` | `@svadmin/ai-elements` | `—` | `—` | `root` |
+| `AgentHandoffCard` | `@svadmin/ai-elements` | `handoffId, title, protocol, status, sourceAgent, targetAgent` | `—` | `root, header, summary, hops, actions` |
 | `AgentHeader` | `@svadmin/ai-elements` | `name, model` | `—` | `root` |
 | `AgentInstructions` | `@svadmin/ai-elements` | `text, title` | `—` | `root` |
 | `AgentOutput` | `@svadmin/ai-elements` | `schema, title` | `—` | `root` |
+| `AgentSandboxExecutionCard` | `@svadmin/ai-elements` | `executionId, title, command, cwd, runtime, status` | `—` | `root, header, policy, metrics, output` |
 | `AgentTool` | `@svadmin/ai-elements` | `tool, value, open, onopenchange` | `open` | `root` |
 | `AgentTools` | `@svadmin/ai-elements` | `title` | `—` | `root` |
 | `AIButton` | `@svadmin/ai-elements` | `tag` | `—` | `root` |
 | `AICommandBar` | `@svadmin/ai-elements` | `open, placeholder, onnavigate` | `open` | `root` |
+| `AIFileTree` | `@svadmin/ai-elements` | `nodes, paths, selectedPath, expandedPaths, defaultExpandAll, onSelect` | `selectedPath, expandedPaths` | `root, header, row, label, badge` |
+| `AIProvider` | `@svadmin/ai-elements` | `locale, messages, classNames, styles, shortcuts, defaultVendor` | `—` | `root` |
 | `Animated` | `@svadmin/ai-elements` | `sourceNode, targetNode, id, source, target, sourceX` | `—` | `root` |
 | `Artifact` | `@svadmin/ai-elements` | `title, description, content, kind, language, url` | `open` | `artifact` |
 | `ArtifactAction` | `@svadmin/ai-elements` | `label, tooltip, icon, size, variant, title` | `—` | `artifact-action` |
@@ -27,6 +31,7 @@ Total indexed components: **1050**
 | `ArtifactDescription` | `@svadmin/ai-elements` | `—` | `—` | `artifact-description` |
 | `ArtifactHeader` | `@svadmin/ai-elements` | `—` | `—` | `artifact-header` |
 | `ArtifactTitle` | `@svadmin/ai-elements` | `—` | `—` | `artifact-title` |
+| `ArtifactWorkspace` | `@svadmin/ai-elements` | `artifacts, activeArtifactId, activeVersion, onRollback, onDownload, tabs` | `activeArtifactId, activeVersion` | `root, header, content, preview` |
 | `Attachment` | `@svadmin/ai-elements` | `data, onRemove, onremove` | `—` | `attachment` |
 | `AttachmentEmpty` | `@svadmin/ai-elements` | `—` | `—` | `attachment-empty` |
 | `AttachmentHoverCard` | `@svadmin/ai-elements` | `open, defaultOpen, openDelay, closeDelay, onopenchange` | `open` | `attachment-hover-card` |
@@ -35,7 +40,8 @@ Total indexed components: **1050**
 | `AttachmentInfo` | `@svadmin/ai-elements` | `showMediaType` | `—` | `attachment-info` |
 | `AttachmentPreview` | `@svadmin/ai-elements` | `—` | `—` | `attachment-preview` |
 | `AttachmentRemove` | `@svadmin/ai-elements` | `label, onclick, type` | `—` | `attachment-remove` |
-| `Attachments` | `@svadmin/ai-elements` | `attachments, variant, accept, multiple, disabled, maxSize` | `attachments` | `attachments, attachments-uploader` |
+| `Attachments` | `@svadmin/ai-elements` | `items, overflow, maxCount, accept, showUploadTrigger, placeholder` | `—` | `root, list, item, trigger, empty` |
+| `AttachmentsDropZone` | `@svadmin/ai-elements` | `accept, maxCount, maxSizeBytes, disabled, getDropContainer, onDropFiles` | `—` | `root, mask, title, hint` |
 | `AudioPlayer` | `@svadmin/ai-elements` | `src, data, title, mimeType, preload, duration` | `currentTime, volume, playing, muted` | `audio-player` |
 | `AudioPlayerControlBar` | `@svadmin/ai-elements` | `—` | `—` | `audio-player-control-bar` |
 | `AudioPlayerDurationDisplay` | `@svadmin/ai-elements` | `—` | `—` | `audio-player-duration-display` |
@@ -47,6 +53,11 @@ Total indexed components: **1050**
 | `AudioPlayerTimeDisplay` | `@svadmin/ai-elements` | `—` | `—` | `audio-player-time-display` |
 | `AudioPlayerTimeRange` | `@svadmin/ai-elements` | `oninput` | `—` | `audio-player-time-range` |
 | `AudioPlayerVolumeRange` | `@svadmin/ai-elements` | `oninput` | `—` | `audio-player-volume-range` |
+| `BrowserComputerUseCard` | `@svadmin/ai-elements` | `sessionId, title, engine, status, currentUrl, viewportLabel` | `—` | `root, header, summary, steps, actions` |
+| `Bubble` | `@svadmin/ai-elements` | `editable, branchIndex, branchCount, onEditSubmit, onBranchChange, variant` | `editable, branchIndex` | `bubble-root, bubble-content, bubble-branch` |
+| `BubbleDivider` | `@svadmin/ai-elements` | `label, timestamp, tone` | `—` | `bubble-divider` |
+| `BubbleList` | `@svadmin/ai-elements` | `items, roles, autoScroll, stickThresholdPx, onEditSubmit, onSwitchBranch` | `—` | `root, viewport, item, loading, empty` |
+| `BubbleSystem` | `@svadmin/ai-elements` | `content, icon, tone` | `—` | `bubble-system` |
 | `Canvas` | `@svadmin/ai-elements` | `background, nodes, edges, viewport, deleteKey, fitView` | `nodes, edges, viewport` | `canvas` |
 | `ChainOfThought` | `@svadmin/ai-elements` | `open, defaultOpen, onopenchange` | `open` | `root` |
 | `ChainOfThoughtContent` | `@svadmin/ai-elements` | `—` | `—` | `root` |
@@ -61,8 +72,8 @@ Total indexed components: **1050**
 | `ChatRichTriggerMenu` | `@svadmin/ai-elements` | `trigger, slashItems, mentionItems, loading, activeIndex, onSelectSlash` | `—` | `root` |
 | `Checkpoint` | `@svadmin/ai-elements` | `—` | `—` | `checkpoint` |
 | `CheckpointTrigger` | `@svadmin/ai-elements` | `tooltip, variant, size, type, title` | `—` | `checkpoint-trigger` |
+| `CitationVerificationCard` | `@svadmin/ai-elements` | `verificationId, title, subtitle, claims, defaultFilter, collapsible` | `—` | `root, header, summary, filters, claims` |
 | `Code` | `@svadmin/ai-elements` | `code, lang, language, hideLines` | `—` | `root` |
-| `CodeBlock` | `@svadmin/ai-elements` | `code, language, lang, showLineNumbers, hideLines, highlight` | `—` | `root` |
 | `CodeBlockActions` | `@svadmin/ai-elements` | `—` | `—` | `root` |
 | `CodeBlockContainer` | `@svadmin/ai-elements` | `language` | `—` | `root` |
 | `CodeBlockContent` | `@svadmin/ai-elements` | `code, language, showLineNumbers, highlight` | `—` | `root` |
@@ -101,11 +112,14 @@ Total indexed components: **1050**
 | `ConfirmationAccepted` | `@svadmin/ai-elements` | `—` | `—` | `root` |
 | `ConfirmationAction` | `@svadmin/ai-elements` | `variant, type` | `—` | `confirmation-action` |
 | `ConfirmationActions` | `@svadmin/ai-elements` | `—` | `—` | `confirmation-actions` |
+| `ConfirmationCard` | `@svadmin/ai-elements` | `title, toolName, description, riskLevel, status, parameters` | `status` | `root, header, params, reason, actions` |
 | `ConfirmationRejected` | `@svadmin/ai-elements` | `—` | `—` | `root` |
 | `ConfirmationRequest` | `@svadmin/ai-elements` | `—` | `—` | `root` |
 | `ConfirmationTitle` | `@svadmin/ai-elements` | `—` | `—` | `confirmation-title` |
 | `Connection` | `@svadmin/ai-elements` | `fromX, fromY, toX, toY, sourceX, sourceY` | `—` | `connection` |
 | `Context` | `@svadmin/ai-elements` | `used, limit, usedTokens, maxTokens, usage, modelId` | `open` | `context` |
+| `ContextBudgetBar` | `@svadmin/ai-elements` | `snapshot, budgetInput, segments, title, compactLabel, defaultShowBreakdown` | `—` | `root, header, meter, breakdown, actions` |
+| `ContextCacheMetricsCard` | `@svadmin/ai-elements` | `cacheKey, title, modelId, mode, cachedReadTokens, cacheWriteTokens` | `—` | `root, header, meter, summary, segments` |
 | `ContextCacheUsage` | `@svadmin/ai-elements` | `—` | `—` | `context-cache-usage` |
 | `ContextContent` | `@svadmin/ai-elements` | `—` | `—` | `context-content` |
 | `ContextContentBody` | `@svadmin/ai-elements` | `—` | `—` | `context-content-body` |
@@ -116,16 +130,23 @@ Total indexed components: **1050**
 | `ContextReasoningUsage` | `@svadmin/ai-elements` | `—` | `—` | `context-reasoning-usage` |
 | `ContextTrigger` | `@svadmin/ai-elements` | `type, onclick` | `—` | `context-trigger` |
 | `Controls` | `@svadmin/ai-elements` | `—` | `—` | `controls` |
-| `Conversation` | `@svadmin/ai-elements` | `messages, isStreaming, 'aria-label'` | `—` | `conversation` |
-| `ConversationContent` | `@svadmin/ai-elements` | `role, 'aria-live', 'aria-busy'` | `—` | `conversation-content` |
+| `Conversation` | `@svadmin/ai-elements` | `messages, isStreaming, bottomThresholdPx, 'aria-label'` | `—` | `conversation` |
+| `ConversationBranchTree` | `@svadmin/ai-elements` | `createConversationBranchTree, messages, activeBranchId, addBranch, selectBranch, path` | `—` | `branch-tree` |
+| `ConversationContent` | `@svadmin/ai-elements` | `virtual, items, estimatedItemHeightPx, overscan, getItemKey, role` | `—` | `conversation-content` |
 | `ConversationDownload` | `@svadmin/ai-elements` | `messages, filename, formatMessage, ondownload, type, disabled` | `—` | `conversation-download` |
 | `ConversationEmptyState` | `@svadmin/ai-elements` | `title, description` | `—` | `conversation-empty-state, conversation-empty-state-icon` |
 | `ConversationScrollButton` | `@svadmin/ai-elements` | `onclick, type, 'aria-label'` | `—` | `conversation-scroll-button` |
-| `CopilotConversationsDrawer` | `@svadmin/ai-elements` | `sessions, activeSessionId, groupBy, onSelectSession, onNewSession, onDeleteSession` | `—` | `root` |
+| `CopilotConversationsDrawer` | `@svadmin/ai-elements` | `sessions, activeSessionId, groupBy, onSelectSession, onNewSession, onDeleteSession` | `—` | `root, search, group, row, actions` |
+| `CopilotInlineSlotComposer` | `@svadmin/ai-elements` | `template, schemas, slotValues, segments, disabled, placeholder` | `segments` | `root` |
 | `CopilotPanel` | `@svadmin/ai-elements` | `provider, fallbackProviders, session, promptSlots, approvalPolicy` | `open, input` | `root, thread, composer, approval` |
+| `CopilotPromptPlaybook` | `@svadmin/ai-elements` | `groups, disabled, onSelectPrompt` | `—` | `root` |
+| `CopilotReferenceDrawer` | `@svadmin/ai-elements` | `open, references, attachments, currentResource, selectedRecordId, onRemoveReference` | `open, activeKey` | `root` |
 | `CopilotSkillBar` | `@svadmin/ai-elements` | `skills, activeSkillId, switches, switchValues, onSelectSkill, onToggleSwitch` | `—` | `root` |
 | `CopilotSuggestionMenu` | `@svadmin/ai-elements` | `items, activeIndex, onSelect` | `—` | `root` |
-| `CopilotTurnItem` | `@svadmin/ai-elements` | `turn, toolRenderers, enableStructuredToolCards, onCancelQueued, onEditSubmit, onRegenerate` | `—` | `root` |
+| `CopilotTurnItem` | `@svadmin/ai-elements` | `turn, toolRenderers, enableStructuredToolCards, onCancelQueued, onPromoteQueued, onEditSubmit` | `—` | `root` |
+| `createAIChatStore` | `@svadmin/ai-elements` | `provider, stream, fetch, vendor, pricingConfig, initialTurns` | `—` | `store` |
+| `createAIConversationsStore` | `@svadmin/ai-elements` | `initialSessions, initialActiveSessionId, scopeKey, sessions, activeSessionId, activeSession` | `—` | `store` |
+| `createAINotification` | `@svadmin/ai-elements` | `permission, requestPermission, open, close, closeAll, tag` | `—` | `notification` |
 | `EnvironmentVariable` | `@svadmin/ai-elements` | `name, value` | `—` | `root` |
 | `EnvironmentVariableCopyButton` | `@svadmin/ai-elements` | `timeout, copyFormat, oncopy, onerror, disabled` | `—` | `root` |
 | `EnvironmentVariableGroup` | `@svadmin/ai-elements` | `—` | `—` | `root` |
@@ -137,16 +158,22 @@ Total indexed components: **1050**
 | `EnvironmentVariablesTitle` | `@svadmin/ai-elements` | `—` | `—` | `root` |
 | `EnvironmentVariablesToggle` | `@svadmin/ai-elements` | `disabled` | `—` | `root` |
 | `EnvironmentVariableValue` | `@svadmin/ai-elements` | `—` | `—` | `root` |
+| `EvalScorecard` | `@svadmin/ai-elements` | `runId, title, candidateModel, baselineModel, sampleCount, dimensions` | `—` | `root, header, summary, dimensions, cases` |
+| `ExecutionPlanCard` | `@svadmin/ai-elements` | `planId, title, subtitle, steps, collapsible, defaultExpanded` | `—` | `root, header, progress, list, step` |
+| `FeedbackActions` | `@svadmin/ai-elements` | `copyText, rating, showRating, onRatingChange, onCopy, onRetry` | `rating, speaking` | `root, button, divider` |
+| `FileCard` | `@svadmin/ai-elements` | `name, bytes, mimeType, url, previewContent, archiveEntries` | `—` | `root` |
 | `FileTree` | `@svadmin/ai-elements` | `nodes, label, id, selectedId, expandedIds, expanded` | `selectedId, expandedIds` | `file-tree` |
 | `FileTreeActions` | `@svadmin/ai-elements` | `—` | `—` | `file-tree-actions` |
 | `FileTreeFile` | `@svadmin/ai-elements` | `path, name` | `—` | `file-tree-file` |
 | `FileTreeFolder` | `@svadmin/ai-elements` | `path, name` | `—` | `file-tree-folder` |
 | `FileTreeName` | `@svadmin/ai-elements` | `—` | `—` | `file-tree-name` |
+| `GuardrailPolicyCard` | `@svadmin/ai-elements` | `policyId, title, subtitle, stage, rules, collapsible` | `—` | `root, header, summary, list, rule` |
+| `InferenceMetricsBar` | `@svadmin/ai-elements` | `latencyMs, tokensPerSecond, inputTokens, outputTokens, modelId, cost` | `—` | `root, metric` |
 | `InlineCitation` | `@svadmin/ai-elements` | `—` | `—` | `inline-citation` |
 | `InlineCitationCard` | `@svadmin/ai-elements` | `open, defaultOpen, onopenchange` | `open` | `inline-citation-card` |
 | `InlineCitationCardBody` | `@svadmin/ai-elements` | `—` | `—` | `inline-citation-card-body` |
 | `InlineCitationCardTrigger` | `@svadmin/ai-elements` | `sources, onclick` | `—` | `inline-citation-card-trigger` |
-| `InlineCitationCarousel` | `@svadmin/ai-elements` | `index, onindexchange, onkeydown` | `index` | `inline-citation-carousel` |
+| `InlineCitationCarousel` | `@svadmin/ai-elements` | `index, activeKey, activeIndex, onindexchange, onkeydown` | `index` | `inline-citation-carousel` |
 | `InlineCitationCarouselContent` | `@svadmin/ai-elements` | `—` | `—` | `inline-citation-carousel-content` |
 | `InlineCitationCarouselHeader` | `@svadmin/ai-elements` | `—` | `—` | `inline-citation-carousel-header` |
 | `InlineCitationCarouselIndex` | `@svadmin/ai-elements` | `—` | `—` | `inline-citation-carousel-index` |
@@ -160,10 +187,14 @@ Total indexed components: **1050**
 | `JSXPreview` | `@svadmin/ai-elements` | `jsx, isStreaming, components, bindings, onerror` | `—` | `root` |
 | `JSXPreviewContent` | `@svadmin/ai-elements` | `—` | `—` | `root` |
 | `JSXPreviewError` | `@svadmin/ai-elements` | `—` | `—` | `root` |
+| `KnowledgeIngestionCard` | `@svadmin/ai-elements` | `jobId, title, collectionName, embeddingModel, dimensions, pipeline` | `—` | `root, header, summary, documents, actions` |
 | `Loader` | `@svadmin/ai-elements` | `size, label` | `—` | `loader` |
+| `McpServerStatusCard` | `@svadmin/ai-elements` | `title, subtitle, servers, collapsible, defaultExpanded, onReconnectServer` | `—` | `root, header, list, server, tools` |
+| `MemoryContextCard` | `@svadmin/ai-elements` | `sessionId, title, subtitle, entries, defaultScope, collapsible` | `—` | `root, header, summary, scopes, items` |
+| `MermaidCanvas` | `@svadmin/ai-elements` | `code, title, streaming, initialTab, minZoom, maxZoom` | `—` | `root` |
 | `Message` | `@svadmin/ai-elements` | `from, classNames, styles, id` | `—` | `bubble-root` |
 | `MessageAction` | `@svadmin/ai-elements` | `tooltip, label, size, variant, type, title` | `—` | `message-action` |
-| `MessageActions` | `@svadmin/ai-elements` | `—` | `—` | `root` |
+| `MessageActions` | `@svadmin/ai-elements` | `messageId, plainText, htmlContent, showFeedback, feedback, onFeedbackChange` | `feedback` | `message-actions, message-edit-fork-editor` |
 | `MessageAttachment` | `@svadmin/ai-elements` | `data, onRemove` | `—` | `message-attachment` |
 | `MessageAttachmentPreview` | `@svadmin/ai-elements` | `data` | `—` | `root` |
 | `MessageAttachments` | `@svadmin/ai-elements` | `—` | `—` | `message-attachments` |
@@ -187,6 +218,7 @@ Total indexed components: **1050**
 | `MicSelectorTrigger` | `@svadmin/ai-elements` | `disabled, ariaLabel` | `—` | `root` |
 | `MicSelectorValue` | `@svadmin/ai-elements` | `placeholder` | `—` | `root` |
 | `ModelComparisonCard` | `@svadmin/ai-elements` | `title, description, results, winnerId, selectLabel, onSelect` | `—` | `model-comparison-card` |
+| `ModelRoutingCard` | `@svadmin/ai-elements` | `requestId, title, subtitle, strategy, intentLabel, candidates` | `—` | `root, header, summary, routes, candidate` |
 | `ModelSelector` | `@svadmin/ai-elements` | `options, selectedId, open, defaultOpen, placeholder, label` | `selectedId, open` | `model-selector` |
 | `ModelSelectorContent` | `@svadmin/ai-elements` | `title` | `—` | `model-selector-backdrop, model-selector-content` |
 | `ModelSelectorDialog` | `@svadmin/ai-elements` | `open, defaultOpen, onopenchange` | `open` | `root` |
@@ -278,7 +310,9 @@ Total indexed components: **1050**
 | `PromptInputTextarea` | `@svadmin/ai-elements` | `value, name, placeholder, oninput, onkeydown, onpaste` | `—` | `prompt-input-textarea` |
 | `PromptInputToolbar` | `@svadmin/ai-elements` | `—` | `—` | `prompt-input-toolbar` |
 | `PromptInputTools` | `@svadmin/ai-elements` | `—` | `—` | `prompt-input-tools` |
+| `Prompts` | `@svadmin/ai-elements` | `title, items, wrap, vertical, onItemClick, classNames` | `—` | `root, title, list, group, item` |
 | `PromptSlotBar` | `@svadmin/ai-elements` | `slots, values, disabled, onchange` | `values` | `root` |
+| `PromptVariableFormCard` | `@svadmin/ai-elements` | `templateId, title, subtitle, template, variables, initialValues` | `—` | `root, header, presets, variables, preview` |
 | `QueryAiExplainer` | `@svadmin/ui-enterprise` | `queryText, contextName, explanation, loading, onexplain` | `—` | `root` |
 | `Question` | `@svadmin/ai-elements` | `value, defaultValue, disabled, selectionMode, onsubmit, onvaluechange` | `value` | `root` |
 | `QuestionActions` | `@svadmin/ai-elements` | `—` | `—` | `root` |
@@ -307,6 +341,7 @@ Total indexed components: **1050**
 | `ReasoningContent` | `@svadmin/ai-elements` | `text` | `—` | `reasoning-content` |
 | `ReasoningTrigger` | `@svadmin/ai-elements` | `getThinkingMessage, onclick, type` | `—` | `reasoning-trigger` |
 | `Response` | `@svadmin/ai-elements` | `content, text, streaming, incremental, completeIncompleteSyntax, protectCurrencyMath` | `streamdown` | `root` |
+| `RetrievalProvenanceCard` | `@svadmin/ai-elements` | `queryId, title, queryText, strategy, latencyMs, chunks` | `—` | `root, header, summary, filters, list` |
 | `Sandbox` | `@svadmin/ai-elements` | `open, defaultOpen, onopenchange` | `open` | `root` |
 | `SandboxContent` | `@svadmin/ai-elements` | `—` | `—` | `root` |
 | `SandboxHeader` | `@svadmin/ai-elements` | `title, state, onclick` | `—` | `root` |
@@ -328,6 +363,8 @@ Total indexed components: **1050**
 | `SchemaDisplayProperty` | `@svadmin/ai-elements` | `depth, name, type, required, description, properties` | `—` | `schema-display-property` |
 | `SchemaDisplayRequest` | `@svadmin/ai-elements` | `open` | `—` | `schema-display-request` |
 | `SchemaDisplayResponse` | `@svadmin/ai-elements` | `open` | `—` | `schema-display-response` |
+| `Sender` | `@svadmin/ai-elements` | `value, slotConfig, skill, onSkillRemove, allowSpeech, speechActive` | `value, headerOpen, speechActive` | `root, header, body, textarea, slots` |
+| `SenderSwitch` | `@svadmin/ai-elements` | `checked, icon, checkedChildren, unCheckedChildren, disabled, label` | `checked` | `root, icon, label` |
 | `Shimmer` | `@svadmin/ai-elements` | `text, as, duration, spread` | `—` | `shimmer` |
 | `SmartSuggest` | `@svadmin/ai-elements` | `value, provider, context, placeholder, id, disabled` | `value` | `root` |
 | `Snippet` | `@svadmin/ai-elements` | `code` | `—` | `snippet` |
@@ -336,7 +373,7 @@ Total indexed components: **1050**
 | `SnippetInput` | `@svadmin/ai-elements` | `ariaLabel` | `—` | `snippet-input` |
 | `SnippetText` | `@svadmin/ai-elements` | `—` | `—` | `snippet-text` |
 | `Source` | `@svadmin/ai-elements` | `href, title` | `—` | `source` |
-| `Sources` | `@svadmin/ai-elements` | `sources, open, title, onOpenChange` | `open` | `sources` |
+| `Sources` | `@svadmin/ai-elements` | `sources, activeKey, open, title, onActiveKeyChange, onOpenChange` | `activeKey, open` | `sources, sources-content, source` |
 | `SourcesContent` | `@svadmin/ai-elements` | `—` | `—` | `sources-content` |
 | `SourcesTrigger` | `@svadmin/ai-elements` | `count, onclick, type` | `—` | `sources-trigger` |
 | `SpeechInput` | `@svadmin/ai-elements` | `lang, disabled, ontranscriptionchange, onaudiorecorded, onstart, onend` | `—` | `root` |
@@ -350,7 +387,10 @@ Total indexed components: **1050**
 | `StackTraceExpandButton` | `@svadmin/ai-elements` | `—` | `—` | `stack-trace-expand-button` |
 | `StackTraceFrames` | `@svadmin/ai-elements` | `showInternalFrames` | `—` | `stack-trace-frames` |
 | `StackTraceHeader` | `@svadmin/ai-elements` | `onclick, onkeydown, tabindex` | `—` | `stack-trace-header` |
-| `Suggestion` | `@svadmin/ai-elements` | `suggestion, variant, size, onclick, type` | `—` | `suggestion` |
+| `StreamingMathTables` | `@svadmin/ai-elements` | `stabilizeStreamingMathAndTables, content, streaming, pendingPlaceholder` | `—` | `response` |
+| `StructuredOutputValidatorCard` | `@svadmin/ai-elements` | `validationId, title, schemaName, format, status, totalFields` | `—` | `root, header, summary, issues, payload` |
+| `SubagentTaskCard` | `@svadmin/ai-elements` | `title, subtitle, agents, layout, collapsible, defaultExpanded` | `—` | `root, header, progress, list, agent` |
+| `Suggestion` | `@svadmin/ai-elements` | `items, open, query, activeTrigger, triggerChars, placement` | `open, query, activeTrigger` | `root, popup, breadcrumb, list, item` |
 | `Suggestions` | `@svadmin/ai-elements` | `ariaLabel` | `—` | `suggestions` |
 | `Task` | `@svadmin/ai-elements` | `id, title, description, status, progress, steps` | `open` | `task` |
 | `TaskContent` | `@svadmin/ai-elements` | `—` | `—` | `task-content` |
@@ -383,11 +423,14 @@ Total indexed components: **1050**
 | `TestSuiteContent` | `@svadmin/ai-elements` | `—` | `—` | `test-suite-content` |
 | `TestSuiteName` | `@svadmin/ai-elements` | `onclick, type` | `—` | `test-suite-name` |
 | `TestSuiteStats` | `@svadmin/ai-elements` | `passed, failed, skipped` | `—` | `test-suite-stats` |
-| `ThoughtChain` | `@svadmin/ai-elements` | `items, collapsible, defaultExpandedKeys, expandedKeys, size, locale` | `expandedKeys` | `thought-chain-root, thought-chain-header, thought-chain-item` |
+| `ThinkBlock` | `@svadmin/ai-elements` | `content, streaming, expanded, defaultExpanded, durationMs, title` | `expanded` | `think-block, think-block-trigger, think-block-content` |
+| `ThoughtChain` | `@svadmin/ai-elements` | `items, collapsible, destroyOnCollapse, liveTimer, defaultExpandedKeys, expandedKeys` | `expandedKeys` | `thought-chain-item, thought-chain-root, thought-chain-header` |
 | `ThoughtToolResultCard` | `@svadmin/ai-elements` | `node, toolRenderers, locale, enableStructuredCards` | `—` | `root` |
 | `TokensWithCost` | `@svadmin/ai-elements` | `tokens, costText` | `—` | `tokens-with-cost` |
 | `Tool` | `@svadmin/ai-elements` | `part, name, input, output, errorText, state` | `open` | `tool` |
+| `ToolApprovalBatchCard` | `@svadmin/ai-elements` | `batchId, title, subtitle, items, defaultSelectedIds, allowAuditNote` | `—` | `root, header, summary, toolbar, list` |
 | `Toolbar` | `@svadmin/ai-elements` | `position` | `—` | `toolbar` |
+| `ToolCallCard` | `@svadmin/ai-elements` | `callId, toolName, serverName, status, durationMs, arguments` | `—` | `root, header, badge, body, section` |
 | `ToolContent` | `@svadmin/ai-elements` | `—` | `—` | `tool-content` |
 | `ToolHeader` | `@svadmin/ai-elements` | `title, type, state, toolName` | `—` | `tool-header` |
 | `ToolInput` | `@svadmin/ai-elements` | `input` | `—` | `tool-input` |
@@ -396,7 +439,8 @@ Total indexed components: **1050**
 | `Transcription` | `@svadmin/ai-elements` | `segments, text, title, activeSegmentId, currentTime, search` | `activeSegmentId, currentTime, search` | `transcription` |
 | `TranscriptionSegment` | `@svadmin/ai-elements` | `segment, index, onclick, type` | `—` | `transcription-segment` |
 | `UnsavedChangesPrompt` | `@svadmin/ui` | `dirty, message` | `—` | `root` |
-| `VoiceInput` | `@svadmin/ai-elements` | `onresult, onstart, onend, label` | `—` | `root` |
+| `VendorChatStream` | `@svadmin/ai-elements` | `adaptVendorChatStream, vendor, sse, onDelta, onToolCall, onDone` | `—` | `stream` |
+| `VoiceInput` | `@svadmin/ai-elements` | `onresult, onstart, onend, speechConfig, label` | `—` | `root` |
 | `VoiceSelector` | `@svadmin/ai-elements` | `value, defaultValue, open, defaultOpen, onvaluechange, onopenchange` | `value, open` | `voice-selector` |
 | `VoiceSelectorAccent` | `@svadmin/ai-elements` | `value` | `—` | `voice-selector-accent` |
 | `VoiceSelectorAge` | `@svadmin/ai-elements` | `—` | `—` | `voice-selector-age` |
@@ -416,14 +460,16 @@ Total indexed components: **1050**
 | `VoiceSelectorSeparator` | `@svadmin/ai-elements` | `—` | `—` | `voice-selector-separator` |
 | `VoiceSelectorShortcut` | `@svadmin/ai-elements` | `—` | `—` | `voice-selector-shortcut` |
 | `VoiceSelectorTrigger` | `@svadmin/ai-elements` | `onclick` | `—` | `voice-selector-trigger` |
+| `VoiceSessionTelemetryCard` | `@svadmin/ai-elements` | `sessionId, title, modelId, transport, state, rttMs` | `—` | `root, header, summary, turns, actions` |
 | `WebPreview` | `@svadmin/ai-elements` | `url, defaultUrl, srcdoc, title, device, open` | `url, device, open` | `web-preview` |
 | `WebPreviewBody` | `@svadmin/ai-elements` | `src, srcdoc, sandbox, title, onload` | `—` | `web-preview-body` |
 | `WebPreviewConsole` | `@svadmin/ai-elements` | `logs` | `—` | `web-preview-console` |
 | `WebPreviewNavigation` | `@svadmin/ai-elements` | `—` | `—` | `web-preview-navigation` |
 | `WebPreviewNavigationButton` | `@svadmin/ai-elements` | `action, tooltip, onclick, disabled, type` | `—` | `web-preview-navigation-button` |
 | `WebPreviewUrl` | `@svadmin/ai-elements` | `value, onnavigate, oninput, onkeydown` | `value` | `web-preview-url` |
+| `Welcome` | `@svadmin/ai-elements` | `variant, icon, title, description, classNames, styles` | `—` | `root, icon, body, title, description` |
 
-## data-display (342)
+## data-display (401)
 
 | Component | Import Path | Key Props | Bindables | Anatomy Slots |
 | --- | --- | --- | --- | --- |
@@ -452,6 +498,7 @@ Total indexed components: **1050**
 | `ApprovalChainBuilder` | `@svadmin/ui-enterprise` | `nodes, title, description, onChange` | `—` | `root` |
 | `ApprovalTimeline` | `@svadmin/ui-enterprise` | `steps, cardMode, current` | `—` | `root` |
 | `AppShellPage` | `@svadmin/ui` | `width, scrollOwner, collapsed, mobileOpen, label, skipLabel` | `mobileOpen` | `app-shell-topbar, app-shell-mobile-toggle, app-shell-sidebar, app-shell-sidebar-footer, app-shell-scrim` |
+| `AreaChart` | `@svadmin/charts` | `data, categories, series, config, height, strokeWidth` | `—` | `area-chart` |
 | `AudioFeedbackProvider` | `@svadmin/ui-enterprise` | `defaultMuted, defaultVolume, showControls` | `—` | `root` |
 | `AudioVisualInspector` | `@svadmin/ui-enterprise` | `media, waveformData, violations, maxScore, currentTime, isPlaying` | `currentTime` | `root` |
 | `AuditLogViewer` | `@svadmin/ui` | `—` | `—` | `root` |
@@ -461,37 +508,48 @@ Total indexed components: **1050**
 | `AuditTrailInspector` | `@svadmin/ui-enterprise` | `events, isLoading, title, description, onRefresh, onExport` | `—` | `root` |
 | `Authenticated` | `@svadmin/ui` | `redirectTo, appendCurrentPathToQuery` | `—` | `root` |
 | `AuthPageShell` | `@svadmin/ui` | `brand, title, description, showAside` | `—` | `root` |
-| `AutoComplete` | `@svadmin/ui` | `resource, options, allowClear, freeSolo, strict, filterOption` | `value` | `root` |
 | `AutoSaveIndicator` | `@svadmin/ui` | `status, error` | `—` | `root` |
 | `Avatar` | `@svadmin/ui` | `size, shape, color, fallback, classNames, styles` | `ref` | `avatar-trigger, avatar, avatar-fallback` |
 | `AvatarField` | `@svadmin/ui` | `src, name, subtitle, status, size, shape` | `—` | `root` |
 | `BackTop` | `@svadmin/ui` | `threshold, visibleHeight, target, label, classNames, styles` | `—` | `root` |
 | `Badge` | `@svadmin/ui` | `ref, href, variant, size, count, overflowCount` | `ref` | `badge-status, badge-wrapper, badge-dot, badge-count, badge-standalone` |
+| `BarChart` | `@svadmin/charts` | `data, categories, series, config, height, stacked` | `—` | `root` |
 | `Barcode` | `@svadmin/ui` | `value, format, width, height, showText, text` | `—` | `root` |
 | `BasicDetailTemplate` | `@svadmin/ui` | `title, eyebrow, description, fields, sections, summaryItems` | `—` | `root` |
 | `BasicListTemplate` | `@svadmin/ui` | `title, description, kpis, listItems, rows, metas` | `—` | `root` |
 | `BasicProfileTemplate` | `@svadmin/ui` | `title, eyebrow, description, profileData, fields, projectItems` | `—` | `root` |
 | `BatchActionBar` | `@svadmin/ui` | `selectedCount, totalCount, selectedLabel, clearLabel, ariaLabel, pending` | `—` | `root` |
+| `BidirectionalBarChart` | `@svadmin/charts` | `data, leftLabel, rightLabel, config, height, showLegend` | `—` | `root` |
 | `BooleanField` | `@svadmin/ui` | `value, mode, trueIcon, falseIcon, trueLabel, falseLabel` | `—` | `root` |
+| `BoxPlotChart` | `@svadmin/charts` | `data, series, config, height, width, horizontal` | `—` | `root` |
+| `BubbleChart` | `@svadmin/charts` | `data, config, width, height, yScaleType, includeZero` | `—` | `root` |
+| `BulletChart` | `@svadmin/charts` | `data, config, locale, dir, showTooltip, showLegend` | `—` | `root` |
 | `Button` | `@svadmin/ui` | `variant, size, loading, loadingFixedWidth, iconPosition, shape` | `ref` | `button, button-restriction, button-restriction-description` |
 | `ButtonGroup` | `@svadmin/ui` | `size, variant, direction, status, disabled, shape` | `—` | `root` |
 | `Calendar` | `@svadmin/ui` | `value, defaultValue, events, locale, weekStartsOn, min` | `value, mode` | `root` |
+| `CalendarHeatmapChart` | `@svadmin/charts` | `data, config, weeks, startDate, endDate, showEmptyDays` | `—` | `root` |
 | `CanAccess` | `@svadmin/ui` | `resource, action, params, meta` | `—` | `root` |
 | `CancelTaskButton` | `@svadmin/ui` | `taskId, taskProvider, onSuccess, onError, disabled, variant` | `—` | `root` |
+| `CandlestickChart` | `@svadmin/charts` | `data, config, width, height, locale, dir` | `—` | `root` |
 | `CannedResponsePicker` | `@svadmin/ui-enterprise` | `templates, contextVariables, onselect, compact` | `—` | `root` |
 | `CanvasAnnotation` | `@svadmin/ui-enterprise` | `imageUrl, width, height, activeTool, strokeWidth, onchange` | `activeTool` | `root` |
 | `CardListTemplate` | `@svadmin/ui` | `title, description, cards, onAddCard, addCardLabel, pageId` | `—` | `root` |
-| `Carousel` | `@svadmin/ui` | `count, index, current, defaultCurrent, initialSlide, autoPlay` | `index` | `root` |
 | `CatchAllNavigate` | `@svadmin/ui` | `—` | `—` | `root` |
+| `Chart` | `@svadmin/charts` | `type, data, value, config, labelField, categoryField` | `—` | `root` |
 | `ChartAnnotationOverlay` | `@svadmin/ui-enterprise` | `annotations, series, unit, activeId, showLines, title` | `activeId` | `root` |
 | `ChartContainer` | `@svadmin/ui` | `id, title, description, config, state, message` | `brushRange` | `root` |
+| `ChartInteractiveOverlay` | `@svadmin/charts` | `visible, x, y, containerWidth, containerHeight, title` | `—` | `root` |
+| `ChartLegendContent` | `@svadmin/charts` | `payload, config, verticalAlign, position, nameKey, hideIcon` | `—` | `chart-legend-content` |
+| `ChartTooltipContent` | `@svadmin/charts` | `active, payload, label, config, indicator, hideLabel` | `—` | `chart-tooltip-content` |
 | `CheckableTag` | `@svadmin/ui` | `checked, disabled, size, onchange` | `checked` | `root` |
-| `CheckCard` | `@svadmin/ui` | `checked, defaultChecked, value, disabled, loading, size` | `—` | `root` |
+| `CheckCard` | `@svadmin/ui` | `checked, defaultChecked, value, disabled, loading, size` | `—` | `check-card-indicator, check-card-header, check-card-avatar, check-card-title, check-card-extra` |
 | `CheckCardGroup` | `@svadmin/ui` | `value, defaultValue, multiple, options, columns, gutter` | `value` | `root` |
+| `ChordChart` | `@svadmin/charts` | `nodes, links, size, showTooltip, showLegend, showExport` | `—` | `root` |
 | `CloneButton` | `@svadmin/ui` | `resource, recordItemId, label, hideText, accessControl` | `—` | `root` |
 | `ClusterTopologyGraph` | `@svadmin/ui-enterprise` | `nodes, edges, title, description, onNodeSelect, onRestartNode` | `—` | `root` |
 | `CodeField` | `@svadmin/ui` | `value, language, copyable, title, copiedTitle, nullLabel` | `—` | `root` |
-| `ComboboxField` | `@svadmin/ui` | `—` | `—` | `button` |
+| `ComboboxField` | `@svadmin/ui` | `—` | `—` | `root` |
+| `ComboChart` | `@svadmin/charts` | `categories, series, config, height, stacked, leftAxisTitle` | `—` | `root` |
 | `Command` | `@svadmin/ui` | `ref, value, classNames, styles` | `ref, value` | `command` |
 | `CommandPalette` | `@svadmin/ui` | `open, placeholder, standalone, onAskAI, items, onSearch` | `open` | `root` |
 | `CommentThread` | `@svadmin/ui` | `comments, placeholder, submitText, emptyText, submitting, onsubmit` | `—` | `root` |
@@ -504,7 +562,7 @@ Total indexed components: **1050**
 | `CopyableText` | `@svadmin/ui` | `text, copyValue, tooltip, copiedTooltip, masked, maskVisibleLength` | `—` | `root` |
 | `CopyButton` | `@svadmin/ui` | `value, description, label, copiedLabel, errorLabel, title` | `—` | `root` |
 | `CopyField` | `@svadmin/ui` | `value, displayValue, masked, monospace, copyable, title` | `—` | `root` |
-| `Countdown` | `@svadmin/ui` | `target, value, duration, now, start, format` | `—` | `root` |
+| `Countdown` | `@svadmin/ui` | `target, value, duration, format, start, title` | `—` | `root, label, value, suffix` |
 | `CoverageMatrix` | `@svadmin/ui` | `columns, rows, caption, rowLabel, state, message` | `—` | `root` |
 | `CreateButton` | `@svadmin/ui` | `resource, label, hideText, accessControl` | `—` | `root` |
 | `CurrencyField` | `@svadmin/ui` | `value, currency, locale, precision, compact, symbol` | `—` | `root` |
@@ -521,13 +579,16 @@ Total indexed components: **1050**
 | `DataScreenContainer` | `@svadmin/ui-enterprise` | `width, height, title, subtitle, showFullscreenButton, showTechBorders` | `—` | `root` |
 | `DataState` | `@svadmin/ui` | `state, title, description, retry, retryLabel, loadingLabel` | `—` | `root` |
 | `DateField` | `@svadmin/ui` | `value, locale, format, options, nullLabel` | `—` | `root` |
+| `DecompositionTreeChart` | `@svadmin/charts` | `root, locale, dir, loading, error, emptyText` | `—` | `root` |
 | `DeleteButton` | `@svadmin/ui` | `resource, recordItemId, label, hideText, accessControl, onSuccess` | `—` | `root` |
-| `DescriptionList` | `@svadmin/ui` | `title, items, data, columns, column, layout` | `—` | `description-list-header, description-list-bordered` |
+| `DescriptionList` | `@svadmin/ui` | `items, columns, editable, onSave, onEditStart, bordered` | `editingKey` | `root, item, label, value` |
 | `DevframePanel` | `@svadmin/ui` | `—` | `—` | `root` |
 | `DevTools` | `@svadmin/ui` | `docked, enabled` | `—` | `root` |
 | `DigitRangeField` | `@svadmin/ui` | `value` | `—` | `root` |
 | `DirectoryTree` | `@svadmin/ui` | `nodes, selectedKeys, expandedKeys, checkedKeys, searchValue, defaultExpandedKeys` | `selectedKeys, expandedKeys, checkedKeys, searchValue` | `root` |
+| `DonutChart` | `@svadmin/charts` | `data, config, size, donut, showTooltip, showLegend` | `—` | `root` |
 | `DualApprovalGate` | `@svadmin/ui-enterprise` | `open, actionId, actionTitle, actionDescription, actionPayload, requiredRole` | `open` | `root` |
+| `DualAxesChart` | `@svadmin/charts` | `data, categories, barSeries, lineSeries, config, width` | `—` | `root` |
 | `EditButton` | `@svadmin/ui` | `resource, recordItemId, label, hideText, accessControl` | `—` | `root` |
 | `ElectronicSealInspector` | `@svadmin/ui-enterprise` | `seal, collapsible, defaultExpanded, onExportReport, onRevalidate` | `—` | `root` |
 | `ElectronicSealStamp` | `@svadmin/ui-enterprise` | `companyName, sealTitle, serialNumber, type, dateText, size` | `—` | `root` |
@@ -542,6 +603,7 @@ Total indexed components: **1050**
 | `ExcelExportButton` | `@svadmin/ui-enterprise` | `columns, dataSource, filename, format, disabled, variant` | `—` | `root` |
 | `ExceptionTemplate` | `@svadmin/ui` | `status, title, subtitle, homeLabel, backLabel, onHome` | `—` | `root` |
 | `ExportButton` | `@svadmin/ui` | `resource, label, hideText, accessControl, taskName, taskProvider` | `—` | `root` |
+| `FacetChart` | `@svadmin/charts` | `data, type, columns, height, shareY, locale` | `—` | `root` |
 | `FeatureFlagStudio` | `@svadmin/ui-enterprise` | `flags, registry, showSimulator, onChange, onKillSwitchTriggered` | `—` | `root` |
 | `FeedbackNotice` | `@svadmin/ui` | `message, tone, priority` | `—` | `root` |
 | `FieldMappingBuilder` | `@svadmin/ui-enterprise` | `sourceFields, targetFields, value, sourceSampleRows, onchange, disabled` | `—` | `root` |
@@ -554,23 +616,31 @@ Total indexed components: **1050**
 | `FloatButton` | `@svadmin/ui` | `label, description, href, target, position, shape` | `—` | `float-button-root, float-button-icon, float-button-text, float-button-badge, float-button-anchor` |
 | `FloatButtonBackTop` | `@svadmin/ui` | `visibilityHeight, target, tooltip, duration, position, shape` | `—` | `root` |
 | `FloatButtonGroup` | `@svadmin/ui` | `trigger, open, defaultOpen, shape, position, placement` | `open` | `root` |
+| `FlowCanvas` | `@svadmin/flow` | `nodes, edges, nodeTypes, edgeTypes, fitView, minZoom` | `nodes, edges` | `root` |
+| `FlowPalette` | `@svadmin/flow` | `items, locale, label, onitemdragstart, onitemselect` | `—` | `root` |
 | `FooterToolbar` | `@svadmin/ui` | `fixed, errors, onErrorClick` | `—` | `root` |
 | `ForgotPasswordPage` | `@svadmin/ui` | `title` | `—` | `root` |
 | `FullScreenButton` | `@svadmin/ui` | `target, title, onchange` | `—` | `root` |
+| `FunnelChart` | `@svadmin/charts` | `data, config, width, stageHeight, gap, showValue` | `—` | `root` |
 | `GanttChart` | `@svadmin/ui-enterprise` | `tasks, totalDays, dayLabelPrefix, zoomScale, showControls, onselecttask` | `—` | `root` |
 | `GatewayRouteEditor` | `@svadmin/ui-enterprise` | `route, title, subtitle, onsave, ontest, ondelete` | `—` | `root` |
+| `GaugeChart` | `@svadmin/charts` | `value, min, max, unit, label, subtext` | `—` | `badge` |
+| `GeoMapChart` | `@svadmin/charts` | `regions, points, map, features, geojson, projection` | `—` | `root` |
 | `GeoScatterMap` | `@svadmin/ui-enterprise` | `title, subtitle, regions, metricLabel, selectedRegionId, showBubbles` | `—` | `root` |
 | `GetStartedPage` | `@svadmin/ui` | `—` | `—` | `root` |
 | `GlobalShortcuts` | `@svadmin/ui` | `open, shortcuts, enableBuiltins, onAction` | `open` | `root` |
-| `HighlightText` | `@svadmin/ui` | `text, query, keyword, keywords, caseSensitive, wholeWord` | `—` | `highlight-text` |
+| `GraphChart` | `@svadmin/charts` | `data, config, height, width, linkDistance, charge` | `—` | `root` |
+| `HeatmapChart` | `@svadmin/charts` | `data, config, xLabels, yLabels, cellSize, gap` | `—` | `root` |
+| `HighlightText` | `@svadmin/ui` | `text, query, keyword, keywords, tone, caseSensitive` | `—` | `highlight-text` |
+| `HistogramChart` | `@svadmin/charts` | `values, bins, width, height, locale, dir` | `—` | `root` |
 | `HmacSignatureCalculator` | `@svadmin/ui-enterprise` | `defaultSecret, defaultBody, algorithm` | `—` | `root` |
 | `I18nLanguagePackEditor` | `@svadmin/ui-enterprise` | `targetLocale, initialEntries, title, onSavePatch` | `—` | `root` |
 | `I18nStudio` | `@svadmin/ui-enterprise` | `dictionaries, sourceLocale, targetLocale, locales, allowLiveApply, onSave` | `—` | `root` |
 | `Icon` | `@svadmin/ui` | `name, size, label` | `—` | `root` |
 | `Image` | `@svadmin/ui` | `src, alt, title, description, width, height` | `—` | `image-overlay, image-actions` |
-| `ImageCropper` | `@svadmin/ui` | `imageUrl, aspectRatio, zoom, rotation, oncrop, oncancel` | `zoom, rotation` | `root` |
+| `ImageCropper` | `@svadmin/ui` | `imageUrl, aspectRatio, zoom, rotation, offsetX, offsetY` | `aspectRatio, zoom, rotation, offsetX, offsetY` | `root` |
 | `ImageField` | `@svadmin/ui` | `value, alt, title, width, height, previewable` | `—` | `root` |
-| `ImagePreview` | `@svadmin/ui` | `src, alt, images, initialIndex, hideTrigger, open` | `open` | `root` |
+| `ImagePreview` | `@svadmin/ui` | `src, alt, images, initialIndex, onIndexChange, hideTrigger` | `open` | `image-preview-watermark` |
 | `ImagePreviewGroup` | `@svadmin/ui` | `images, open, current, onChange, scales, maskClosable` | `open` | `root` |
 | `ImportButton` | `@svadmin/ui` | `resource, label, hideText, onFinish, mapData, accessControl` | `—` | `root` |
 | `ImportDropzone` | `@svadmin/ui` | `accept, multiple, loading, status, onimport` | `—` | `root` |
@@ -586,17 +656,29 @@ Total indexed components: **1050**
 | `JsonViewer` | `@svadmin/ui` | `data, initialDepth, copyable, searchable, size, maxHeight` | `—` | `root` |
 | `KanbanBoard` | `@svadmin/ui-enterprise` | `columns, cards, allowAddCard, oncardmove, canMoveCard, oncardmoveerror` | `cards` | `root` |
 | `KeyboardShortcuts` | `@svadmin/ui` | `open` | `open` | `root` |
-| `KpiCard` | `@svadmin/ui` | `title, value, prefix, suffix, subtitle, subtitleLines` | `—` | `root` |
+| `KpiCard` | `@svadmin/ui` | `title, value, prefix, suffix, subtitle, subtitleLines` | `—` | `kpi-card-header, kpi-card-title, kpi-card-value, kpi-card-sparkline, kpi-card-trend` |
 | `Label` | `@svadmin/ui` | `ref` | `ref` | `label` |
+| `LayerCandlestickChart` | `@svadmin/charts` | `id, data, xKey, bullishColor, bearishColor, theme` | `—` | `root` |
+| `LayerDualAxesChart` | `@svadmin/charts` | `id, data, xKey, xAxisType, leftKey, rightKey` | `—` | `root` |
+| `LayerFunnelChart` | `@svadmin/charts` | `id, data, sort, gap, config, theme` | `—` | `root` |
+| `LayerGaugeChart` | `@svadmin/charts` | `id, value, min, max, unit, label` | `—` | `root` |
+| `LayerHeatmapChart` | `@svadmin/charts` | `id, data, xLabels, yLabels, colorRange, config` | `—` | `root` |
+| `LayerRadarChart` | `@svadmin/charts` | `id, data, xKey, seriesKeys, config, theme` | `—` | `root` |
+| `LayerSankeyChart` | `@svadmin/charts` | `id, data, nodeAlign, nodeWidth, nodePadding, config` | `—` | `root` |
+| `LayerScatterChart` | `@svadmin/charts` | `id, data, xKey, yKey, rKey, seriesKey` | `—` | `root` |
+| `LayerTreemapChart` | `@svadmin/charts` | `id, data, tile, paddingInner, config, theme` | `—` | `root` |
+| `LineChart` | `@svadmin/charts` | `data, categories, series, config, height, color` | `—` | `root` |
 | `Link` | `@svadmin/ui` | `href, disabled, loading, status, hoverable, icon` | `—` | `link` |
+| `LiquidChart` | `@svadmin/charts` | `percent, size, label, config, locale, dir` | `—` | `root` |
 | `ListButton` | `@svadmin/ui` | `resource, hideText, label, onBeforeNavigate` | `—` | `root` |
 | `ListFooter` | `@svadmin/ui` | `label, total, loadedCount, page, totalPages, rangeStart` | `—` | `root` |
-| `ListItem` | `@svadmin/ui` | `actionLayout, disabled` | `—` | `root` |
+| `ListItem` | `@svadmin/ui` | `actionLayout, hoverable, selected, density, disabled` | `—` | `root` |
 | `ListItemMeta` | `@svadmin/ui` | `—` | `—` | `root` |
 | `LiveIndicator` | `@svadmin/ui` | `status, resource, lastEvent, showDetails` | `—` | `root` |
 | `LiveStreamLogViewer` | `@svadmin/ui-enterprise` | `title, logs, streaming, autoScroll, maxEntries, onclear` | `—` | `root` |
 | `LoginPage` | `@svadmin/ui` | `title, onSuccess, socialProviders, defaultIdentifier, defaultPassword, loginHint` | `activeMode, rememberMe, selectedTenant` | `root` |
 | `LoginTemplate` | `@svadmin/ui` | `layout, heroTheme, heroSlides, brandTitle, brandDescription, brandTagline` | `activeMode, rememberMe` | `root` |
+| `MarimekkoChart` | `@svadmin/charts` | `data, height, locale, dir, showTooltip, showExport` | `—` | `root` |
 | `MarkdownField` | `@svadmin/ui` | `value` | `—` | `root` |
 | `Marquee` | `@svadmin/ui` | `text, duration, direction, vertical, repeat, pauseOnHover` | `—` | `marquee` |
 | `Masonry` | `@svadmin/ui` | `items, columns, gutter, itemKey, estimateHeight, classNames` | `—` | `masonry-root, masonry-column, masonry-item` |
@@ -626,18 +708,22 @@ Total indexed components: **1050**
 | `OfflineGuard` | `@svadmin/ui-enterprise` | `online, mode, message` | `—` | `root` |
 | `OfflineSyncBanner` | `@svadmin/ui` | `isOnline, pendingMutations, autoSync, onsync, onretry` | `isOnline, pendingMutations` | `root` |
 | `OmnibarCommandPalette` | `@svadmin/ui-enterprise` | `open, shortcutKey, placeholder, emptyText, items, recentItemIds` | `open` | `root` |
+| `OrganizationGraph` | `@svadmin/charts` | `data, direction, collapsible, height, showTooltip, showExport` | `—` | `root` |
 | `OrgChart` | `@svadmin/ui-enterprise` | `data, direction, enableZoomPan, enableExport, onnodeclick` | `—` | `root` |
 | `OrgTreePicker` | `@svadmin/ui-enterprise` | `departments, members, selectedUserIds, multiple, maxCount, onchange` | `selectedUserIds` | `root` |
 | `Overflow` | `@svadmin/ui` | `items, max, moreLabel` | `—` | `root` |
 | `OverflowList` | `@svadmin/ui` | `items, maxVisible, collapseFrom, from, margin, min` | `—` | `root` |
 | `PageSection` | `@svadmin/ui` | `title, description` | `—` | `root` |
 | `PageToolbar` | `@svadmin/ui` | `classNames` | `—` | `root` |
+| `ParallelChart` | `@svadmin/charts` | `data, dimensions, config, height, smooth, showLegend` | `—` | `root` |
 | `PdfDocumentViewer` | `@svadmin/ui-enterprise` | `fileUrl, fileName, totalPages, currentPage, stamps, onpagechange` | `currentPage` | `root` |
 | `PercentField` | `@svadmin/ui` | `value, precision, scale, showProgress, tone, nullLabel` | `—` | `root` |
 | `PeriodComparisonCard` | `@svadmin/ui-enterprise` | `title, currentValue, previousValue, currentLabel, previousLabel, periodName` | `—` | `root` |
 | `PermissionMatrix` | `@svadmin/ui` | `roles, resources, actions, isGranted, selectedRole, loading` | `selectedRole` | `root` |
 | `PermissionSimulator` | `@svadmin/ui-enterprise` | `users, selectedUserId, title, description, onSimulate` | `selectedUserId` | `root` |
 | `PhoneField` | `@svadmin/ui` | `value, href, showIcon, clickable, copyable, nullLabel` | `—` | `root` |
+| `PictorialBarChart` | `@svadmin/charts` | `data, categories, series, config, symbol, symbolRepeat` | `—` | `root` |
+| `PieChart` | `@svadmin/charts` | `data, config, size, donut, showTooltip, showLegend` | `—` | `root` |
 | `PlanUsageQuotaBar` | `@svadmin/ui-enterprise` | `planName, planBadge, quotas, resetDateText, onupgrade` | `—` | `root` |
 | `PresenceAvatarGroup` | `@svadmin/ui` | `users, maxVisible, maxCount, maxPopoverTrigger, shape, label` | `—` | `root` |
 | `PricingCard` | `@svadmin/ui-enterprise` | `title, description, price, interval, badge, highlighted` | `—` | `root` |
@@ -658,6 +744,8 @@ Total indexed components: **1050**
 | `PublicProfilePage` | `@svadmin/ui` | `variant, initialTab, columns, showSections` | `—` | `root` |
 | `QRCode` | `@svadmin/ui` | `value, type, size, bordered, icon, image` | `—` | `qr-code, qr-code-download, qr-code-mask` |
 | `QuarterPicker` | `@svadmin/ui` | `value, values` | `value, values` | `root` |
+| `RadarChart` | `@svadmin/charts` | `indicators, series, config, size, levels, max` | `—` | `root` |
+| `RadialBarChart` | `@svadmin/charts` | `data, config, size, locale, dir, showTooltip` | `—` | `root` |
 | `RangePicker` | `@svadmin/ui` | `value` | `value` | `root` |
 | `RatingField` | `@svadmin/ui` | `value, max, showValue, size, nullLabel` | `—` | `root` |
 | `RealtimeMonitorView` | `@svadmin/ui-enterprise` | `title, description, liveStatus, metrics, streamResolution, bitrate` | `—` | `root` |
@@ -666,25 +754,30 @@ Total indexed components: **1050**
 | `RelationField` | `@svadmin/ui` | `value, resourceName, displayValue` | `—` | `root` |
 | `RelationPicker` | `@svadmin/ui` | `resource, value, onchange, optionLabel, placeholder, title` | `—` | `root` |
 | `ResizeBox` | `@svadmin/ui` | `width, height, minWidth, minHeight, maxWidth, maxHeight` | `width, height` | `resize-box-root, resize-box-content` |
+| `resolveProgressiveDataPalette` | `@svadmin/charts` | `seriesCount, mode, cssVariables, rootElement, LIGHT_DATA_PALETTE_20, DARK_DATA_PALETTE_20` | `—` | `chart` |
 | `ResourceAccessGuard` | `@svadmin/ui` | `resourceName, action, id, requireSourceRead` | `—` | `root` |
 | `ResourceOverview` | `@svadmin/ui` | `title` | `—` | `root` |
 | `RetryTaskButton` | `@svadmin/ui` | `taskId, taskProvider, onSuccess, onError, disabled, variant` | `—` | `root` |
 | `Ribbon` | `@svadmin/ui` | `color, placement, ribbonClass` | `—` | `root` |
 | `RichTextField` | `@svadmin/ui` | `value, maxLength` | `—` | `root` |
+| `RingProgress` | `@svadmin/charts` | `percent, size, color, strokeWidth, loading, error` | `—` | `root` |
 | `RolePermissionComparator` | `@svadmin/ui-enterprise` | `roleId, roleName, changes, title, description, onConfirmChanges` | `—` | `root` |
 | `RolesSettings` | `@svadmin/ui` | `—` | `—` | `root` |
+| `RoseChart` | `@svadmin/charts` | `data, config, size, innerRadius, showLegend, showTooltip` | `—` | `root` |
 | `RouteAccessGuard` | `@svadmin/ui` | `resource, action, id, access, accessAll, accessAny` | `—` | `root` |
 | `SankeyChart` | `@svadmin/ui-enterprise` | `nodes, links, title, height, onSelectNode` | `—` | `root` |
 | `SaveButton` | `@svadmin/ui` | `loading, label, hideText, type` | `—` | `root` |
+| `ScatterChart` | `@svadmin/charts` | `data, config, height, pointRadius, xLabel, yLabel` | `—` | `scatter-chart` |
 | `ScheduledJobManager` | `@svadmin/ui-enterprise` | `jobs, title, description, onTriggerJob, onToggleJobStatus, onViewLogs` | `—` | `root` |
+| `SchemaQuickFields` | `@svadmin/ui` | `fields, schema, values, onchange, disabled` | `—` | `root` |
 | `SchemaVisualModeler` | `@svadmin/ui-enterprise` | `resourceName, initialFields, onSaveSchema` | `—` | `root` |
 | `ScreenAntiLeakGuard` | `@svadmin/ui-enterprise` | `text, subtext, rotate, opacity, active, autoHeal` | `—` | `root` |
 | `ScrollArea` | `@svadmin/ui` | `ref, viewportRef, viewportClass, classNames, styles, orientation` | `ref, viewportRef` | `scroll-area, scroll-area-viewport, scroll-area-scrollbar, scroll-area-thumb` |
+| `SearchHighlightLabel` | `@svadmin/ui` | `text, query, highlightClass, caseSensitive, maxLength` | `—` | `root, highlight` |
 | `SearchListTemplate` | `@svadmin/ui` | `title, description, mode, showModeTabs, tagOptions, selectedTags` | `mode, selectedTags, searchQuery` | `root` |
 | `SecureDataExporter` | `@svadmin/ui-enterprise` | `data, columns, fileName, operatorId, operatorName, title` | `—` | `root` |
 | `SecurityLogPage` | `@svadmin/ui` | `—` | `—` | `root` |
 | `SecuritySettings` | `@svadmin/ui` | `headingLevel` | `—` | `root` |
-| `SegmentedControl` | `@svadmin/ui` | `options, value, defaultValue, size, shape, disabled` | `value` | `segmented-control-root, segmented-control-thumb, segmented-control-item` |
 | `SensitiveDataMask` | `@svadmin/ui-enterprise` | `value, type, maskPattern, allowUnmask, defaultMasked, allowCopy` | `—` | `root` |
 | `SensitiveWordAuditor` | `@svadmin/ui-enterprise` | `words, onSaveWords` | `—` | `root` |
 | `Separator` | `@svadmin/ui` | `ref, classNames, styles, "data-slot"` | `ref` | `root` |
@@ -697,6 +790,7 @@ Total indexed components: **1050**
 | `ShiftScheduler` | `@svadmin/ui-enterprise` | `staffList, shiftTypes, assignments, startDate, maxWeeklyHours, maxConsecutiveDays` | `—` | `root` |
 | `ShowButton` | `@svadmin/ui` | `resource, recordItemId, label, hideText, accessControl, onBeforeNavigate` | `—` | `root` |
 | `SnapshotTimelineReplay` | `@svadmin/ui-enterprise` | `revisions, title, description, onApplyRollback` | `—` | `root` |
+| `SplitGroup` | `@svadmin/ui` | `direction, panes, ratios, defaultRatios, cascade, lazy` | `ratios` | `root` |
 | `SplitNavigationRail` | `@svadmin/ui` | `items, activeRootName, onSelectRoot, onSelectItem, label, collapsed` | `collapsed` | `root` |
 | `SqlConsole` | `@svadmin/ui-enterprise` | `initialSql, title, description, templates, onExecuteQuery` | `—` | `root` |
 | `SslCertificateMonitorCard` | `@svadmin/ui-enterprise` | `certificate, onTriggerAutoRenew, onRecheckChain` | `—` | `root` |
@@ -710,11 +804,13 @@ Total indexed components: **1050**
 | `StatusIllustration` | `@svadmin/ui` | `kind, size` | `—` | `root` |
 | `StatusPill` | `@svadmin/ui` | `label, tone` | `—` | `root` |
 | `StepWizard` | `@svadmin/ui` | `steps, currentStep, draft, direction, status, clickable` | `currentStep, draft` | `root` |
+| `StockChart` | `@svadmin/charts` | `data, config, height, maPeriods, hollowBullish, showVolume` | `—` | `root` |
+| `SunburstChart` | `@svadmin/charts` | `data, config, height, width, maxDepth, drillable` | `—` | `root` |
 | `SvadminLogo` | `@svadmin/ui` | `size, onDark` | `—` | `root` |
 | `SystemCapacityForecastCard` | `@svadmin/ui-enterprise` | `resourceName, currentUsage, hardLimit, unit, historicalPoints, estimatedDaysRemaining` | `—` | `root` |
 | `SystemErrorState` | `@svadmin/ui` | `status, title, description` | `—` | `root` |
 | `SystemHealthCheckDashboard` | `@svadmin/ui-enterprise` | `services, systemVersion, environment, title, onRunAllChecks, onCheckSingle` | `—` | `root` |
-| `Tag` | `@svadmin/ui` | `variant, color, size, shape, bordered, closable` | `—` | `tag` |
+| `Tag` | `@svadmin/ui` | `color, variant, size, bordered, closable, checkable` | `visible, checked` | `root, icon, content, close` |
 | `TagField` | `@svadmin/ui` | `value, colorMap, tone, variant, size, clickable` | `—` | `root` |
 | `TaskCenter` | `@svadmin/ui-enterprise` | `open, tasks, title, description, emptyText, showTrigger` | `open` | `root` |
 | `TaskDetails` | `@svadmin/ui` | `task, taskId, taskProvider, title, useProviderData, queryOptions` | `—` | `root` |
@@ -726,23 +822,29 @@ Total indexed components: **1050**
 | `TemplatePageShell` | `@svadmin/ui` | `title, eyebrow, description, breadcrumbs, backIcon, onback` | `activeTab` | `root` |
 | `TenantQuotasMatrix` | `@svadmin/ui-enterprise` | `tenantName, planName, quotas, title, onUpgradePlan, onRequestQuotaIncrease` | `—` | `root` |
 | `Text` | `@svadmin/ui` | `type, text, editing` | `text, editing` | `root` |
-| `Textarea` | `@svadmin/ui` | `status, size, variant, maxLength, showWordLimit, allowClear` | `ref, value` | `textarea, textarea-wrapper, textarea-word-limit` |
+| `Textarea` | `@svadmin/ui` | `status, size, variant, maxLength, count, showWordLimit` | `ref, value` | `textarea, textarea-wrapper, textarea-word-limit` |
 | `TextDiffViewer` | `@svadmin/ui` | `oldText, newText, oldTitle, newTitle, viewMode, showHeader` | `—` | `root` |
 | `TextField` | `@svadmin/ui` | `value, maxLength` | `—` | `root` |
-| `ThemeDesignLabPanel` | `@svadmin/ui` | `brandColor, darkMode, borderRadiusPx, fontSizePx, semanticSuccessColor, semanticWarningColor` | `—` | `root` |
+| `ThemeDesignLabPanel` | `@svadmin/ui` | `brandColor, darkMode, compactMode, autoClampContrast, borderRadiusPx, fontSizePx` | `—` | `root` |
 | `ThemedTitle` | `@svadmin/ui` | `collapsed, icon, text, wrapperStyles` | `—` | `root` |
 | `ThemeProvider` | `@svadmin/ui` | `token, components, algorithm, themeConfig` | `—` | `root` |
 | `ThemeStudio` | `@svadmin/ui` | `initialSeedColor, initialName, initialDensity, initialRadiusPx, initialNeutralTint, locale` | `—` | `root` |
 | `TierFeatureComparison` | `@svadmin/ui-enterprise` | `tiers, groups, onselecttier` | `—` | `root` |
-| `Timeline` | `@svadmin/ui` | `items, mode, direction, labelPosition, reverse, label` | `—` | `root` |
+| `Timeline` | `@svadmin/ui` | `items, mode, dotType, labelPosition, lineType, reverse` | `—` | `root, item, dot, content, time` |
 | `TimelineItemNode` | `@svadmin/ui` | `label, time, title, description, tone, active` | `—` | `timeline-item` |
+| `TinyArea` | `@svadmin/charts` | `data, width, height, color, strokeWidth, loading` | `—` | `root` |
+| `TinyColumn` | `@svadmin/charts` | `data, width, height, color, loading, error` | `—` | `root` |
+| `TinyLine` | `@svadmin/charts` | `data, width, height, color, strokeWidth, loading` | `—` | `root` |
+| `TinyProgress` | `@svadmin/charts` | `percent, width, height, color, trackColor, showLabel` | `—` | `root` |
+| `TinySparkline` | `@svadmin/charts` | `variant, data, percent, width, height, color` | `—` | `root` |
 | `TrafficTopologyInspector` | `@svadmin/ui-enterprise` | `nodes, edges, title, readonly, onToggleBypass, onSelectNode` | `—` | `root` |
-| `Tree` | `@svadmin/ui` | `nodes, data, treeData, size, blockNode, expandedKeys` | `nodes, expandedKeys, selectedKeys, checkedKeys` | `root` |
+| `Tree` | `@svadmin/ui` | `nodes, checkable, draggable, allowDrop, onDrop, moveTreeNode` | `expandedKeys, selectedKeys, checkedKeys` | `root, row, indent, switcher, item` |
+| `TreemapChart` | `@svadmin/charts` | `data, config, height, width, padding, colors` | `—` | `root` |
 | `TrendIndicator` | `@svadmin/ui` | `value, prevValue, direction, prefix, suffix, precision` | `—` | `root` |
 | `TwoFactorAuthPage` | `@svadmin/ui` | `enrollmentProvider` | `—` | `root` |
 | `TwoFactorStepper` | `@svadmin/ui` | `current, steps` | `—` | `root` |
 | `Typography` | `@svadmin/ui` | `level, heading, text, type, bold, disabled` | `text` | `root` |
-| `TypographyEllipsis` | `@svadmin/ui` | `rows, expandable, expanded, expandText, collapseText, text` | `expanded` | `root` |
+| `TypographyEllipsis` | `@svadmin/ui` | `rows, expandable, expanded, expandText, collapseText, cssEllipsis` | `expanded` | `root` |
 | `TypographyParagraph` | `@svadmin/ui` | `text, type, bold, strong, italic, underline` | `text` | `root` |
 | `TypographyText` | `@svadmin/ui` | `text, type, strong, bold, disabled, italic` | `text, editing` | `root` |
 | `UnsavedChangesGuard` | `@svadmin/ui` | `isDirty, enabled, title, message, stayText, leaveText` | `—` | `root` |
@@ -753,14 +855,17 @@ Total indexed components: **1050**
 | `UserInfoTemplate` | `@svadmin/ui` | `title, description, profile, projectItems, newsItems, teamMembers` | `—` | `root` |
 | `UserProfilePage` | `@svadmin/ui` | `—` | `—` | `root` |
 | `UserSettingsTemplate` | `@svadmin/ui` | `title, description, profile, active, tabLabels, onCertificationSubmit` | `active` | `root` |
+| `VennChart` | `@svadmin/charts` | `sets, height, showLabels, showLegend, showTooltip, showExport` | `—` | `root` |
 | `VersionDiffViewer` | `@svadmin/ui` | `oldValue, newValue, oldTitle, newTitle, viewMode, fieldLabels` | `—` | `root` |
 | `VideoPlayer` | `@svadmin/ui` | `src, poster, title, media, autoplay, muted` | `—` | `root` |
 | `ViewModeToggle` | `@svadmin/ui` | `value, tableLabel, cardsLabel, disabled, onchange` | `value` | `root` |
+| `ViolinChart` | `@svadmin/charts` | `data, height, locale, dir, showTooltip, showExport` | `—` | `root` |
 | `VirtualList` | `@svadmin/ui` | `items, itemHeight, estimatedItemHeight, variableHeight, getEstimatedHeight, columns` | `—` | `root` |
-| `WaterMark` | `@svadmin/ui` | `content, image, width, height, rotate, zIndex` | `—` | `watermark-root, watermark-overlay, watermark-content` |
+| `WaterfallChart` | `@svadmin/charts` | `data, width, height, locale, dir, showLegend` | `—` | `root` |
 | `WebhookSimulator` | `@svadmin/ui-enterprise` | `defaultEndpoint, events, ondeliver` | `—` | `root` |
 | `WeekPicker` | `@svadmin/ui` | `value, values` | `value, values` | `root` |
 | `WidgetContainer` | `@svadmin/ui-enterprise` | `title, description, lastUpdated, loading, empty, emptyText` | `—` | `root` |
+| `WordCloudChart` | `@svadmin/charts` | `words, height, rotations, locale, dir, showTooltip` | `—` | `root` |
 | `WorkflowDesigner` | `@svadmin/ui-enterprise` | `nodes, readonly, onnodeclick, onaddnode, ondeletenode, nodeTypes` | `—` | `root` |
 | `WorkflowExecutionTracker` | `@svadmin/ui-enterprise` | `instanceId, flowName, steps` | `—` | `root` |
 | `WorkflowGraphDesigner` | `@svadmin/ui-enterprise` | `initialNodes, readOnly, showMinimap, enableExport, onnodeschange, onselectnode` | `—` | `root` |
@@ -770,24 +875,24 @@ Total indexed components: **1050**
 | `WorkplaceTemplate` | `@svadmin/ui` | `title, eyebrow, description, kpis, projects, activities` | `—` | `root` |
 | `YearPicker` | `@svadmin/ui` | `value, values` | `value, values` | `root` |
 
-## data-table (45)
+## data-table (48)
 
 | Component | Import Path | Key Props | Bindables | Anatomy Slots |
 | --- | --- | --- | --- | --- |
-| `AutoTable` | `@svadmin/ui` | `resource, columns, virtual, editable, tree, summary` | `selectedRowKeys, pagination` | `root, toolbar, header, headerCell, body` |
+| `AutoTable` | `@svadmin/ui` | `resource, columns, virtual, editable, tree, summary` | `selectedRowKeys, pagination, columnsState` | `root, toolbar, header, headerCell, body` |
 | `ColumnFilterBuilder` | `@svadmin/ui` | `open, fields, filters, logicalOperator, allowedOperators, allowedLogicalOperators` | `open, filters, logicalOperator` | `root` |
 | `ColumnHeaderFilter` | `@svadmin/ui` | `field, currentValue, currentOperator, filterSearch, onapply, onclear` | `—` | `root` |
 | `ColumnMappingTable` | `@svadmin/ui-enterprise` | `targetFields, sourceColumns, sampleData, initialMapping, onmappingchange` | `—` | `root` |
-| `ColumnSettings` | `@svadmin/ui` | `columns, onchange, onreset, presets, storageKey, title` | `columns` | `root` |
-| `ColumnVisibilityDrawer` | `@svadmin/ui` | `open, columns, presets, storageKey, title, description` | `open, columns` | `root` |
+| `ColumnSettings` | `@svadmin/ui` | `columns, onchange, onreset, presets, storageKey, persistenceType` | `columns` | `root` |
+| `ColumnVisibilityDrawer` | `@svadmin/ui` | `open, columns, presets, storageKey, persistenceType, title` | `open, columns` | `root` |
 | `CursorListFooter` | `@svadmin/ui` | `label, page, loadedCount, hasPrevious, hasNext, loading` | `—` | `root` |
 | `DashboardGridLayout` | `@svadmin/ui-enterprise` | `items, isEditable, title, description, onLayoutChange, onAddWidget` | `items, isEditable` | `root` |
 | `DataTable` | `@svadmin/ui` | `columns, data, dataSource, rowKey, loading, bordered` | `—` | `data-table` |
-| `DataTableShell` | `@svadmin/ui` | `title, count, caption, stickyActions` | `—` | `data-table-shell-header, data-table-shell-toolbar, data-table-shell-viewport, data-table-shell-footer, table-container` |
+| `DataTableShell` | `@svadmin/ui` | `title, count, caption, stickyActions` | `—` | `data-table-shell-header, data-table-shell-toolbar, data-table-shell-viewport, data-table-shell-footer` |
 | `DecisionTable` | `@svadmin/ui-enterprise` | `title, columns, rules, hitPolicy, onchange` | `rules` | `root` |
 | `DraggableGrid` | `@svadmin/ui` | `modules, onOrderSave, columns, gap` | `modules` | `root` |
 | `DraggableRowTable` | `@svadmin/ui` | `columns, items, dataSource, rowKey, dragSortKey, selectable` | `items, selectedKeys` | `root` |
-| `EditableTable` | `@svadmin/ui` | `data, editableKeys` | `data, editableKeys` | `root` |
+| `EditableTable` | `@svadmin/ui` | `columns, data, matrixPaste, editable, onChange, validateCell` | `data` | `root, table, cell` |
 | `Grid` | `@svadmin/ui` | `columns, cols, collapsed, collapsedRows, minItemWidth, smColumns` | `—` | `root` |
 | `GridCell` | `@svadmin/ui` | `span, rowSpan, offset, suffix` | `—` | `root` |
 | `GroupedTable` | `@svadmin/ui` | `columns, rows, rowKey, caption, emptyText, striped` | `—` | `root` |
@@ -812,29 +917,33 @@ Total indexed components: **1050**
 | `SvarDataGrid` | `@svadmin/ui` | `columns, data, virtualColumns, frozenLeft, frozenRight, editable` | `selection` | `root, viewport, header, cell` |
 | `TableAggregationFooter` | `@svadmin/ui-enterprise` | `columns, pageRows, selectedRows, overallTotal, titleColumnKey, title` | `—` | `root` |
 | `TableClipboardManager` | `@svadmin/ui-enterprise` | `columns, selectedRows, onPasteConfirmed, onUndo` | `—` | `root` |
+| `TableDropdown` | `@svadmin/ui` | `menus, triggerLabel, ariaLabel, disabled, align, onSelect` | `—` | `root` |
+| `TableDualSummaryFooter` | `@svadmin/ui` | `columns, data, serverSummaryRow, summaryRow, loading, formatter` | `—` | `root, row, cell` |
+| `TableSavedViewsBar` | `@svadmin/ui` | `views, activeViewId, onSelectView, onSaveView, onDeleteView, persistenceKey` | `activeViewId` | `root, view, actions` |
 | `TableSummary` | `@svadmin/ui` | `columns, data, aggregations, title, titleColumnKey, prefix` | `—` | `root` |
-| `TableToolbar` | `@svadmin/ui` | `title, description, columns, density, loading, storageKey` | `columns, density` | `root` |
+| `TableToolbar` | `@svadmin/ui` | `title, description, columns, density, loading, storageKey` | `columns, density, lightFilterValues` | `root` |
 | `TableTransfer` | `@svadmin/ui` | `dataSource, targetKeys, defaultTargetKeys, titles, columns, leftColumns` | `targetKeys` | `root` |
 | `TeamCrewTablePage` | `@svadmin/ui` | `—` | `—` | `root` |
 | `TreeTable` | `@svadmin/ui` | `data, columns, primaryKey, childrenKey, selectable, selectedKeys` | `selectedKeys, filterText, sort, page` | `root` |
 | `VirtualCardGrid` | `@svadmin/ui-enterprise` | `items, columns, cardHeight, selectedIds, multiSelect, overscan` | `selectedIds` | `root` |
 | `VirtualTable` | `@svadmin/ui` | `items, columns, itemHeight, rowHeight, height, overscan` | `selectedKeys, sort, expandedRowKeys` | `root` |
 
-## form-input (109)
+## form-input (123)
 
 | Component | Import Path | Key Props | Bindables | Anatomy Slots |
 | --- | --- | --- | --- | --- |
 | `AdvancedFormTemplate` | `@svadmin/ui` | `title, description, groups, values, summaryItems, activityItems` | `values` | `root` |
 | `AppListSwitcher` | `@svadmin/ui` | `appList, title, onNavigate` | `—` | `root` |
+| `AutoComplete` | `@svadmin/ui` | `value, options, status, allowClear, filterOption, onSelect` | `value, open` | `root, input, popup, option, clear` |
 | `BasicFormTemplate` | `@svadmin/ui` | `title, description, fields, values, onsubmit, oncancel` | `values` | `root` |
-| `BetaSchemaForm` | `@svadmin/ui` | `columns, layoutType, steps, current, onStepChange, shouldUpdate` | `current, value, values, open, collapsed` | `root` |
+| `BubbleMenu` | `@svadmin/editor` | `editor` | `—` | `root` |
 | `Cascader` | `@svadmin/ui` | `options, multiple, checkStrategy, loadData, searchable, virtual` | `value, open` | `root, trigger, panel, column, option` |
 | `CascaderPanel` | `@svadmin/ui` | `id, options, data, value, defaultValue, activePath` | `value, activePath, searchTerm, panelRef` | `cascader-panel` |
 | `Checkbox` | `@svadmin/ui` | `ref, checked, defaultChecked, indeterminate, defaultIndeterminate, value` | `ref, checked, indeterminate` | `checkbox, checkbox-indicator` |
 | `CheckboxGroup` | `@svadmin/ui` | `options, value, name, legend, ariaLabel, direction` | `value` | `root` |
 | `ColorPicker` | `@svadmin/ui` | `value, defaultValue, name, id, size, variant` | `value, format, mode, open` | `color-picker-presets` |
 | `CronExpressionBuilder` | `@svadmin/ui-enterprise` | `value, showPreview, presets, onchange` | `value` | `root` |
-| `DatePicker` | `@svadmin/ui` | `value, values, multiple, timezone, disabledDate, panel` | `value, values` | `root` |
+| `DatePicker` | `@svadmin/ui` | `value, values, multiple, defaultValue, maxTagCount, maxTagPlaceholder` | `value, values` | `root` |
 | `DateRangeField` | `@svadmin/ui` | `value, startDate, endDate, separator, locale, format` | `—` | `root` |
 | `DateRangeInput` | `@svadmin/ui` | `panel, showTime, showSecond, picker, format, allowEmpty` | `value` | `root` |
 | `DateRangePicker` | `@svadmin/ui` | `value, onchange, onChange` | `value` | `root` |
@@ -843,8 +952,10 @@ Total indexed components: **1050**
 | `DateTimeRangePicker` | `@svadmin/ui` | `value, showTime` | `value` | `root` |
 | `DigitRangeInput` | `@svadmin/ui` | `value, id, name, min, max, step` | `value` | `digit-range-min, digit-range-max` |
 | `DynamicFormList` | `@svadmin/ui` | `name, items, label, description, rules, required` | `items` | `root` |
-| `FileUpload` | `@svadmin/ui` | `id, name, accept, multiple, maxFiles, limit` | `fileList` | `root` |
+| `Editor` | `@svadmin/editor` | `value, placeholder, editable, autofocus, maxLength, showToolbar` | `value` | `root` |
+| `FileUpload` | `@svadmin/ui` | `accept, multiple, maxSize, crop, cropAspectRatio, beforeUpload` | `fileList` | `root, list, item, progress` |
 | `FilterBuilder` | `@svadmin/ui` | `fields, filters, logicalOperator, allowedOperators, fieldOperators, allowedLogicalOperators` | `filters, logicalOperator` | `root` |
+| `FloatingMenu` | `@svadmin/editor` | `editor` | `—` | `root` |
 | `Form` | `@svadmin/ui` | `name, form, model, initialValues, rules, layout` | `model` | `root` |
 | `FormDependency` | `@svadmin/ui` | `name, values, clearOnChange, onClearFields, loadOptions, debounce` | `—` | `root` |
 | `FormDirtyDiffModal` | `@svadmin/ui` | `open, id, title, changes, locale, confirmLoading` | `open` | `root` |
@@ -853,23 +964,26 @@ Total indexed components: **1050**
 | `FormProvider` | `@svadmin/ui` | `onFormChange, onFormFinish` | `—` | `root` |
 | `FormulaField` | `@svadmin/ui-enterprise` | `label, formula, scope, precision, prefix, suffix` | `manualValue` | `root` |
 | `GroupFormTemplate` | `@svadmin/ui` | `title, description, groups, values, summaryItems, onsubmit` | `values` | `root` |
-| `Input` | `@svadmin/ui` | `size, variant, nativeSize, status, allowClear, showCount` | `ref, value, files` | `input-wrapper, input-addon-before, input-addon-after` |
-| `InputGroup` | `@svadmin/ui` | `size, compact, invalid, disabled, label` | `—` | `root` |
+| `ImageCropModal` | `@svadmin/ui` | `src, aspectRatio, aspectPresets, outputType, onCrop` | `open, crop` | `root, canvas, toolbar` |
+| `ImageUpload` | `@svadmin/editor` | `editor, onUpload, onclose` | `—` | `root` |
+| `Input` | `@svadmin/ui` | `value, count, maxLength, errorOnly, textarea, showCount` | `value` | `root, input, count, clear` |
+| `InputGroup` | `@svadmin/ui` | `addBefore, addAfter, compact, size, invalid, disabled` | `—` | `root, addon, control` |
 | `InputPair` | `@svadmin/ui` | `id, values, defaultValue, separator, placeholder, disabled` | `values` | `input-pair, input-pair-start, input-pair-end` |
 | `InputPassword` | `@svadmin/ui` | `id, visibility, defaultValue, value` | `value, visibility` | `root` |
-| `InputSearch` | `@svadmin/ui` | `value, placeholder, disabled, loading, allowClear, enterButton` | `value` | `root` |
+| `InputSearch` | `@svadmin/ui` | `value, enterButton, loading, allowClear, status, size` | `value` | `root, input, clear, button` |
 | `InputTextArea` | `@svadmin/ui` | `ref, value` | `ref, value` | `root` |
 | `JsonSchemaForm` | `@svadmin/ui` | `schema, columns, steps, current, onStepChange, stepsRender` | `current, value, open, collapsed` | `root` |
+| `LinkPopover` | `@svadmin/editor` | `editor, onclose` | `—` | `root` |
 | `LoginForm` | `@svadmin/ui` | `subTitle, submitText, submitter, initialValues, disabled, containerStyle` | `activeTab, phoneCountry` | `root` |
 | `LoginFormPage` | `@svadmin/ui` | `backgroundImageUrl, backgroundVideoUrl, mainStyle, activityConfig, containerStyle, activeTab` | `activeTab` | `root` |
 | `MentionsInput` | `@svadmin/ui` | `value, defaultValue, placeholder, triggers, prefix, prefixOptions` | `value` | `root` |
 | `MoneyInput` | `@svadmin/ui` | `value, minorUnits, locale, currency, min, max` | `value` | `root` |
 | `MultiSelectField` | `@svadmin/ui` | `value, options, maxTagCount` | `—` | `root` |
 | `NativeCustomizableSelect` | `@svadmin/ui` | `options, placeholder, disabled, required` | `value` | `native-customizable-select` |
-| `NumberInput` | `@svadmin/ui` | `value, locale, min, max, step, minString` | `value, stringValue` | `root` |
-| `NumericInput` | `@svadmin/ui` | `value, mode, currency, scale, locale, min` | `value, stringValue` | `numeric-prefix, numeric-suffix` |
+| `NumberInput` | `@svadmin/ui` | `value, min, max, step, precision, mode` | `value` | `root, input, controls` |
+| `NumericInput` | `@svadmin/ui` | `value, mode, currency, scale, locale, min` | `value, stringValue` | `numeric-prefix, numeric-suffix, numeric-stepper` |
 | `OtpInput` | `@svadmin/ui` | `length, value, defaultValue, type, mask, disabled` | `value` | `root` |
-| `PasswordInput` | `@svadmin/ui` | `id, name, label, value, defaultValue, placeholder` | `value, visibility` | `root` |
+| `PasswordInput` | `@svadmin/ui` | `value, visibilityToggle, visible, capsLockIndicator, showStrength, status` | `value, visible` | `root, input, toggle, capslock, strength` |
 | `PercentInput` | `@svadmin/ui` | `value, locale, scale, min, max, step` | `value` | `root` |
 | `PhoneInput` | `@svadmin/ui` | `country, nationalNumber, countries, id, name, placeholder` | `country, nationalNumber` | `phone-input` |
 | `ProForm` | `@svadmin/ui` | `initialValues, values, request, params, onRequestError, readonly` | `values` | `root` |
@@ -889,6 +1003,7 @@ Total indexed components: **1050**
 | `ProFormGroup` | `@svadmin/ui` | `title, subTitle, grid, rowProps, colProps, disabled` | `—` | `root` |
 | `ProFormList` | `@svadmin/ui` | `name, items, value, initialValue, label, description` | `items, value` | `root` |
 | `ProFormMoney` | `@svadmin/ui` | `name, label, tooltip, placeholder, value, currency` | `value` | `root` |
+| `ProFormOtp` | `@svadmin/ui` | `name, label, tooltip, value, length, type` | `value` | `root` |
 | `ProFormPassword` | `@svadmin/ui` | `name, label, tooltip, placeholder, value, required` | `value` | `root` |
 | `ProFormRadio` | `@svadmin/ui` | `name, label, tooltip, value, options, valueEnum` | `value` | `root` |
 | `ProFormRate` | `@svadmin/ui` | `name, label, tooltip, value, count, allowHalf` | `value` | `root` |
@@ -896,22 +1011,25 @@ Total indexed components: **1050**
 | `ProFormSelect` | `@svadmin/ui` | `name, label, tooltip, placeholder, value, options` | `value` | `root` |
 | `ProFormSlider` | `@svadmin/ui` | `name, label, tooltip, value, min, max` | `value` | `root` |
 | `ProFormSwitch` | `@svadmin/ui` | `name, label, tooltip, checked, checkedChildren, unCheckedChildren` | `checked` | `root` |
+| `ProFormTags` | `@svadmin/ui` | `name, label, tooltip, value, placeholder, maxItems` | `value` | `root` |
 | `ProFormText` | `@svadmin/ui` | `name, label, ariaLabel, tooltip, placeholder, value` | `value` | `root` |
 | `ProFormTextArea` | `@svadmin/ui` | `name, label, tooltip, placeholder, value, rows` | `value` | `root` |
 | `ProFormTimePicker` | `@svadmin/ui` | `name, label, tooltip, placeholder, value, showSecond` | `value` | `root` |
 | `ProFormTimeRangePicker` | `@svadmin/ui` | `name, label, tooltip, value, showSecond, use12Hours` | `value` | `root` |
+| `ProFormTransfer` | `@svadmin/ui` | `name, label, tooltip, dataSource, options, value` | `value` | `root` |
 | `ProFormTreeSelect` | `@svadmin/ui` | `name, label, tooltip, placeholder, value, treeData` | `value` | `root` |
 | `ProFormUploadButton` | `@svadmin/ui` | `name, label, tooltip, fileList, accept, multiple` | `fileList` | `root` |
 | `ProFormUploadDragger` | `@svadmin/ui` | `name, label, tooltip, fileList, accept, multiple` | `fileList` | `root` |
 | `QueryBuilder` | `@svadmin/ui` | `fields, initialValue, maxDepth, readOnly, onchange` | `—` | `root` |
-| `RadioGroup` | `@svadmin/ui` | `options, value, name, legend, ariaLabel, direction` | `value` | `root` |
-| `RadioItem` | `@svadmin/ui` | `value, checked, disabled, name, label, card` | `checked` | `root` |
+| `RadioGroup` | `@svadmin/ui` | `value, options, buttonStyle, indicator, disabled, orientation` | `value` | `root, item, indicator, label` |
+| `RadioItem` | `@svadmin/ui` | `value, checked, disabled, name, label, card` | `checked` | `radio-indicator` |
 | `RangeSlider` | `@svadmin/ui` | `value, defaultValue, min, max, step, minName` | `value` | `slider-track, slider-range, slider-tooltip, slider-ticks, slider-marks` |
-| `Rate` | `@svadmin/ui` | `value, defaultValue, count, allowClear, allowHalf, readonly` | `value` | `root` |
+| `Rate` | `@svadmin/ui` | `value, count, allowHalf, allowClear, grading, character` | `value` | `root, item, icon` |
 | `RateLimitPolicyPanel` | `@svadmin/ui-enterprise` | `config, title, subtitle, onsave, onresetCircuitBreaker` | `—` | `root` |
-| `RichSelect` | `@svadmin/ui` | `options, multiple, searchable, virtual, maxTagCount, preferNativeBaseSelect` | `value, open` | `root, trigger, listbox, option, empty` |
+| `RichSelect` | `@svadmin/ui` | `options, multiple, searchable, virtual, fallbackLabels, resolveMissingLabels` | `value, open` | `root, trigger, listbox, option` |
 | `RoleSwitcher` | `@svadmin/ui-enterprise` | `roles, activeRole, title, triggerText, compact, onroleswitch` | `—` | `root` |
 | `RuleExpressionBuilder` | `@svadmin/ui-enterprise` | `fields, rootGroup, title, description, onChange` | `—` | `root` |
+| `SegmentedControl` | `@svadmin/ui` | `value, options, size, shape, block, disabled` | `value` | `root, thumb, item, icon, label` |
 | `Select` | `@svadmin/ui` | `value, defaultValue, options, fieldNames, mode, multiple` | `ref, value, open` | `select` |
 | `SelectField` | `@svadmin/ui` | `value, options` | `—` | `root` |
 | `SignaturePad` | `@svadmin/ui-enterprise` | `value, width, height, strokeColor, strokeWidth, disabled` | `value` | `root` |
@@ -920,30 +1038,100 @@ Total indexed components: **1050**
 | `Slider` | `@svadmin/ui` | `value, defaultValue, range, draggableTrack, vertical, showTicks` | `value` | `slider-track, slider-range, slider-tooltip, slider-ticks, slider-marks` |
 | `SliderCaptcha` | `@svadmin/ui` | `width, height, puzzleSize, tolerance, minTimeMs, maxTimeMs` | `verified` | `root` |
 | `Switch` | `@svadmin/ui` | `checked, defaultChecked, value, checkedValue, uncheckedValue, type` | `ref, checked, value` | `switch, switch-text, switch-thumb` |
+| `TableMenu` | `@svadmin/editor` | `editor, onclose` | `—` | `root` |
 | `TagSelect` | `@svadmin/ui` | `options, value, label, expandable, defaultExpanded, hideCheckAll` | `value` | `root` |
-| `TagsInput` | `@svadmin/ui` | `value, defaultValue, name, placeholder, separator, tokenSeparators` | `value` | `tags-input-root, tags-input-tag, tags-input-tag-remove, tags-input-overflow` |
+| `TagsInput` | `@svadmin/ui` | `value, editableTags, draggableTags, maxTags, delimiters, allowDuplicate` | `value` | `root, input, tag, list` |
 | `TenantContextSwitcher` | `@svadmin/ui-enterprise` | `currentTenantId, tenants, recentTenantIds, userRole, isSwitching, allowCreate` | `currentTenantId` | `root` |
 | `TenantSwitcher` | `@svadmin/ui` | `tenants, currentTenantId, collapsed, onSwitch` | `currentTenantId` | `root` |
 | `TimePicker` | `@svadmin/ui` | `value, defaultValue, panel, disableConfirm, allowClear, showSecond` | `value` | `root` |
 | `TimePickerPanel` | `@svadmin/ui` | `value, showSecond, hourStep, minuteStep, secondStep, use12Hours` | `—` | `root` |
 | `TimeRangePicker` | `@svadmin/ui` | `value, panel, disableConfirm, showSecond, hourStep, minuteStep` | `value` | `root` |
+| `ToolbarButton` | `@svadmin/editor` | `active, disabled, title, onclick` | `—` | `root` |
+| `ToolbarGroup` | `@svadmin/editor` | `—` | `—` | `root` |
+| `ToolbarSelect` | `@svadmin/editor` | `value, options, title, onchange` | `—` | `root` |
 | `Transfer` | `@svadmin/ui` | `id, labelledby, describedby, invalid, status, selectAllLabels` | `targetKeys, selectedKeys` | `root` |
-| `TreeSelect` | `@svadmin/ui` | `treeData, multiple, checkable, searchable, virtual, treeDefaultExpandAll` | `value, expandedKeys` | `root, trigger, dropdown, node` |
-| `TreeTransfer` | `@svadmin/ui` | `dataSource, data, treeData, targetKeys, defaultTargetKeys, titles` | `targetKeys` | `tree-transfer` |
+| `TreeSelect` | `@svadmin/ui` | `treeData, multiple, checkable, virtual, fallbackLabels, resolveMissingLabels` | `value, expandedKeys` | `root, trigger, dropdown, node` |
+| `TreeTransfer` | `@svadmin/ui` | `dataSource, data, treeData, treeDataSimpleMode, targetKeys, defaultTargetKeys` | `targetKeys` | `tree-transfer` |
 | `TreeTransferSelect` | `@svadmin/ui-enterprise` | `treeData, targetKeys, sourceTitle, targetTitle, onChange` | `targetKeys` | `root` |
 | `UploadField` | `@svadmin/ui` | `value, multiple, accept, maxSizeBytes, path, disabled` | `value` | `root` |
 | `VirtualTreeSelect` | `@svadmin/ui` | `options, value, multiple, placeholder, ariaLabel, disabled` | `value` | `root` |
 
-## generative-surface (1)
+## generative-surface (66)
 
 | Component | Import Path | Key Props | Bindables | Anatomy Slots |
 | --- | --- | --- | --- | --- |
+| `A2UIBridge` | `@svadmin/surface/openui` | `version, createA2UIBridge, spec, onAction, encode, decode` | `—` | `bridge` |
+| `Carousel` | `@svadmin/surface/openui` | `items, activeIndex, autoplay, indicators, onChange` | `activeIndex` | `surface, carousel, track, item` |
+| `CertCronMigrationRiskWidgets` | `@svadmin/surface/rich` | `CertificateExpiryTable, CronJobScheduleCard, MigrationHistoryTable, RiskMatrixCard, certificates, daysRemaining` | `—` | `surface, certificate-expiry-table, cron-job-schedule-card, migration-history-table, risk-matrix-card` |
+| `CodeBlock` | `@svadmin/surface/openui` | `code, language, title, highlight, copyable, lineNumbers` | `—` | `surface, code-block, header, pre` |
+| `ControlInspectionWidgets` | `@svadmin/surface/rich` | `SearchBox, ToggleCard, CodeDiff, TreeOutline, param, placeholder` | `—` | `surface, search-box, toggle-card, code-diff, tree-outline` |
+| `DesignA11yBundleHandoffWidgets` | `@svadmin/surface/rich` | `DesignTokenAuditCard, A11yContrastMatrixTable, CssBundleBudgetCard, AgentHandoffTopologyCard, packages, pairs` | `—` | `surface, design-token-audit-card, a11y-contrast-matrix-table, css-bundle-budget-card, agent-handoff-topology-card` |
+| `evaluateOpenUIGoldenSuite` | `@svadmin/surface/openui` | `cases, evaluate, snapshot, telemetry, report` | `—` | `suite, case, report` |
+| `ExecutiveSummaryWidgets` | `@svadmin/surface/rich` | `DescriptionList, StatGroup, ConversionFunnel, ProgressList, computeFunnelStageMetrics` | `—` | `surface, description-list, stat-group, conversion-funnel, progress-list` |
+| `extendSurfaceCatalog` | `@svadmin/surface` | `add, override, remove, version, openuiChatSurfaceCatalog, generateOpenUIAgentGuide` | `—` | `surface, catalog` |
+| `FinOpsTraceDecisionWidgets` | `@svadmin/surface/rich` | `QuotaUsageCard, TraceSpanWaterfall, DecisionMatrixCard, DatePresetBar, items, spans` | `—` | `surface, quota-usage-card, trace-span-waterfall, decision-matrix-card, date-preset-bar` |
+| `GanttTransferDiffPermissionWidgets` | `@svadmin/surface/rich` | `GanttMilestoneTrack, TransferBucketCard, DiffStatSummary, PermissionMatrixCard, tasks, horizonDays` | `—` | `surface, gantt-milestone-track, transfer-bucket-card, diff-stat-summary, permission-matrix-card` |
+| `GatewayMeshVectorRetentionWidgets` | `@svadmin/surface/rich` | `ApiGatewayRouteCard, ServiceMeshMtlsCard, VectorIndexHealthCard, AuditRetentionPolicyTable, routes, error5xxPercent` | `—` | `surface, api-gateway-route-card, service-mesh-mtls-card, vector-index-health-card, audit-retention-policy-table` |
+| `ImageGallery` | `@svadmin/surface/openui` | `images, columns, gap, lightbox, captions, onSelect` | `activeIndex` | `surface, gallery, item, preview` |
+| `IncidentGovernanceWidgets` | `@svadmin/surface/rich` | `MultiSelectFilter, ApprovalGate, SloBurnCard, RunbookStepList, param, options` | `—` | `surface, multi-select-filter, approval-gate, slo-burn-card, runbook-step-list` |
+| `InteractiveFilterWidgets` | `@svadmin/surface/rich` | `SegmentedFilter, FilterPills, RankedList, StatusTimeline, computeRankedListMetrics` | `—` | `surface, segmented-filter, filter-pills, ranked-list, status-timeline` |
+| `K8sCdnLineageRlsWidgets` | `@svadmin/surface/rich` | `K8sWorkloadCard, CdnCacheAnalyticsCard, DataLineageCard, RowLevelPolicyTable, workloads, readyReplicas` | `—` | `surface, k8s-workload-card, cdn-cache-analytics-card, data-lineage-card, row-level-policy-table` |
+| `KanbanPostmortemFlagApiWidgets` | `@svadmin/surface/rich` | `KanbanSwimlane, IncidentPostmortemCard, FeatureFlagTable, ApiEndpointCatalog, lanes, wipLimit` | `—` | `surface, kanban-swimlane, incident-postmortem-card, feature-flag-table, api-endpoint-catalog` |
+| `LiveOpenUISurfaceBridge` | `@svadmin/surface/svelte` | `dsl, rootName, persistedMessage, initialState, baseProgram, streaming` | `paramValues` | `root` |
+| `MarkdownBlock` | `@svadmin/surface/openui` | `content, streaming, sanitize, headingAnchor` | `—` | `surface, markdown-block` |
+| `OpenUICertCronRiskStdlib` | `@svadmin/surface/openui` | `@RiskBand, @FormatCron, @CertStatus, @ChecksumShort, @StreakCount, @GroupAvg` | `—` | `surface, expression` |
+| `OpenUIConsumerChannels` | `@svadmin/surface/channels` | `compileSurfaceToDiscordComponentsV2, compileSurfaceToTelegramMessage, compileSurfaceToWhatsAppInteractive, parseSurfaceChannelCallback, applyStatefulChannelCallback` | `—` | `surface, channel` |
+| `OpenUIDateCollectionStdlib` | `@svadmin/surface/openui` | `@FormatDate, @RelativeTime, @Upper, @Lower, @Join, @Slice` | `—` | `surface, expression` |
+| `OpenUIDesignA11yPerfStdlib` | `@svadmin/surface/openui` | `@ContrastRatio, @WcagComplianceGrade, @TokenCoveragePct, @BundleBudgetPct, @StyleZeroScore, @RemToPx` | `—` | `surface, expression` |
+| `OpenUIDevtools` | `@svadmin/surface/svelte` | `dsl, policy, catalog, chunkMode, chunkSize, mockDatasets` | `—` | `root` |
+| `OpenUIEach` | `@svadmin/surface/openui` | `rows, itemName, widget, key, emptyFallback` | `—` | `surface, widget` |
+| `OpenUIEmailCompiler` | `@svadmin/surface/openui` | `program, spec, inlineCss, sanitizeUrls, subject` | `—` | `email` |
+| `OpenUIFinanceFuzzyStdlib` | `@svadmin/surface/openui` | `@Npv, @Pmt, @Histogram, @Pareto, @RankBy, @EditDistance` | `—` | `surface, expression` |
+| `OpenUIGatewayVectorStdlib` | `@svadmin/surface/openui` | `@ErrorRatePct, @RecallGapPct, @RetentionCompliant, @CompressionRatio, @ThroughputRps, @MtlsStrictPct` | `—` | `surface, expression` |
+| `OpenUIGroupDateStdlib` | `@svadmin/surface/openui` | `@CountBy, @SumBy, @IndexBy, @PluckUnique, @DateDiff, @FormatSigned` | `—` | `surface, expression` |
+| `OpenUIHashPointerStdlib` | `@svadmin/surface/openui` | `@Fnv1aHash, @JsonPointer, @EstimateTokens, @FormatRate, @HumanizeBytesDelta, @GroupSum` | `—` | `surface, expression` |
+| `OpenUIK8sCdnLineageStdlib` | `@svadmin/surface/openui` | `@CacheHitRatio, @ReplicaHealthPct, @FreshnessStatus, @BandwidthSavedGb, @HpaHeadroomPct, @PolicyCoveragePct` | `—` | `surface, expression` |
+| `OpenUIMathTextStdlib` | `@svadmin/surface/openui` | `@WeightedAvg, @Normalize, @Cagr, @Jaccard, @ZipObject, @Initials` | `—` | `surface, expression` |
+| `OpenUINetworkSchemaStdlib` | `@svadmin/surface/openui` | `@CidrContains, @IsValidEmail, @IsValidUuid, @ShannonEntropy, @ByteLength, @Base64UrlEncode` | `—` | `surface, expression` |
+| `OpenUIObjectSetStdlib` | `@svadmin/surface/openui` | `@Keys, @Values, @Entries, @Has, @Compact, @Reverse` | `—` | `surface, expression` |
+| `OpenUIPoolReplicaFinOpsStdlib` | `@svadmin/surface/openui` | `@PoolSaturation, @LagSeverity, @SpendVariancePct, @FormatWalLag, @ApdexScore, @GroupCount` | `—` | `surface, expression` |
+| `OpenUIQualityTelemetry` | `@svadmin/surface/openui` | `createOpenUIQualityTelemetry, onEvent, repairCount, fallbackRate, latencyMs` | `—` | `telemetry` |
+| `OpenUIRecordMetricStdlib` | `@svadmin/surface/openui` | `—` | `—` | `surface, expression` |
+| `OpenUISemverSecurityStdlib` | `@svadmin/surface/openui` | `@SemverCompare, @Irr, @PaybackPeriod, @MinMaxScale, @FreqTable, @KeyJoin` | `—` | `surface, expression` |
+| `OpenUISetWindowStdlib` | `@svadmin/surface/openui` | `@Partition, @Difference, @Intersect, @StdDev, @ZScore, @WindowDelta` | `—` | `surface, expression` |
+| `OpenUIStatArrayStdlib` | `@svadmin/surface/openui` | `@Median, @Percentile, @Rate, @Range, @Chunk, @Flatten` | `—` | `surface, expression` |
+| `OpenUIStatefulCallbacks` | `@svadmin/surface/openui` | `channel, in_place, callbackBridge, stateKey, onCallback` | `—` | `surface, card` |
+| `OpenUIStdlibFunctions` | `@svadmin/surface/openui` | `@FormatNumber, @FormatCurrency, @FormatPercent, @FormatCompact, @Coalesce, @If` | `—` | `surface, expression` |
+| `OpenUIStreamingHydration` | `@svadmin/surface/openui` | `streaming, partialHydration, positionalArgs, chartPlaceholder, program` | `—` | `surface, widget, skeleton` |
+| `OpenUIStreamSelfHealPlayground` | `@svadmin/surface/svelte` | `dsl, policy, catalog, dataProvider, paramOverrides, stepIntervalMs` | `—` | `root` |
+| `OpenUIStringPredicateStdlib` | `@svadmin/surface/openui` | `@Trim, @Replace, @Split, @StartsWith, @EndsWith, @PadStart` | `—` | `surface, expression` |
+| `OpenUISurfaceElement` | `@svadmin/surface/openui` | `spec, program, catalog, registerOpenUISurfaceCustomElement, context` | `—` | `surface` |
+| `OpenUITenantExperimentStdlib` | `@svadmin/surface/openui` | `@LiftPercent, @ConfidenceBand, @RpoStatus, @TtlHumanize, @FormatStorageGb, @GroupMedian` | `—` | `surface, expression` |
+| `OpenUITimeseriesUrlStdlib` | `@svadmin/surface/openui` | `@Ema, @Outliers, @Correlation, @CosineSim, @GroupCountPct, @ExtractDomain` | `—` | `surface, expression` |
+| `OpenUIUriSemverHhiStdlib` | `@svadmin/surface/openui` | `@ParseUri, @SemverSatisfies, @FormatRatio, @HhiIndex, @TopN, @CoalesceEmpty` | `—` | `surface, expression` |
+| `OpenUIValidationAst` | `@svadmin/surface/openui` | `ast, expression, validationRules, context, hydrateContext, rules` | `—` | `surface, form` |
+| `OpenUIWebhookQueueComplianceStdlib` | `@svadmin/surface/openui` | `@DrainEtaMinutes, @DaysUntil, @IsExpired, @HttpStatusClass, @MaskSecret, @GroupMax` | `—` | `surface, expression` |
+| `OperationalMatrixWidgets` | `@svadmin/surface/rich` | `RangeFilter, KeyValueGrid, StatusMatrix, CommandSnippet, param, min` | `—` | `surface, range-filter, key-value-grid, status-matrix, command-snippet` |
+| `OpsCohortTopologyWidgets` | `@svadmin/surface/rich` | `FilterChipBar, CohortHeatmapCard, DependencyGraphCard, AnomalyAlertCard, chips, columns` | `—` | `surface, filter-chip-bar, cohort-heatmap-card, dependency-graph-card, anomaly-alert-card` |
+| `PivotCheckCascaderSlaWidgets` | `@svadmin/surface/rich` | `CheckCardGroup, PivotCrossTab, CascaderPathBar, SlaCountdownCard, options, columns` | `—` | `surface, check-card-group, pivot-cross-tab, cascader-path-bar, sla-countdown-card` |
+| `RolloutSchemaCostBreadcrumbWidgets` | `@svadmin/surface/rich` | `BreadcrumbBar, SchemaFieldTable, ReleaseRolloutCard, CostBreakdownCard, items, fields` | `—` | `surface, breadcrumb-bar, schema-field-table, release-rollout-card, cost-breakdown-card` |
+| `SsoPoolReplicaFinOpsWidgets` | `@svadmin/surface/rich` | `SsoFederationCard, ConnectionPoolGauge, ReplicationTopologyTable, FinopsAnomalyCard, connections, protocol` | `—` | `surface, sso-federation-card, connection-pool-gauge, replication-topology-table, finops-anomaly-card` |
+| `StructuredFeedbackWidgets` | `@svadmin/surface/rich` | `title, description, tone, actionLabel, actionParam, param` | `—` | `surface, widget` |
+| `SurfaceEditPreview` | `@svadmin/surface/svelte` | `revision, proposal, streaming, policy, catalog, dataProvider` | `—` | `root` |
+| `SurfaceFormWidget` | `@svadmin/surface/openui` | `formValues, validationRules, context, onSubmit, onChange, fields` | `formValues` | `surface, form, field, error` |
 | `SurfaceRenderer` | `@svadmin/surface/svelte` | `spec, catalog, policy, dataProvider, paramController, onAction` | `—` | `surface, widget` |
+| `SurfaceRootProgram` | `@svadmin/surface/openui` | `program, root, catalog, policy, context, streaming` | `—` | `surface, widget` |
+| `TelemetryControlWidgets` | `@svadmin/surface/rich` | `SelectFilter, LogStream, ScoreGauge, PropertyCard, param, options` | `—` | `surface, select-filter, log-stream, score-gauge, property-card` |
+| `TenantBackupDnsAbTestWidgets` | `@svadmin/surface/rich` | `TenantIsolationCard, BackupSnapshotTable, DnsRecordTable, AbExperimentCard, tenants, isolationMode` | `—` | `surface, tenant-isolation-card, backup-snapshot-table, dns-record-table, ab-experiment-card` |
+| `TimelineAuditRateLimitEnvWidgets` | `@svadmin/surface/rich` | `TimelineFeed, AuditDiffCard, RateLimitGauge, EnvironmentMatrix, events, changes` | `—` | `surface, timeline-feed, audit-diff-card, rate-limit-gauge, environment-matrix` |
+| `WebhookSecretQueueComplianceWidgets` | `@svadmin/surface/rich` | `WebhookDeliveryTable, SecretRotationCard, QueueBacklogCard, ComplianceControlTable, deliveries, statusCode` | `—` | `surface, webhook-delivery-table, secret-rotation-card, queue-backlog-card, compliance-control-table` |
+| `WorkflowComparisonWidgets` | `@svadmin/surface/rich` | `ActionBar, MetricDiff, StepTracker, QuoteCallout, actions, items` | `—` | `surface, action-bar, metric-diff, step-tracker, quote-callout` |
 
-## overlay-feedback (55)
+## overlay-feedback (60)
 
 | Component | Import Path | Key Props | Bindables | Anatomy Slots |
 | --- | --- | --- | --- | --- |
+| `Alert` | `@svadmin/ui` | `type, title, description, showIcon, closable, onClose` | `open` | `root, icon, content, close` |
 | `AsyncExportModal` | `@svadmin/ui-enterprise` | `open, defaultFileName, resourceName, selectedCount, filteredCount, totalCount` | `—` | `root` |
 | `AuditLogDrawer` | `@svadmin/ui` | `open, resource, recordId, loadEntries, title, description` | `open` | `root` |
 | `BillingInvoiceDrawer` | `@svadmin/ui-enterprise` | `open, invoice, onclose, onrequestinvoice, ondownload` | `—` | `root` |
@@ -965,6 +1153,7 @@ Total indexed components: **1050**
 | `LockScreen` | `@svadmin/ui` | `locked, user, idleTimeout, showTrigger, onUnlock, onLock` | `locked` | `root` |
 | `MediaLibraryModal` | `@svadmin/ui` | `open, title, multiple, selectedUrls, mediaItems, categories` | `open, selectedUrls` | `root` |
 | `Modal` | `@svadmin/ui` | `id, open, visible, okText, cancelText, confirmLoading` | `open, fullscreen` | `root` |
+| `ModalContextHolder` | `@svadmin/ui` | `controller` | `—` | `root` |
 | `NotificationCenter` | `@svadmin/ui` | `items, title, emptyText, markAllText, unreadCount, showFilters` | `category, open` | `root` |
 | `NotificationDrawer` | `@svadmin/ui` | `open, items, dndEnabled, hasMore, loadingMore, loadMore` | `open, items, dndEnabled` | `root` |
 | `NotificationHost` | `@svadmin/ui` | `—` | `—` | `root` |
@@ -978,6 +1167,7 @@ Total indexed components: **1050**
 | `RecordCompareModal` | `@svadmin/ui-enterprise` | `open, title, description, records, fields, benchmarkIndex` | `open, benchmarkIndex` | `root` |
 | `RecordDetailDrawer` | `@svadmin/ui` | `resourceName, rendering, open, recordId, onClose` | `open` | `root` |
 | `RegisterResultPage` | `@svadmin/ui` | `title, email, heading, description, mailboxUrl, resendCooldownSeconds` | `—` | `root` |
+| `ResponsiveOverflowTagsPopover` | `@svadmin/ui` | `items, disabled, badgeClass, badgeStyle, removeAriaLabel, onRemove` | `—` | `root` |
 | `Result` | `@svadmin/ui` | `status, classNames, styles` | `—` | `result-extra` |
 | `ResultPage` | `@svadmin/ui` | `status, title, description, primaryActionText, onPrimaryAction, secondaryActionText` | `—` | `root` |
 | `ResultTemplate` | `@svadmin/ui` | `status, title, subtitle, detailItems, failureReasons, failureReasonsTitle` | `—` | `root` |
@@ -986,7 +1176,7 @@ Total indexed components: **1050**
 | `SkeletonButton` | `@svadmin/ui` | `size, shape, block, active, animation, ref` | `ref` | `skeleton-button` |
 | `SkeletonImage` | `@svadmin/ui` | `size, shape, active, animation, ref` | `ref` | `skeleton-image` |
 | `SkeletonNode` | `@svadmin/ui` | `size, shape, active, animation, ref` | `ref` | `skeleton-node` |
-| `Spin` | `@svadmin/ui` | `loading, spinning, fullscreen, percent, size, dot` | `—` | `root` |
+| `Spin` | `@svadmin/ui` | `loading, spinning, fullscreen, maskBlur, percent, size` | `—` | `root` |
 | `StepUpAuthModal` | `@svadmin/ui-enterprise` | `open, title, subtitle, operationName, riskLevel, clientIp` | `open` | `root` |
 | `TaskProgressBar` | `@svadmin/ui` | `value, label, showLabel` | `—` | `root` |
 | `TaskQueueDrawer` | `@svadmin/ui` | `open, taskProvider, title, initialTab` | `open` | `root` |
@@ -994,31 +1184,36 @@ Total indexed components: **1050**
 | `ThreadedCommentDrawer` | `@svadmin/ui-enterprise` | `open, recordId, recordTitle, comments, title, onAddComment` | `open` | `root` |
 | `Toast` | `@svadmin/ui` | `placement, classNames, styles` | `—` | `root` |
 | `TooltipButton` | `@svadmin/ui` | `tooltip, href, target, rel, variant, size` | `—` | `root` |
+| `TooltipSingletonGroup` | `@svadmin/ui` | `openDelayMs, closeDelayMs, warmGraceMs, offsetPx, placement, transitionDurationMs` | `—` | `root` |
 | `TopProgressBar` | `@svadmin/ui` | `value, indeterminate, height, fixed, ariaLabel` | `—` | `top-progress` |
-| `Tour` | `@svadmin/ui` | `steps, open, visible, defaultVisible, current, defaultCurrent` | `open, current` | `tour-mask, tour-spotlight, tour-popover, tour-header, tour-body` |
-| `Trigger` | `@svadmin/ui` | `placement, trigger, gap, flipFallbacks, hideOnOverflow, popoverType` | `open` | `trigger, popup` |
+| `Tour` | `@svadmin/ui` | `steps, open, current, beforeStepChange, onFinish, persistenceKey` | `open, current` | `root, spotlight, popover` |
+| `Trigger` | `@svadmin/ui` | `placement, trigger, alignPoint, nestedPopupGuard, flipFallbacks, popoverType` | `open` | `trigger, popup` |
 | `UndoableNotification` | `@svadmin/ui` | `message, duration, embedded, managedExternally, onUndo, onTimeout` | `—` | `root` |
+| `Watermark` | `@svadmin/ui` | `content, font, gap, rotate, opacity, tamperProof` | `—` | `root, layer` |
 | `WatermarkContainer` | `@svadmin/ui` | `content, image, width, height, rotate, fontSize` | `—` | `root` |
 
-## pro-crud (25)
+## pro-crud (29)
 
 | Component | Import Path | Key Props | Bindables | Anatomy Slots |
 | --- | --- | --- | --- | --- |
 | `AutoForm` | `@svadmin/ui` | `resource, action, id, fields, layout, omitNil` | `values` | `root, group, item, actions` |
 | `BatchEditModal` | `@svadmin/ui` | `open, selectedCount, resourceName, fields, onconfirm, onclose` | `—` | `root` |
+| `BetaSchemaForm` | `@svadmin/ui` | `schema, layoutType, fields, initialValues, onFinish, asyncValidator` | `values, open` | `root, form, item, actions` |
 | `CreateInferencer` | `@svadmin/ui` | `resourceName` | `—` | `root` |
 | `CreatePage` | `@svadmin/ui` | `resourceName, rendering, title, columns, onSuccess` | `—` | `root` |
-| `DrawerForm` | `@svadmin/ui` | `open, visible, defaultOpen, defaultVisible, title, description` | `open, visible` | `root` |
+| `DrawerForm` | `@svadmin/ui` | `title, width, placement, fields, tableActionRef, onFinish` | `open` | `root, header, body, footer` |
 | `EditInferencer` | `@svadmin/ui` | `resourceName, id` | `—` | `root` |
 | `EditPage` | `@svadmin/ui` | `resourceName, rendering, id, title, columns, canDelete` | `—` | `root` |
 | `ExcelImportWizard` | `@svadmin/ui-enterprise` | `fields, title, description, templateUrl, onimport, oncancel` | `—` | `root` |
+| `FormEditableTableField` | `@svadmin/ui` | `name, columns, minRows, maxRows, defaultRow, validateRow` | `value` | `root, table, row` |
 | `ImportWizard` | `@svadmin/ui` | `resourceName, open, batchSize, maxRows, maxBytes, taskName` | `open` | `root` |
 | `InferencerPanel` | `@svadmin/ui` | `—` | `—` | `root` |
 | `LightFilter` | `@svadmin/ui` | `items, data, values, value, defaultValue, onchange` | `values, value` | `root` |
 | `ListInferencer` | `@svadmin/ui` | `resourceName` | `—` | `root` |
 | `ListPage` | `@svadmin/ui` | `resourceName, rendering, title, canCreate, selectable, allowSelectAllMatching` | `—` | `root` |
-| `ModalForm` | `@svadmin/ui` | `title, width, onFinish, initialValues, destroyOnClose` | `open` | `root, header, body, footer` |
+| `ModalForm` | `@svadmin/ui` | `title, width, fields, tableActionRef, onFinish, initialValues` | `open` | `root, header, body, footer` |
 | `ModalStepsForm` | `@svadmin/ui` | `open, defaultOpen, title, description, triggerText, triggerVariant` | `open, fullscreen` | `root` |
+| `ProList` | `@svadmin/ui` | `metas, dataSource, request, viewMode, grid, showViewToggle` | `viewMode, keyword` | `root, toolbar, search, alert, list` |
 | `QueryFilter` | `@svadmin/ui` | `cols, defaultCollapsed, collapsed, oncollapse, onsubmit, onSearch` | `collapsed` | `root` |
 | `ResourceInferencer` | `@svadmin/ui` | `resourceName` | `—` | `root` |
 | `ResourceOperationsPage` | `@svadmin/ui` | `resourceName, rendering, eyebrow, title, description, actionLabel` | `—` | `root` |
@@ -1029,14 +1224,15 @@ Total indexed components: **1050**
 | `StepsForm` | `@svadmin/ui` | `current, onFinish, stepsProps` | `current` | `root, steps, content, actions` |
 | `StepsFormIndicators` | `@svadmin/ui` | `steps, currentStep, disabled, stepsProps, stepPropsList, onSelectStep` | `—` | `root` |
 | `StepsFormStepForm` | `@svadmin/ui` | `name, title, description, stepProps, initialValues, onFinish` | `—` | `root` |
+| `TableDropdownAndProFormControls` | `@svadmin/ui/pro` | `TableDropdown, menus, onSelect, onCopy, ProFormOtp, ProFormVerificationCode` | `value` | `root, trigger, menu, item` |
 
-## shell-layout (57)
+## shell-layout (62)
 
 | Component | Import Path | Key Props | Bindables | Anatomy Slots |
 | --- | --- | --- | --- | --- |
 | `AdminApp` | `@svadmin/ui` | `dataProvider, authProvider, accessControlProvider, resources, routes, i18nProvider` | `—` | `root, sider, header, content, tabBar` |
-| `Affix` | `@svadmin/ui` | `top, offsetTop, bottom, offsetBottom, target, classNames` | `—` | `root` |
-| `Anchor` | `@svadmin/ui` | `items, direction, offset, targetOffset, boundary, lineless` | `—` | `root` |
+| `Affix` | `@svadmin/ui` | `top, offsetTop, bottom, offsetBottom, target, targetContainer` | `—` | `root` |
+| `Anchor` | `@svadmin/ui` | `items, direction, lineless, affix, offset, boundary` | `—` | `root, title, link` |
 | `AnchorLink` | `@svadmin/ui` | `href, id, title, label, level` | `—` | `anchor-link` |
 | `AppFooter` | `@svadmin/ui` | `copyright, links, columns, ariaLabel` | `—` | `app-footer` |
 | `Breadcrumbs` | `@svadmin/ui` | `items, routes, menu, maxItems, maxCount` | `—` | `root` |
@@ -1046,8 +1242,11 @@ Total indexed components: **1050**
 | `ConfigProvider` | `@svadmin/ui` | `locale, direction, size, theme, componentSize, csp` | `—` | `root` |
 | `ContentPageHeader` | `@svadmin/ui` | `title, eyebrow, description, breadcrumbs, backIcon, onback` | `—` | `root` |
 | `ContentPageShell` | `@svadmin/ui` | `title, eyebrow, description, breadcrumbs, backIcon, onback` | `—` | `root` |
+| `convertExternalDsmThemeToConfig` | `@svadmin/ui/theme-algorithm` | `tokens, mode, density, colorPrimary, borderRadiusPx` | `—` | `root` |
 | `DashboardLayoutStorage` | `@svadmin/ui-enterprise` | `currentPresetId, presets, currentLayout, storageKey, onSelectPreset, onSaveCurrentAsPreset` | `currentPresetId, presets` | `root` |
 | `Divider` | `@svadmin/ui` | `type, direction, orientation, orientationMargin, dashed, plain` | `—` | `root` |
+| `DockLayout` | `@svadmin/dock` | `panels, layout, storageKey, locale, ariaLabel, onlayout` | `—` | `root` |
+| `DockWorkspace` | `@svadmin/dock` | `panels, locale, title, description, storageKey, layout` | `—` | `root` |
 | `DraggableHeader` | `@svadmin/ui` | `draggable, ondragstart, ondragover, ondrop, ondragend, data-dragging` | `—` | `root` |
 | `EditableTabs` | `@svadmin/ui` | `items, value, variant, type, size, tabPosition` | `items, value` | `root` |
 | `Flex` | `@svadmin/ui` | `vertical, direction, wrap, justify, align, gap` | `—` | `flex` |
@@ -1065,7 +1264,7 @@ Total indexed components: **1050**
 | `MenuItemGroup` | `@svadmin/ui` | `label` | `—` | `menu-item-group` |
 | `MenuManagementTemplate` | `@svadmin/ui` | `title, description, items, onSave, onDelete, onToggleVisible` | `items` | `root` |
 | `MultiTabKeepAlive` | `@svadmin/ui` | `tabs, activeTabId, maxTabs, onselect, onclose, onbeforeclose` | `tabs, activeTabId` | `root` |
-| `PageContainer` | `@svadmin/ui` | `breadcrumbs, breadcrumb, backIcon, onback, onBack, tags` | `activeTab, tabActiveKey` | `page-extra-content, tab-bar-extra, page-footer, card` |
+| `PageContainer` | `@svadmin/ui` | `breadcrumbs, breadcrumb, backIcon, onback, onBack, tags` | `activeTab, tabActiveKey` | `page-extra-content, tab-bar-extra, page-footer` |
 | `PageHeader` | `@svadmin/ui` | `onBack, backLabel, showBreadcrumbs, headerStyle, classNames, styles` | `—` | `root` |
 | `PagePattern` | `@svadmin/ui` | `kind, title, description, eyebrow, width, density` | `—` | `root` |
 | `PrintableReportLayout` | `@svadmin/ui-enterprise` | `title, subtitle, reportNo, companyName, paperSize, orientation` | `—` | `root` |
@@ -1074,13 +1273,15 @@ Total indexed components: **1050**
 | `Row` | `@svadmin/ui` | `gutter, align, justify, wrap` | `—` | `root` |
 | `SavedViewsMenu` | `@svadmin/ui` | `savedViews, disabled` | `—` | `root` |
 | `SectionHeader` | `@svadmin/ui` | `title, description, id, classNames` | `—` | `root` |
+| `SemanticSlotContract` | `@svadmin/ui` | `classNames, styles, data-slot, data-svadmin-component` | `—` | `root` |
 | `SettingsFieldRow` | `@svadmin/ui` | `label, description, controlId, separated, classNames` | `—` | `root` |
 | `SettingsSidebarPage` | `@svadmin/ui` | `—` | `—` | `root` |
 | `Sidebar` | `@svadmin/ui` | `collapsed, identity, title, onToggle, onLogout, menu` | `—` | `root` |
 | `Space` | `@svadmin/ui` | `direction, size, align, justify, wrap, inline` | `—` | `root` |
 | `SpaceCompact` | `@svadmin/ui` | `direction, block, size, focusGroup, classNames, styles` | `—` | `root` |
+| `SplitPane` | `@svadmin/dock` | `panes, direction, autoSaveId, keyboardResizeBy, resizerLabel, onlayout` | `—` | `root` |
 | `SplitPaneLayout` | `@svadmin/ui` | `direction, initialRatio, minRatio, maxRatio` | `—` | `root` |
-| `Splitter` | `@svadmin/ui` | `layout, lazy, storageKey, onResize, onResizeEnd, classNames` | `—` | `splitter-root` |
+| `Splitter` | `@svadmin/ui` | `layout, lazy, snapCollapse, snapThreshold, onResize, onResizeEnd` | `size` | `root, panel, bar, collapseTrigger` |
 | `SplitterPanel` | `@svadmin/ui` | `size, defaultSize, min, max, collapsible, resizable` | `size` | `splitter-panel, splitter-bar, splitter-collapse-trigger` |
 | `StatusTabs` | `@svadmin/ui` | `items, value, variant, onchange` | `value` | `root` |
 | `Steps` | `@svadmin/ui` | `current, items, direction, labelPlacement, type, size` | `—` | `root` |

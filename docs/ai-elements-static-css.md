@@ -1,3 +1,5 @@
+> **Historical Architecture Record (Superseded by Horizon 21–39 Tailwind CSS v4 Single-Entry Closure)**: Active applications and packages now use `@tailwindcss/vite` with `@import "tailwindcss";` + `@import "@svadmin/ui/tailwind.css";` (and companion `./tailwind.css` entries). See `DESIGN.md` and `docs/public/design.md` for the authoritative specification.
+
 > Historical validation notes below describe an earlier migration stage. Current
 > `ai.theme.css` is a plain `@import "./ai.css"` alias, not a Tailwind source entry.
 > The compiler is removed from active builds. Streamdown still brings the

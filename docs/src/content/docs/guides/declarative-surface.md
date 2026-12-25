@@ -1,36 +1,36 @@
 ---
-title: Declarative Surface
-description: Render policy-constrained JSON dashboards with trusted Svelte components
+title: Declarative & OpenUI Surface (@svadmin/surface)
+description: Render policy-constrained JSON & OpenUI dashboards with 119 Rich / 131 total widgets, 181 zero-eval stdlib functions, zero-style Svelte 5 codegen, and 8-channel IM compilers
 ---
 
-`@svadmin/surface` is an optional browser package for dashboards and operational views that are more flexible than generated CRUD pages. It accepts a versioned JSON document, validates the complete document, performs read-only resource queries, and renders only components registered by the host.
-
-It does not modify `@svadmin/core`, generate Svelte code, or turn svadmin into a general BI query engine.
-
-## Boundaries
-
-- Root import `@svadmin/surface`: JSON-safe protocol types and `validateSurfaceSpec`.
-- Svelte import `@svadmin/surface/svelte`: `SurfaceRenderer`, default catalog, and `defineSurfaceCatalog`.
-- Data access: `Pick<DataProvider, 'getList' | 'getOne'>` only.
-- Built-ins: `metric`, `resource-table`, `bar-chart`, and `line-chart`.
-- Layout: validated 12-column grid with semantic gaps and spans.
-
-The MVP supports client-side Svelte 5 + Vite. SSR/Lite, actions, storage, Agent input, automatic refresh, client aggregation, Canvas, and iframes are not supported.
+`@svadmin/surface` renders policy-validated declarative JSON specs (`surface/v1`) and streaming positional OpenUI Lang programs using trusted, zero-`<style>` pure-Tailwind CSS v4 Svelte 5 widgets. Every document passes strict TypeBox and `SurfacePolicy` validation before any `DataProvider` query or mutation executes.
 
 ```bash
 bun add @svadmin/surface @svadmin/core @svadmin/ui @tanstack/svelte-query svelte typebox
 ```
 
-## Public API
+Import the self-contained Tailwind CSS v4 style entry once in `src/app.css`:
 
-| Import | API | Purpose |
+```css
+@import "tailwindcss";
+@import "@svadmin/ui/tailwind.css";
+@import "@svadmin/surface/tailwind.css";
+```
+
+## Layered Subpath Architecture
+
+| Entrypoint | Key Exports | Purpose |
 | --- | --- | --- |
-| `@svadmin/surface` | `validateSurfaceSpec`, `SURFACE_SCHEMA_VERSION`, protocol and policy types | DOM-free validation and wire contract |
-| `@svadmin/surface/svelte` | `SurfaceRenderer`, `defaultSurfaceCatalog`, `defineSurfaceCatalog` | Browser rendering and trusted component registration |
+| `@svadmin/surface` | `validateSurfaceSpec`, `createSurfaceParamController`, `SURFACE_SCHEMA_VERSION`, `SurfacePolicy` | DOM-free schema/policy validation and reactive `$param` state machine |
+| `@svadmin/surface/svelte` | `SurfaceRenderer`, `OpenUIDevtools`, `LiveOpenUISurfaceBridge`, `defaultSurfaceCatalog`, `styledSurfaceCatalog` | Browser Svelte 5 rendering, DevTools inspector, and catalog extension |
+| `@svadmin/surface/rich` & `./business` & `./charts` | `119` Rich / `131` total widgets (`110` chat-safe + `9` desktop-only Rich + `12` base/business/chart) | Enterprise KPI, Gateway, Mesh mTLS, Vector Index, WORM Retention, K8s/CDN/Lineage/FORCE RLS, Design/A11y/Bundle/Handoff widgets |
+| `@svadmin/surface/openui` & `./eval` | `parseReactiveOpenUISurface`, `buildCompactSurfaceOpenUIMessages`, `ALL_EXTENDED_STDLIB_FUNCTIONS` (`181` `@*` functions) | Streaming positional OpenUI DSL parser and prototype-safe zero-`eval` expression engine |
+| `@svadmin/surface/codegen` | `compileSurfaceToSvelte` | Ejects validated `SurfaceSpec` canvases into zero-`<style>` pure-Tailwind Svelte 5 `.svelte` source blocks |
+| `@svadmin/surface/channels` | 8-platform IM & email compilers | Compiles OpenUI surfaces into Slack Block Kit, Discord, Feishu/Lark, DingTalk, WeCom, Teams Adaptive Cards, Telegram, and Email HTML |
+| `@svadmin/surface/web-component` | `registerOpenUISurfaceCustomElement` (`<svadmin-openui-surface>`) | Framework-agnostic W3C Custom Element wrapper for micro-frontends |
+| `@svadmin/surface/server` & `./server/sqlite` | Server surface store & revision persistence | Durable artifact versioning and rollback storage |
 
-`validateSurfaceSpec(input, catalog, policy)` returns a serializable result instead of throwing for ordinary validation failures. The renderer accepts `spec: unknown` and repeats the complete validation before any query, so import tools and editors can preflight a document without creating a second security boundary.
-
-## Render a surface
+## Render a Policy-Constrained Surface
 
 ```svelte
 <script lang="ts">
@@ -44,6 +44,8 @@ bun add @svadmin/surface @svadmin/core @svadmin/ui @tanstack/svelte-query svelte
     resources: {
       products: {
         readFields: ['id', 'name', 'stock'],
+        filterFields: ['stock', 'name'],
+        sortFields: ['stock'],
         maxPageSize: 25,
       },
     },
@@ -58,13 +60,15 @@ bun add @svadmin/surface @svadmin/core @svadmin/ui @tanstack/svelte-query svelte
     dataSources: [
       { id: 'products', type: 'resource-list', resource: 'products', pageSize: 10 },
     ],
-    widgets: [{
-      id: 'stock',
-      type: 'bar-chart',
-      props: { title: 'Stock', labelField: 'name', valueField: 'stock' },
-      binding: { sourceId: 'products', pointer: '/items' },
-      placement: { columnSpan: 12 },
-    }],
+    widgets: [
+      {
+        id: 'stock',
+        type: 'bar-chart',
+        props: { title: 'Stock by Product', labelField: 'name', valueField: 'stock' },
+        binding: { sourceId: 'products', pointer: '/items' },
+        placement: { columnSpan: 12 },
+      },
+    ],
   } satisfies SurfaceSpec;
 
   let renderer = $state<{ refresh(sourceId?: string): Promise<void> }>();
@@ -74,40 +78,12 @@ bun add @svadmin/surface @svadmin/core @svadmin/ui @tanstack/svelte-query svelte
 <SurfaceRenderer bind:this={renderer} {spec} {policy} />
 ```
 
-Inside `AdminApp`, each source uses the provider configured for its resource. A trusted host can pass a provider explicitly for tests or standalone embedding.
+## Security & Threat Model
 
-`refresh(sourceId?)` is a trusted host API. Refresh capability is not part of `SurfaceSpec`, and refreshing data does not recreate the spec or widget DOM.
+All incoming JSON specs and streaming OpenUI DSL payloads are treated as untrusted data:
 
-`SurfaceRenderer` follows the current `AdminApp` i18n locale for its built-in loading, empty, error, boolean, number, currency, percent, and date presentation. Standalone hosts can pass `locale` explicitly and override individual built-in strings through `messages`. Business copy remains JSON data: surface titles, widget labels, descriptions, and table headers must be localized when the host builds or selects the active spec.
+1. **Fail-Closed Policy Enforcement**: Unknown widget types, undeclared props, forbidden presentation keys (`innerHTML`, `style`, `on*`, `__proto__`), unauthorized resources, and unexposed fields fail validation with zero `DataProvider` queries executed.
+2. **Zero-`eval` Expression AST**: Calculated columns, thresholds, and aggregations run strictly through a closed AST interpreter backed by `181` prototype-safe `@*` stdlib functions (`@ContrastRatio`, `@WcagComplianceGrade`, `@ErrorRatePct`, `@RecallGapPct`, `@CacheHitRatio`, `@PoolSaturation`, `@Fnv1aHash`, etc.) — `new Function` and `eval` are prohibited.
+3. **Approval-Gated Mutations**: Any write action declared inside an interactive surface must match an allowlisted mutation binding and pass `SurfaceMutationApprovalRequest` confirmation before calling `DataProvider`.
 
-## Policy and authorization
-
-`SurfacePolicy` is required. For each resource, declare `readFields`, `filterFields`, `sortFields`, `allowGetOne`, and `maxPageSize` as needed. The renderer rejects the complete surface before querying if the spec references a resource or field outside the policy.
-
-### AI proposal adapter
-
-The root entry provides an optional, side-effect-free adapter for conversational generation. `buildSurfaceAgentPrompt(request, catalog, policy)` constrains the model to a proposal envelope and includes the host's widget/resource/field allowlists, while `parseSurfaceAgentProposal(input, catalog, policy)` parses and fully validates the embedded Surface spec before any renderer or provider is invoked. Hosts should preview the validated spec and require explicit user approval before rendering or persisting it. The adapter does not execute generated code, mutation actions, or persistence.
-
-Before a query, the current `AccessControlProvider` receives `list` or `show`. This browser check controls presentation only. The backend must independently authenticate and authorize every request.
-
-Provider results are projected to `readFields` before widgets receive them. Non-JSON selected values fail without conversion.
-
-## Extend the catalog
-
-Custom catalogs are trusted executable configuration, not wire data. Register a strict TypeBox props schema and a trusted Svelte component with `defineSurfaceCatalog`. Item widgets must declare any record fields selected by their props through `getReferencedFields`, so validation can apply the field policy.
-
-Never register a component that accepts raw HTML, CSS, classes, colors, URLs, event handlers, dynamic imports, or arbitrary request parameters from its props.
-
-## Threat model
-
-Treat every spec as untrusted, including AI-generated and database-loaded JSON. The default boundary rejects unknown types, duplicate IDs, mismatched versions, invalid props, dangerous JSON Pointers, forbidden presentation keys, excessive nodes or queries, and policy violations. Validation failure sends zero resource queries.
-
-MVP limits: eight data sources, 24 widgets, 100 records per page, eight filters, three sorters, 64-character IDs, 64 levels of JSON nesting, and 10,000 JSON nodes. Sources are deduplicated by ID, and generation checks discard stale responses.
-
-Aggregations such as revenue totals belong in a backend summary resource. Bind that resource with `resource-one`; do not calculate a business total from one paginated browser response.
-
-## Compatibility and roadmap
-
-The package publishes its supported Core/UI/Svelte ranges and tested minimum combination in `compatibility.json`. Packed-consumer checks cover the DOM-free Node ESM entry and the Svelte/Vite entry.
-
-The v1 wire contract stays deliberately small. For client-side reactive `$params` filtering/sorting with zero LLM roundtrips, 5-line incremental DSL patching (`applySurfaceDslPatch`), intent contract slicing, and single-widget streaming fault isolation, see [Reactive $params Surface & Resilient DSL](/guides/reactive-surface/). Candidate follow-ups are revision history and JSON Patch, plus an application-supplied persistence/audit interface. Dataset snapshots, credentials, aggregation, and connector scheduling remain backend or application responsibilities. Canvas, iframe, arbitrary code, and mutation actions are not implicit roadmap commitments.
+See [Reactive `$params` Surface](/guides/reactive-surface/) and [Design-System MCP & OpenUI](/guides/ai-mcp-and-openui/) for streaming DSL and client-side cross-filtering.

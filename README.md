@@ -14,18 +14,21 @@
 ## ✨ Features
 
 - 🎯 **Headless Architecture** — DataProvider / AuthProvider / RouterProvider / LiveProvider, swap backends freely
-- ⚡ **60+ Reactive Hooks** — `useList`, `useOne`, `useCreate`, `useUpdate`, `useDelete`, `useTable`, `useForm`, `useSelect`, `useInfiniteList`, `useShow`, `useStepsForm`, `useModal`, `useDrawer`, etc.
+- ⚡ **80 Reactive Hooks** — `useList`, `useOne`, `useCreate`, `useUpdate`, `useDelete`, `useTable`, `useForm`, `useSelect`, `useInfiniteList`, `useShow`, `useStepsForm`, `useScopedOutbox`, `useAgentTool`, `useRequest`, `useModal`, `useDrawer`, etc.
 - 🔑 **Auth Hooks** — `useLogin`, `useLogout`, `useRegister`, `useForgotPassword`, `useUpdatePassword`, `useGetIdentity`, `useIsAuthenticated`, `useOnError`, `usePermissions`
-- 🧩 **Pre-built UI** — AdminApp, AutoTable, AutoForm, ShowPage, Sidebar, Layout, SettingsPage, SecuritySettings, IntegrationsSettings, NotificationsSettings, ApiSettings, ErrorPage, StepsForm, CommandPalette, Sheet, Drawer, Collapsible, Tooltip (shadcn-svelte)
+- 🧩 **Zero-`<style>` Tailwind CSS v4 UI** — `1,497/1,498` pure-Tailwind `.svelte` components across 8 component packages (`AdminApp`, `AutoTable`, `AutoForm`, `ProForm*`, `TableDropdown`, `Layout`, `PagePattern`, `ConfigProvider`, `ThemeSettingsDrawer`, Bits UI accessibility primitives) with 7 self-contained `./tailwind.css` entries
 - 🔠 **27 Field Components** — TextField, UrlField, EmailField, BooleanField, TagField, FileField, ImageField, MarkdownField, RichTextField, SelectField, MultiSelectField, RelationField, JsonField, ComboboxField, PasswordInput, DateField, NumberField, CurrencyField, and more
 - 🔘 **CRUD Buttons** — CreateButton, EditButton, DeleteButton, ShowButton, ListButton, RefreshButton, ExportButton, ImportButton, SaveButton, CloneButton
 - 🛡️ **`<Authenticated>`** — Conditionally render based on auth state with loading/fallback
 - ⚙️ **ConfigErrorScreen** — Restrained configuration error screen for missing env vars with copy-to-clipboard
-- 🌍 **i18n** — Built-in zh-CN/en with browser auto-detection, one-click locale toggle
+- 🌍 **16 Enterprise Locales & RTL** — Built-in 16 locale packs (`en`, `zh-CN`, `zh-TW`, `ja-JP`, `ko-KR`, `de-DE`, `fr-FR`, `es-ES`, `pt-BR`, `ru-RU`, `ar-EG` [RTL], `he-IL` [RTL], `it-IT`, `nl-NL`, `vi-VN`, `th-TH`, `id-ID`) with CSS logical properties
 - 🔐 **Auth & RBAC** — AuthProvider + permission system with resource-level access control
 - 🌓 **Dark Mode** — Light / Dark / System with one-click toggle, persisted to localStorage
 - 🎨 **Multi-Color Themes** — 9 color palettes. The built-in preset is the default; Neutral, Indigo, Blue, Green, Rose, Orange, Violet, and Stripe remain optional
-- 🎨 **Unified UI** — Neutral surfaces and one primary action, implemented with shadcn-svelte
+- 🎨 **3-Tier Perceptual OKLCH & Zero-FOUC** — `Seed -> 10-step OKLCH Map -> Semantic Alias -> 47 Groups / 184 Component Tokens`, `clean-flat` default layout preset, Zero-FOUC storage hydration (`@svadmin/ui/zero-fouc-theme`), 4 density tiers (`mini`/`small`/`default`/`large`), and W3C DTCG `.tokens.json` sync
+- 🤖 **Agent-Ready Web & W3C WebMCP** — Built-in `document.modelContext` page tools (`fill` draft prefill vs confirmation-gated `submit`), `/llms.txt`, `/design.md`, `/llms-semantic.md`, and offline Design-System MCP (`bunx @svadmin/create vibe mcp`)
+- 📊 **OpenUI Generative Surface (`@svadmin/surface`)** — `119` Rich / `131` total generative widgets, `181` prototype-safe zero-eval `@*` stdlib functions, `$param` reactive cross-filtering, zero-`<style>` `compileSurfaceToSvelte` codegen, and 8-channel IM card compilers
+- 🧠 **Enterprise AI Copilot & HITL Suite (`@svadmin/ai-elements`)** — Multi-session `CopilotPanel`, `ToolCallCard`, `ToolApprovalBatchCard`, `CitationVerificationCard`, `KnowledgeIngestionCard`, `AgentHandoffCard`, `BrowserComputerUseCard`, `VoiceSessionTelemetryCard`, and `StructuredOutputValidatorCard`
 - 📡 **Real-time** — LiveProvider interface with WebSocket & SSE built-in providers
 - 🔀 **RouterProvider** — Pluggable routing with hash and history router providers
 - 📋 **Audit Logging** — Pluggable audit handler for tracking admin operations
@@ -39,18 +42,21 @@
 ## ✨ 特性
 
 - 🎯 **Headless 架构** — DataProvider / AuthProvider / RouterProvider / LiveProvider，自由切换后端
-- ⚡ **60+ 响应式 Hook** — `useList`、`useOne`、`useCreate`、`useUpdate`、`useDelete`、`useTable`、`useForm`、`useSelect`、`useInfiniteList`、`useShow`、`useStepsForm`、`useModal`、`useDrawer` 等
+- ⚡ **80 个响应式 Hook** — `useList`、`useOne`、`useCreate`、`useUpdate`、`useDelete`、`useTable`、`useForm`、`useSelect`、`useInfiniteList`、`useShow`、`useStepsForm`、`useScopedOutbox`、`useAgentTool`、`useRequest`、`useModal`、`useDrawer` 等
 - 🔑 **Auth Hooks** — `useLogin`、`useLogout`、`useRegister`、`useForgotPassword`、`useUpdatePassword`、`useGetIdentity`、`useIsAuthenticated`、`useOnError`、`usePermissions`
-- 🧩 **开箱即用 UI** — AdminApp、AutoTable、AutoForm、ShowPage、Sidebar、Layout、SettingsPage、SecuritySettings、IntegrationsSettings、NotificationsSettings、ApiSettings、ErrorPage、StepsForm、CommandPalette、Sheet、Drawer、Collapsible、Tooltip（基于 shadcn-svelte）
+- 🧩 **零 `<style>` 纯 Tailwind CSS v4 UI** — 8 大组件包 `1,497/1,498` 个 `.svelte` 组件实现零 `<style>` 闭环（`AdminApp`、`AutoTable`、`AutoForm`、`ProForm*`、`TableDropdown`、`Layout`、`PagePattern`、`ConfigProvider`、`ThemeSettingsDrawer` 与 Bits UI 无障碍原语），提供 7 个自包含 `./tailwind.css` 样式入口
 - 🔠 **27 种字段组件** — TextField、UrlField、EmailField、BooleanField、TagField、FileField、ImageField、MarkdownField、RichTextField、SelectField、MultiSelectField、RelationField、JsonField、ComboboxField、PasswordInput、DateField、NumberField、CurrencyField 等
 - 🔘 **CRUD 按钮** — CreateButton、EditButton、DeleteButton、ShowButton、ListButton、RefreshButton、ExportButton、ImportButton、SaveButton、CloneButton
 - 🛡️ **`<Authenticated>`** — 根据认证状态条件渲染，支持 loading/fallback
 - ⚙️ **ConfigErrorScreen** — 环境变量缺失提示页，克制的企业风格，支持一键复制
-- 🌍 **国际化** — 内置中英文，浏览器自动检测，侧边栏一键切换语言
+- 🌍 **16 语言国际化与 RTL** — 内置 16 套企业语言包（含 `ar-EG`、`he-IL` 从右向左布局）与全量 CSS 逻辑属性
 - 🔐 **认证与权限** — AuthProvider + 资源级权限控制
 - 🌓 **暗色模式** — 亮色 / 暗色 / 跟随系统，一键切换，持久化到 localStorage
 - 🎨 **多色主题** — 9 种配色。默认使用内置配色；Neutral、Indigo、Blue、Green、Rose、Orange、Violet、Stripe 仍可选用
-- 🎨 **统一界面** — 中性色和单一主色，由 shadcn-svelte 实现
+- 🎨 **3 层感知均匀 OKLCH 令牌与 Zero-FOUC** — `种子色 -> 10 阶 OKLCH 色阶 -> 语义别名 -> 47 组 184 项组件令牌`，默认 `clean-flat` 布局预设、Zero-FOUC 主题存储水合、4 档企业密度（`mini`/`small`/`default`/`large`）与 W3C DTCG 双向同步
+- 🤖 **Agent-Ready Web 与 W3C WebMCP** — 内置 `document.modelContext` 页面工具（安全预填 `fill` 与确认门禁提交 `submit` 严格分离）、`/llms.txt`、`/design.md`、`/llms-semantic.md` 与离线设计系统 MCP（`bunx @svadmin/create vibe mcp`）
+- 📊 **OpenUI 生成式面板（`@svadmin/surface`）** — `119` 个 Rich / `131` 个总生成式组件、`181` 个零 `eval` 原型安全标准库函数（`@*`）、`$param` 客户端联动过滤、零 `<style>` `compileSurfaceToSvelte` 编译落盘与 8 平台 IM 卡片编译器
+- 🧠 **企业级 AI 副驾与人机协同套件（`@svadmin/ai-elements`）** — 多会话 `CopilotPanel`、`ToolCallCard`、`ToolApprovalBatchCard`、`CitationVerificationCard`、`KnowledgeIngestionCard`、`AgentHandoffCard`、`BrowserComputerUseCard`、`VoiceSessionTelemetryCard` 与 `StructuredOutputValidatorCard`
 - 📡 **实时订阅** — LiveProvider 接口，内置 WebSocket 及 SSE 实现，自动重连
 - 🔀 **RouterProvider** — 可插拔路由，内置 Hash 和 History 路由
 - 📋 **审计日志** — 可插拔的审计处理器
@@ -72,7 +78,7 @@
 | `@svadmin/ai-elements`   | Composable Svelte 5 AI conversation and agent UI components |
 | `@svadmin/devtools-contract` | JSON-safe DevTools trace, diagnostic, event, and redaction contracts |
 | `@svadmin/devtools`     | Headless diagnostics core: collector, provider/resource/route/permission diagnostics |
-| `@svadmin/ui`            | Pre-built admin components / 预构建管理组件（shadcn-svelte） |
+| `@svadmin/ui`            | Pure-Tailwind CSS v4 Svelte 5 admin UI, ProTable, ProForm & 184 tokens / 纯 Tailwind v4 企业级管理组件库 |
 | `@svadmin/ui-enterprise` | Vertical enterprise UI suites (workflows, governance, BI, ops) / 企业级垂直业务套件 |
 | `@svadmin/create`        | CLI scaffolding tool / CLI 脚手架工具                        |
 | `@svadmin/refine-adapter`| Bridge any @refinedev/* data provider to svadmin / 桥接 Refine 生态数据源 |
@@ -300,7 +306,7 @@ const dataProvider = createElysiaDataProvider<App>("http://localhost:3000");
 
 ### Tailwind v4 CSS-First Integration / Tailwind v4 CSS-First 样式集成
 
-> **Authentic `shadcn-svelte` + Tailwind v4 CSS-First / 原生 Tailwind v4 单入口架构**: Configure `@tailwindcss/vite` in `vite.config.ts` and import `tailwindcss` followed by `@svadmin/ui/tailwind.css` once in your root `src/app.css`.
+> **Tailwind CSS v4 CSS-First Single-Entry & Companion Package Entries / 原生 Tailwind v4 级联层架构**: Configure `@tailwindcss/vite` in `vite.config.ts` and import `tailwindcss` followed by `@svadmin/ui/tailwind.css` once in your root `src/app.css`. Optional companion packages export self-contained `./tailwind.css` entries (`@svadmin/ui-enterprise/tailwind.css`, `@svadmin/ai-elements/tailwind.css`, `@svadmin/surface/tailwind.css`, `@svadmin/editor/tailwind.css`, `@svadmin/flow/tailwind.css`, `@svadmin/dock/tailwind.css`).
 >
 > 在 `vite.config.ts` 中注册 `@tailwindcss/vite`（置于 `svelte()` / `sveltekit()` 之前），并在全局 `src/app.css` 顶部按顺序引入 `tailwindcss` 与 `@svadmin/ui/tailwind.css` 单一入口。旧项目可执行 `bunx @svadmin/create migrate --write && bunx @svadmin/create doctor` 一键完成迁移。
 
@@ -310,7 +316,13 @@ const dataProvider = createElysiaDataProvider<App>("http://localhost:3000");
 /* src/app.css */
 @import "tailwindcss";
 @import "@svadmin/ui/tailwind.css";
-@import "@svadmin/ai-elements/ai.css";
+/* Optional companion style entries (import only the packages your app mounts): */
+/* @import "@svadmin/ui-enterprise/tailwind.css"; */
+/* @import "@svadmin/ai-elements/tailwind.css"; */
+/* @import "@svadmin/surface/tailwind.css"; */
+/* @import "@svadmin/editor/tailwind.css"; */
+/* @import "@svadmin/flow/tailwind.css"; */
+/* @import "@svadmin/dock/tailwind.css"; */
 ```
 
 `@svadmin/ui/tailwind.css` automatically registers cascade layers (`@layer theme, base, components, utilities`), dual dark-mode variant (`@custom-variant dark`), `@source` scanning paths for UI components and `tailwind-variants` recipes, semantic `@theme inline` tokens, and `@layer components` complex anatomy rules so host Tailwind utilities and `cn()` overrides always win cleanly.
@@ -470,14 +482,14 @@ const myProvider: DataProvider = {
 │             Your App / 你的应用            │
 │   (resources, pages, providers)           │
 ├──────────────────────────────────────────┤
-│           @svadmin/ui                     │
-│  AdminApp · AutoTable · AutoForm          │
-│  ShowPage · 27 Fields · shadcn-svelte     │
+│  @svadmin/ui · ui-enterprise · surface    │
+│  AdminApp · AutoTable · ProForm · OpenUI  │
+│  ai-elements · charts · editor · flow     │
 ├──────────────────────────────────────────┤
 │           @svadmin/core                   │
-│  60+ Hooks · Context · Router · i18n      │
-│  Permissions · Audit · Theme              │
-│  Resource Type Registry · Helpers         │
+│  80 Hooks · TypeBox 1.x · WebMCP · i18n   │
+│  Permissions · Audit · OKLCH Theme        │
+│  Browser Storage · Outbox · Resilience    │
 ├──────────┬───────────┬───────────────────┤
 │ /supabase│ /drizzle  │ /simple-rest      │
 │ /appwrite│ /graphql  │ /elysia           │

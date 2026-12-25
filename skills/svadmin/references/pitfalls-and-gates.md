@@ -21,7 +21,4 @@
 ## 4. Streaming OpenUI v1, Security Guardrails & Multi-Session Copilot
 - OpenUI Lang v1 supports `$var = literal` state shorthand, `OnSelect` cross-widget filtering, `@Each(rows, "item", expr)`, `@First`/`@Last`, continuation-safe multi-line ternaries, and custom `@Func` formatters (`defineOpenUIFunction`).
 - Enforce runtime security and accuracy via `enforceRuntimeActionSlotAllowlist`, `sanitizeOpenUIUrl` / `sanitizeOpenUIMarkdownUrls`, `auditOpenUIDataIntegrity`, and `runBoundedOpenUIAutofix`.
-- Sync agent state deltas atomically via `applyAgUiStateDelta` (RFC 6902) or `A2UIBridge` (A2UI `v1.0`), and split MCP Apps payloads via `splitMcpAppsToolPayload`.
-- Horizon-13/14 additions: `root = Widget(...)` programs, `@Each(rows, "item", Widget(...))`, zero-eval expression AST with 9 validation rules + `context` hydration, `<svadmin-openui-surface>` (`registerOpenUISurfaceCustomElement`), stateful `in_place` callbacks (Lark/DingTalk/WeCom/Slack/Teams), Email HTML compiler, and `createOpenUIQualityTelemetry`.
-- AI workbench additions: editable branching `Bubble` (`< 1/N >`) + `createConversationBranchTree`, `stabilizeStreamingMathAndTables`, bidirectional `Sources activeKey`, `ArtifactWorkspace`, `adaptVendorChatStream` (5 vendor SSE protocols), `InferenceMetricsBar`.
-- Charts: use `resolveProgressiveDataPalette` (`--color-data-1..20`) instead of fixed 8-color arrays; `<= 10` series use odd high-contrast steps.
+- Sync agent state deltas atomically via `applyAgUiStateDelta` (RFC 6902) or `createBidirectionalA2UIBridge` (A2UI `v0.9`), and split MCP Apps payloads via `splitMcpAppsToolPayload`.

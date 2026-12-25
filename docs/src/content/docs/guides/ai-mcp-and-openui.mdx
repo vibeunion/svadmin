@@ -84,3 +84,12 @@ bunx @svadmin/create add block --pack src/features/order-audit --out svadmin-blo
 # List or install blocks directly from an installed npm package
 bunx @svadmin/create add block order-audit --block-registry npm:@team/commerce-blocks --write
 ```
+
+## 5. Enterprise OpenUI Catalog (119 Rich / 131 Total Widgets) & 181 Zero-Eval Stdlib Functions
+
+`@svadmin/surface` ships **119 Rich Surface Widgets** (`110` chat-safe + `9` desktop-wide canvases, `131` total widgets including base/business/chart definitions) and **181 prototype-safe zero-`eval` `@*` stdlib functions** across zero-`<style>` Svelte 5 codegen (`compileSurfaceToSvelte`) and 8-platform IM card compilers:
+
+- **Cloud Infrastructure, Gateway & Data Platform**: `ApiGatewayRouteCard`, `ServiceMeshMtlsCard`, `VectorIndexHealthCard`, `AuditRetentionPolicyTable`, `K8sWorkloadCard`, `CdnCacheAnalyticsCard`, `DataLineageCard`, `RowLevelPolicyTable`, `SsoFederationCard`, `ConnectionPoolGauge`, `ReplicationTopologyTable`, `FinopsAnomalyCard`, `TenantIsolationCard`, `BackupSnapshotTable`, `DnsRecordTable`, `AbExperimentCard`.
+- **Design Governance, Accessibility & Multi-Agent Operations**: `DesignTokenAuditCard`, `A11yContrastMatrixTable`, `CssBundleBudgetCard`, `AgentHandoffTopologyCard`, `ReleaseRolloutCard`, `CostBreakdownCard`, `SchemaFieldTable`, `TimelineFeed`, `AuditDiffCard`, `RateLimitGauge`, `EnvironmentMatrix`, `KanbanSwimlane`, `IncidentPostmortemCard`, `FeatureFlagTable`, `ApiEndpointCatalog`.
+- **181 Zero-Eval `@*` Stdlib Highlights**: `@ContrastRatio`, `@WcagComplianceGrade`, `@TokenCoveragePct`, `@BundleBudgetPct`, `@StyleZeroScore`, `@ErrorRatePct`, `@RecallGapPct`, `@RetentionCompliant`, `@MtlsStrictPct`, `@CacheHitRatio`, `@ReplicaHealthPct`, `@PolicyCoveragePct`, `@PoolSaturation`, `@ApdexScore`, `@LiftPercent`, `@ShannonEntropy`, `@Fnv1aHash`, `@JsonPointer`, `@SemverSatisfies`, `@HhiIndex`, `@ZScoreOutliers`.
+- **Tiered Agent Skill Synchronization**: Run `bunx @svadmin/create setup-agent --target all --mode both --write` to emit synchronized `SKILL.md`, component catalogs, and MCP configs for Claude Code, Cursor, VS Code, and Codex from the single-source AST catalog.

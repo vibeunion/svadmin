@@ -1,9 +1,9 @@
 ---
 title: svadmin
-description: Svelte 5 无头 Admin 框架 — 零锁定构建全功能管理后台。
+description: 面向 Svelte 5 的无头、TypeBox 强契约、Agent-Ready 企业级管理后台框架 — 纯 Tailwind CSS v4 样式架构与受控生成式面板。
 template: splash
 hero:
-  tagline: 基于 Svelte 5 构建全功能管理后台。无头架构、类型安全、零锁定。
+  tagline: 基于 Svelte 5 Runes 构建高密度企业工作台：80 个响应式 Hook、纯 Tailwind CSS v4 令牌体系、W3C WebMCP 页面工具与策略受控 OpenUI 生成式面板。
   image:
     dark: ../../../assets/logo-dark.svg
     light: ../../../assets/logo-light.svg
@@ -21,19 +21,19 @@ hero:
 import { Card, CardGrid } from '@astrojs/starlight/components';
 
 <CardGrid stagger>
-  <Card title="无头架构" icon="puzzle">
-    与任何 UI 库完全解耦。可以使用 shadcn-svelte、自定义组件，或混合搭配。
+  <Card title="无头架构与 30+ 适配器" icon="puzzle">
+    80 个 Svelte 5 响应式 Hook，完整解耦数据、认证、细粒度权限（OpenFGA / Casbin / Cerbos）、实时推送（SSE / Ably / Pusher）、全文检索与向量引擎。
   </Card>
 
-  <Card title="类型安全" icon="approve-check">
-    端到端 TypeScript 严格泛型 — 无 `any` 类型。每个 Hook 和 Provider 都有完整的智能提示。
+  <Card title="纯 Tailwind CSS v4 与零 <style>" icon="star">
+    8 大组件包 1,497/1,498 个组件实现零 `<style>` 闭环，7 个自包含 `./tailwind.css` 入口、3 层 OKLCH 感知令牌（47 组 184 项组件令牌）、Zero-FOUC 水合与 16 语言（含 RTL）。
   </Card>
 
-  <Card title="20+ 数据提供者" icon="cloud">
-    连接 REST、Supabase、PocketBase、Appwrite、GraphQL、Elysia、Strapi、Directus、Firebase 等。
+  <Card title="闭合 TypeBox 1.x 强契约" icon="approve-check">
+    全链路严格泛型与零裸 `any` 边界。使用 `typebox` 统一定义 `defineResource`、`defineCommand` 与受控 IndexedDB 草稿契约。
   </Card>
 
-  <Card title="Svelte 5 原生" icon="rocket">
-    从底层使用 Runes（`$state`、`$derived`、`$effect`）和 Svelte 5 的模块级响应性构建。
+  <Card title="Agent-Ready、WebMCP 与 OpenUI" icon="rocket">
+    内置 `document.modelContext` 页面工具（草稿预填 `fill` 与确认提交 `submit` 隔离）、119 个 Rich / 131 个总 OpenUI 组件、181 个零 `eval` 标准库函数与企业级 AI 人机协同卡片。
   </Card>
 </CardGrid>

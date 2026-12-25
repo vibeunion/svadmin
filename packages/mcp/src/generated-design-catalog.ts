@@ -2,9 +2,11 @@
 export type { GeneratedDesignComponentSpec } from './generated-design-catalog-types';
 import { GENERATED_DESIGN_CATALOG_A } from './generated-design-catalog-a';
 import { GENERATED_DESIGN_CATALOG_B } from './generated-design-catalog-b';
+import { GENERATED_DESIGN_CATALOG_C } from './generated-design-catalog-c';
 import type { GeneratedDesignComponentSpec } from './generated-design-catalog-types';
 
 export const GENERATED_DESIGN_COMPONENT_CATALOG: readonly GeneratedDesignComponentSpec[] = [
   ...GENERATED_DESIGN_CATALOG_A,
   ...GENERATED_DESIGN_CATALOG_B,
+  ...GENERATED_DESIGN_CATALOG_C,
 ];

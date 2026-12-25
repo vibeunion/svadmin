@@ -165,3 +165,11 @@ CRUD 页面包装器组合了 PageHeader、面包屑、AutoTable/AutoForm 和操
 | `auto` | (默认) 动态检测当前环境。如果检测到 `window.location.hash.startsWith('#/')` 则降级为 `hash` 模式，否则默认使用 `path` 模式。完美适配 SvelteKit 和 SPA。 |
 | `path` | 使用标准的 `/path` 路由 (SvelteKit 默认)。 |
 | `hash` | 使用 `#` 哈希路由 (SPA 默认)。 |
+
+## ProList、TableDropdown 与增强型 ProForm 控件
+
+除 `ListPage`、`CreatePage`、`EditPage` 与 `ShowPage` 外，`@svadmin/ui` 与 `@svadmin/ui/pro` 还导出了全量零 `<style>` Pro 级 CRUD 组件：
+
+- **`ProList`**：与 `AutoTable` 共享资源查询、分页、勾选与工具栏契约的卡片/条目列表组件。
+- **`TableDropdown`**：面向表格操作列的键盘无障碍更多操作菜单（支持方向键漫游焦点、一键复制菜单项与危险动作高亮）。
+- **全套 `ProForm*` 声明式字段控件**：涵盖 `ProFormText`、`ProFormPassword`、`ProFormTextArea`、`ProFormDigit`、`ProFormDigitRange`、`ProFormMoney`、`ProFormSelect`、`ProFormTreeSelect`、`ProFormCascader`、`ProFormRadio`、`ProFormCheckbox`、`ProFormSwitch`、`ProFormDatePicker`、`ProFormDateTimePicker`、`ProFormDateRangePicker`、`ProFormTimePicker`、`ProFormUploadButton`、`ProFormUploadDragger`、`ProFormSlider`、`ProFormRate`、`ProFormColorPicker`、`ProFormSegmented`、`ProFormOtp`（别名 `ProFormVerificationCode`）、`ProFormTags`（别名 `ProFormInputTag`）、`ProFormTransfer` 与 `ProFormDependency`。

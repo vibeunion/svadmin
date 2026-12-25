@@ -1,6 +1,6 @@
-# @svadmin/mcp
+# `@svadmin/mcp`
 
-MCP (Model Context Protocol) server — expose svadmin DataProvider as tools for AI agents
+Model Context Protocol (MCP) server & zero-network Design-System compliance engine for `svadmin`.
 
 ## Install
 
@@ -8,7 +8,9 @@ MCP (Model Context Protocol) server — expose svadmin DataProvider as tools for
 bun add @svadmin/mcp
 ```
 
-## Usage
+## 1. Runtime DataProvider & Vibe Governance MCP (`@svadmin/mcp`)
+
+Expose `DataProvider` CRUD operations, zero-hallucination schema inference (`inferFromJSONSchema`, `inferFromDatabaseColumns`), runtime diagnostics, and `scanVibeGovernance` checks to AI agents:
 
 ```ts
 import { createMCPServer } from '@svadmin/mcp';
@@ -17,17 +19,17 @@ const server = createMCPServer({
   dataProvider,
   resources: ['posts', 'users', 'orders'],
 });
-
-const tools = server.getTools();
-const response = await server.handleRequest({
-  jsonrpc: '2.0',
-  id: 1,
-  method: 'tools/list',
-});
 ```
 
-`createMCPServer` returns MCP tool definitions plus a JSON-RPC `handleRequest` method. The host owns the transport (stdio, HTTP, or an existing MCP server) and must pass incoming JSON-RPC requests to it. Exposes DataProvider CRUD operations as MCP tools for Claude Desktop, Cursor, and custom agents. Apply the same permission and redaction rules as your admin UI.
+## 2. Offline Design-System MCP & Static Linter (`@svadmin/mcp/design-system`)
 
-Documentation: https://svadmin.nestjs.cn
+Indexes `1,170+` Svelte 5 components, 3-tier OKLCH tokens (`47` groups / `184` component tokens), 7 semantic `data-slot` anatomy modules, canonical `design.md` / `llms-semantic.md` blueprints, and static compliance rules (`SVA001`–`SVA005`) across 8 tools (`svadmin_design_list`, `svadmin_design_info`, `svadmin_design_tokens`, `svadmin_design_anatomy`, `svadmin_design_md`, `svadmin_design_semantic`, `svadmin_design_demo`, `svadmin_design_lint`) and 2 prompts (`svadmin-expert`, `svadmin-page-generator`).
+
+Launch over `stdio` via CLI:
+
+```bash
+bunx @svadmin/create vibe mcp
+bunx @svadmin/create design-lint src/features --strict
+```
 
 License: MIT

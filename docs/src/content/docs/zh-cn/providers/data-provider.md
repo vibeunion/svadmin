@@ -36,8 +36,8 @@ interface DataProvider {
 ### Simple REST
 
 ```typescript
-import { createSimpleRestProvider } from '@svadmin/simple-rest';
-const dataProvider = createSimpleRestProvider('https://api.example.com');
+import { createSimpleRestDataProvider } from '@svadmin/simple-rest';
+const dataProvider = createSimpleRestDataProvider({ apiUrl: 'https://api.example.com' });
 ```
 
 映射为：`GET /posts`、`GET /posts/1`、`POST /posts`、`PUT /posts/1`、`DELETE /posts/1`

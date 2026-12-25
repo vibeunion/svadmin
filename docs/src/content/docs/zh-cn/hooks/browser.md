@@ -82,3 +82,27 @@ effect，在回调里再调用不会生效。
 
 这些 hook 只覆盖常见后台需求。需要专用或重依赖实现的分类交给 Svelte 生态，
 见[生态覆盖对照](/zh-cn/guides/ecosystem-coverage/)。
+
+## 受控本地存储、离线发件箱与 WebMCP 页面智能体工具
+
+| Hook | 用途 |
+| --- | --- |
+| `useStorage` | 经过 TypeBox 契约校验且按租户/用户身份隔离的响应式浏览器存储 Hook，杜绝同机多账号串数据 |
+| `useScopedOutbox` | 按租户与用户作用域隔离的 IndexedDB 离线变更发件箱队列，支持幂等重放与冲突诊断 |
+| `useAgentTool` | 将页面交互能力注册为标准 W3C WebMCP（`document.modelContext`）工具，自动绑定 `readOnlyHint` / `consequentialHint` 确认门禁并在组件卸载时注销 |
+
+```ts
+import { Type } from 'typebox';
+import { useAgentTool, useScopedOutbox, useStorage } from '@svadmin/core';
+
+useAgentTool({
+  name: 'orders_prefill_filter',
+  description: '预填订单状态筛选条件（不直接修改服务端记录）',
+  inputSchema: Type.Object({ status: Type.String() }),
+  annotations: { readOnlyHint: true },
+  execute: async ({ status }) => {
+    activeStatus = status;
+    return { ok: true };
+  },
+});
+```

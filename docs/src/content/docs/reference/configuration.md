@@ -27,7 +27,7 @@ description: Complete configuration reference for svadmin
 | `defaultTheme` | `'light' \| 'dark' \| 'system'` | — | `'system'` |
 | `themeConfig` | `ThemeConfig` | — | — |
 | `initialPreferences` | `Partial<UiPreferences>` | — | — |
-| `navigation` | `'side' \| 'top' \| 'mix'` | — | `'side'` |
+| `navigation` | `'side' \| 'top' \| 'mix' \| 'split'` | — | `'side'` |
 | `keepAliveTabs` | `boolean` | — | `true` |
 | `enableLockScreen` | `boolean` | — | `true` |
 | `getInitialState` | `() => Promise<Record<string, unknown>> \| Record<string, unknown>` | — | — |
@@ -282,3 +282,9 @@ still has to enforce the same policy.
 <p>Current language: {i18n.locale}</p>
 <button onclick={() => i18n.setLocale('ja-JP')}>Switch to Japanese</button>
 ```
+
+## Zero-FOUC Theme Hydration & Tailwind CSS v4 Entries
+
+- **Default Layout Preset**: `DEFAULT_ADMIN_LAYOUT_PRESET` defaults to `'clean-flat'` (`@svadmin/ui`); set `themeConfig={{ layoutPreset: 'classic' }}` only when framed legacy controls are explicitly required.
+- **Zero-FOUC Hydration**: Use `@svadmin/ui/zero-fouc-theme` and `@svadmin/ui/ui-preferences` in `app.html` / root layout initialization so persisted color presets, dark/light mode, density, and RTL direction apply before first paint.
+- **7 Self-Contained `./tailwind.css` Entries**: Always import `@svadmin/ui/tailwind.css` in `src/app.css`, and append `@svadmin/{ui-enterprise,ai-elements,surface,editor,flow,dock}/tailwind.css` for any mounted companion packages.

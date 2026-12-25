@@ -84,3 +84,12 @@ bunx @svadmin/create add block --pack src/features/order-audit --out svadmin-blo
 # 直接从已安装的 npm 私有或公共物料包安装区块
 bunx @svadmin/create add block order-audit --block-registry npm:@team/commerce-blocks --write
 ```
+
+## 5. 企业级 OpenUI 组件矩阵（119 Rich / 131 总组件）与 181 零 `eval` 标准库
+
+`@svadmin/surface` 内置 **119 个 Rich 生成式组件**（`110` 个对话流安全组件 + `9` 个桌面宽屏组件，连同基础/业务/图表共 `131` 个总组件）以及 **181 个原型安全零 `eval` `@*` 标准库函数**，全量支持零 `<style>` Svelte 5 代码固化（`compileSurfaceToSvelte`）与 8 平台 IM 卡片编译：
+
+- **云原生基础设施、网关与数据治理**：`ApiGatewayRouteCard`、`ServiceMeshMtlsCard`、`VectorIndexHealthCard`、`AuditRetentionPolicyTable`、`K8sWorkloadCard`、`CdnCacheAnalyticsCard`、`DataLineageCard`、`RowLevelPolicyTable`、`SsoFederationCard`、`ConnectionPoolGauge`、`ReplicationTopologyTable`、`FinopsAnomalyCard`、`TenantIsolationCard`、`BackupSnapshotTable`、`DnsRecordTable`、`AbExperimentCard`。
+- **设计系统治理、无障碍对比度与多智能体拓扑**：`DesignTokenAuditCard`、`A11yContrastMatrixTable`、`CssBundleBudgetCard`、`AgentHandoffTopologyCard`、`ReleaseRolloutCard`、`CostBreakdownCard`、`SchemaFieldTable`、`TimelineFeed`、`AuditDiffCard`、`RateLimitGauge`、`EnvironmentMatrix`、`KanbanSwimlane`、`IncidentPostmortemCard`、`FeatureFlagTable`、`ApiEndpointCatalog`。
+- **181 个零 `eval` `@*` 标准库代表函数**：`@ContrastRatio`、`@WcagComplianceGrade`、`@TokenCoveragePct`、`@BundleBudgetPct`、`@StyleZeroScore`、`@ErrorRatePct`、`@RecallGapPct`、`@RetentionCompliant`、`@MtlsStrictPct`、`@CacheHitRatio`、`@ReplicaHealthPct`、`@PolicyCoveragePct`、`@PoolSaturation`、`@ApdexScore`、`@LiftPercent`、`@ShannonEntropy`、`@Fnv1aHash`、`@JsonPointer`、`@SemverSatisfies`、`@HhiIndex`、`@ZScoreOutliers`。
+- **分层编码智能体技能一键同步**：执行 `bunx @svadmin/create setup-agent --target all --mode both --write` 即可从单源 AST 目录生成面向 Claude Code、Cursor、VS Code 与 Codex 的分层 `SKILL.md` 技能包与 MCP 配置。

@@ -264,3 +264,11 @@ The required separate `scopeKey` identifies the resource, provider and authoriza
 `refresh()` re-reads the current page with `bypassCache: true`; `refresh({ resetToFirstPage: true })` explicitly starts over. A failed navigation or refresh retains the current successful page; `retry()` repeats the failed query and target cursor. Pending navigation/refresh calls are deduplicated. `cancel()`, `dispose()` and query supersession settle the action promise without waiting for the provider; disposal also stops notifications. Actions return true only when a page commits, allowing hosts to apply optional focus/scroll behavior without the controller accessing the DOM.
 
 Provider errors remain available to the host. A non-advancing cursor produces `CursorListError` with the stable `CURSOR_NOT_ADVANCING` code for host i18n; its English message is diagnostic only. Error formatting and automatic retry policy remain host concerns.
+
+## Inline Editable Tables, URL Sync & Unsaved-Change Guards
+
+| Hook | Purpose |
+| --- | --- |
+| `useEditableTable` | Manages row/cell inline editing sessions, dirty row diffs, optimistic validation, and single-row or batch save commits for `AutoTable` / `EditableTable` |
+| `useSyncWithLocation` | Synchronizes table pagination, sorters, and filter state bidirectionally with URL query parameters via `RouterProvider` |
+| `useWarnAboutChange` | Tracks dirty form state across navigation boundaries and triggers `beforeunload` / SvelteKit `beforeNavigate` confirmation prompts |

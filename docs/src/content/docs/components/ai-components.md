@@ -5,7 +5,7 @@ description: Pre-built, AI-centric components powered by ChatProvider for 10x fa
 
 # AI Features
 
-Headless Admin Svelte supports multiple high-level AI UI components out-of-the-box. These components utilize the core `ChatProvider` interface to instantly turn your admin dashboard into a smart, conversational copilot application.
+SVAdmin supports multiple high-level AI UI components out-of-the-box. These components utilize the core `ChatProvider` interface to instantly turn your admin dashboard into a smart, conversational copilot application.
 
 AI components remain inside the current tenant, resource, permission, and audit
 boundaries. Suggestions and read-only summaries must be visibly distinct from
@@ -76,7 +76,7 @@ cannot overwrite remote history; handle the failure through `onPersistenceError`
 Import the component styles once in your application stylesheet:
 
 ```css
-@import '@svadmin/ai-elements/ai.css';
+@import '@svadmin/ai-elements/tailwind.css';
 ```
 
 For Vite SSR, bundle the package's Svelte and ESM dependency boundary:
@@ -502,12 +502,12 @@ orchestrator.restoreCheckpoint(cp.id);
 
 ```svelte
 <script lang="ts">
-  import { ChatDialog, type ChatSlashCommand, type ChatMentionEntity } from '@svadmin/ai-elements';
+  import { ChatDialog, type ChatSlashCommandItem, type ChatMentionEntityItem } from '@svadmin/ai-elements';
 
-  const slashCommands: ChatSlashCommand[] = [
+  const slashCommands: ChatSlashCommandItem[] = [
     { id: 'audit', command: 'audit', label: 'Run Inventory Audit', template: '/audit inspect SKU anomalies ' },
   ];
-  const mentionItems: ChatMentionEntity[] = [
+  const mentionItems: ChatMentionEntityItem[] = [
     { id: 'SKU-101', label: 'East Hub #101', resource: 'warehouses' },
   ];
 </script>
@@ -557,3 +557,26 @@ Pair with `createThoughtChainTracker` (`@svadmin/ai-elements/thought-chain`) and
 
 <ThoughtChain items={tracker.getNodes()} title="Agent Execution Trace" locale="en" />
 ```
+
+---
+
+## Enterprise Governance, RAG, Telemetry & Multi-Agent Handoff Cards
+
+All `480/480` `.svelte` components in `@svadmin/ai-elements` ship zero `<style>` blocks on pure Tailwind CSS v4 semantic utilities (`@svadmin/ai-elements/tailwind.css`). Mount these specialized operational cards inside `CopilotPanel`, `ChatDialog`, or standalone audit views:
+
+| Card Component | Operational Scenario & Key Capabilities |
+| --- | --- |
+| `ToolCallCard` & `ThoughtToolResultCard` | Structured single-tool execution lifecycle, arguments/result JSON inspector, latency badge, and retry hooks |
+| `ToolApprovalBatchCard` | Multi-tool HITL batch gate with `low \| medium \| high` risk pills, `Select Safe Only`, audit note, `onConfirmBatch`, and `onRejectAll` |
+| `ExecutionPlanCard` & `SubagentTaskCard` | Multi-step agent DAG / checklist progress tracker and parallel subagent execution monitor |
+| `AgentHandoffCard` | A2A / MCP Sampling / Swarm delegation card with context token compression meter, secret redaction count, hop filters, `onApproveHandoff`, and `onInterceptHandoff` |
+| `KnowledgeIngestionCard` & `RetrievalProvenanceCard` | RAG document OCR/AST parsing, chunk deduplication, embedding/vector-index sync pipeline (`onRetryDocument`, `onReindexAll`), and chunk provenance attribution |
+| `CitationVerificationCard` | Claim-level hallucination audit (`supported \| partial \| contradicted \| unverified`), grounding score `%`, and expandable source quote diff |
+| `StructuredOutputValidatorCard` | Constrained-decoding & TypeBox / JSON Schema / OpenUI AST validator with field-path error/repaired diagnostics and `onAutoRepair` |
+| `BrowserComputerUseCard` | GUI/Web Agent (`playwright-cdp \| cloud-browser \| desktop-vm \| webmcp-dom`) trajectory inspector with `(x, y)` click markers and instant HITL `onTakeOver` / `onResumeAgent` |
+| `AgentSandboxExecutionCard` | Isolated code/command sandbox execution log, exit status, resource limits, and artifact download inspector |
+| `ModelRoutingCard` & `ModelComparisonCard` | Multi-model router/fallback inspector (`latency-first \| cost-first \| quality-tier \| canary-hedge`) and side-by-side output evaluator |
+| `ContextBudgetBar` & `ContextCacheMetricsCard` | Token window utilization bar and KV/prompt-prefix cache hit/write/saved-USD/TTFT telemetry |
+| `VoiceSessionTelemetryCard` | Real-time WebRTC / WebSocket-PCM / SIP full-duplex voice telemetry (RTT, jitter, packet loss, TTFA, VAD barge-in, mute/end controls) |
+| `McpServerStatusCard` & `GuardrailPolicyCard` | Connected MCP server health/tool inventory and input/output safety guardrail policy verdict card |
+| `MemoryContextCard` & `PromptVariableFormCard` | Scoped long-term memory inspector and typed `{{variable}}` prompt template form runner |

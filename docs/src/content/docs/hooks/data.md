@@ -184,3 +184,39 @@ const logs = useLogList({ resource: 'orders', action: 'export' });
   falls back to the local audit handler. Input is validated by the same audit contract.
 - `useLogList` reads `AuditLogProvider.get` and keys the cache by resource, action,
   tenant, and auth session.
+
+## Data Transfer, Realtime, Resource Contracts & Async Tasks
+
+### List, CSV Transfer & Mutation Modes
+
+| Hook | Purpose |
+| --- | --- |
+| `useSimpleList` | Lightweight paginated/filtered list controller tailored for card feeds and `ProList` views without full 2D table column state |
+| `useExport` | Batched CSV/tabular exporter backed by `DataProvider.getList` with column mapping and progress tracking |
+| `useImport` | Validated CSV/file batch importer dispatching `createMany` / `create` with row-level error reporting |
+| `useMutationMode` | Reads or scopes the active mutation mode (`'pessimistic' \| 'optimistic' \| 'undoable'`) and undo timeout |
+
+### Realtime Subscriptions (`LiveProvider`)
+
+| Hook | Purpose |
+| --- | --- |
+| `useLive` | Returns the active `LiveProvider` instance and connection status inside the current `AdminApp` tree |
+| `useSubscription` | Subscribes to a realtime `channel` / `resource` event stream (SSE, Ably, Pusher, Supabase Realtime) and auto-unsubscribes on destroy |
+| `usePublish` | Publishes typed realtime events through `LiveProvider.publish` |
+
+### Resource Metadata & Contract Inspection
+
+| Hook | Purpose |
+| --- | --- |
+| `useResource` | Resolves `ResourceDefinition` metadata, matched route resource, and list/create/edit/show capabilities |
+| `useResourceContract` | Retrieves the closed TypeBox `ResourceContract` registered for a resource |
+| `useResourceParams` | Reads normalized resource route parameters (`resource`, `action`, `id`) from the active `RouterProvider` |
+
+### Background & Platform Tasks (`TaskProvider`)
+
+| Hook | Purpose |
+| --- | --- |
+| `useTask` | Queries a single long-running background task (e.g. SupaCloud / async export job) by `taskId` |
+| `useTaskList` | Queries paginated background task queues with status filtering |
+| `useSubmitTask` | Submits an idempotent background job through `TaskProvider.submit` |
+| `useTaskSubscription` | Streams live progress and terminal state transitions for an active background task |

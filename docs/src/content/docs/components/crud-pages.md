@@ -178,3 +178,11 @@ The `Sidebar` component provides navigation automatically generated from your re
 | `auto` | (Default) Dynamically detects the environment. If `window.location.hash.startsWith('#/')` is true, falls back to `hash`, otherwise defaults to `path`. Perfect for seamless SvelteKit and SPA interoperability. |
 | `path` | Uses standard filesystem `/path` routing (SvelteKit default). |
 | `hash` | Uses `#` based hash routing (SPA default). |
+
+## ProList, TableDropdown & Extended ProForm Controls
+
+Beyond `ListPage`, `CreatePage`, `EditPage`, and `ShowPage`, `@svadmin/ui` and `@svadmin/ui/pro` export zero-`<style>` Pro CRUD building blocks:
+
+- **`ProList`**: Structured card/row list view sharing `AutoTable` resource query, pagination, selection, and toolbar contracts.
+- **`TableDropdown`**: Keyboard-accessible overflow menu for table action columns with roving focus, one-click clipboard copy items, and danger confirmation tones.
+- **Extended `ProForm*` Controls**: `ProFormText`, `ProFormPassword`, `ProFormTextArea`, `ProFormDigit`, `ProFormDigitRange`, `ProFormMoney`, `ProFormSelect`, `ProFormTreeSelect`, `ProFormCascader`, `ProFormRadio`, `ProFormCheckbox`, `ProFormSwitch`, `ProFormDatePicker`, `ProFormDateTimePicker`, `ProFormDateRangePicker`, `ProFormTimePicker`, `ProFormUploadButton`, `ProFormUploadDragger`, `ProFormSlider`, `ProFormRate`, `ProFormColorPicker`, `ProFormSegmented`, `ProFormOtp` (`ProFormVerificationCode`), `ProFormTags` (`ProFormInputTag`), `ProFormTransfer`, and `ProFormDependency`.

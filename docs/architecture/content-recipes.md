@@ -1,3 +1,5 @@
+> **Historical Architecture Record (Superseded by Horizon 21–39 Tailwind CSS v4 Single-Entry Closure)**: Active applications and packages now use `@tailwindcss/vite` with `@import "tailwindcss";` + `@import "@svadmin/ui/tailwind.css";` (and companion `./tailwind.css` entries). See `DESIGN.md` and `docs/public/design.md` for the authoritative specification.
+
 # Content component recipes
 
 This continues the no-Tailwind migration from main `ee01ea0b52285bd3129447cd0b2ddb0c114f45ce`,

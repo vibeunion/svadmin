@@ -143,3 +143,7 @@ bun add qrcode
 
 只有当薄封装确实带来价值时才提供适配器。其余能力直接指向生态包，绝不 vendor，
 见[生态覆盖对照](/zh-cn/guides/ecosystem-coverage/)。
+
+### Vite `optimizeDeps` 与 CJS/ESM 双模互操作说明
+
+`QRCode` 内部采用命名空间导入与 `QRCodeNamespace.default ?? QRCodeNamespace` 双模回退解析 CJS 包 `qrcode`。当宿主 Vite 项目将 `@svadmin/ui` 列入 `optimizeDeps.exclude` 时，开发态无需额外配置 `optimizeDeps.include: ['qrcode']` 即可开箱运行。

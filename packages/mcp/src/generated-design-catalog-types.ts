@@ -2,7 +2,7 @@
 
 export interface GeneratedDesignComponentSpec {
   readonly name: string;
-  readonly packageName: '@svadmin/ui' | '@svadmin/ui-enterprise' | '@svadmin/surface' | '@svadmin/ai-elements' | '@svadmin/charts';
+  readonly packageName: '@svadmin/ui' | '@svadmin/ui-enterprise' | '@svadmin/surface' | '@svadmin/ai-elements' | '@svadmin/charts' | '@svadmin/editor' | '@svadmin/flow' | '@svadmin/dock';
   readonly importPath: string;
   readonly styleEntry: string;
   readonly category: 'shell-layout' | 'data-table' | 'form-input' | 'pro-crud' | 'overlay-feedback' | 'data-display' | 'generative-surface' | 'ai-workspace';

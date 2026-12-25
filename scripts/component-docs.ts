@@ -556,6 +556,11 @@ export function collectDocumentedComponentApis(): DocumentedComponentApi[] {
   collectSvelteComponentExports('packages/ui/src/pro/index.ts', '@svadmin/ui/pro', exportedMap);
   collectSvelteComponentExports('packages/ui-enterprise/src/index.ts', '@svadmin/ui-enterprise', exportedMap);
   collectSvelteComponentExports('packages/charts/src/index.ts', '@svadmin/charts', exportedMap);
+  collectSvelteComponentExports('packages/ai-elements/src/index.ts', '@svadmin/ai-elements', exportedMap);
+  collectSvelteComponentExports('packages/surface/src/svelte.ts', '@svadmin/surface/svelte', exportedMap);
+  collectSvelteComponentExports('packages/editor/src/index.ts', '@svadmin/editor', exportedMap);
+  collectSvelteComponentExports('packages/flow/src/index.ts', '@svadmin/flow', exportedMap);
+  collectSvelteComponentExports('packages/dock/src/index.ts', '@svadmin/dock', exportedMap);
 
   const apis: DocumentedComponentApi[] = [];
   for (const [name, info] of [...exportedMap.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
@@ -828,13 +833,25 @@ export function generateStarlightCatalog(locale: 'en' | 'zh-CN'): string {
       .replace(/^### Copy as Svelte$/gm, '### 复制 Svelte 5 代码示例');
   }
 
-  const uiExports = readBarrelExports('packages/ui/src/index.ts');
-  const enterpriseExports = readBarrelExports('packages/ui-enterprise/src/index.ts');
-  const chartExports = readBarrelExports('packages/charts/src/index.ts');
+  const exportPackages: ReadonlyArray<{ label: string; zhUnit: string; enUnit: string; entry: string }> = [
+    { label: '@svadmin/ui', zhUnit: '组件导出', enUnit: 'component exports', entry: 'packages/ui/src/index.ts' },
+    { label: '@svadmin/ui/pro', zhUnit: 'Pro 导出', enUnit: 'pro exports', entry: 'packages/ui/src/pro/index.ts' },
+    { label: '@svadmin/ui-enterprise', zhUnit: '企业级导出', enUnit: 'enterprise exports', entry: 'packages/ui-enterprise/src/index.ts' },
+    { label: '@svadmin/charts', zhUnit: '图表导出', enUnit: 'chart exports', entry: 'packages/charts/src/index.ts' },
+    { label: '@svadmin/ai-elements', zhUnit: 'AI 组件导出', enUnit: 'AI component exports', entry: 'packages/ai-elements/src/index.ts' },
+    { label: '@svadmin/surface/svelte', zhUnit: '生成式面板导出', enUnit: 'surface exports', entry: 'packages/surface/src/svelte.ts' },
+    { label: '@svadmin/editor', zhUnit: '富文本导出', enUnit: 'editor exports', entry: 'packages/editor/src/index.ts' },
+    { label: '@svadmin/flow', zhUnit: '流程图导出', enUnit: 'flow exports', entry: 'packages/flow/src/index.ts' },
+    { label: '@svadmin/dock', zhUnit: '停靠布局导出', enUnit: 'dock exports', entry: 'packages/dock/src/index.ts' },
+  ];
   const indexHeading = isZh ? '## 公共包全量导出索引' : '## Public Package Export Index';
-  const uiSub = isZh ? `### @svadmin/ui（${uiExports.length} 个组件导出）` : `### @svadmin/ui (${uiExports.length} component exports)`;
-  const entSub = isZh ? `### @svadmin/ui-enterprise（${enterpriseExports.length} 个企业级导出）` : `### @svadmin/ui-enterprise (${enterpriseExports.length} enterprise exports)`;
-  const chartsSub = isZh ? `### @svadmin/charts（${chartExports.length} 个图表导出）` : `### @svadmin/charts (${chartExports.length} chart exports)`;
+  const exportSections = exportPackages.flatMap((pkg) => {
+    const syms = readBarrelExports(pkg.entry);
+    const heading = isZh
+      ? `### ${pkg.label}（${syms.length} 个${pkg.zhUnit}）`
+      : `### ${pkg.label} (${syms.length} ${pkg.enUnit})`;
+    return [heading, '', syms.map((n) => `\`${n}\``).join(' · '), ''];
+  });
 
   return [
     `---`,
@@ -850,18 +867,7 @@ export function generateStarlightCatalog(locale: 'en' | 'zh-CN'): string {
     ``,
     indexHeading,
     ``,
-    uiSub,
-    ``,
-    uiExports.map((n) => `\`${n}\``).join(' · '),
-    ``,
-    entSub,
-    ``,
-    enterpriseExports.map((n) => `\`${n}\``).join(' · '),
-    ``,
-    chartsSub,
-    ``,
-    chartExports.map((n) => `\`${n}\``).join(' · '),
-    ``,
+    ...exportSections,
   ].join('\n');
 }
 
@@ -898,7 +904,7 @@ if (import.meta.main) {
     console.info(generateComponentDocs());
   }
   if (check) {
-    const drift = componentDocsDrift();
+    const drift = componentDocsDrift(DOCUMENT_PATH, { includeStarlightCatalogs: true });
     if (drift.length > 0) {
       console.error(`[FAIL] ${drift.join(', ')}`);
       process.exit(1);

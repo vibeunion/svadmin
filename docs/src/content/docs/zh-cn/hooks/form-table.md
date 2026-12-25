@@ -206,3 +206,11 @@ await list.resetQuery({ status: 'closed', pageSize: 50 }, 'closed:50');
 `refresh()` 默认刷新当前页并传入 `bypassCache: true`；`refresh({ resetToFirstPage: true })` 明确返回第一页。翻页/刷新失败保留原成功页，`retry()` 重试原目标查询和游标；处理中去重，`cancel()` 取消读取，`dispose()` 同时停止订阅通知。取消、销毁或查询替代都会及时结束对应动作 Promise，不依赖 provider 是否响应取消。动作仅在成功提交页面时返回 true，宿主可据此决定焦点/滚动；控制器本身不访问 DOM。
 
 provider 错误原样交给宿主；游标未推进的协议错误使用 `CursorListError.code === 'CURSOR_NOT_ADVANCING'`，供宿主通过自己的 i18n 翻译，英文 message 只用于诊断。自动重试策略由宿主决定。
+
+## 行内可编辑表格、URL 状态同步与未保存离开保护
+
+| Hook | 用途 |
+| --- | --- |
+| `useEditableTable` | 管理 `AutoTable` / `EditableTable` 的行级或单元格级编辑会话、脏数据差异、TypeBox 校验与单行/批量保存提交 |
+| `useSyncWithLocation` | 通过 `RouterProvider` 将表格分页、排序与筛选条件双向同步至浏览器 URL 查询参数 |
+| `useWarnAboutChange` | 追踪未提交表单脏状态，在浏览器关闭（`beforeunload`）或路由跳转（`beforeNavigate`）前触发离开确认拦截 |

@@ -11,17 +11,28 @@ test('generated component docs include props, states, and a svelte snippet', () 
   expect(document).toContain('ready, loading, empty, filtered-empty, error, forbidden');
 });
 
-test('committed component docs match the registry', () => {
-  expect(componentDocsDrift()).toEqual([]);
+test('committed component docs and bilingual Starlight catalogs match the registry', () => {
+  expect(componentDocsDrift(undefined, { includeStarlightCatalogs: true })).toEqual([]);
 });
 
-test('generated bilingual Starlight catalogs include V6 props and barrel exports', () => {
+test('generated bilingual Starlight catalogs include V6 props and multi-package barrel exports', () => {
   const enCatalog = generateStarlightCatalog('en');
   const zhCatalog = generateStarlightCatalog('zh-CN');
   expect(enCatalog).toContain('title: Component API Catalog');
   expect(enCatalog).toContain('| `confirmDirtyDiff` | `ConfirmDirtyDiffProp` |');
   expect(enCatalog).toContain('`FormDirtyDiffModal`');
   expect(enCatalog).toContain('`OKLCH_QUICK_SEEDS`');
+  expect(enCatalog).toContain('### @svadmin/ai-elements');
+  expect(enCatalog).toContain('`AgentHandoffCard`');
+  expect(enCatalog).toContain('`KnowledgeIngestionCard`');
+  expect(enCatalog).toContain('### @svadmin/surface/svelte');
+  expect(enCatalog).toContain('`SurfaceRenderer`');
+  expect(enCatalog).toContain('### @svadmin/editor');
+  expect(enCatalog).toContain('### @svadmin/flow');
+  expect(enCatalog).toContain('### @svadmin/dock');
+  expect(enCatalog).toContain('`ProFormOtp`');
+  expect(enCatalog).toContain('`TableDropdown`');
   expect(zhCatalog).toContain('title: 组件 API 全量索引');
   expect(zhCatalog).toContain('| `confirmDirtyDiff` | `ConfirmDirtyDiffProp` |');
+  expect(zhCatalog).toContain('### @svadmin/ai-elements');
 });

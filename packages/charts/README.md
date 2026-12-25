@@ -1,35 +1,40 @@
-# @svadmin/charts
+# `@svadmin/charts`
 
-Optional advanced chart package built on [LayerChart](https://layerchart.com).
+Zero-`<style>` semantic-token-driven SVG/Canvas statistical visualization suite (`73/73` zero-`<style>` `.svelte` files, 45+ chart exports) for Svelte 5 admin dashboards, with optional `@svadmin/charts/layerchart` and `@svadmin/charts/echarts` ecosystem subpaths.
+
+## Install
 
 ```bash
-bun add @svadmin/charts layerchart
+bun add @svadmin/charts
 ```
+
+All 45+ built-in charts (`LineChart`, `AreaChart`, `BarChart`, `PieChart`, `DonutChart`, `ComboChart`, `GaugeChart`, `SpeedometerGauge`, `LiquidChart`, `RadarChart`, `FunnelChart`, `HeatmapChart`, `WaterfallChart`, `ScatterChart`, `TreemapChart`, `SunburstChart`, `SankeyChart`, `BoxPlotChart`, `GraphChart`, `ParallelChart`, `VennChart`, `OrganizationGraph`, `TinyLine`, `TinyArea`, `TinyColumn`, `TinyProgress`, etc.) run out of the box with zero extra peer dependencies.
+
+## Usage
 
 ```svelte
 <script lang="ts">
-  import { TreemapChart, SankeyChart, BoxPlotChart, SunburstChart, GraphChart } from '@svadmin/charts';
+  import {
+    ChartContainer,
+    ChartLegendContent,
+    LineChart,
+    createSvadminChartConfig,
+  } from '@svadmin/charts';
+
+  const config = createSvadminChartConfig({
+    orders: { label: 'Orders', theme: { light: '#165DFF', dark: '#3C7EFF' } },
+  });
 </script>
 
-<TreemapChart
-  data={{ name: 'Revenue', children: [
-    { name: 'Cloud', value: 70 },
-    { name: 'Services', value: 30 },
-  ] }}
-/>
-
-<SankeyChart
-  data={{
-    nodes: [{ id: 'visit', label: 'Visit' }, { id: 'paid', label: 'Paid' }],
-    links: [{ source: 'visit', target: 'paid', value: 42 }],
-  }}
-/>
+<ChartContainer id="orders-trend" {config} title="Daily Orders">
+  <LineChart
+    categories={['Mon', 'Tue', 'Wed', 'Thu']}
+    series={[{ name: 'Orders', data: [120, 148, 162, 190], color: 'var(--color-orders)' }]}
+  />
+  <ChartLegendContent />
+</ChartContainer>
 ```
 
-The package is optional: `layerchart` is a peer dependency and is not loaded by `@svadmin/ui`.
+Optional adapters: `@svadmin/charts/layerchart` + `@svadmin/charts/layerchart.css` (`@layer components` zero-hex LayerChart v2 bridge) and `@svadmin/charts/echarts` (canonical Tailwind v4 token & dynamic `--font-sans` theme adapter).
 
-Additional components:
-
-- `BoxPlotChart` — grouped quartiles, whiskers and outliers.
-- `SunburstChart` — hierarchical rings with radial labels.
-- `GraphChart` — deterministic force layout for node-link diagrams.
+License: MIT

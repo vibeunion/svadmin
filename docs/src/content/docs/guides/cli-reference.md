@@ -20,6 +20,10 @@ description: Complete command reference for @svadmin/create (init, mock, infer, 
 | `migrate` | Scan and rewrite deprecated v2 imports, CSS paths, and props | No (`--write` required) |
 | `swizzle` | Copy single-file wrappers or full multi-file `--eject` component sources | No (`--write` required) |
 | `eject` | Copy core `@svadmin/ui` components directly into `src/components/svadmin` | Yes |
+| `block` | Top-level block lifecycle (`block add`, `block diff`, `block list`, `block pack`) with 3-way conflict detection | No (`--write` on `add`/`pack`) |
+| `theme` | Compile dual-mode OKLCH / W3C DTCG / Figma CSS & publishable theme packages (`theme build`) | Yes (target output path) |
+| `design-lint` | Static compliance linter enforcing Svelte 5 Runes, single-entry Tailwind v4, semantic tokens, and table ergonomics | No |
+| `setup-agent` | Emit tiered zero-hallucination AI coding skills (`SKILL.md` + catalog) and IDE MCP configs | No (`--write` required) |
 
 ---
 
@@ -206,4 +210,27 @@ npx @svadmin/create add block ops-cockpit \
   --block-registry https://materials.example.internal/registry.json \
   --registry-sha256 sha256-<base64-or-64-hex> \
   --diff
+```
+
+---
+
+## `block`, `theme build`, `design-lint` & `setup-agent`
+
+First-class developer and AI governance commands built into `@svadmin/create`:
+
+```bash
+# 1. Pull or 3-way diff page blocks
+bunx @svadmin/create block list
+bunx @svadmin/create block add search-table --write
+bunx @svadmin/create block diff search-table --json
+
+# 2. Compile dual-mode OKLCH theme CSS or a publishable npm theme package
+bunx @svadmin/create theme build --seed "#165DFF" --out src/styles/brand-theme.css
+
+# 3. Run static Design-System & Svelte 5 Runes compliance lint in CI
+bunx @svadmin/create design-lint src/features --strict
+
+# 4. Generate tiered AI coding-agent skills (Claude, Cursor, VS Code, Codex) & MCP configs
+bunx @svadmin/create setup-agent --target all --mode both --write
+bunx @svadmin/create setup-agent --target default --check
 ```

@@ -7,7 +7,7 @@ import { HORIZON_LATE_COMPONENT_CATALOG } from './design-system-horizon-late-cat
 
 export interface HorizonDesignSpec {
   readonly name: string;
-  readonly packageName: '@svadmin/ui' | '@svadmin/ui-enterprise' | '@svadmin/surface' | '@svadmin/ai-elements' | '@svadmin/charts';
+  readonly packageName: '@svadmin/ui' | '@svadmin/ui-enterprise' | '@svadmin/surface' | '@svadmin/ai-elements' | '@svadmin/charts' | '@svadmin/editor' | '@svadmin/flow' | '@svadmin/dock';
   readonly importPath: string;
   readonly styleEntry: string;
   readonly category:

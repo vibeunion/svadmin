@@ -309,3 +309,27 @@ data-svadmin-approval-state
 data-svadmin-audit-timeline
 data-svadmin-audit-state
 ```
+
+## 8. AI 副驾、WebMCP 页面工具与生成式面板治理
+
+企业后台接入 AI 能力时，必须服务于确定性的业务操作与审计追溯，不得绕过既有权限、契约与确认门禁。
+
+### 8.1 WebMCP 页面工具两阶段隔离（`fill` vs `submit`）
+
+- `AutoTable` 与 `AutoForm` 自动向 `document.modelContext`（W3C WebMCP）注册与当前激活页面绑定的结构化工具。
+- **草稿预填（`fill` / `filter`）** 属于只读或本地可逆状态修改，允许智能体直接执行并在界面高亮变更字段。
+- **持久化提交（`submit` / `delete` / `approve`）** 必须走确认门禁（`consequentialHint: true` + 人工确认卡片），禁止智能体静默写库。
+
+### 8.2 生成式面板（`@svadmin/surface` OpenUI）边界
+
+- 生成式面板默认通过只读 `Source` 绑定 `DataProvider` 资源与客户端 `$param` 响应式过滤（`parseReactiveOpenUISurface` + `createSurfaceParamController`），表达式计算统一走 181 个零 `eval` 原型安全标准库函数（`@*`）。
+- 面板内触发的任何写操作必须绑定受策略白名单约束的动作槽位，并经过 `SurfaceMutationApprovalRequest` 审批回调。
+- 固化为常规业务入口的生成式面板，应通过 `compileSurfaceToSvelte` 导出为零 `<style>` 的标准 Svelte 5 组件纳入代码库版本管理。
+
+### 8.3 人机协同（HITL）与多智能体审计卡片（`@svadmin/ai-elements`）
+
+- 批量工具调用、跨智能体委派（A2A / MCP Sampling）、浏览器自动操作与知识库入库必须显式呈现风险等级、上下文脱敏计数与接管入口：
+  - 批量工具审批使用 `ToolApprovalBatchCard`（支持按风险分级筛选与“仅选安全项”）；
+  - 跨智能体上下文移交使用 `AgentHandoffCard`（展示压缩比、脱敏密钥数与拦截/放行控制）；
+  - 事实核查与 RAG 入库使用 `CitationVerificationCard`、`RetrievalProvenanceCard` 与 `KnowledgeIngestionCard`；
+  - 浏览器/GUI 自动化使用 `BrowserComputerUseCard`，遇到登录态或高风险步骤时必须支持操作员一键接管（`onTakeOver`）与恢复。

@@ -957,7 +957,7 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 </Cascader>
 ```
 
-## Props API Summary (Auto-Parsed from TypeScript `$props()`, 797 Components)
+## Props API Summary (Auto-Parsed from TypeScript `$props()`, 885 Components)
 
 Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspection of `interface Props`, JSDoc comments, utility type expansion (`Pick`/`Partial`/`Omit`), events/callbacks, and Svelte 5 snippets.
 
@@ -1452,6 +1452,166 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- |
 | `children` | `Snippet` | yes |  |
 
+### AgentHandoffCard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/AgentHandoffCard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `handoffId` | `string` |  |  |  |  |
+| `title` | `string` | yes |  |  |  |
+| `protocol` | `AgentHandoffProtocol` |  |  | `'a2a-jsonrpc'` |  |
+| `status` | `AgentHandoffState` | yes |  |  |  |
+| `sourceAgent` | `string` | yes |  |  |  |
+| `targetAgent` | `string` | yes |  |  |  |
+| `sourceContextTokens` | `number` |  |  | `0` |  |
+| `transferredTokens` | `number` |  |  |  |  |
+| `hops` | `readonly AgentHandoffHop[]` |  |  | `[]` |  |
+| `classNames` | `Partial<Readonly<Record<AgentHandoffSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `Partial<Readonly<Record<AgentHandoffSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onApproveHandoff` | `((handoffId?: string) => void)` |  |  |
+| `onInterceptHandoff` | `((handoffId?: string) => void)` |  |  |
+| `onInspectHop` | `((hopId: string, handoffId?: string) => void)` |  |  |
+
+### AgentSandboxExecutionCard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/AgentSandboxExecutionCard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `executionId` | `string` |  |  |  |  |
+| `title` | `string` | yes |  |  |  |
+| `command` | `string` | yes |  |  |  |
+| `cwd` | `string` |  |  |  |  |
+| `runtime` | `SandboxRuntimeIsolationKind` |  |  | `'docker-microvm'` |  |
+| `status` | `SandboxExecutionStatus` | yes |  |  |  |
+| `exitCode` | `number \| null` |  |  |  |  |
+| `durationMs` | `number` |  |  |  |  |
+| `cpuTimeMs` | `number` |  |  |  |  |
+| `memoryPeakMb` | `number` |  |  |  |  |
+| `networkPolicy` | `SandboxNetworkPolicyKind` |  |  | `'isolated'` |  |
+| `filesystemPolicy` | `SandboxFilesystemPolicyKind` |  |  | `'workspace-rw'` |  |
+| `timedOut` | `boolean` |  |  | `false` |  |
+| `oomKilled` | `boolean` |  |  | `false` |  |
+| `stdout` | `string` |  |  | `''` |  |
+| `stderr` | `string` |  |  | `''` |  |
+| `defaultTab` | `'stdout' \| 'stderr'` |  |  |  |  |
+| `collapsible` | `boolean` |  |  | `true` |  |
+| `defaultExpanded` | `boolean` |  |  | `true` |  |
+| `classNames` | `\| Partial<Readonly<Record<SandboxExecutionSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `\| Partial<Readonly<Record<SandboxExecutionSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onRerunCommand` | `((executionId: string, command: string) => void)` |  |  |
+| `onKillProcess` | `((executionId: string) => void)` |  |  |
+
+### AIButton
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/Primitive.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `tag` | `Extract<keyof SvelteHTMLElements, string>` |  |  | `'div'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `children` | `Snippet` |  |  |
+
+### AICommandBar
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/AICommandBar.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `open` | `boolean` |  | $bindable | `false` |  |
+| `placeholder` | `string` |  |  | `'Search commands or ask AI (Ctrl+Enter)…'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onnavigate` | `(path: string) => void` |  |  |
+
+### AIFileTree
+
+Builds a deterministic sorted folder-first tree from flat POSIX file paths.
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/AIFileTree.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `nodes` | `readonly AIFileTreeNode[]` |  |  |  |  |
+| `paths` | `readonly string[]` |  |  |  |  |
+| `title` | `string` |  |  |  |  |
+| `selectedPath` | `string` |  | $bindable | `undefined` |  |
+| `expandedPaths` | `string[]` |  | $bindable | `undefined` |  |
+| `defaultExpandAll` | `boolean` |  |  | `true` |  |
+| `classNames` | `Partial<Readonly<Record<AIFileTreeSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `Partial<Readonly<Record<AIFileTreeSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onSelect` | `(path: string, node: AIFileTreeNode) => void` |  |  |
+| `onToggleExpand` | `(path: string, expanded: boolean) => void` |  |  |
+
+### AIProvider
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/AIProvider.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `locale` | `AIProviderLocale` |  |  | `'en-US'` |  |
+| `messages` | `AIProviderMessagesOverride` |  |  |  |  |
+| `classNames` | `AISemanticSlotMap` |  |  |  |  |
+| `styles` | `AISemanticSlotMap` |  |  |  |  |
+| `shortcuts` | `AIProviderShortcuts` |  |  |  |  |
+| `defaultVendor` | `VendorProtocol \| 'auto'` |  |  | `'auto'` |  |
+| `pricingConfig` | `InferencePricingConfig` |  |  |  |  |
+| `dir` | `AIProviderDirection` |  |  |  |  |
+| `classPrefix` | `string` |  |  | `'svadmin'` | 所有 AI 组件根类名的前缀（默认 'svadmin'，对应 'svadmin-ai-*'）。 |
+| `allowAttachments` | `boolean` |  |  | `true` | 是否允许气泡 / 对话 / Copilot 组件启用附件上传（默认 true）。 |
+| `telemetry` | `AIProviderTelemetry` |  |  |  | 全局遥测回调：复制、反馈、分支切换、引用点击与思考块展开。 |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `children` | `Snippet` |  |  |
+
 ### AlertBanner
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/AnnouncementBanner.svelte`
@@ -1678,7 +1838,7 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `rotate` | `number` |  |  | `-22` |  |
 | `fontSize` | `number` |  |  | `14` |  |
 | `fontFamily` | `string` |  |  | `'sans-serif'` |  |
-| `color` | `string` |  |  | `'rgba(128, 128, 128, 0.18)'` |  |
+| `color` | `string` |  |  | `'currentColor'` |  |
 | `gapX` | `number` |  |  | `48` |  |
 | `gapY` | `number` |  |  | `48` |  |
 | `zIndex` | `number` |  |  | `9999` |  |
@@ -2020,6 +2180,39 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `onretry` | `() => void` |  |  |
 | `onSelect` | `(payload: AreaSelectPayload) => void` |  |  |
 
+### ArtifactWorkspace
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/ArtifactWorkspace.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `artifacts` | `readonly WorkspaceArtifactVersion[]` |  |  | `[]` |  |
+| `collapsed` | `boolean` |  | $bindable | `false` |  |
+| `collapsible` | `boolean` |  |  | `true` |  |
+| `locale` | `string` |  |  |  |  |
+| `direction` | `AIProviderDirection` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onCollapseChange` | `(collapsed: boolean) => void` |  |  |
+| `onClose` | `() => void` |  |  |
+| `onExportRoute` | `(artifact: WorkspaceArtifactVersion) => void` |  |  |
+| `onDownload` | `(artifact: WorkspaceArtifactVersion) => void` |  |  |
+| `onCopy` | `(artifact: WorkspaceArtifactVersion, source: string) => void` |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `chat` | `Snippet` |  |  |
+| `previewSnippet` | `Snippet<[WorkspaceArtifactVersion]>` |  |  |
+| `openuiSnippet` | `Snippet<[WorkspaceArtifactVersion]>` |  |  |
+
 ### AsyncExportModal
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/AsyncExportModal.svelte`
@@ -2046,6 +2239,70 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `onexport` | `((config: ExportConfig) => Promise<ExportResult> \| ExportResult)` |  | 异步导出执行函数 |
 | `onclose` | `(() => void)` |  | 弹窗关闭回调 |
 | `ondownload` | `((result: ExportResult) => void)` |  | 点击下载文件回调 |
+
+### Attachments
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/Attachments.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `items` | `readonly AttachmentEntry[]` |  |  | `[]` |  |
+| `overflow` | `AttachmentsOverflow` |  |  | `'scrollX'` |  |
+| `maxCount` | `number` |  |  |  |  |
+| `accept` | `string` |  |  |  |  |
+| `multiple` | `boolean` |  |  | `true` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `showUploadTrigger` | `boolean` |  |  | `true` |  |
+| `placeholder` | `AttachmentsEmptyPlaceholder` |  |  |  |  |
+| `classNames` | `Partial<Readonly<Record<AttachmentsSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `Partial<Readonly<Record<AttachmentsSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onRemove` | `(uid: string, item: AttachmentEntry) => void` |  |  |
+| `onAddFiles` | `(files: readonly File[]) => void` |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `empty` | `Snippet` |  |  |
+
+### AttachmentsDropZone
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/AttachmentsDropZone.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `accept` | `string` |  |  |  |  |
+| `maxCount` | `number` |  |  |  |  |
+| `maxSizeBytes` | `number` |  |  |  |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `getDropContainer` | `() => HTMLElement \| null` |  |  |  |  |
+| `title` | `string` |  |  |  |  |
+| `hint` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onDropFiles` | `(files: File[]) => void` | yes |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `children` | `Snippet` |  |  |
 
 ### AttributeBasedAccessControlMatrix
 
@@ -3265,6 +3522,81 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `linkHoverColor` | `--svadmin-breadcrumb-link-hover-color` | `var(--link-6, var(--primary))` | Breadcrumb link hover text color |
 | `fontSize` | `--svadmin-breadcrumb-font-size` | `var(--svadmin-text-body)` | Breadcrumb font size |
 
+### BrowserComputerUseCard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/BrowserComputerUseCard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `sessionId` | `string` |  |  |  |  |
+| `title` | `string` | yes |  |  |  |
+| `currentUrl` | `string` |  |  |  |  |
+| `viewportLabel` | `string` |  |  | `'1440×900'` |  |
+| `engine` | `ComputerUseEngineKind` |  |  | `'playwright-cdp'` |  |
+| `status` | `ComputerUseSessionStatus` | yes |  |  |  |
+| `steps` | `readonly ComputerUseActionStep[]` |  |  | `[]` |  |
+| `collapsible` | `boolean` |  |  | `true` |  |
+| `defaultExpanded` | `boolean` |  |  | `true` |  |
+| `classNames` | `\| Partial<Readonly<Record<ComputerUseSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `\| Partial<Readonly<Record<ComputerUseSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onTakeOver` | `((sessionId: string) => void)` |  |  |
+| `onResumeAgent` | `((sessionId: string) => void)` |  |  |
+| `onInspectStep` | `((stepId: string, sessionId: string) => void)` |  |  |
+
+### Bubble
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/Bubble.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `from` | `string` |  |  | `'assistant'` |  |
+| `placement` | `BubblePlacement` |  |  |  |  |
+| `variant` | `BubbleVariant` |  |  | `'filled'` |  |
+| `shape` | `BubbleShape` |  |  | `'default'` |  |
+| `typing` | `boolean \| BubbleTypingConfig` |  |  |  |  |
+| `editable` | `boolean` |  |  | `false` |  |
+| `text` | `string` |  |  | `''` |  |
+| `editPlaceholder` | `string` |  |  |  |  |
+| `siblingCount` | `number` |  |  | `0` |  |
+| `currentSibling` | `number` |  |  | `0` |  |
+| `streamingAnimation` | `BubbleStreamingAnimation` |  |  | `'none'` |  |
+| `locale` | `string` |  |  |  |  |
+| `direction` | `AIProviderDirection` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+| `classNames` | `BubbleSemanticResolver` |  |  |  |  |
+| `styles` | `BubbleSemanticResolver` |  |  |  |  |
+| `id` | `unknown` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onTypingComplete` | `(() => void)` |  |  |
+| `onEditSubmit` | `(newText: string) => void` |  |  |
+| `onSwitchBranch` | `(nextIndex: number) => void` |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `avatar` | `Snippet` |  |  |
+| `header` | `Snippet` |  |  |
+| `footer` | `Snippet` |  |  |
+| `extra` | `Snippet` |  |  |
+| `children` | `Snippet` |  |  |
+
 ### BubbleChart
 
 - Package: `@svadmin/charts` · Source: `packages/charts/src/components/BubbleChart.svelte`
@@ -3300,6 +3632,97 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- |
 | `onBrushSelect` | `(points: BubbleDatum[]) => void` |  |  |
 | `onretry` | `() => void` |  |  |
+
+### BubbleDivider
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/BubbleDivider.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `label` | `string` |  |  | `''` |  |
+| `badge` | `string` |  |  |  |  |
+| `kind` | `BubbleDividerKind` |  |  | `'stage'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `children` | `Snippet` |  |  |
+
+### BubbleList
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/BubbleList.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `items` | `readonly BubbleListItem[]` |  |  | `[]` |  |
+| `roles` | `BubbleListRolesConfig` |  |  |  |  |
+| `autoScroll` | `boolean` |  |  | `true` |  |
+| `stickThresholdPx` | `number` |  |  | `48` |  |
+| `emptyText` | `string` |  |  |  |  |
+| `classNames` | `Partial<Readonly<Record<BubbleListSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `Partial<Readonly<Record<BubbleListSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onEditSubmit` | `(key: string, newText: string) => void` |  |  |
+| `onSwitchBranch` | `(key: string, nextIndex: number) => void` |  |  |
+| `onSystemAction` | `(key: string) => void` |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `empty` | `Snippet` |  |  |
+| `itemContent` | `Snippet<[BubbleListItem, number]>` |  |  |
+| `itemHeader` | `Snippet<[BubbleListItem, number]>` |  |  |
+| `itemFooter` | `Snippet<[BubbleListItem, number]>` |  |  |
+| `itemAvatar` | `Snippet<[BubbleListItem, number]>` |  |  |
+
+### BubbleMenu
+
+- Package: `@svadmin/editor` · Source: `packages/editor/src/components/BubbleMenu.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `editor` | `Editor` | yes |  |  |  |
+
+### BubbleSystem
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/BubbleSystem.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `tone` | `BubbleSystemTone` |  |  | `'neutral'` |  |
+| `label` | `string` |  |  |  |  |
+| `timestamp` | `string \| number \| Date` |  |  |  |  |
+| `actionLabel` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onAction` | `() => void` |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `children` | `Snippet` |  |  |
 
 ### BulletChart
 
@@ -3987,6 +4410,103 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `dir` | `ChartDir` |  |  |  |  |
 | `class` | `string` |  |  | `''` |  |
 
+### ChatActionApprovalCard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/ChatActionApprovalCard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `approvalId` | `string` | yes |  |  |  |
+| `tool` | `string` | yes |  |  |  |
+| `description` | `string` | yes |  |  |  |
+| `input` | `Record<string, unknown>` | yes |  |  |  |
+| `editable` | `boolean` |  |  | `true` | 是否允许操作员在批准前内联编辑参数（默认 true）。 |
+| `pending` | `boolean` |  |  | `false` |  |
+| `error` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onApprove` | `(editedInput?: Record<string, unknown>) => void` |  | 仅当操作员开启并保存内联改参时传入 'editedInput'，未改参时传入 'undefined' 以保持既有 'approveToolCall' 签名完全兼容。 |
+| `onReject` | `() => void` |  |  |
+
+### ChatDialog
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/ChatDialog.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `docked` | `boolean` |  |  | `false` | Renders a compact launcher button in the layout toolbar. |
+| `defaultOpen` | `boolean` |  |  | `false` | Opens the assistant panel immediately on mount. |
+| `session` | `ChatSessionController` |  |  |  | Optional multi-conversation session controller ('createChatSession'). |
+| `promptSlots` | `readonly PromptSlotSchema[]` |  |  | `[]` | Optional structured prompt slot bar schemas rendered above the composer. |
+| `promptSlotValues` | `PromptSlotValues` |  |  |  | Controlled or initial structured prompt slot values. |
+| `slashCommands` | `readonly ChatSlashCommandItem[]` |  |  | `[]` | Optional '/' slash command definitions for the rich sender menu. |
+| `mentionItems` | `readonly ChatMentionEntityItem[]` |  |  | `[]` | Optional static '@' business entity items for the rich sender mention menu. |
+| `allowApprovalEdit` | `boolean` |  |  | `true` | Enables inline Edit-before-Approve parameter editing on tool approval cards (defaults to true). |
+| `usageTelemetry` | `ChatUsageTelemetry` |  |  |  | Optional lightweight token & latency telemetry readout displayed in the chat footer. |
+| `thoughtChainItems` | `readonly ThoughtChainNode[]` |  |  | `[]` | Optional structured multi-step execution & reasoning ThoughtChain timeline displayed inside the assistant stream. |
+| `persistKey` | `string` |  |  |  | Enables an isolated localStorage key; persistence requires a stable user identity. |
+| `scope` | `string` |  |  |  | Stable scope for targeted 'svadmin:ask-ai' events. |
+| `ownerScope` | `string` |  |  |  | Owning Layout scope used to arbitrate global shortcuts. |
+| `componentRegistry` | `ComponentRegistry` |  |  | `{}` | Controlled component registry available to Agent rendering; unregistered names are never loaded dynamically. |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onPromptSlotChange` | `(values: PromptSlotValues) => void` |  |  |
+| `onSearchMentions` | `( query: string, ) => readonly ChatMentionEntityItem[] \| Promise<readonly ChatMentionEntityItem[]>` |  | Optional async or sync '@' entity search callback for live business resource lookup. |
+| `onApproveAction` | `(approvalId: string, editedArgs: Record<string, unknown>) => void \| Promise<void>` |  | Optional callback notified with operator-edited tool arguments upon approval. |
+| `onMergeInlineSurface` | `((payload: { readonly dsl: string; readonly messageId: string }) => void)` |  | Optional one-click callback to merge/pin an inline assistant 'surface-dsl' card into the active workspace canvas. |
+| `onPersist` | `(messages: ChatMessage[]) => void` |  |  |
+| `onRestore` | `() => ChatMessage[]` |  |  |
+| `onPersistenceError` | `(detail: ChatPersistenceErrorDetail) => void` |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `surfaceCanvas` | `Snippet<[ChatDialogSurfaceCanvasContext]>` |  | Optional inline progressive renderer for fenced '''surface-dsl blocks inside assistant messages. |
+
+### ChatDialogThreadBar
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/ChatDialogThreadBar.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `session` | `ChatSessionController` | yes |  |  |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+
+### ChatRichTriggerMenu
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/ChatRichTriggerMenu.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `trigger` | `DetectedChatInputTrigger` | yes |  |  |  |
+| `slashItems` | `readonly ChatSlashCommandItem[]` |  |  | `[]` |  |
+| `mentionItems` | `readonly ChatMentionEntityItem[]` |  |  | `[]` |  |
+| `loading` | `boolean` |  |  | `false` |  |
+| `activeIndex` | `number` |  |  | `0` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onSelectSlash` | `(item: ChatSlashCommandItem) => void` |  |  |
+| `onSelectMention` | `(item: ChatMentionEntityItem) => void` |  |  |
+
 ### CheckableTag
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/CheckableTag.svelte`
@@ -4170,6 +4690,34 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- |
 | `onsave` | `(config: RateLimitPolicyConfig) => void \| Promise<void>` |  |  |
 | `onresetCircuitBreaker` | `() => void` |  |  |
+
+### CitationVerificationCard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/CitationVerificationCard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `verificationId` | `string` |  |  |  |  |
+| `title` | `string` | yes |  |  |  |
+| `subtitle` | `string` |  |  |  |  |
+| `claims` | `readonly CitationClaimEntry[]` | yes |  |  |  |
+| `defaultFilter` | `('all' \| CitationClaimVerdict)` |  |  | `'all'` |  |
+| `collapsible` | `boolean` |  |  | `true` |  |
+| `defaultExpanded` | `boolean` |  |  | `true` |  |
+| `classNames` | `\| Partial<Readonly<Record<CitationVerificationSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `\| Partial<Readonly<Record<CitationVerificationSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onInspectSource` | `((claim: CitationClaimEntry) => void)` |  |  |
+| `onFlagClaim` | `((claim: CitationClaimEntry) => void)` |  |  |
+| `onReverify` | `(() => void)` |  |  |
 
 ### CloneButton
 
@@ -4921,6 +5469,38 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `footer` | `Snippet` |  |  |
 | `children` | `Snippet` | yes |  |
 
+### ConfirmationCard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/ConfirmationCard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `title` | `string` | yes |  |  |  |
+| `toolName` | `string` |  |  |  |  |
+| `description` | `string` |  |  |  |  |
+| `riskLevel` | `ConfirmationRiskLevel` |  |  | `'medium'` |  |
+| `status` | `ConfirmationStatus` |  | $bindable | `'pending'` |  |
+| `parameters` | `Readonly<Record<string, string \| number \| boolean \| null>>` |  |  |  |  |
+| `allowReason` | `boolean` |  |  | `false` |  |
+| `reasonPlaceholder` | `string` |  |  |  |  |
+| `approveLabel` | `string` |  |  |  |  |
+| `rejectLabel` | `string` |  |  |  |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `classNames` | `Partial<Readonly<Record<ConfirmationCardSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `Partial<Readonly<Record<ConfirmationCardSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onApprove` | `(payload: ConfirmationDecisionPayload) => void` |  |  |
+| `onReject` | `(payload: ConfirmationDecisionPayload) => void` |  |  |
+
 ### ConfirmDialog
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/ConfirmDialog.svelte`
@@ -5083,6 +5663,64 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `onReject` | `(ticket: ModerationTicket) => void` |  |  |
 | `onMaskPublish` | `(ticket: ModerationTicket) => void` |  |  |
 
+### ContextBudgetBar
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/ContextBudgetBar.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `snapshot` | `ContextTokenBudgetSnapshot` |  |  |  |  |
+| `budgetInput` | `EstimateContextTokenBudgetInput` |  |  |  |  |
+| `segments` | `readonly ContextBudgetSegment[]` |  |  | `[]` |  |
+| `title` | `string` |  |  |  |  |
+| `compactLabel` | `string` |  |  |  |  |
+| `defaultShowBreakdown` | `boolean` |  |  | `false` |  |
+| `compacting` | `boolean` |  |  | `false` |  |
+| `classNames` | `Partial<Readonly<Record<ContextBudgetSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `Partial<Readonly<Record<ContextBudgetSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onCompact` | `() => void` |  |  |
+
+### ContextCacheMetricsCard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/ContextCacheMetricsCard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `cacheKey` | `string` |  |  |  |  |
+| `title` | `string` | yes |  |  |  |
+| `modelId` | `string` |  |  |  |  |
+| `mode` | `ContextCacheStrategyMode` |  |  | `'prefix-auto'` |  |
+| `cachedReadTokens` | `number` | yes |  |  |  |
+| `cacheWriteTokens` | `number` | yes |  |  |  |
+| `uncachedInputTokens` | `number` | yes |  |  |  |
+| `savedUsd` | `number` |  |  |  |  |
+| `ttftSavedMs` | `number` |  |  |  |  |
+| `segments` | `readonly ContextCacheSegmentEntry[]` |  |  | `[]` |  |
+| `collapsible` | `boolean` |  |  | `true` |  |
+| `defaultExpanded` | `boolean` |  |  | `true` |  |
+| `classNames` | `\| Partial<Readonly<Record<ContextCacheSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `\| Partial<Readonly<Record<ContextCacheSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onWarmCache` | `((cacheKey: string) => void)` |  |  |
+| `onPurgeCache` | `((cacheKey: string) => void)` |  |  |
+
 ### ContextMenu
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/ContextMenu.svelte`
@@ -5187,6 +5825,31 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- |
 | `onSelectStage` | `((stage: FunnelStageItem) => void)` |  |  |
 
+### CopilotConversationsDrawer
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/CopilotConversationsDrawer.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `sessions` | `readonly CopilotConversationSession[]` | yes |  |  |  |
+| `activeSessionId` | `string` | yes |  |  |  |
+| `groupBy` | `'date' \| 'resource'` |  |  | `'date'` |  |
+| `nowMs` | `number` |  |  |  |  |
+| `defaultCollapsedGroups` | `readonly string[]` |  |  | `[]` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onSelectSession` | `(sessionId: string) => void` | yes |  |
+| `onNewSession` | `() => void` | yes |  |
+| `onDeleteSession` | `(sessionId: string) => void` | yes |  |
+| `onTogglePinSession` | `(sessionId: string) => void` |  |  |
+| `onRenameSession` | `(sessionId: string, nextTitle: string) => void` |  |  |
+| `onExportSession` | `( sessionId: string, format: 'markdown' \| 'json', content: string, ) => void` |  |  |
+
 ### CopilotFloatWidget
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/AdminCopilotWidget.svelte`
@@ -5208,6 +5871,205 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- |
 | `onapplyfilter` | `((filter: CopilotFilterSuggestion) => void)` |  | 点击应用推荐筛选条件到当前页面的回调 |
 | `onsendmessage` | `((query: string) => Promise<string \| CopilotMessage> \| string \| CopilotMessage)` |  | 发送提问消息回调，支持返回回复文本或完整消息对象 |
+
+### CopilotInlineSlotComposer
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/CopilotInlineSlotComposer.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `template` | `string` |  |  | `''` |  |
+| `schemas` | `readonly PromptSlotSchema[]` |  |  | `[]` |  |
+| `slotValues` | `PromptSlotValues` |  |  | `{}` |  |
+| `segments` | `readonly StructuredSlotSegment[]` |  | $bindable | `undefined` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `placeholder` | `string` |  |  | `'Fill inline capsules or type prompt…'` |  |
+| `speechConfig` | `CopilotSpeechConfig` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `(result: FormattedSlotPromptResult, segments: readonly StructuredSlotSegment[]) => void` |  |  |
+| `onsubmit` | `(result: FormattedSlotPromptResult) => void` |  |  |
+
+### CopilotPanel
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/CopilotPanel.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `open` | `boolean` |  | $bindable | `false` |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+| `classNames` | `PanelSemanticResolver` |  |  |  |  |
+| `styles` | `PanelSemanticResolver` |  |  |  |  |
+| `resources` | `readonly ResourceDefinition[]` |  |  |  |  |
+| `enablePromptSlots` | `boolean` |  |  | `true` |  |
+| `enableVoiceInput` | `boolean` |  |  | `true` |  |
+| `speechConfig` | `CopilotSpeechConfig` |  |  |  |  |
+| `enableOpenUIMultiTurn` | `boolean` |  |  | `true` |  |
+| `activeOpenUIState` | `PersistedOpenUIEnvelopeState \| null` |  |  | `null` |  |
+| `autoAnalyzeOnOpen` | `boolean` |  |  | `true` |  |
+| `persistSessions` | `boolean` |  |  | `false` |  |
+| `storageScopeKey` | `string` |  |  |  |  |
+| `initialTurns` | `readonly CopilotBranchedTurn[]` |  |  | `[]` |  |
+| `skills` | `readonly CopilotSkillMode[]` |  |  | `DEFAULT_COPILOT_SKILLS` |  |
+| `switches` | `readonly CopilotSwitchOption[]` |  |  | `[]` |  |
+| `toolRenderers` | `ThoughtToolRendererRegistry` |  |  |  |  |
+| `enableStructuredToolCards` | `boolean` |  |  | `true` |  |
+| `virtualizeThreshold` | `number` |  |  | `40` |  |
+| `maxContextTokens` | `number` |  |  | `128_000` |  |
+| `fallbackProviders` | `readonly ChatProvider[]` |  |  | `[]` |  |
+| `suggestions` | `readonly string[]` |  |  |  |  |
+| `promptGroups` | `readonly PromptGroup[]` |  |  | `[]` | 层级化业务场景 Prompts 剧本组 |
+| `references` | `readonly ReferenceItem[]` |  |  | `[]` | 输入器顶部可折叠上下文引用抽屉项 |
+| `referenceDrawerOpen` | `boolean` |  | $bindable | `true` |  |
+| `pendingApprovals` | `readonly PendingGenerativeApproval[]` |  |  | `[]` |  |
+| `artifactAutoOpen` | `boolean` |  |  | `true` |  |
+| `enableTurnBranching` | `boolean` |  |  | `true` |  |
+| `enableArtifactStudio` | `boolean` |  |  | `true` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onRemoveReference` | `(id: string) => void` |  |  |
+| `onResolveApproval` | `(approvalId: string, approved: boolean) => void` |  |  |
+| `onEditTurn` | `(turnId: string, editedPrompt: string) => void` |  |  |
+| `onOpenArtifactStudio` | `(payload: { readonly turnId: string; readonly artifacts: readonly WorkspaceArtifactVersion[]; readonly selectedArtifactId: string; }) => void` |  |  |
+| `onArtifactAutoOpen` | `(state: StreamedSurfaceTurnState) => void` |  |  |
+| `onSurfaceTurnStateChange` | `(state: StreamedSurfaceTurnState) => void` |  |  |
+| `onFeedback` | `(turnId: string, rating: CopilotFeedbackRating, prompt: string, responseText: string) => void` |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `liveSurfaceSnippet` | `Snippet<[LiveOpenUIFenceSnapshot]>` |  |  |
+
+### CopilotPromptPlaybook
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/CopilotPromptPlaybook.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `groups` | `readonly CopilotPromptGroup[]` |  |  | `[]` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onSelectPrompt` | `(item: CopilotPromptPlaybookItem) => void` | yes |  |
+
+### CopilotReferenceDrawer
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/CopilotReferenceDrawer.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `open` | `boolean` |  | $bindable | `true` |  |
+| `references` | `readonly CopilotReferenceItem[]` |  |  | `[]` |  |
+| `attachments` | `readonly CopilotTurnAttachment[]` |  |  | `[]` |  |
+| `currentResource` | `string` |  |  |  |  |
+| `selectedRecordId` | `string \| number` |  |  |  |  |
+| `activeKey` | `string` |  | $bindable | `undefined` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onRemoveReference` | `((id: string) => void)` |  |  |
+| `onRemoveAttachment` | `((id: string) => void)` |  |  |
+| `onIngestFiles` | `((files: File[]) => void)` |  |  |
+| `onActiveKeyChange` | `((key: string) => void)` |  |  |
+
+### CopilotSkillBar
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/CopilotSkillBar.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `skills` | `readonly CopilotSkillMode[]` |  |  | `[]` |  |
+| `activeSkillId` | `string \| null` |  |  | `null` |  |
+| `switches` | `readonly CopilotSwitchOption[]` |  |  | `[]` |  |
+| `switchValues` | `Readonly<Record<string, boolean>>` |  |  | `{}` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onSelectSkill` | `(skillId: string \| null) => void` | yes |  |
+| `onToggleSwitch` | `(switchId: string, nextChecked: boolean) => void` | yes |  |
+
+### CopilotSuggestionMenu
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/CopilotSuggestionMenu.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `items` | `readonly CopilotSuggestionItem[]` | yes |  |  |  |
+| `activeIndex` | `number` |  |  | `0` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onSelect` | `(item: CopilotSuggestionItem) => void` | yes |  |
+
+### CopilotTurnItem
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/CopilotTurnItem.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `turn` | `CopilotBranchedTurn` | yes |  |  |  |
+| `toolRenderers` | `ThoughtToolRendererRegistry` |  |  |  |  |
+| `enableStructuredToolCards` | `boolean` |  |  | `true` |  |
+| `editable` | `boolean` |  |  |  | Optional external inline-edit enable flag (defaults to whether onEditSubmit is provided). |
+| `editablePrompt` | `boolean` |  |  |  |  |
+| `enableTurnBranching` | `boolean` |  |  | `true` | Enables mainline turn branching when editing earlier prompts (default true). |
+| `enableArtifactStudio` | `boolean` |  |  |  | Enables one-click Artifact Studio dock trigger for turns with extracted artifacts. |
+| `artifacts` | `readonly WorkspaceArtifactVersion[]` |  |  |  |  |
+| `siblingCount` | `number` |  |  |  | Optional sibling branch count for Bubble-style < 1 / N > switching. |
+| `currentSibling` | `number` |  |  | `0` |  |
+| `streamingAnimation` | `'none' \| 'fade' \| 'gradient'` |  |  | `'none'` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onCancelQueued` | `(requestId: string) => void` |  |  |
+| `onPromoteQueued` | `(requestId: string) => void` |  |  |
+| `onEditSubmit` | `(turnId: string, editedPrompt: string) => void` |  |  |
+| `onEditPromptSubmit` | `(turnId: string, editedPrompt: string) => void` |  | Alias matching the Horizon-14 editablePrompt prompt-edit contract. |
+| `onRegenerate` | `(turnId: string) => void` |  |  |
+| `onBranchSelect` | `(turnId: string, branchIndex: number) => void` |  |  |
+| `onFeedbackChange` | `(turnId: string, rating: CopilotFeedbackRating) => void` |  |  |
+| `onOpenArtifactStudio` | `(payload: { readonly turnId: string; readonly artifacts: readonly WorkspaceArtifactVersion[]; readonly selectedArtifactId: string; }) => void` |  |  |
+| `onSwitchBranch` | `(nextIndex: number) => void` |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `liveSurfaceSnippet` | `Snippet<[LiveOpenUIFenceSnapshot]>` |  |  |
 
 ### CopyableText
 
@@ -6727,6 +7589,57 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- |
 | `children` | `Snippet` |  | Slot for divider text/content |
 
+### DockLayout
+
+- Package: `@svadmin/dock` · Source: `packages/dock/src/components/DockLayout.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `panels` | `DockPanel[]` | yes |  |  |  |
+| `layout` | `SerializedDockview` |  |  |  |  |
+| `storageKey` | `string` |  |  |  | Persist and restore the serialized layout under this localStorage key. |
+| `locale` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onlayout` | `(layout: SerializedDockview) => void` |  |  |
+| `onready` | `(api: DockviewApi) => void` |  |  |
+
+### DockWorkspace
+
+- Package: `@svadmin/dock` · Source: `packages/dock/src/components/DockWorkspace.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `panels` | `DockPanel[]` | yes |  |  |  |
+| `locale` | `string` |  |  |  |  |
+| `title` | `string` |  |  |  |  |
+| `description` | `string` |  |  |  |  |
+| `storageKey` | `string` |  |  | `'svadmin:workspace-dock'` |  |
+| `layout` | `SerializedDockview` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onlayout` | `(layout: SerializedDockview) => void` |  |  |
+| `onready` | `(api: DockviewApi) => void` |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `actions` | `Snippet` |  |  |
+
 ### DocumentPrintPreview
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/PrintPreviewModal.svelte`
@@ -7492,6 +8405,44 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `id` | `string \| number` |  |  |  | Optional explicit id; defaults to the value parsed from the URL. |
 | `class` | `string` |  |  | `''` |  |
 
+### Editor
+
+- Package: `@svadmin/editor` · Source: `packages/editor/src/components/Editor.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `''` | HTML string content (bindable) |
+| `placeholder` | `string` |  |  | `t('editor.startWriting')` | Placeholder text |
+| `editable` | `boolean` |  |  | `true` | Whether the editor is editable |
+| `autofocus` | `boolean \| 'start' \| 'end'` |  |  | `false` | Autofocus on mount |
+| `maxLength` | `number` |  |  | `0` | Max character count |
+| `showToolbar` | `boolean` |  |  | `true` | Show toolbar |
+| `showBubbleMenu` | `boolean` |  |  | `true` | Show bubble menu on text selection |
+| `showFloatingMenu` | `boolean` |  |  | `true` | Show floating menu on empty lines |
+| `showCharCount` | `boolean` |  |  | `true` | Show character count in footer |
+| `preset` | `'full' \| 'minimal' \| 'prose'` |  |  | `'full'` | Extension preset |
+| `extensions` | `AnyExtension[]` |  |  |  | Custom extensions (overrides preset) |
+| `class` | `string` |  |  | `''` | Additional CSS class for the wrapper |
+| `minHeight` | `string` |  |  | `'200px'` | Min height for the editor content area |
+| `maxHeight` | `string` |  |  | `'600px'` | Max height for the editor content area |
+| `disabled` | `boolean` |  |  | `false` | 禁用编辑但保留当前 HTML 值。 |
+| `lowlight` | `Lowlight` |  |  |  | lowlight instance for syntax-highlighted code blocks |
+| `id` | `unknown` |  |  |  |  |
+| `'aria-invalid'` | `unknown` |  |  |  |  |
+| `'aria-describedby'` | `unknown` |  |  |  |  |
+| `'aria-label'` | `unknown` |  |  |  |  |
+| `'aria-labelledby'` | `unknown` |  |  |  |  |
+| `'aria-required'` | `unknown` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onUpload` | `(file: File) => Promise<string>` |  | Image upload handler |
+| `onchange` | `(html: string) => void` |  | Called on every content change |
+
 ### EditPage
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/EditPage.svelte`
@@ -7828,6 +8779,35 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | --- | --- | --- | --- |
 | `onfocusfield` | `(fieldKey: string) => void` |  |  |
 
+### EvalScorecard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/EvalScorecard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `runId` | `string` |  |  |  |  |
+| `title` | `string` | yes |  |  |  |
+| `candidateModel` | `string` |  |  |  |  |
+| `baselineModel` | `string` |  |  |  |  |
+| `sampleCount` | `number` |  |  |  |  |
+| `dimensions` | `readonly EvalDimensionEntry[]` | yes |  |  |  |
+| `failureCases` | `readonly EvalFailureCaseEntry[]` |  |  | `[]` |  |
+| `collapsible` | `boolean` |  |  | `true` |  |
+| `defaultExpanded` | `boolean` |  |  | `true` |  |
+| `classNames` | `Partial<Readonly<Record<EvalScorecardSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `Partial<Readonly<Record<EvalScorecardSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onSelectDimension` | `(dimensionId: string, dimension: EvalDimensionEntry) => void` |  |  |
+| `onPromoteCandidate` | `(summary: EvalScorecardSummary) => void` |  |  |
+
 ### EvidenceCard
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/content/EvidenceCard.svelte`
@@ -7926,6 +8906,32 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
 | `actions` | `Snippet` |  |  |
+
+### ExecutionPlanCard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/ExecutionPlanCard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `planId` | `string` |  |  |  |  |
+| `title` | `string` | yes |  |  |  |
+| `subtitle` | `string` |  |  |  |  |
+| `steps` | `readonly ExecutionPlanStep[]` | yes |  |  |  |
+| `collapsible` | `boolean` |  |  | `true` |  |
+| `defaultExpanded` | `boolean` |  |  | `true` |  |
+| `classNames` | `Partial<Readonly<Record<ExecutionPlanSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `Partial<Readonly<Record<ExecutionPlanSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onRetryStep` | `(stepId: string, step: ExecutionPlanStep) => void` |  |  |
+| `onCancelPlan` | `(planId?: string) => void` |  |  |
 
 ### ExifMetadataAuditor
 
@@ -8107,6 +9113,37 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `onChange` | `(flag: FeatureFlag) => void` |  |  |
 | `onKillSwitchTriggered` | `(flag: FeatureFlag) => void` |  |  |
 
+### FeedbackActions
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/FeedbackActions.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `targetId` | `string` |  |  |  |  |
+| `copyText` | `string` |  |  |  |  |
+| `copiedDurationMs` | `number` |  |  | `1500` |  |
+| `rating` | `FeedbackRatingValue` |  | $bindable | `null` |  |
+| `showRating` | `boolean` |  |  | `true` |  |
+| `audioText` | `string` |  |  |  |  |
+| `speaking` | `boolean` |  | $bindable | `false` |  |
+| `extraItems` | `readonly FeedbackActionExtraItem[]` |  |  | `[]` |  |
+| `variant` | `'ghost' \| 'outlined' \| 'filled'` |  |  | `'ghost'` |  |
+| `classNames` | `Partial<Readonly<Record<FeedbackActionsSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `Partial<Readonly<Record<FeedbackActionsSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onRatingChange` | `(next: FeedbackRatingValue) => void` |  |  |
+| `onCopy` | `(text: string) => void` |  |  |
+| `onRetry` | `() => void` |  |  |
+| `onAudioToggle` | `(speaking: boolean) => void` |  |  |
+
 ### FeedbackNotice
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/content/FeedbackNotice.svelte`
@@ -8243,6 +9280,34 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `words` | `Record<string, unknown>` |  |  |  |  |
 | `fonts` | `boolean` |  |  | `false` |  |
 | `class` | `string` |  |  | `''` |  |
+
+### FileCard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/FileCard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `string` | yes |  |  |  |
+| `bytes` | `number` |  |  |  |  |
+| `mimeType` | `string` |  |  |  |  |
+| `url` | `string` |  |  |  |  |
+| `previewContent` | `string` |  |  |  |  |
+| `archiveEntries` | `readonly string[]` |  |  |  |  |
+| `status` | `'ready' \| 'uploading' \| 'error'` |  |  | `'ready'` |  |
+| `progressPercent` | `number` |  |  |  |  |
+| `defaultExpanded` | `boolean` |  |  | `false` |  |
+| `locale` | `string` |  |  |  |  |
+| `direction` | `AIProviderDirection` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onDownload` | `(() => void)` |  |  |
+| `onRemove` | `(() => void)` |  |  |
 
 ### FileField
 
@@ -8473,6 +9538,74 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `icon` | `Snippet` |  |  |
 | `closeIcon` | `Snippet` |  |  |
 | `children` | `Snippet` |  |  |
+
+### FloatingMenu
+
+- Package: `@svadmin/editor` · Source: `packages/editor/src/components/FloatingMenu.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `editor` | `Editor` | yes |  |  |  |
+
+### FlowCanvas
+
+- Package: `@svadmin/flow` · Source: `packages/flow/src/components/FlowCanvas.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `nodes` | `NodeType[]` |  | $bindable | `[]` |  |
+| `edges` | `EdgeType[]` |  | $bindable | `[]` |  |
+| `nodeTypes` | `NodeTypes` |  |  |  |  |
+| `edgeTypes` | `EdgeTypes` |  |  |  |  |
+| `fitView` | `boolean` |  |  | `true` |  |
+| `minZoom` | `number` |  |  |  |  |
+| `maxZoom` | `number` |  |  |  |  |
+| `interactive` | `boolean` |  |  | `true` |  |
+| `showBackground` | `boolean` |  |  | `true` |  |
+| `showControls` | `boolean` |  |  | `true` |  |
+| `showMiniMap` | `boolean` |  |  | `false` |  |
+| `class` | `string` |  |  | `''` |  |
+| `locale` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  |  |  |
+| `onconnect` | `OnConnect` |  |  |  |  |
+| `onnodeclick` | `NodeEvents<NodeType>['onnodeclick']` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onitemdrop` | `(detail: FlowItemDropDetail) => void` |  |  |
+| `onready` | `(api: FlowCanvasApi) => void` |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `children` | `Snippet` |  |  |
+
+### FlowPalette
+
+- Package: `@svadmin/flow` · Source: `packages/flow/src/components/FlowPalette.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `items` | `FlowPaletteItem[]` | yes |  |  |  |
+| `locale` | `string` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onitemdragstart` | `(detail: { template: FlowPaletteItem; event: DragEvent }) => void` |  |  |
+| `onitemselect` | `(template: FlowPaletteItem) => void` |  |  |
 
 ### FooterToolbar
 
@@ -9287,6 +10420,33 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `summary` | `Snippet` |  |  |
 | `footer` | `Snippet` |  |  |
 
+### GuardrailPolicyCard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/GuardrailPolicyCard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `policyId` | `string` |  |  |  |  |
+| `title` | `string` | yes |  |  |  |
+| `subtitle` | `string` |  |  |  |  |
+| `stage` | `GuardrailInspectionStage` |  |  | `'output'` |  |
+| `rules` | `readonly GuardrailPolicyRuleEntry[]` | yes |  |  |  |
+| `collapsible` | `boolean` |  |  | `true` |  |
+| `defaultExpanded` | `boolean` |  |  | `true` |  |
+| `classNames` | `Partial<Readonly<Record<GuardrailSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `Partial<Readonly<Record<GuardrailSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onOverrideRule` | `(ruleId: string, rule: GuardrailPolicyRuleEntry) => void` |  |  |
+| `onExportAudit` | `(summary: GuardrailVerdictSummary) => void` |  |  |
+
 ### HandoverChecklistDrawer
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/EmployeeOffboardingAuditor.svelte`
@@ -9946,6 +11106,23 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `actions` | `Snippet<[{ index: number; total: number }]>` |  |  |
 | `children` | `Snippet` |  |  |
 
+### ImageUpload
+
+- Package: `@svadmin/editor` · Source: `packages/editor/src/components/ImageUpload.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `editor` | `Editor` | yes |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onUpload` | `((file: File) => Promise<string>)` |  |  |
+| `onclose` | `(() => void)` |  |  |
+
 ### ImportButton
 
 - Package: `@svadmin/ui/pro` · Source: `packages/ui/src/components/buttons/ImportButton.svelte`
@@ -10100,6 +11277,22 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `onAddNote` | `((note: string) => void)` |  |  |
 | `onTriggerMitigation` | `((actionName: string) => void)` |  |  |
 | `onResolveIncident` | `((id: string) => void)` |  |  |
+
+### InferenceMetricsBar
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/InferenceMetricsBar.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `telemetry` | `TurnInferenceTelemetry` | yes |  |  |  |
+| `compact` | `boolean` |  |  | `false` |  |
+| `minimal` | `boolean` |  |  | `false` |  |
+| `pricing` | `InferencePricingConfig` |  |  |  |  |
+| `locale` | `string` |  |  |  |  |
+| `direction` | `AIProviderDirection` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
 
 ### InfiniteList
 
@@ -10358,6 +11551,19 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- | --- | --- |
 | `ref` | `unknown` |  | $bindable | `null` |  |
 | `value` | `unknown` |  | $bindable |  |  |
+
+### InsightCard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/InsightCard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `context` | `string` | yes |  |  |  |
+| `title` | `string` |  |  | `'AI insights'` |  |
+| `autoFetch` | `boolean` |  |  | `true` |  |
+| `class` | `string` |  |  | `''` |  |
 
 ### IntegrationCard
 
@@ -10719,6 +11925,37 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onAction` | `((shortcutId: string) => void)` |  |  |
+
+### KnowledgeIngestionCard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/KnowledgeIngestionCard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `jobId` | `string` |  |  |  |  |
+| `title` | `string` | yes |  |  |  |
+| `collectionName` | `string` |  |  |  |  |
+| `embeddingModel` | `string` |  |  | `'text-embedding-3-large'` |  |
+| `dimensions` | `number` |  |  | `1536` |  |
+| `pipeline` | `KnowledgePipelineKind` |  |  | `'pdf-ocr'` |  |
+| `status` | `KnowledgeIngestionStatus` | yes |  |  |  |
+| `documents` | `readonly KnowledgeDocumentEntry[]` |  |  | `[]` |  |
+| `collapsible` | `boolean` |  |  | `true` |  |
+| `defaultExpanded` | `boolean` |  |  | `true` |  |
+| `classNames` | `\| Partial<Readonly<Record<KnowledgeIngestionSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `\| Partial<Readonly<Record<KnowledgeIngestionSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onRetryDocument` | `((docId: string, jobId: string) => void)` |  |  |
+| `onReindexAll` | `((jobId: string) => void)` |  |  |
+| `onInspectDocument` | `((docId: string, jobId: string) => void)` |  |  |
 
 ### KpiCard
 
@@ -11143,6 +12380,22 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `children` | `Snippet` |  |  |
 
+### LinkPopover
+
+- Package: `@svadmin/editor` · Source: `packages/editor/src/components/LinkPopover.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `editor` | `Editor` | yes |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onclose` | `() => void` |  |  |
+
 ### LiquidChart
 
 - Package: `@svadmin/charts` · Source: `packages/charts/src/components/LiquidChart.svelte`
@@ -11427,6 +12680,66 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `resource` | `string` |  |  | `''` |  |
 | `lastEvent` | `{ type: string; timestamp?: number } \| null` |  |  | `null` |  |
 | `showDetails` | `boolean` |  |  | `false` |  |
+
+### LiveOpenUISurfaceBridge
+
+- Package: `@svadmin/surface/svelte` · Source: `packages/surface/src/components/LiveOpenUISurfaceBridge.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `dsl` | `string` |  |  | `''` |  |
+| `rootName` | `string` |  |  |  |  |
+| `persistedMessage` | `string` |  |  |  |  |
+| `initialState` | `SurfaceParamValues` |  |  |  |  |
+| `baseProgram` | `string` |  |  | `''` |  |
+| `streaming` | `boolean` |  |  | `false` |  |
+| `policy` | `SurfacePolicy` | yes |  |  |  |
+| `catalog` | `SurfaceRenderCatalog` |  |  | `DEFAULT_RICH_CATALOG` |  |
+| `dataProvider` | `SurfaceDataProvider` |  |  |  |  |
+| `toolProvider` | `OpenUIToolProvider` |  |  |  |  |
+| `actionSlots` | `Readonly<Record<string, OpenUIActionSlotContract \| RuntimeActionSlotPolicy>>` |  |  |  |  |
+| `urlPolicy` | `SanitizeOpenUIUrlOptions` |  |  |  |  |
+| `mutationBindings` | `Readonly<Record<string, SurfaceMutationBinding>>` |  |  |  |  |
+| `approvalRequiredTargets` | `ReadonlySet<string>` |  |  |  |  |
+| `paramValues` | `SurfaceParamValues` |  | $bindable | `undefined` |  |
+| `showEjectAction` | `boolean` |  |  | `true` |  |
+| `showRevisionBar` | `boolean` |  |  | `true` |  |
+| `queryConfigs` | `Readonly<Record<string, HostSurfaceQueryConfig>>` |  |  |  |  |
+| `dataBySource` | `Readonly<Record<string, unknown>>` |  |  |  | Host-supplied data keyed by source/query id for live '@Each' widget expansion. |
+| `initialFormValues` | `Readonly<Record<string, JsonValue>>` |  |  |  | Hydrated form field values (merged with persisted OpenUI 1.0 'context.formValues'). |
+| `theme` | `'light' \| 'dark'` |  |  |  |  |
+| `density` | `'compact' \| 'default' \| 'comfortable'` |  |  |  |  |
+| `searchDebounceMs` | `number` |  |  | `250` |  |
+| `showQueryLoadingBanner` | `boolean` |  |  | `false` |  |
+| `locale` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onMutationApproval` | `( request: SurfaceMutationApprovalRequest, ) => SurfaceMutationApprovalDecision \| Promise<SurfaceMutationApprovalDecision>` |  |  |
+| `onMutationResult` | `(widgetId: string, result: SurfaceMutationResult) => void` |  |  |
+| `onControlledActionApproval` | `( request: OpenUIControlledApprovalRequest, ) => OpenUIControlledApprovalDecision \| Promise<OpenUIControlledApprovalDecision>` |  |  |
+| `onParamChange` | `(nextValues: SurfaceParamValues) => void` |  |  |
+| `onClientRunResult` | `(outcome: ExecutedClientRunAction) => void` |  |  |
+| `onToAssistant` | `(prompt: string, contextPayload?: JsonObject) => void` |  |  |
+| `onRevisionRollback` | `(entry: OpenUIRevisionEntry) => void` |  |  |
+| `onFormValuesChange` | `( values: Readonly<Record<string, JsonValue>>, dirtyFields: readonly string[], ) => void` |  |  |
+| `onTelemetry` | `(snapshot: OpenUIQualityTelemetrySnapshot) => void` |  |  |
+| `onActionInvocation` | `( steps: readonly OpenUIActionInvocation[], slotName?: string, ) => void` |  |  |
+| `onQuerySnapshotsChange` | `(snapshots: Readonly<Record<string, ReactiveQuerySnapshot>>) => void` |  |  |
+| `onEjectSvelte` | `(artifact: CompiledSurfaceSvelteArtifact) => void` |  |  |
+| `onError` | `(error: SurfaceRendererError) => void` |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `queryLoading` | `Snippet<[{ readonly loadingQueries: readonly ReactiveQuerySnapshot[]; readonly isRetrying: boolean; }]>` |  |  |
+| `queryError` | `Snippet<[{ readonly failedQueries: readonly ReactiveQuerySnapshot[]; readonly retry: (queryId: string) => Promise<void>; readonly retryAll: () => Promise<void>; readonly isRetrying: boolean; }]>` |  |  |
 
 ### LiveStreamLogViewer
 
@@ -11859,6 +13172,31 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `onDeleteSubItem` | `((index: number, item: Record<string, unknown>) => void)` |  |  |
 | `onSave` | `((subItems: Array<Record<string, unknown>>) => void)` |  |  |
 
+### McpServerStatusCard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/McpServerStatusCard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `title` | `string` |  |  |  |  |
+| `subtitle` | `string` |  |  |  |  |
+| `servers` | `readonly McpServerEntry[]` |  |  | `[]` |  |
+| `collapsible` | `boolean` |  |  | `true` |  |
+| `defaultExpanded` | `boolean` |  |  | `true` |  |
+| `classNames` | `Partial<Readonly<Record<McpServerSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `Partial<Readonly<Record<McpServerSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onReconnectServer` | `(server: McpServerEntry) => void` |  |  |
+| `onToggleServer` | `(server: McpServerEntry, nextEnabled: boolean) => void` |  |  |
+
 ### MediaAuthenticityAuditCard
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/MediaAuthenticityAuditCard.svelte`
@@ -12096,6 +13434,35 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Prop | Type | Required | Bindable | Default | Description |
 | --- | --- | --- | --- | --- | --- |
 | `memberProvider` | `MemberDirectoryProvider` |  |  |  |  |
+
+### MemoryContextCard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/MemoryContextCard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `sessionId` | `string` |  |  |  |  |
+| `title` | `string` | yes |  |  |  |
+| `subtitle` | `string` |  |  |  |  |
+| `entries` | `readonly MemoryEntryItem[]` | yes |  |  |  |
+| `defaultScope` | `'all' \| MemoryScopeKind` |  |  | `'all'` |  |
+| `collapsible` | `boolean` |  |  | `true` |  |
+| `defaultExpanded` | `boolean` |  |  | `true` |  |
+| `classNames` | `Partial<Readonly<Record<MemoryContextSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `Partial<Readonly<Record<MemoryContextSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onSelectMemory` | `(id: string, entry: MemoryEntryItem) => void` |  |  |
+| `onTogglePin` | `(id: string, nextPinned: boolean) => void` |  |  |
+| `onForgetMemory` | `(id: string) => void` |  |  |
+| `onClearStale` | `(staleIds: readonly string[]) => void` |  |  |
 
 ### Mention
 
@@ -12369,6 +13736,29 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
 | `actions` | `Snippet` |  |  |
+
+### MermaidCanvas
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/MermaidCanvas.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `code` | `string` | yes |  |  |  |
+| `title` | `string` |  |  | `'Diagram'` |  |
+| `streaming` | `boolean` |  |  | `false` |  |
+| `initialTab` | `'diagram' \| 'code'` |  |  | `'diagram'` |  |
+| `minZoom` | `number` |  |  | `0.4` |  |
+| `maxZoom` | `number` |  |  | `3` |  |
+| `customRenderer` | `((code: string, token: number) => Promise<string>)` |  |  |  | Optional async external Mermaid SVG renderer; guarded by monotonic sequence token. |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onExport` | `((payload: MermaidCanvasExportPayload) => void)` |  |  |
 
 ### MetricBlock
 
@@ -12820,6 +14210,57 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `stepFormRender` | `Snippet<[{ step: StepDef; index: number; values: Record<string, unknown>; setValue: (key: string, val: unknown) => void; fields: FieldDefinition[] }]>` |  |  |
 | `triggerSnippet` | `Snippet` |  |  |
 | `children` | `Snippet` |  |  |
+
+### ModelComparisonCard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/ModelComparisonCard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `title` | `string` |  |  | `'Model comparison'` |  |
+| `description` | `string` |  |  | `'Compare responses before choosing the result to continue with.'` |  |
+| `results` | `readonly ModelComparisonResult[]` | yes |  |  |  |
+| `winnerId` | `string` |  |  |  |  |
+| `selectLabel` | `string` |  |  | `'Use this response'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onSelect` | `(result: ModelComparisonResult) => void` |  |  |
+| `onselect` | `(result: ModelComparisonResult) => void` |  |  |
+
+### ModelRoutingCard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/ModelRoutingCard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `requestId` | `string` |  |  |  |  |
+| `title` | `string` | yes |  |  |  |
+| `subtitle` | `string` |  |  |  |  |
+| `strategy` | `ModelRoutingStrategy` |  |  | `'fallback-chain'` |  |
+| `intentLabel` | `string` |  |  |  |  |
+| `candidates` | `readonly ModelRouteCandidate[]` | yes |  |  |  |
+| `allowManualPin` | `boolean` |  |  | `true` |  |
+| `collapsible` | `boolean` |  |  | `true` |  |
+| `defaultExpanded` | `boolean` |  |  | `true` |  |
+| `classNames` | `\| Partial<Readonly<Record<ModelRoutingSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `\| Partial<Readonly<Record<ModelRoutingSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onPinModel` | `((candidate: ModelRouteCandidate) => void)` |  |  |
+| `onRetryFallback` | `((requestId: string) => void)` |  |  |
 
 ### MoneyInput
 
@@ -13494,6 +14935,53 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `onSelect` | `((item: CommandPaletteItem) => void)` |  |  |
 | `onClose` | `(() => void)` |  |  |
+
+### OpenUIDevtools
+
+- Package: `@svadmin/surface/svelte` · Source: `packages/surface/src/components/OpenUIDevtools.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `dsl` | `string` | yes |  |  |  |
+| `policy` | `SurfacePolicy` | yes |  |  |  |
+| `catalog` | `SurfaceRenderCatalog` |  |  | `DEFAULT_CATALOG` |  |
+| `chunkMode` | `'line' \| 'char'` |  |  | `'line'` |  |
+| `chunkSize` | `number` |  |  | `28` |  |
+| `mockDatasets` | `Readonly<Record<string, readonly JsonObject[]>>` |  |  | `{}` |  |
+| `mockMutationDecision` | `'approve' \| 'reject'` |  |  | `'approve'` |  |
+| `initialTab` | `OpenUIDevtoolsTab` |  |  | `'replay'` |  |
+| `telemetrySnapshot` | `OpenUIQualityTelemetrySnapshot` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onSourceChange` | `((updatedDsl: string) => void)` |  |  |
+
+### OpenUIStreamSelfHealPlayground
+
+- Package: `@svadmin/surface/svelte` · Source: `packages/surface/src/components/OpenUIStreamSelfHealPlayground.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `dsl` | `string` | yes |  |  |  |
+| `policy` | `SurfacePolicy` | yes |  |  |  |
+| `catalog` | `SurfaceRenderCatalog` |  |  | `styledSurfaceCatalog` |  |
+| `dataProvider` | `SurfaceDataProvider` |  |  |  |  |
+| `paramOverrides` | `SurfaceParamValues` |  |  | `{}` |  |
+| `stepIntervalMs` | `number` |  |  | `220` |  |
+| `defaultVisibleThemes` | `readonly PlaygroundThemePane[]` |  |  | `['light', 'dark', 'mini']` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onApplyHealedDsl` | `((healedDsl: string) => void)` |  |  |
 
 ### OrganizationGraph
 
@@ -15608,6 +17096,42 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `extra` | `Snippet` |  |  |
 | `children` | `Snippet` |  |  |
 
+### ProFormInputTag
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormTags.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string[]` |  | $bindable | `[]` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `maxItems` | `number` |  |  |  |  |
+| `maxTagCount` | `number \| 'responsive'` |  |  |  |  |
+| `dragToSort` | `boolean` |  |  | `false` |  |
+| `saveOnBlur` | `boolean` |  |  | `false` |  |
+| `allowClear` | `boolean` |  |  | `true` |  |
+| `validate` | `((input: string, values: string[]) => TagsInputValidationResult \| Promise<TagsInputValidationResult>)` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: string[], meta: TagsInputChangeMeta) => void)` |  |  |
+
 ### ProFormList
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormList.svelte`
@@ -15692,6 +17216,43 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onchange` | `((value: number \| null) => void)` |  |  |
+
+### ProFormOtp
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormOtp.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `''` |  |
+| `length` | `number` |  |  | `6` |  |
+| `type` | `'number' \| 'text' \| 'alphanumeric'` |  |  | `'alphanumeric'` |  |
+| `mask` | `boolean \| string` |  |  | `false` |  |
+| `separator` | `string \| ((index: number, character: string) => string)` |  |  |  |  |
+| `separatorInterval` | `number` |  |  |  |  |
+| `status` | `'error' \| 'warning' \| 'normal'` |  |  | `'normal'` |  |
+| `size` | `'mini' \| 'small' \| 'default' \| 'large' \| 'sm' \| 'md' \| 'lg'` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: string) => void)` |  |  |
+| `onFinish` | `((value: string) => void \| Promise<void>)` |  |  |
 
 ### ProFormPassword
 
@@ -15911,6 +17472,42 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `onchange` | `((checked: boolean) => void)` |  |  |
 
+### ProFormTags
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormTags.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string[]` |  | $bindable | `[]` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `maxItems` | `number` |  |  |  |  |
+| `maxTagCount` | `number \| 'responsive'` |  |  |  |  |
+| `dragToSort` | `boolean` |  |  | `false` |  |
+| `saveOnBlur` | `boolean` |  |  | `false` |  |
+| `allowClear` | `boolean` |  |  | `true` |  |
+| `validate` | `((input: string, values: string[]) => TagsInputValidationResult \| Promise<TagsInputValidationResult>)` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: string[], meta: TagsInputChangeMeta) => void)` |  |  |
+
 ### ProFormText
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormText.svelte`
@@ -16035,6 +17632,41 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `onchange` | `((value: TimeRangeValue) => void)` |  |  |
 
+### ProFormTransfer
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormTransfer.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `dataSource` | `TransferItem[]` |  |  |  |  |
+| `options` | `TransferItem[]` |  |  |  |  |
+| `value` | `(string \| number)[]` |  | $bindable | `[]` |  |
+| `titles` | `[string, string]` |  |  |  |  |
+| `showSearch` | `boolean` |  |  | `false` |  |
+| `oneWay` | `boolean` |  |  | `false` |  |
+| `pagination` | `boolean \| { pageSize?: number }` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((targetKeys: (string \| number)[]) => void)` |  |  |
+
 ### ProFormTreeSelect
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormTreeSelect.svelte`
@@ -16130,6 +17762,43 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `onchange` | `((items: UploadItem[]) => void)` |  |  |
 
+### ProFormVerificationCode
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormOtp.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `''` |  |
+| `length` | `number` |  |  | `6` |  |
+| `type` | `'number' \| 'text' \| 'alphanumeric'` |  |  | `'alphanumeric'` |  |
+| `mask` | `boolean \| string` |  |  | `false` |  |
+| `separator` | `string \| ((index: number, character: string) => string)` |  |  |  |  |
+| `separatorInterval` | `number` |  |  |  |  |
+| `status` | `'error' \| 'warning' \| 'normal'` |  |  | `'normal'` |  |
+| `size` | `'mini' \| 'small' \| 'default' \| 'large' \| 'sm' \| 'md' \| 'lg'` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: string) => void)` |  |  |
+| `onFinish` | `((value: string) => void \| Promise<void>)` |  |  |
+
 ### ProjectCard
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/content/ProjectCard.svelte`
@@ -16208,6 +17877,82 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `toolbarActions` | `Snippet` |  |  |
 | `tableAlertOptionRender` | `Snippet<[{ readonly selectedRowKeys: readonly (string \| number)[]; readonly selectedRows: readonly T[]; readonly onCleanSelected: () => void }]>` |  |  |
 | `expandedRowRender` | `Snippet<[{ readonly item: T; readonly index: number }]>` |  |  |
+
+### Prompts
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/Prompts.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `title` | `string \| Snippet` |  |  |  |  |
+| `items` | `readonly PromptsItem[]` |  |  | `[]` |  |
+| `wrap` | `boolean` |  |  | `true` |  |
+| `vertical` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `locale` | `string` |  |  |  |  |
+| `direction` | `AIProviderDirection` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+| `classNames` | `Partial<Readonly<Record<PromptsSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `Partial<Readonly<Record<PromptsSemanticSlot, string>>>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onItemClick` | `((info: { readonly data: PromptsItem }) => void)` |  |  |
+
+### PromptSlotBar
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/PromptSlotBar.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `slots` | `readonly PromptSlotSchema[]` | yes |  |  |  |
+| `values` | `PromptSlotValues` |  | $bindable | `{}` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `(values: PromptSlotValues) => void` |  |  |
+
+### PromptVariableFormCard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/PromptVariableFormCard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `templateId` | `string` |  |  |  |  |
+| `title` | `string` | yes |  |  |  |
+| `subtitle` | `string` |  |  |  |  |
+| `template` | `string` | yes |  |  |  |
+| `variables` | `readonly PromptVariableSchemaItem[]` |  |  |  |  |
+| `initialValues` | `Readonly<Record<string, string \| number \| boolean>>` |  |  |  |  |
+| `presets` | `readonly PromptVariablePreset[]` |  |  | `[]` |  |
+| `showPreview` | `boolean` |  |  | `true` |  |
+| `collapsible` | `boolean` |  |  | `true` |  |
+| `defaultExpanded` | `boolean` |  |  | `true` |  |
+| `submitLabel` | `string` |  |  |  |  |
+| `classNames` | `Partial<Readonly<Record<PromptVariableSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `Partial<Readonly<Record<PromptVariableSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onApplyPrompt` | `\| (( interpolatedPrompt: string, values: Readonly<Record<string, string \| number \| boolean>>, ) => void)` |  |  |
+| `onValuesChange` | `\| ((values: Readonly<Record<string, string \| number \| boolean>>) => void)` |  |  |
 
 ### ProSkeleton
 
@@ -16424,7 +18169,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `errorLevel` | `'L' \| 'M' \| 'Q' \| 'H'` |  |  |  |  |
 | `boostLevel` | `boolean` |  |  | `true` |  |
 | `color` | `string` |  |  | `'var(--svadmin-ink, black)'` | Module color; defaults to the semantic dark ink token. |
-| `background` | `string` |  |  | `'var(--color-white, white)'` | Background color; defaults to the crisp light white token. |
+| `background` | `string` |  |  | `'var(--svadmin-color-white, white)'` | Background color; defaults to the crisp light white token. |
 | `bgColor` | `string` |  |  |  |  |
 | `status` | `QRCodeStatus` |  |  | `'normal'` | Current status of the QR code |
 | `statusText` | `string` |  |  |  | Custom status text displayed on overlay |
@@ -17460,6 +19205,41 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | --- | --- | --- | --- | --- | --- |
 | `title` | `string` |  |  |  |  |
 
+### Response
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/Response.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `content` | `string` |  |  | `''` |  |
+| `text` | `string` |  |  |  |  |
+| `streaming` | `boolean` |  |  | `false` |  |
+| `incremental` | `boolean` |  |  | `true` | 按标题与闭合围栏分段记忆已完成章节，仅增量重处理正在增长的末尾段落（默认 true）。 |
+| `completeIncompleteSyntax` | `boolean` |  |  |  | 在流式阶段即时闭合未完成的围栏代码、粗体、链接与表格头（默认跟随 streaming）。 |
+| `protectCurrencyMath` | `boolean` |  |  | `true` | 转义正文字面量货币金额（如 $19.99），防止单美元符号误触发数学公式模式（默认 true）。 |
+| `enableFenceSkeletons` | `boolean` |  |  | `true` | 在流式阶段拦截未闭合的图表/画布/流程图/表格围栏（默认 true）。 |
+| `fenceSkeletonMap` | `Readonly<Record<string, StreamingSkeletonKind>>` |  |  |  | 自定义围栏语言名到骨架类型的映射。 |
+| `interceptPlainCodeFences` | `boolean` |  |  | `false` | 是否同样将普通代码围栏拦截为骨架卡（默认 false，普通代码保持实时流式高亮）。 |
+| `renderCompletedOpenUI` | `boolean` |  |  |  | 在围栏闭合后是否继续将 'openui' / 'openui-lang' 代码块渲染为渐进式结构画布（默认 false；传入 liveSurfaceSnippet 时默认启用）。 |
+| `renderCompletedMermaid` | `boolean` |  |  | `false` | 在围栏闭合后是否将 '''mermaid 代码块直接渲染为交互式 '<MermaidCanvas>'（默认 false）。 |
+| `streamingAnimation` | `'none' \| 'fade' \| 'gradient'` |  |  | `'none'` | 流式文本渐显动画：none \| fade \| gradient（默认 none）。 |
+| `parseThinkBlocks` | `boolean` |  |  | `true` | 是否将 '<think>...</think>' / '<thinking>...</thinking>' 解析为 'ThinkBlock'（默认 true）。 |
+| `defaultThinkExpanded` | `boolean` |  |  |  | 已完成思考块的初始展开状态（默认折叠）。 |
+| `class` | `string` |  |  | `''` |  |
+| `baseTheme` | `unknown` |  |  | `'shadcn'` |  |
+| `skipHtml` | `unknown` |  |  | `true` |  |
+| `controls` | `unknown` |  |  | `{ code: { copy: true, download: false }, mermaid: false, table: false }` |  |
+| `translations` | `unknown` |  |  |  |  |
+| `streamdown` | `unknown` |  | $bindable |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `liveSurfaceSnippet` | `Snippet<[LiveOpenUIFenceSnapshot]>` |  | 可选宿主渲染桥（例如直接接入 '@svadmin/surface' 的 'createIncrementalOpenUISurfaceStream' + '<SurfaceRenderer>'）。 |
+
 ### ResponsiveOverflowTagsPopover
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/ResponsiveOverflowTagsPopover.svelte`
@@ -17566,6 +19346,35 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | --- | --- | --- | --- |
 | `actions` | `Snippet` |  |  |
 | `details` | `Snippet` |  |  |
+
+### RetrievalProvenanceCard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/RetrievalProvenanceCard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `queryId` | `string` |  |  |  |  |
+| `title` | `string` | yes |  |  |  |
+| `queryText` | `string` |  |  |  |  |
+| `strategy` | `RetrievalStrategyKind` |  |  | `'hybrid'` |  |
+| `latencyMs` | `number` |  |  |  |  |
+| `chunks` | `readonly RetrievalChunkEntry[]` | yes |  |  |  |
+| `collapsible` | `boolean` |  |  | `true` |  |
+| `defaultExpanded` | `boolean` |  |  | `true` |  |
+| `defaultFilter` | `'all' \| RetrievalGroundingStatus` |  |  | `'all'` |  |
+| `classNames` | `Partial<Readonly<Record<RetrievalProvenanceSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `Partial<Readonly<Record<RetrievalProvenanceSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onSelectChunk` | `(chunkId: string, chunk: RetrievalChunkEntry) => void` |  |  |
+| `onRequery` | `(queryText: string) => void` |  |  |
 
 ### RetryTaskButton
 
@@ -18508,6 +20317,76 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `value` | `string \| number \| null` | yes |  |  |  |
 | `options` | `{ label: string; value: string \| number }[]` |  |  |  |  |
 
+### Sender
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/Sender.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `''` |  |
+| `slotConfig` | `readonly SenderSlotConfigItem[]` |  |  |  |  |
+| `slotValues` | `Record<string, string>` |  | $bindable | `undefined` |  |
+| `skill` | `SenderSkillTag \| null` |  |  | `null` |  |
+| `allowSpeech` | `boolean \| SenderSpeechConfig` |  |  | `false` |  |
+| `loading` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `submitMode` | `AIShortcutSubmitMode` |  |  |  |  |
+| `placeholder` | `string` |  |  |  |  |
+| `headerOpen` | `boolean` |  | $bindable | `false` |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+| `classNames` | `Partial<Readonly<Record<SenderSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `Partial<Readonly<Record<SenderSemanticSlot, string>>>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onSkillRemove` | `((key: string) => void)` |  |  |
+| `onSubmit` | `(value: string, slotValues?: Readonly<Record<string, string>>) => void` |  |  |
+| `onSlotChange` | `((formatted: string, slotValues: Readonly<Record<string, string>>) => void)` |  |  |
+| `onCancel` | `() => void` |  |  |
+| `onPasteFiles` | `(files: File[]) => void` |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `header` | `Snippet` |  |  |
+| `prefix` | `Snippet` |  |  |
+| `suffix` | `Snippet` |  |  |
+| `footer` | `Snippet` |  |  |
+
+### SenderSwitch
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/SenderSwitch.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `checked` | `boolean` |  | $bindable | `false` |  |
+| `checkedChildren` | `string` |  |  | `''` |  |
+| `unCheckedChildren` | `string` |  |  | `''` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `label` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onChange` | `(checked: boolean) => void` |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `icon` | `Snippet` |  |  |
+
 ### SensitiveDataMask
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/SensitiveDataMask.svelte`
@@ -19044,6 +20923,31 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `onfail` | `(() => void)` |  |  |
 | `onrefresh` | `(() => void)` |  |  |
 
+### SmartSuggest
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/SmartSuggest.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `''` |  |
+| `provider` | `ChatProvider` |  |  |  |  |
+| `context` | `string` |  |  | `''` |  |
+| `placeholder` | `string` |  |  | `''` |  |
+| `class` | `string` |  |  | `''` |  |
+| `id` | `string` |  |  |  |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `name` | `string` |  |  |  |  |
+| `type` | `string` |  |  | `'text'` |  |
+| `ariaLabel` | `string` |  |  | `'Text with AI suggestions'` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onvaluechange` | `(value: string) => void` |  |  |
+
 ### SnapshotTimelineReplay
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/SnapshotTimelineReplay.svelte`
@@ -19276,6 +21180,34 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | --- | --- | --- | --- |
 | `onSelectRoot` | `(item: MenuItem) => void` | yes |  |
 | `onSelectItem` | `((item: MenuItem, root: MenuItem) => void)` |  |  |
+
+### SplitPane
+
+- Package: `@svadmin/dock` · Source: `packages/dock/src/components/SplitPane.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `panes` | `SplitPaneConfig[]` | yes |  |  |  |
+| `direction` | `'horizontal' \| 'vertical'` |  |  | `'horizontal'` |  |
+| `autoSaveId` | `string` |  |  |  |  |
+| `keyboardResizeBy` | `number` |  |  | `10` |  |
+| `resizerLabel` | `string` |  |  | `'Resize panes'` |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onlayout` | `(layout: number[]) => void` |  |  |
+| `onready` | `(api: PaneGroupAPI) => void` |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `children` | `Snippet<[SplitPaneConfig, number]>` | yes |  |
 
 ### SplitPaneLayout
 
@@ -20012,6 +21944,65 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `onretry` | `() => void` |  |  |
 | `onSelect` | `(datum: StockDatum, index: number) => void` |  |  |
 
+### StructuredOutputValidatorCard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/StructuredOutputValidatorCard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `validationId` | `string` |  |  |  |  |
+| `title` | `string` | yes |  |  |  |
+| `schemaName` | `string` |  |  |  |  |
+| `format` | `StructuredOutputSchemaFormat` |  |  | `'json-schema'` |  |
+| `status` | `StructuredOutputValidationStatus` | yes |  |  |  |
+| `totalFields` | `number` | yes |  |  |  |
+| `retryAttempts` | `number` |  |  |  |  |
+| `latencyMs` | `number` |  |  |  |  |
+| `issues` | `readonly StructuredOutputValidationIssue[]` |  |  | `[]` |  |
+| `payloadPreview` | `string` |  |  |  |  |
+| `collapsible` | `boolean` |  |  | `true` |  |
+| `defaultExpanded` | `boolean` |  |  | `true` |  |
+| `classNames` | `\| Partial<Readonly<Record<StructuredOutputSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `\| Partial<Readonly<Record<StructuredOutputSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onAutoRepair` | `((validationId: string) => void)` |  |  |
+| `onAcceptFallback` | `((validationId: string) => void)` |  |  |
+| `onCopyPayload` | `((payload: string) => void)` |  |  |
+
+### SubagentTaskCard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/SubagentTaskCard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `title` | `string` |  |  |  |  |
+| `subtitle` | `string` |  |  |  |  |
+| `agents` | `readonly SubagentTaskItem[]` |  |  | `[]` |  |
+| `layout` | `'grid' \| 'stack'` |  |  | `'grid'` |  |
+| `collapsible` | `boolean` |  |  | `true` |  |
+| `defaultExpanded` | `boolean` |  |  | `true` |  |
+| `classNames` | `Partial<Readonly<Record<SubagentTaskSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `Partial<Readonly<Record<SubagentTaskSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onInspectAgent` | `(agent: SubagentTaskItem) => void` |  |  |
+| `onRetryAgent` | `(agent: SubagentTaskItem) => void` |  |  |
+
 ### SubAppRuntimeSandbox
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/MicroAppSandbox.svelte`
@@ -20084,6 +22075,39 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `expandIcon` | `Snippet` |  |  |
 | `children` | `Snippet` |  |  |
 
+### Suggestion
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/Suggestion.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `items` | `SuggestionItemsSource` | yes |  |  |  |
+| `open` | `boolean` |  | $bindable | `false` |  |
+| `query` | `string` |  | $bindable | `''` |  |
+| `activeTrigger` | `string` |  | $bindable | `'/'` |  |
+| `triggerChars` | `readonly string[]` |  |  | `['/', '@']` |  |
+| `placement` | `'top' \| 'bottom'` |  |  | `'top'` |  |
+| `emptyText` | `string` |  |  |  |  |
+| `classNames` | `Partial<Readonly<Record<SuggestionSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `Partial<Readonly<Record<SuggestionSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onSelect` | `( value: string, item: SuggestionEntry, trail: readonly SuggestionEntry[], ) => void` |  |  |
+| `onOpenChange` | `(open: boolean) => void` |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `children` | `Snippet<[SuggestionChildContext]>` |  |  |
+
 ### SunburstChart
 
 - Package: `@svadmin/charts` · Source: `packages/charts/src/components/SunburstChart.svelte`
@@ -20146,6 +22170,70 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `onreassign` | `(() => void)` |  | 快捷转派处理人回调 |
 | `onresolve` | `(() => void)` |  | 快捷结单回调 |
 | `onurge` | `(() => void)` |  | 快捷催办回调 |
+
+### SurfaceEditPreview
+
+- Package: `@svadmin/surface/svelte` · Source: `packages/surface/src/components/SurfaceEditPreview.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `revision` | `SurfaceRevision` | yes |  |  |  |
+| `proposal` | `unknown` |  |  |  |  |
+| `streaming` | `boolean` |  |  | `false` |  |
+| `policy` | `SurfacePolicy` | yes |  |  |  |
+| `catalog` | `SurfaceRenderCatalog` |  |  | `defaultSurfaceCatalog` |  |
+| `dataProvider` | `SurfaceDataProvider` |  |  |  |  |
+| `scopeKey` | `string` |  |  | `''` |  |
+| `locale` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onApply` | `(candidate: SurfaceRevision) => void \| Promise<void>` |  | 用户确认后返回候选快照。宿主负责持久化 CAS 与服务端授权。 |
+
+### SurfaceRenderer
+
+- Package: `@svadmin/surface/svelte` · Source: `packages/surface/src/components/SurfaceRenderer.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `spec` | `unknown` | yes |  |  |  |
+| `policy` | `SurfacePolicy` | yes |  |  |  |
+| `catalog` | `SurfaceRenderCatalog` |  |  | `defaultSurfaceCatalog` |  |
+| `dataProvider` | `SurfaceDataProvider` |  |  |  |  |
+| `pendingWidgets` | `readonly SurfacePendingWidget[]` |  |  | `[]` | 流式渐进生成期间尚未到达的前向引用插槽，渲染为无副作用的栅格骨架占位。 |
+| `droppedWidgets` | `readonly SurfaceDroppedWidget[]` |  |  | `[]` | 流式容错隔离出的单个异常组件插槽，渲染为局部非崩溃诊断占位卡。 |
+| `partialWidget` | `PartialStreamingWidgetSnapshot \| null` |  |  | `null` | 单组件内部半闭合流式列/字段快照（Intra-Widget Partial Prop Streaming）。 |
+| `pendingPropSlots` | `PendingWidgetPropSlotsSnapshot \| null` |  |  | `null` | 尾部正在流式生成的位置参数就绪度快照，用于渲染槽位级局部微骨架。 |
+| `autoPackOrphans` | `boolean` |  |  | `false` | 开启 12 列网格尾行孤儿卡片自动跨列平衡，消除残行空白。 |
+| `mutationBindings` | `Readonly<Record<string, SurfaceMutationBinding>>` |  |  |  | 受策略白名单与可选 HITL 审批约束的表单写回绑定映射（key 为 widgetId）。 |
+| `paramBindings` | `SurfaceParamBindingsSpec` |  |  |  | 受策略白名单约束的客户端本地响应式参数绑定（免模型重查）。 |
+| `paramValues` | `SurfaceParamValues` |  |  |  | 受控参数值；未提供时使用内部本地状态与默认值。 |
+| `scopeKey` | `string` |  |  | `''` | 可信宿主的用户/租户/授权会话标识；禁止使用凭证或模型提供的值。 |
+| `dataScopeKey` | `string \| number` |  |  |  | 与独立增量加载接口保持兼容；任一作用域标识变化都会清空状态。 |
+| `locale` | `string` |  |  |  |  |
+| `messages` | `Partial<SurfaceMessages>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `inspectMode` | `boolean` |  |  | `false` | 开启 Point-and-Ask 节点拾取模式，点击任意组件生成 '@widget:<id>' 手术刀式局部协同引用。 |
+| `selectedWidgetId` | `string \| null` |  |  | `null` |  |
+| `initialFormValues` | `Readonly<Record<string, JsonValue>>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onMutationApproval` | `( request: SurfaceMutationApprovalRequest, ) => SurfaceMutationApprovalDecision \| Promise<SurfaceMutationApprovalDecision>` |  |  |
+| `onMutationResult` | `(widgetId: string, result: SurfaceMutationResult) => void` |  |  |
+| `onParamChange` | `(nextValues: SurfaceParamValues) => void` |  |  |
+| `onError` | `(error: SurfaceRendererError) => void` |  |  |
+| `onInteraction` | `(event: SurfaceInteractionEvent) => void` |  | 宿主注册后，只读组件才发出选择事件；库本身不执行任何后续操作。 |
+| `onInspectWidget` | `(payload: SurfaceWidgetInspectPayload) => void` |  |  |
+| `onFormValuesChange` | `( values: Record<string, JsonValue>, dirtyFields: readonly string[], ) => void` |  |  |
 
 ### SvadminLogo
 
@@ -20298,6 +22386,28 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `title` | `string` |  |  |  |  |
 | `class` | `string` |  |  | `''` |  |
 
+### TableDropdown
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/TableDropdown.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `menus` | `readonly TableDropdownMenuItem[]` |  |  | `[]` |  |
+| `triggerLabel` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'More actions'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `align` | `'start' \| 'end'` |  |  | `'end'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onSelect` | `((key: string, item: TableDropdownMenuItem) => void)` |  |  |
+| `onCopy` | `((text: string, item: TableDropdownMenuItem) => void)` |  |  |
+
 ### TableDualSummaryFooter
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/TableDualSummaryFooter.svelte`
@@ -20321,6 +22431,22 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `serverSummaryLabel` | `string` |  |  |  |  |
 | `footerClass` | `string` |  |  |  |  |
 | `footerStyle` | `string` |  |  |  |  |
+
+### TableMenu
+
+- Package: `@svadmin/editor` · Source: `packages/editor/src/components/TableMenu.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `editor` | `Editor` | yes |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onclose` | `() => void` |  |  |
 
 ### TableSavedViewsBar
 
@@ -21098,6 +23224,75 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | --- | --- | --- | --- |
 | `onApplyVariables` | `((variables: Readonly<Record<string, string>>, mode: 'light' \| 'dark') => void)` |  |  |
 
+### ThinkBlock
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/ThinkBlock.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `content` | `string` | yes |  |  |  |
+| `streaming` | `boolean` |  |  | `false` |  |
+| `expanded` | `boolean` |  | $bindable | `undefined` |  |
+| `defaultExpanded` | `boolean` |  |  |  |  |
+| `autoCollapse` | `boolean` |  |  | `true` |  |
+| `durationMs` | `number` |  |  |  |  |
+| `title` | `string` |  |  |  |  |
+| `completedTitle` | `string` |  |  |  |  |
+| `locale` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onToggle` | `((expanded: boolean) => void)` |  |  |
+
+### ThoughtChain
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/ThoughtChain.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `items` | `readonly ThoughtChainNode[]` |  |  | `[]` |  |
+| `collapsible` | `boolean` |  |  | `true` |  |
+| `destroyOnCollapse` | `boolean` |  |  | `true` | 折叠节点时是否销毁载荷与卡片 DOM 以释放长链路内存（默认 'true'） |
+| `liveTimer` | `boolean` |  |  | `true` | 对处于 running 且携带 startedAtMs 的节点显示实时毫秒计时（默认 'true'） |
+| `defaultExpandedKeys` | `readonly string[]` |  |  | `[]` |  |
+| `expandedKeys` | `string[]` |  | $bindable | `undefined` |  |
+| `size` | `'sm' \| 'md'` |  |  | `'md'` |  |
+| `locale` | `'en' \| 'zh'` |  |  |  |  |
+| `direction` | `AIProviderDirection` |  |  |  |  |
+| `title` | `string` |  |  |  |  |
+| `toolRenderers` | `ThoughtToolRendererRegistry` |  |  |  |  |
+| `enableStructuredCards` | `boolean` |  |  | `false` |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+| `classNames` | `ThoughtSemanticResolver` |  |  |  |  |
+| `styles` | `ThoughtSemanticResolver` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onRetry` | `(node: ThoughtChainNode) => void` |  | 单节点重试回调（对 error / abort 状态节点显示重试按钮） |
+
+### ThoughtToolResultCard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/ThoughtToolResultCard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `node` | `ThoughtChainNode` | yes |  |  |  |
+| `toolRenderers` | `ThoughtToolRendererRegistry` |  |  |  |  |
+| `locale` | `'en' \| 'zh'` |  |  | `'zh'` |  |
+| `enableStructuredCards` | `boolean` |  |  | `true` |  |
+
 ### ThreadedCommentDrawer
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/ThreadedCommentDrawer.svelte`
@@ -21565,6 +23760,133 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `placement` | `'top' \| 'bottom'` |  |  |  |  |
 | `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'Toast'>>` |  |  |  |  |
 | `styles` | `SemanticSlotResolver<SemanticSlotsFor<'Toast'>>` |  |  |  |  |
+
+### ToolApprovalBatchCard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/ToolApprovalBatchCard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `batchId` | `string` |  |  |  |  |
+| `title` | `string` | yes |  |  |  |
+| `subtitle` | `string` |  |  |  |  |
+| `items` | `readonly ToolApprovalBatchItem[]` | yes |  |  |  |
+| `allowNote` | `boolean` |  |  | `true` |  |
+| `collapsible` | `boolean` |  |  | `true` |  |
+| `defaultExpanded` | `boolean` |  |  | `true` |  |
+| `classNames` | `\| Partial<Readonly<Record<ToolApprovalBatchSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `\| Partial<Readonly<Record<ToolApprovalBatchSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onConfirmBatch` | `((decision: ToolApprovalBatchDecision) => void)` |  |  |
+| `onRejectAll` | `((decision: ToolApprovalBatchDecision) => void)` |  |  |
+
+### Toolbar
+
+- Package: `@svadmin/editor` · Source: `packages/editor/src/components/Toolbar.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `editor` | `Editor` | yes |  |  |  |
+| `preset` | `'full' \| 'minimal' \| 'prose'` |  |  | `'full'` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onUpload` | `(file: File) => Promise<string>` |  |  |
+
+### ToolbarButton
+
+- Package: `@svadmin/editor` · Source: `packages/editor/src/components/ToolbarButton.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `active` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `title` | `string` |  |  | `''` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onclick` | `() => void` |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `children` | `Snippet` | yes |  |
+
+### ToolbarGroup
+
+- Package: `@svadmin/editor` · Source: `packages/editor/src/components/ToolbarGroup.svelte`
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `children` | `Snippet` | yes |  |
+
+### ToolbarSelect
+
+- Package: `@svadmin/editor` · Source: `packages/editor/src/components/ToolbarSelect.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  |  | `''` |  |
+| `options` | `Array<{ value: string; label: string }>` |  |  | `[]` |  |
+| `title` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `(value: string) => void` |  |  |
+
+### ToolCallCard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/ToolCallCard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `callId` | `string` |  |  |  |  |
+| `toolName` | `string` | yes |  |  |  |
+| `serverName` | `string` |  |  |  |  |
+| `status` | `ToolCallStatus` | yes |  |  |  |
+| `durationMs` | `number` |  |  |  |  |
+| `arguments` | `unknown` |  |  |  |  |
+| `result` | `unknown` |  |  |  |  |
+| `errorText` | `string` |  |  |  |  |
+| `collapsible` | `boolean` |  |  | `true` |  |
+| `defaultExpanded` | `boolean` |  |  | `true` |  |
+| `classNames` | `Partial<Readonly<Record<ToolCallSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `Partial<Readonly<Record<ToolCallSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onRerun` | `(callId?: string) => void` |  |  |
+| `onCopyPayload` | `(text: string) => void` |  |  |
 
 ### TooltipButton
 
@@ -23040,6 +25362,60 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | --- | --- | --- | --- |
 | `onchange` | `((val: string \| number \| (string \| number)[]) => void)` |  |  |
 
+### VoiceInput
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/VoiceInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `speechConfig` | `CopilotSpeechConfig` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `label` | `string` |  |  | `'Voice input'` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onresult` | `(text: string) => void` |  |  |
+| `onstart` | `() => void` |  |  |
+| `onend` | `() => void` |  |  |
+
+### VoiceSessionTelemetryCard
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/VoiceSessionTelemetryCard.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `sessionId` | `string` |  |  |  |  |
+| `title` | `string` | yes |  |  |  |
+| `modelId` | `string` |  |  |  |  |
+| `transport` | `VoiceSessionTransportKind` |  |  | `'webrtc'` |  |
+| `state` | `VoiceSessionState` | yes |  |  |  |
+| `rttMs` | `number` | yes |  |  |  |
+| `jitterMs` | `number` | yes |  |  |  |
+| `packetLossPercent` | `number` | yes |  |  |  |
+| `audioDurationSeconds` | `number` | yes |  |  |  |
+| `bargeInCount` | `number` |  |  |  |  |
+| `muted` | `boolean` |  |  | `false` |  |
+| `turns` | `readonly VoiceTurnLatencyEntry[]` |  |  | `[]` |  |
+| `collapsible` | `boolean` |  |  | `true` |  |
+| `defaultExpanded` | `boolean` |  |  | `true` |  |
+| `classNames` | `\| Partial<Readonly<Record<VoiceSessionSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `\| Partial<Readonly<Record<VoiceSessionSemanticSlot, string>>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onToggleMute` | `((nextMuted: boolean, sessionId: string) => void)` |  |  |
+| `onEndSession` | `((sessionId: string) => void)` |  |  |
+
 ### WaterfallChart
 
 - Package: `@svadmin/charts` · Source: `packages/charts/src/components/WaterfallChart.svelte`
@@ -23170,7 +25546,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `rotate` | `number` |  |  | `-22` |  |
 | `fontSize` | `number` |  |  | `14` |  |
 | `fontFamily` | `string` |  |  | `'sans-serif'` |  |
-| `color` | `string` |  |  | `'rgba(128, 128, 128, 0.18)'` |  |
+| `color` | `string` |  |  | `'currentColor'` |  |
 | `gapX` | `number` |  |  | `48` |  |
 | `gapY` | `number` |  |  | `48` |  |
 | `zIndex` | `number` |  |  | `9999` |  |
@@ -23246,6 +25622,31 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | --- | --- | --- | --- | --- | --- |
 | `value` | `unknown` |  | $bindable | `null` |  |
 | `values` | `unknown` |  | $bindable | `[]` |  |
+
+### Welcome
+
+- Package: `@svadmin/ai-elements` · Source: `packages/ai-elements/src/components/Welcome.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `variant` | `WelcomeVariant` |  |  | `'filled'` |  |
+| `icon` | `string \| Snippet` |  |  |  |  |
+| `title` | `string \| Snippet` |  |  |  |  |
+| `description` | `string \| Snippet` |  |  |  |  |
+| `locale` | `string` |  |  |  |  |
+| `direction` | `AIProviderDirection` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+| `classNames` | `Partial<Readonly<Record<WelcomeSemanticSlot, string>>>` |  |  |  |  |
+| `styles` | `Partial<Readonly<Record<WelcomeSemanticSlot, string>>>` |  |  |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `extra` | `Snippet` |  |  |
 
 ### WhatIsNewModal
 
@@ -23345,7 +25746,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 
 | Prop | Type | Required | Bindable | Default | Description |
 | --- | --- | --- | --- | --- | --- |
-| `nodes` | `WorkflowNode[]` |  |  | `[ { id: '1', type: 'start', title: '发起人', content: '所有人' }, { id: '2', type: 'approver', title: '直属主管审批', content: '主管审批' }, { id: '3', type: 'notifier', title: '抄送人', content: '抄送发起人' }, ]` | List of workflow steps in linear or branching order |
+| `nodes` | `WorkflowNode[]` |  |  |  | List of workflow steps in linear or branching order |
 | `readonly` | `boolean` |  |  | `false` | Whether the designer is in view-only / execution status mode |
 | `nodeTypes` | `Partial<Record<WorkflowNode['type'], WorkflowNodeRenderer>>` |  |  |  | Optional renderer per node type; defaults to the built-in node card. |
 | `class` | `string` |  |  | `''` | Additional CSS classes |
@@ -23923,7 +26324,7 @@ All tokens are defined in `packages/ui/src/styles/component-tokens.css`, backed 
 | --- | --- | --- | --- |
 | `uncheckedBg` | `--svadmin-switch-unchecked-bg` | `var(--svadmin-fill-4, var(--input))` | Unchecked switch track background |
 | `checkedBg` | `--svadmin-switch-checked-bg` | `var(--primary)` | Checked switch track background |
-| `thumbBg` | `--svadmin-switch-thumb-bg` | `var(--color-bg-white, var(--color-white, var(--card)))` | Switch thumb knob background |
+| `thumbBg` | `--svadmin-switch-thumb-bg` | `var(--color-bg-white, var(--svadmin-color-white, var(--card)))` | Switch thumb knob background |
 
 ### Slider
 
@@ -24121,22 +26522,26 @@ All tokens are defined in `packages/ui/src/styles/component-tokens.css`, backed 
 | Token Key | CSS Variable | Fallback Default | Description |
 | --- | --- | --- | --- |
 | `bg` | `--svadmin-tour-bg` | `var(--popover)` | Tour guide step card background |
-| `maskColor` | `--svadmin-tour-mask-color` | `var(--svadmin-mask, rgba(0, 0, 0, 0.45))` | Tour spotlight overlay mask color |
+| `maskColor` | `--svadmin-tour-mask-color` | `var(--svadmin-mask, color-mix(in oklab, CanvasText 45%, transparent))` | Tour spotlight overlay mask color |
 | `radius` | `--svadmin-tour-radius` | `var(--radius-md)` | Tour guide card border radius |
 
 ### Watermark
 
 | Token Key | CSS Variable | Fallback Default | Description |
 | --- | --- | --- | --- |
-| `fontColor` | `--svadmin-watermark-font-color` | `rgba(128, 128, 128, 0.16)` | Watermark text stamp color |
+| `fontColor` | `--svadmin-watermark-font-color` | `color-mix(in oklab, var(--foreground, CanvasText) 16%, transparent)` | Watermark text stamp color |
 | `fontSize` | `--svadmin-watermark-font-size` | `14px` | Watermark text font size |
 
 
 ## Public Package Export Index
 
-### @svadmin/ui (592 component exports)
+### @svadmin/ui (604 component exports)
 
-`AboutSettings` · `Access` · `AccountCenterTemplate` · `ActivityFeed` · `ActivityTimeline` · `AdminApp` · `AdminLockController` · `AdvancedDetailTemplate` · `AdvancedFormTemplate` · `AdvancedProfileTemplate` · `AdvancedQueryBuilder` · `Affix` · `AnalysisTemplate` · `Anchor` · `AnchorLink` · `AnimatedCounter` · `AnomalyBadge` · `AntiTamperWatermark` · `ApiKeyList` · `ApiSettings` · `App` · `AppFooter` · `AppLayout` · `AppListSwitcher` · `AppShellPage` · `AppearanceSettings` · `AuditLogDrawer` · `AuditLogViewer` · `AuditSection` · `AuditTimeline` · `AuthPageShell` · `Authenticated` · `AutoComplete` · `AutoForm` · `AutoSaveIndicator` · `AutoTable` · `Avatar` · `AvatarField` · `AvatarGroup` · `BETA_SCHEMA_LAYOUT_TYPES` · `BackTop` · `Badge` · `BadgeRibbon` · `Barcode` · `BasicDetailTemplate` · `BasicFormTemplate` · `BasicListTemplate` · `BasicProfileTemplate` · `BatchActionBar` · `BatchEditModal` · `BatchEditorModal` · `BetaSchemaForm` · `BooleanField` · `Breadcrumbs` · `Button` · `ButtonGroup` · `COLUMN_LAYOUT_STORAGE_PREFIX` · `COMPONENT_TOKEN_REGISTRY` · `Calendar` · `Can` · `CanAccess` · `CancelTaskButton` · `CardGrid` · `CardListTemplate` · `CardMeta` · `Carousel` · `Cascader` · `CascaderPanel` · `CatchAllNavigate` · `ChartContainer` · `CheckCard` · `CheckCardGroup` · `CheckableTag` · `Checkbox` · `CheckboxGroup` · `CloneButton` · `CodeField` · `Col` · `Collapse` · `CollapseItemPanel` · `ColorPicker` · `ColumnFilterBuilder` · `ColumnHeaderFilter` · `ColumnSettings` · `ColumnVisibilityDrawer` · `ComboboxField` · `Command` · `CommandPalette` · `Comment` · `CommentThread` · `CompanyProfilePage` · `ConcurrentConflictModal` · `ConfigErrorScreen` · `ConfigProvider` · `ConfigurationPage` · `ConfirmDialog` · `ConfirmDialogHost` · `ContentPageHeader` · `ContentPageShell` · `ContextMenu` · `CopyButton` · `CopyField` · `CopyableText` · `Countdown` · `CoverageMatrix` · `CreateButton` · `CreateInferencer` · `CreatePage` · `CurrencyField` · `CursorListFooter` · `DARK_QUERY` · `DEFAULT_BATCH_PASTE_SEPARATORS` · `DEFAULT_COLUMN_MAX_WIDTH` · `DEFAULT_COLUMN_MIN_WIDTH` · `DEFAULT_CUSTOM_BRAND_COLOR` · `DEFAULT_ISO_DATE_ADAPTER` · `DEFAULT_NEUTRAL_TINT` · `DEFAULT_OVERLAY_ZINDEX_BASE` · `DashboardMetricGrid` · `DashboardPage` · `DashboardView` · `DataPanel` · `DataState` · `DataTable` · `DataTableShell` · `DateField` · `DatePicker` · `DateRangeField` · `DateRangeInput` · `DateRangePicker` · `DateTimeInput` · `DateTimePicker` · `DateTimeRangePicker` · `DeleteButton` · `DescriptionList` · `Descriptions` · `DetailDrawer` · `DevTools` · `DevframePanel` · `DiffViewer` · `DigitRangeField` · `DigitRangeInput` · `DirectoryTree` · `Divider` · `DoubleCheckModal` · `DragSortTable` · `DraggableGrid` · `DraggableHeader` · `DraggableRowTable` · `Drawer` · `DrawerForm` · `DropdownButton` · `DynamicFormList` · `EditButton` · `EditInferencer` · `EditPage` · `EditableProTable` · `EditableTable` · `EditableTabs` · `EllipsisText` · `EmailField` · `Empty` · `EmptyState` · `ErrorBoundary` · `ErrorComponent` · `ErrorPage` · `ErrorSummary` · `EvidenceCard` · `ExceptionTemplate` · `ExportButton` · `FONT_FAMILY_MAP` · `FeedbackNotice` · `FieldRenderer` · `FileBrowser` · `FileField` · `FileList` · `FileUpload` · `FilterBuilder` · `FilterDropdown` · `FilterTagBar` · `FilterToolbar` · `Flex` · `FloatButton` · `FloatButtonBackTop` · `FloatButtonGroup` · `FooterToolbar` · `ForgotPasswordPage` · `Form` · `FormDependency` · `FormDirtyDiffModal` · `FormEditableTableField` · `FormItem` · `FormList` · `FormProvider` · `FullScreenButton` · `FullscreenButton` · `GetStartedPage` · `GlobalNoticeDrawer` · `GlobalShortcuts` · `Grid` · `GridCell` · `GridItem` · `GroupFormTemplate` · `GroupedTable` · `Header` · `HighlightText` · `INTENT_PRELOAD_BUDGET` · `Icon` · `Image` · `ImageCropModal` · `ImageCropper` · `ImageField` · `ImagePreview` · `ImagePreviewGroup` · `ImportButton` · `ImportDropzone` · `ImportMembersPage` · `ImportWizard` · `InferencerPanel` · `InfiniteList` · `InlineEdit` · `Input` · `InputGroup` · `InputNumber` · `InputPair` · `InputPassword` · `InputSearch` · `InputTag` · `InputTextArea` · `IntegrationCard` · `IntegrationsSettings` · `ItemList` · `JsonField` · `JsonSchemaForm` · `JsonViewer` · `KeyboardShortcuts` · `KeyboardShortcutsModal` · `KpiCard` · `Label` · `Layout` · `LayoutContent` · `LayoutFooter` · `LayoutHeader` · `LayoutKeepAliveViewport` · `LayoutPrimitive` · `LayoutSider` · `LayoutTabBar` · `LightFilter` · `Link` · `List` · `ListButton` · `ListFooter` · `ListInferencer` · `ListItem` · `ListItemMeta` · `ListPage` · `ListPagination` · `LiveIndicator` · `LockScreen` · `LoginForm` · `LoginFormPage` · `LoginPage` · `LoginTemplate` · `MINI_DENSITY_METRICS` · `MOBILE_QUERY` · `MarkdownField` · `Marquee` · `Masonry` · `MasterDetailView` · `MediaLibraryModal` · `MediaPlayer` · `MediaThumbnail` · `MemberList` · `MembersStarterPage` · `Mention` · `Mentions` · `MentionsInput` · `Menu` · `MenuItem` · `MenuItemGroup` · `MenuManagementTemplate` · `Message` · `MetricBlock` · `MetricGrid` · `MetricStrip` · `Modal` · `ModalContextHolder` · `ModalForm` · `ModalStepsForm` · `MoneyInput` · `MonitorTemplate` · `MonthPicker` · `MultiDimensionAnalysisTemplate` · `MultiSelectField` · `MultiTabKeepAlive` · `NUMERIC_INPUT_LOCALES` · `NativeCustomizableSelect` · `NavigateToResource` · `NetworkTable` · `NetworkUserCard` · `Notification` · `NotificationCenter` · `NotificationDrawer` · `NotificationDrawerItem` · `NotificationHost` · `NotificationsSettings` · `NumberField` · `NumberInput` · `NumericInput` · `OKLCH_QUICK_SEEDS` · `OVERLAY_ZINDEX_CONTEXT_KEY` · `OfflineBanner` · `OfflineSyncBanner` · `OtpInput` · `Overflow` · `OverflowList` · `PHONE_DIAL_CODES` · `PRESET_TAG_COLOR_CLASSES` · `PageContainer` · `PageHeader` · `PagePattern` · `PageSection` · `PageSkeleton` · `PageToolbar` · `Paragraph` · `PasswordInput` · `PercentField` · `PercentInput` · `PermissionMatrix` · `PhoneField` · `PhoneInput` · `PivotExportButton` · `Popconfirm` · `PresenceAvatarGroup` · `PresenceAvatars` · `ProCard` · `ProCardDivider` · `ProCardGroup` · `ProCardTabPane` · `ProDescriptionDictValue` · `ProDescriptions` · `ProDescriptionsItem` · `ProField` · `ProForm` · `ProFormCaptcha` · `ProFormCascader` · `ProFormCheckbox` · `ProFormColorPicker` · `ProFormDatePicker` · `ProFormDateRangePicker` · `ProFormDateTimePicker` · `ProFormDateTimeRangePicker` · `ProFormDependency` · `ProFormDigit` · `ProFormDigitRange` · `ProFormFieldOption` · `ProFormFieldSet` · `ProFormFieldShell` · `ProFormGroup` · `ProFormList` · `ProFormMoney` · `ProFormPassword` · `ProFormRadio` · `ProFormRate` · `ProFormSegmented` · `ProFormSelect` · `ProFormSlider` · `ProFormSwitch` · `ProFormText` · `ProFormTextArea` · `ProFormTimePicker` · `ProFormTimeRangePicker` · `ProFormTreeSelect` · `ProFormUploadButton` · `ProFormUploadDragger` · `ProList` · `ProListCardGridConfig` · `ProSkeleton` · `ProTable` · `ProfileCard` · `ProfilePage` · `ProfileTemplate` · `ProfileVariantSections` · `Progress` · `ProjectCard` · `ProjectsGrid` · `PublicProfilePage` · `QRCode` · `QuarterPicker` · `QueryBuilder` · `QueryFilter` · `REDUCED_MOTION_QUERY` · `Radio` · `RadioGroup` · `RadioItem` · `RangePicker` · `RangeSlider` · `Rate` · `RatingField` · `RecordDetailDrawer` · `RefreshButton` · `RegisterPage` · `RegisterResultPage` · `RelationField` · `RelationPicker` · `ResizableGrid` · `ResizeBox` · `ResourceAccessGuard` · `ResourceInferencer` · `ResourceOperationsPage` · `ResourceOverview` · `ResponsiveOverflowTagsPopover` · `Result` · `ResultPage` · `ResultTemplate` · `RetryTaskButton` · `Ribbon` · `RichSelect` · `RichTextField` · `RolesSettings` · `RouteAccessGuard` · `Row` · `RowActions` · `SEMANTIC_ANATOMY_SLOT_CATALOG` · `SEMANTIC_ANATOMY_SLOT_SCHEMA` · `SUPPORTED_COMPONENT_LOCALES` · `SafeDeleteConfirm` · `SaveButton` · `SavedViewsMenu` · `SchemaQuickFields` · `ScreenLock` · `ScrollArea` · `ScrollableTable` · `Scrollbar` · `SearchListTemplate` · `SearchTableTemplate` · `SearchTableToolbar` · `SectionHeader` · `SecurityEventTable` · `SecurityLogPage` · `SecuritySettings` · `Segmented` · `SegmentedControl` · `SegmentedOption` · `Select` · `SelectField` · `Separator` · `SettingsEnterprisePage` · `SettingsFieldRow` · `SettingsGroup` · `SettingsPage` · `SettingsPlainPage` · `SettingsSidebarPage` · `ShowButton` · `ShowInferencer` · `ShowPage` · `Sidebar` · `Skeleton` · `SkeletonAvatar` · `SkeletonAvatarPart` · `SkeletonButton` · `SkeletonButtonPart` · `SkeletonForm` · `SkeletonFormPart` · `SkeletonImage` · `SkeletonInput` · `SkeletonInputPart` · `SkeletonNode` · `SkeletonTable` · `SkeletonTablePart` · `Slider` · `SliderCaptcha` · `Space` · `SpaceCompact` · `Spin` · `Split` · `SplitGroup` · `SplitNavigationRail` · `SplitPaneLayout` · `Splitter` · `SplitterPanel` · `Statistic` · `StatisticCard` · `StatisticCardGroup` · `StatisticTimer` · `StatsCard` · `StatusBadge` · `StatusIllustration` · `StatusPill` · `StatusTabs` · `StepForm` · `StepFormTemplate` · `StepWizard` · `Steps` · `StepsForm` · `StepsFormIndicators` · `StepsFormStepForm` · `SubMenu` · `SvadminLogo` · `Switch` · `SystemErrorState` · `TABLET_QUERY` · `TOUCH_QUERY` · `TabBar` · `TableDualSummaryFooter` · `TableSavedViewsBar` · `TableSummary` · `TableToolbar` · `TableTransfer` · `Tag` · `TagField` · `TagSelect` · `TagsInput` · `TaskDetails` · `TaskList` · `TaskProgressBar` · `TaskQueueDrawer` · `TaskStatusBadge` · `TeamCard` · `TeamCrewTablePage` · `TeamMembersPage` · `TeamsShowcase` · `TemplatePageShell` · `TenantSwitcher` · `Text` · `TextDiffViewer` · `TextField` · `Textarea` · `ThemeDesignLabPanel` · `ThemeProvider` · `ThemeSettingsDrawer` · `ThemeStudio` · `ThemedTitle` · `TimePicker` · `TimePickerPanel` · `TimeRangePicker` · `Timeline` · `TimelineItemNode` · `Title` · `Toast` · `TooltipButton` · `TooltipSingletonGroup` · `TopProgressBar` · `Tour` · `TourGuide` · `Transfer` · `Tree` · `TreeSelect` · `TreeTable` · `TreeTransfer` · `Trend` · `TrendIndicator` · `Trigger` · `TwoFactorAuthPage` · `TwoFactorStepper` · `Typography` · `TypographyEllipsis` · `TypographyParagraph` · `TypographyText` · `UndoableNotification` · `UnsavedChangesGuard` · `UnsavedChangesModal` · `UnsavedChangesPrompt` · `UpdatePasswordPage` · `Upload` · `UploadField` · `UrlField` · `UserCardsNFTPage` · `UserInfoTemplate` · `UserProfilePage` · `UserSettingsTemplate` · `VerificationCode` · `VersionDiffViewer` · `VideoPlayer` · `ViewModeToggle` · `VirtualList` · `VirtualTable` · `VirtualTreeSelect` · `WaterMark` · `Watermark` · `WatermarkContainer` · `WeekPicker` · `WorkflowStepper` · `WorkplaceTemplate` · `WorkspaceActionBar` · `WorkspaceInspector` · `WorkspaceLayout` · `WorkspaceSplitPane` · `WorkspaceStageStepper` · `WorkspaceTabBar` · `YearPicker` · `ZERO_FOUC_DEFAULT_STORAGE_KEY`
+`AboutSettings` · `Access` · `AccountCenterTemplate` · `ActivityFeed` · `ActivityTimeline` · `AdminApp` · `AdminLockController` · `AdvancedDetailTemplate` · `AdvancedFormTemplate` · `AdvancedProfileTemplate` · `AdvancedQueryBuilder` · `Affix` · `AnalysisTemplate` · `Anchor` · `AnchorLink` · `AnimatedCounter` · `AnomalyBadge` · `AntiTamperWatermark` · `ApiKeyList` · `ApiSettings` · `App` · `AppFooter` · `AppLayout` · `AppListSwitcher` · `AppShellPage` · `AppearanceSettings` · `AuditLogDrawer` · `AuditLogViewer` · `AuditSection` · `AuditTimeline` · `AuthPageShell` · `Authenticated` · `AutoComplete` · `AutoForm` · `AutoSaveIndicator` · `AutoTable` · `Avatar` · `AvatarField` · `AvatarGroup` · `BETA_SCHEMA_LAYOUT_TYPES` · `BackTop` · `Badge` · `BadgeRibbon` · `Barcode` · `BasicDetailTemplate` · `BasicFormTemplate` · `BasicListTemplate` · `BasicProfileTemplate` · `BatchActionBar` · `BatchEditModal` · `BatchEditorModal` · `BetaSchemaForm` · `BooleanField` · `Breadcrumbs` · `Button` · `ButtonGroup` · `COLUMN_LAYOUT_STORAGE_PREFIX` · `COMPONENT_TOKEN_REGISTRY` · `Calendar` · `Can` · `CanAccess` · `CancelTaskButton` · `CardGrid` · `CardListTemplate` · `CardMeta` · `Carousel` · `Cascader` · `CascaderPanel` · `CatchAllNavigate` · `ChartContainer` · `CheckCard` · `CheckCardGroup` · `CheckableTag` · `Checkbox` · `CheckboxGroup` · `CloneButton` · `CodeField` · `Col` · `Collapse` · `CollapseItemPanel` · `ColorPicker` · `ColumnFilterBuilder` · `ColumnHeaderFilter` · `ColumnSettings` · `ColumnVisibilityDrawer` · `ComboboxField` · `Command` · `CommandPalette` · `Comment` · `CommentThread` · `CompanyProfilePage` · `ConcurrentConflictModal` · `ConfigErrorScreen` · `ConfigProvider` · `ConfigurationPage` · `ConfirmDialog` · `ConfirmDialogHost` · `ContentPageHeader` · `ContentPageShell` · `ContextMenu` · `CopyButton` · `CopyField` · `CopyableText` · `Countdown` · `CoverageMatrix` · `CreateButton` · `CreateInferencer` · `CreatePage` · `CurrencyField` · `CursorListFooter` · `DARK_QUERY` · `DEFAULT_ADMIN_LAYOUT_PRESET` · `DEFAULT_BATCH_PASTE_SEPARATORS` · `DEFAULT_COLUMN_MAX_WIDTH` · `DEFAULT_COLUMN_MIN_WIDTH` · `DEFAULT_CUSTOM_BRAND_COLOR` · `DEFAULT_ISO_DATE_ADAPTER` · `DEFAULT_NEUTRAL_TINT` · `DEFAULT_OVERLAY_ZINDEX_BASE` · `DEFAULT_UI_PREFERENCES` · `DashboardMetricGrid` · `DashboardPage` · `DashboardView` · `DataPanel` · `DataState` · `DataTable` · `DataTableShell` · `DateField` · `DatePicker` · `DateRangeField` · `DateRangeInput` · `DateRangePicker` · `DateTimeInput` · `DateTimePicker` · `DateTimeRangePicker` · `DeleteButton` · `DescriptionList` · `Descriptions` · `DetailDrawer` · `DevTools` · `DevframePanel` · `DiffViewer` · `DigitRangeField` · `DigitRangeInput` · `DirectoryTree` · `Divider` · `DoubleCheckModal` · `DragSortTable` · `DraggableGrid` · `DraggableHeader` · `DraggableRowTable` · `Drawer` · `DrawerForm` · `DropdownButton` · `DynamicFormList` · `EditButton` · `EditInferencer` · `EditPage` · `EditableProTable` · `EditableTable` · `EditableTabs` · `EllipsisText` · `EmailField` · `Empty` · `EmptyState` · `ErrorBoundary` · `ErrorComponent` · `ErrorPage` · `ErrorSummary` · `EvidenceCard` · `ExceptionTemplate` · `ExportButton` · `FONT_FAMILY_MAP` · `FeedbackNotice` · `FieldRenderer` · `FileBrowser` · `FileField` · `FileList` · `FileUpload` · `FilterBuilder` · `FilterDropdown` · `FilterTagBar` · `FilterToolbar` · `Flex` · `FloatButton` · `FloatButtonBackTop` · `FloatButtonGroup` · `FooterToolbar` · `ForgotPasswordPage` · `Form` · `FormDependency` · `FormDirtyDiffModal` · `FormEditableTableField` · `FormItem` · `FormList` · `FormProvider` · `FullScreenButton` · `FullscreenButton` · `GetStartedPage` · `GlobalNoticeDrawer` · `GlobalShortcuts` · `Grid` · `GridCell` · `GridItem` · `GroupFormTemplate` · `GroupedTable` · `Header` · `HighlightText` · `INTENT_PRELOAD_BUDGET` · `Icon` · `Image` · `ImageCropModal` · `ImageCropper` · `ImageField` · `ImagePreview` · `ImagePreviewGroup` · `ImportButton` · `ImportDropzone` · `ImportMembersPage` · `ImportWizard` · `InferencerPanel` · `InfiniteList` · `InlineEdit` · `Input` · `InputGroup` · `InputNumber` · `InputPair` · `InputPassword` · `InputSearch` · `InputTag` · `InputTextArea` · `IntegrationCard` · `IntegrationsSettings` · `ItemList` · `JsonField` · `JsonSchemaForm` · `JsonViewer` · `KeyboardShortcuts` · `KeyboardShortcutsModal` · `KpiCard` · `Label` · `Layout` · `LayoutContent` · `LayoutFooter` · `LayoutHeader` · `LayoutKeepAliveViewport` · `LayoutPrimitive` · `LayoutSider` · `LayoutTabBar` · `LightFilter` · `Link` · `List` · `ListButton` · `ListFooter` · `ListInferencer` · `ListItem` · `ListItemMeta` · `ListPage` · `ListPagination` · `LiveIndicator` · `LockScreen` · `LoginForm` · `LoginFormPage` · `LoginPage` · `LoginTemplate` · `MINI_DENSITY_METRICS` · `MOBILE_QUERY` · `MarkdownField` · `Marquee` · `Masonry` · `MasterDetailView` · `MediaLibraryModal` · `MediaPlayer` · `MediaThumbnail` · `MemberList` · `MembersStarterPage` · `Mention` · `Mentions` · `MentionsInput` · `Menu` · `MenuItem` · `MenuItemGroup` · `MenuManagementTemplate` · `Message` · `MetricBlock` · `MetricGrid` · `MetricStrip` · `Modal` · `ModalContextHolder` · `ModalForm` · `ModalStepsForm` · `MoneyInput` · `MonitorTemplate` · `MonthPicker` · `MultiDimensionAnalysisTemplate` · `MultiSelectField` · `MultiTabKeepAlive` · `NUMERIC_INPUT_LOCALES` · `NativeCustomizableSelect` · `NavigateToResource` · `NetworkTable` · `NetworkUserCard` · `Notification` · `NotificationCenter` · `NotificationDrawer` · `NotificationDrawerItem` · `NotificationHost` · `NotificationsSettings` · `NumberField` · `NumberInput` · `NumericInput` · `OKLCH_QUICK_SEEDS` · `OVERLAY_ZINDEX_CONTEXT_KEY` · `OfflineBanner` · `OfflineSyncBanner` · `OtpInput` · `Overflow` · `OverflowList` · `PHONE_DIAL_CODES` · `PRESET_TAG_COLOR_CLASSES` · `PageContainer` · `PageHeader` · `PagePattern` · `PageSection` · `PageSkeleton` · `PageToolbar` · `Paragraph` · `PasswordInput` · `PercentField` · `PercentInput` · `PermissionMatrix` · `PhoneField` · `PhoneInput` · `PivotExportButton` · `Popconfirm` · `PresenceAvatarGroup` · `PresenceAvatars` · `ProCard` · `ProCardDivider` · `ProCardGroup` · `ProCardTabPane` · `ProDescriptionDictValue` · `ProDescriptions` · `ProDescriptionsItem` · `ProField` · `ProForm` · `ProFormCaptcha` · `ProFormCascader` · `ProFormCheckbox` · `ProFormColorPicker` · `ProFormDatePicker` · `ProFormDateRangePicker` · `ProFormDateTimePicker` · `ProFormDateTimeRangePicker` · `ProFormDependency` · `ProFormDigit` · `ProFormDigitRange` · `ProFormFieldOption` · `ProFormFieldSet` · `ProFormFieldShell` · `ProFormGroup` · `ProFormInputTag` · `ProFormList` · `ProFormMoney` · `ProFormOtp` · `ProFormPassword` · `ProFormRadio` · `ProFormRate` · `ProFormSegmented` · `ProFormSelect` · `ProFormSlider` · `ProFormSwitch` · `ProFormTags` · `ProFormText` · `ProFormTextArea` · `ProFormTimePicker` · `ProFormTimeRangePicker` · `ProFormTransfer` · `ProFormTreeSelect` · `ProFormUploadButton` · `ProFormUploadDragger` · `ProFormVerificationCode` · `ProList` · `ProListCardGridConfig` · `ProSkeleton` · `ProTable` · `ProfileCard` · `ProfilePage` · `ProfileTemplate` · `ProfileVariantSections` · `Progress` · `ProjectCard` · `ProjectsGrid` · `PublicProfilePage` · `QRCode` · `QuarterPicker` · `QueryBuilder` · `QueryFilter` · `REDUCED_MOTION_QUERY` · `Radio` · `RadioGroup` · `RadioItem` · `RangePicker` · `RangeSlider` · `Rate` · `RatingField` · `RecordDetailDrawer` · `RefreshButton` · `RegisterPage` · `RegisterResultPage` · `RelationField` · `RelationPicker` · `ResizableGrid` · `ResizeBox` · `ResourceAccessGuard` · `ResourceInferencer` · `ResourceOperationsPage` · `ResourceOverview` · `ResponsiveOverflowTagsPopover` · `Result` · `ResultPage` · `ResultTemplate` · `RetryTaskButton` · `Ribbon` · `RichSelect` · `RichTextField` · `RolesSettings` · `RouteAccessGuard` · `Row` · `RowActions` · `SEMANTIC_ANATOMY_SLOT_CATALOG` · `SEMANTIC_ANATOMY_SLOT_SCHEMA` · `SUPPORTED_COMPONENT_LOCALES` · `SafeDeleteConfirm` · `SaveButton` · `SavedViewsMenu` · `SchemaQuickFields` · `ScreenLock` · `ScrollArea` · `ScrollableTable` · `Scrollbar` · `SearchListTemplate` · `SearchTableTemplate` · `SearchTableToolbar` · `SectionHeader` · `SecurityEventTable` · `SecurityLogPage` · `SecuritySettings` · `Segmented` · `SegmentedControl` · `SegmentedOption` · `Select` · `SelectField` · `Separator` · `SettingsEnterprisePage` · `SettingsFieldRow` · `SettingsGroup` · `SettingsPage` · `SettingsPlainPage` · `SettingsSidebarPage` · `ShowButton` · `ShowInferencer` · `ShowPage` · `Sidebar` · `Skeleton` · `SkeletonAvatar` · `SkeletonAvatarPart` · `SkeletonButton` · `SkeletonButtonPart` · `SkeletonForm` · `SkeletonFormPart` · `SkeletonImage` · `SkeletonInput` · `SkeletonInputPart` · `SkeletonNode` · `SkeletonTable` · `SkeletonTablePart` · `Slider` · `SliderCaptcha` · `Space` · `SpaceCompact` · `Spin` · `Split` · `SplitGroup` · `SplitNavigationRail` · `SplitPaneLayout` · `Splitter` · `SplitterPanel` · `Statistic` · `StatisticCard` · `StatisticCardGroup` · `StatisticTimer` · `StatsCard` · `StatusBadge` · `StatusIllustration` · `StatusPill` · `StatusTabs` · `StepForm` · `StepFormTemplate` · `StepWizard` · `Steps` · `StepsForm` · `StepsFormIndicators` · `StepsFormStepForm` · `SubMenu` · `SvadminLogo` · `Switch` · `SystemErrorState` · `TABLET_QUERY` · `TOUCH_QUERY` · `TabBar` · `TableDropdown` · `TableDualSummaryFooter` · `TableSavedViewsBar` · `TableSummary` · `TableToolbar` · `TableTransfer` · `Tag` · `TagField` · `TagSelect` · `TagsInput` · `TaskDetails` · `TaskList` · `TaskProgressBar` · `TaskQueueDrawer` · `TaskStatusBadge` · `TeamCard` · `TeamCrewTablePage` · `TeamMembersPage` · `TeamsShowcase` · `TemplatePageShell` · `TenantSwitcher` · `Text` · `TextDiffViewer` · `TextField` · `Textarea` · `ThemeDesignLabPanel` · `ThemeProvider` · `ThemeSettingsDrawer` · `ThemeStudio` · `ThemedTitle` · `TimePicker` · `TimePickerPanel` · `TimeRangePicker` · `Timeline` · `TimelineItemNode` · `Title` · `Toast` · `TooltipButton` · `TooltipSingletonGroup` · `TopProgressBar` · `Tour` · `TourGuide` · `Transfer` · `Tree` · `TreeSelect` · `TreeTable` · `TreeTransfer` · `Trend` · `TrendIndicator` · `Trigger` · `TwoFactorAuthPage` · `TwoFactorStepper` · `Typography` · `TypographyEllipsis` · `TypographyParagraph` · `TypographyText` · `UI_PREFERENCES_STORAGE_KEY` · `UndoableNotification` · `UnsavedChangesGuard` · `UnsavedChangesModal` · `UnsavedChangesPrompt` · `UpdatePasswordPage` · `Upload` · `UploadField` · `UrlField` · `UserCardsNFTPage` · `UserInfoTemplate` · `UserProfilePage` · `UserSettingsTemplate` · `VerificationCode` · `VersionDiffViewer` · `VideoPlayer` · `ViewModeToggle` · `VirtualList` · `VirtualTable` · `VirtualTreeSelect` · `WaterMark` · `Watermark` · `WatermarkContainer` · `WeekPicker` · `WorkflowStepper` · `WorkplaceTemplate` · `WorkspaceActionBar` · `WorkspaceInspector` · `WorkspaceLayout` · `WorkspaceSplitPane` · `WorkspaceStageStepper` · `WorkspaceTabBar` · `YearPicker` · `ZERO_FOUC_DEFAULT_COLOR_KEY` · `ZERO_FOUC_DEFAULT_STORAGE_KEY` · `ZERO_FOUC_DEFAULT_THEME_KEY` · `ZERO_FOUC_LEGACY_STORAGE_KEY`
+
+### @svadmin/ui/pro (304 pro exports)
+
+`Access` · `AccountCenterTemplate` · `AdminApp` · `AdminLockController` · `AdvancedDetailTemplate` · `AdvancedFormTemplate` · `AdvancedProfileTemplate` · `AdvancedQueryBuilder` · `AnalysisTemplate` · `ApiKeyList` · `App` · `AppFooter` · `AppListSwitcher` · `AppShellPage` · `AuditSection` · `AuditTimeline` · `AuthPageShell` · `Authenticated` · `AutoForm` · `AutoSaveIndicator` · `AutoTable` · `BadgeRibbon` · `BasicDetailTemplate` · `BasicFormTemplate` · `BasicListTemplate` · `BasicProfileTemplate` · `BatchActionBar` · `BatchEditModal` · `BatchEditorModal` · `BetaSchemaForm` · `ButtonGroup` · `COMPONENT_TOKEN_REGISTRY` · `Can` · `CanAccess` · `CardGrid` · `CardListTemplate` · `CardMeta` · `CatchAllNavigate` · `ChartContainer` · `CheckCard` · `CheckCardGroup` · `CheckableTag` · `CloneButton` · `ColumnFilterBuilder` · `ColumnHeaderFilter` · `ColumnSettings` · `ColumnVisibilityDrawer` · `ComboboxField` · `CommandPalette` · `ConfigErrorScreen` · `ConfigurationPage` · `ContentPageHeader` · `ContentPageShell` · `CoverageMatrix` · `CreateButton` · `CreateInferencer` · `CreatePage` · `CursorListFooter` · `DEFAULT_CUSTOM_BRAND_COLOR` · `DashboardMetricGrid` · `DashboardPage` · `DashboardView` · `DataPanel` · `DataState` · `DataTable` · `DataTableShell` · `DeleteButton` · `DescriptionList` · `Descriptions` · `DetailDrawer` · `DiffViewer` · `DirectoryTree` · `DragSortTable` · `DraggableGrid` · `DraggableHeader` · `DraggableRowTable` · `DrawerForm` · `DropdownButton` · `DynamicFormList` · `EditButton` · `EditInferencer` · `EditPage` · `EditableProTable` · `EditableTable` · `ErrorBoundary` · `ErrorComponent` · `ErrorPage` · `ErrorSummary` · `EvidenceCard` · `ExceptionTemplate` · `ExportButton` · `FeedbackNotice` · `FieldRenderer` · `FileBrowser` · `FileList` · `FilterBuilder` · `FilterDropdown` · `FilterTagBar` · `FilterToolbar` · `FloatButtonBackTop` · `FooterToolbar` · `ForgotPasswordPage` · `Form` · `FormDependency` · `FormItem` · `FormList` · `FullScreenButton` · `FullscreenButton` · `GlobalNoticeDrawer` · `GlobalShortcuts` · `GroupFormTemplate` · `GroupedTable` · `Header` · `ImportButton` · `ImportDropzone` · `InferencerPanel` · `InfiniteList` · `InlineEdit` · `InputSearch` · `IntegrationCard` · `ItemList` · `JsonSchemaForm` · `JsonViewer` · `KeyboardShortcuts` · `KeyboardShortcutsModal` · `KpiCard` · `Layout` · `LayoutContent` · `LayoutFooter` · `LayoutHeader` · `LayoutKeepAliveViewport` · `LayoutSider` · `LayoutTabBar` · `LightFilter` · `ListButton` · `ListFooter` · `ListInferencer` · `ListPage` · `ListPagination` · `LockScreen` · `LoginForm` · `LoginFormPage` · `LoginPage` · `LoginTemplate` · `MasterDetailView` · `MediaThumbnail` · `MemberList` · `MenuManagementTemplate` · `MetricBlock` · `MetricGrid` · `MetricStrip` · `MicroApp` · `ModalForm` · `ModalStepsForm` · `MonitorTemplate` · `MultiDimensionAnalysisTemplate` · `MultiTabKeepAlive` · `NavigateToResource` · `NetworkTable` · `NetworkUserCard` · `NotificationCenter` · `NotificationDrawer` · `NotificationDrawerItem` · `PageContainer` · `PageHeader` · `PagePattern` · `PageSection` · `PageSkeleton` · `PageToolbar` · `ProCard` · `ProCardDivider` · `ProCardGroup` · `ProCardTabPane` · `ProDescriptions` · `ProDescriptionsItem` · `ProField` · `ProForm` · `ProFormCaptcha` · `ProFormCascader` · `ProFormCheckbox` · `ProFormColorPicker` · `ProFormDatePicker` · `ProFormDateRangePicker` · `ProFormDateTimePicker` · `ProFormDateTimeRangePicker` · `ProFormDependency` · `ProFormDigit` · `ProFormDigitRange` · `ProFormFieldOption` · `ProFormFieldSet` · `ProFormFieldShell` · `ProFormGroup` · `ProFormInputTag` · `ProFormList` · `ProFormMoney` · `ProFormOtp` · `ProFormPassword` · `ProFormRadio` · `ProFormRate` · `ProFormSegmented` · `ProFormSelect` · `ProFormSlider` · `ProFormSwitch` · `ProFormTags` · `ProFormText` · `ProFormTextArea` · `ProFormTimePicker` · `ProFormTimeRangePicker` · `ProFormTransfer` · `ProFormTreeSelect` · `ProFormUploadButton` · `ProFormUploadDragger` · `ProFormVerificationCode` · `ProList` · `ProSkeleton` · `ProTable` · `ProfilePage` · `ProfileTemplate` · `Progress` · `ProjectCard` · `QueryBuilder` · `QueryFilter` · `RadioItem` · `RecordDetailDrawer` · `RefreshButton` · `RegisterPage` · `RegisterResultPage` · `RelationPicker` · `ResizableGrid` · `ResourceAccessGuard` · `ResourceInferencer` · `ResourceOperationsPage` · `ResourceOverview` · `ResultPage` · `ResultTemplate` · `Ribbon` · `RichSelect` · `RouteAccessGuard` · `RowActions` · `SaveButton` · `SavedViewsMenu` · `ScreenLock` · `ScrollableTable` · `SearchListTemplate` · `SearchTableTemplate` · `SearchTableToolbar` · `SectionHeader` · `SecurityEventTable` · `SettingsFieldRow` · `SettingsGroup` · `SettingsPage` · `ShowButton` · `ShowInferencer` · `ShowPage` · `Sidebar` · `SliderCaptcha` · `SplitNavigationRail` · `StatisticCard` · `StatisticCardGroup` · `StatisticTimer` · `StatusBadge` · `StatusPill` · `StatusTabs` · `StepForm` · `StepFormTemplate` · `StepWizard` · `StepsForm` · `StepsFormIndicators` · `StepsFormStepForm` · `SystemErrorState` · `TabBar` · `TableDropdown` · `TableSummary` · `TableToolbar` · `TagSelect` · `TeamCard` · `TemplatePageShell` · `TextDiffViewer` · `ThemeProvider` · `ThemeSettingsDrawer` · `ThemedTitle` · `TopProgressBar` · `TreeTable` · `Trend` · `TrendIndicator` · `TwoFactorStepper` · `TypographyParagraph` · `UnsavedChangesGuard` · `UnsavedChangesModal` · `UnsavedChangesPrompt` · `UpdatePasswordPage` · `UserInfoTemplate` · `UserSettingsTemplate` · `VersionDiffViewer` · `VirtualList` · `VirtualTable` · `WorkflowStepper` · `WorkplaceTemplate` · `WorkspaceActionBar` · `WorkspaceInspector` · `WorkspaceLayout` · `WorkspaceSplitPane` · `WorkspaceStageStepper` · `WorkspaceTabBar`
 
 ### @svadmin/ui-enterprise (251 enterprise exports)
 
@@ -24145,3 +26550,23 @@ All tokens are defined in `packages/ui/src/styles/component-tokens.css`, backed 
 ### @svadmin/charts (72 chart exports)
 
 `AreaChart` · `BarChart` · `BidirectionalBarChart` · `BoxPlotChart` · `BubbleChart` · `BulletChart` · `CANVAS_FAST_PATH_THRESHOLD` · `CHART_BRUSH_CONTEXT_KEY` · `CHART_CONFIG_CONTEXT_KEY` · `CHART_PALETTE` · `CHART_SYNC_REGISTRY_CONTEXT_KEY` · `CHINA_BOUNDS` · `CHINA_GEO_FEATURES` · `CalendarHeatmapChart` · `CandlestickChart` · `Chart` · `ChartContainer` · `ChartInteractiveOverlay` · `ChartLegendContent` · `ChartTooltipContent` · `ChordChart` · `ComboChart` · `DARK_DATA_PALETTE_20` · `DARK_SAFE_CHART_PALETTE` · `DecompositionTreeChart` · `DonutChart` · `DualAxesChart` · `FacetChart` · `FunnelChart` · `GaugeChart` · `GeoMapChart` · `GraphChart` · `HeatmapChart` · `HistogramChart` · `LIGHT_DATA_PALETTE_20` · `LayerCandlestickChart` · `LayerDualAxesChart` · `LayerFunnelChart` · `LayerGaugeChart` · `LayerHeatmapChart` · `LayerRadarChart` · `LayerSankeyChart` · `LayerScatterChart` · `LayerTreemapChart` · `LineChart` · `LiquidChart` · `MarimekkoChart` · `OrganizationGraph` · `ParallelChart` · `PictorialBarChart` · `PieChart` · `RadarChart` · `RadialBarChart` · `RingProgress` · `RoseChart` · `SankeyChart` · `ScatterChart` · `SpeedometerGauge` · `StockChart` · `SunburstChart` · `TinyArea` · `TinyColumn` · `TinyLine` · `TinyProgress` · `TinySparkline` · `TreemapChart` · `VennChart` · `ViolinChart` · `WORLD_BOUNDS` · `WORLD_GEO_FEATURES` · `WaterfallChart` · `WordCloudChart`
+
+### @svadmin/ai-elements (474 AI component exports)
+
+`AIButton` · `AICommandBar` · `AIFileTree` · `AIProvider` · `AI_PROVIDER_MESSAGES` · `AI_WORKSPACE_CAPABILITIES` · `AI_WORKSPACE_STABLE_CAPABILITIES` · `Action` · `Actions` · `Agent` · `AgentContent` · `AgentHandoffCard` · `AgentHeader` · `AgentInstructions` · `AgentOutput` · `AgentSandboxExecutionCard` · `AgentTool` · `AgentTools` · `Animated` · `Artifact` · `ArtifactAction` · `ArtifactActions` · `ArtifactClose` · `ArtifactContent` · `ArtifactDescription` · `ArtifactHeader` · `ArtifactTitle` · `ArtifactWorkspace` · `Attachment` · `AttachmentEmpty` · `AttachmentHoverCard` · `AttachmentHoverCardContent` · `AttachmentHoverCardTrigger` · `AttachmentInfo` · `AttachmentPreview` · `AttachmentRemove` · `Attachments` · `AttachmentsDropZone` · `AudioPlayer` · `AudioPlayerControlBar` · `AudioPlayerDurationDisplay` · `AudioPlayerElement` · `AudioPlayerMuteButton` · `AudioPlayerPlayButton` · `AudioPlayerSeekBackwardButton` · `AudioPlayerSeekForwardButton` · `AudioPlayerTimeDisplay` · `AudioPlayerTimeRange` · `AudioPlayerVolumeRange` · `BrowserComputerUseCard` · `Bubble` · `BubbleDivider` · `BubbleList` · `BubbleSystem` · `Canvas` · `ChainOfThought` · `ChainOfThoughtContent` · `ChainOfThoughtHeader` · `ChainOfThoughtImage` · `ChainOfThoughtSearchResult` · `ChainOfThoughtSearchResults` · `ChainOfThoughtStep` · `ChatActionApprovalCard` · `ChatDialog` · `ChatDialogThreadBar` · `ChatRichTriggerMenu` · `Checkpoint` · `CheckpointIcon` · `CheckpointTrigger` · `CitationVerificationCard` · `Code` · `CodeBlock` · `CodeBlockActions` · `CodeBlockContainer` · `CodeBlockContent` · `CodeBlockCopyButton` · `CodeBlockFilename` · `CodeBlockHeader` · `CodeBlockLanguageSelector` · `CodeBlockLanguageSelectorContent` · `CodeBlockLanguageSelectorItem` · `CodeBlockLanguageSelectorTrigger` · `CodeBlockLanguageSelectorValue` · `CodeBlockOverflow` · `CodeBlockTitle` · `CodeCopyButton` · `CodeOverflow` · `Commit` · `CommitActions` · `CommitAuthor` · `CommitAuthorAvatar` · `CommitContent` · `CommitCopyButton` · `CommitFile` · `CommitFileAdditions` · `CommitFileChanges` · `CommitFileDeletions` · `CommitFileIcon` · `CommitFileInfo` · `CommitFilePath` · `CommitFileStatus` · `CommitFiles` · `CommitHash` · `CommitHeader` · `CommitInfo` · `CommitMessage` · `CommitMetadata` · `CommitSeparator` · `CommitTimestamp` · `Confirmation` · `ConfirmationAccepted` · `ConfirmationAction` · `ConfirmationActions` · `ConfirmationCard` · `ConfirmationRejected` · `ConfirmationRequest` · `ConfirmationTitle` · `Connection` · `Context` · `ContextBudgetBar` · `ContextCacheMetricsCard` · `ContextCacheUsage` · `ContextContent` · `ContextContentBody` · `ContextContentFooter` · `ContextContentHeader` · `ContextIcon` · `ContextInputUsage` · `ContextOutputUsage` · `ContextReasoningUsage` · `ContextTrigger` · `Controls` · `Conversation` · `ConversationContent` · `ConversationDownload` · `ConversationEmptyState` · `ConversationScrollButton` · `CopilotConversationsDrawer` · `CopilotInlineSlotComposer` · `CopilotPanel` · `CopilotPromptPlaybook` · `CopilotReferenceDrawer` · `CopilotSkillBar` · `CopilotSuggestionMenu` · `CopilotTurnItem` · `CopyButton` · `DEFAULT_COPILOT_SKILLS` · `DEFAULT_FENCE_SKELETON_MAP` · `Edge` · `EnvironmentVariable` · `EnvironmentVariableCopyButton` · `EnvironmentVariableGroup` · `EnvironmentVariableName` · `EnvironmentVariableRequired` · `EnvironmentVariableValue` · `EnvironmentVariables` · `EnvironmentVariablesContent` · `EnvironmentVariablesHeader` · `EnvironmentVariablesTitle` · `EnvironmentVariablesToggle` · `EvalScorecard` · `ExecutionPlanCard` · `FeedbackActions` · `FileCard` · `FileTree` · `FileTreeActions` · `FileTreeFile` · `FileTreeFolder` · `FileTreeIcon` · `FileTreeName` · `GuardrailPolicyCard` · `Image` · `InferenceMetricsBar` · `InlineCitation` · `InlineCitationCard` · `InlineCitationCardBody` · `InlineCitationCardTrigger` · `InlineCitationCarousel` · `InlineCitationCarouselContent` · `InlineCitationCarouselHeader` · `InlineCitationCarouselIndex` · `InlineCitationCarouselItem` · `InlineCitationCarouselNext` · `InlineCitationCarouselPrev` · `InlineCitationQuote` · `InlineCitationSource` · `InlineCitationText` · `InsightCard` · `JSXPreview` · `JSXPreviewContent` · `JSXPreviewError` · `KnowledgeIngestionCard` · `LIVE_OPENUI_RENDERER_GLOBAL_KEY` · `Loader` · `LoaderIcon` · `LocalReferencedSourcesContext` · `McpServerStatusCard` · `MemoryContextCard` · `MermaidCanvas` · `Message` · `MessageAction` · `MessageActions` · `MessageAttachment` · `MessageAttachmentPreview` · `MessageAttachments` · `MessageAvatar` · `MessageBranch` · `MessageBranchContent` · `MessageBranchNext` · `MessageBranchPage` · `MessageBranchPrevious` · `MessageBranchSelector` · `MessageContent` · `MessageResponse` · `MessageToolbar` · `MicSelector` · `MicSelectorContent` · `MicSelectorEmpty` · `MicSelectorInput` · `MicSelectorItem` · `MicSelectorLabel` · `MicSelectorList` · `MicSelectorTrigger` · `MicSelectorValue` · `ModelComparisonCard` · `ModelRoutingCard` · `ModelSelector` · `ModelSelectorContent` · `ModelSelectorDialog` · `ModelSelectorEmpty` · `ModelSelectorGroup` · `ModelSelectorInput` · `ModelSelectorItem` · `ModelSelectorList` · `ModelSelectorLogo` · `ModelSelectorLogoGroup` · `ModelSelectorName` · `ModelSelectorSeparator` · `ModelSelectorShortcut` · `ModelSelectorTrigger` · `Node` · `NodeAction` · `NodeContent` · `NodeDescription` · `NodeFooter` · `NodeHeader` · `NodeTitle` · `OpenIn` · `OpenInChatGPT` · `OpenInClaude` · `OpenInContent` · `OpenInCursor` · `OpenInItem` · `OpenInLabel` · `OpenInScira` · `OpenInSeparator` · `OpenInT3` · `OpenInTrigger` · `OpenInv0` · `PackageInfo` · `PackageInfoChangeType` · `PackageInfoContent` · `PackageInfoDependencies` · `PackageInfoDependency` · `PackageInfoDescription` · `PackageInfoHeader` · `PackageInfoName` · `PackageInfoVersion` · `Panel` · `Persona` · `Plan` · `PlanAction` · `PlanContent` · `PlanDescription` · `PlanFooter` · `PlanHeader` · `PlanTitle` · `PlanTrigger` · `PromptInput` · `PromptInputActionAddAttachments` · `PromptInputActionAddScreenshot` · `PromptInputActionMenu` · `PromptInputActionMenuContent` · `PromptInputActionMenuItem` · `PromptInputActionMenuTrigger` · `PromptInputAttachment` · `PromptInputAttachmentImagePreview` · `PromptInputAttachments` · `PromptInputBody` · `PromptInputButton` · `PromptInputCommand` · `PromptInputCommandEmpty` · `PromptInputCommandGroup` · `PromptInputCommandInput` · `PromptInputCommandItem` · `PromptInputCommandList` · `PromptInputCommandSeparator` · `PromptInputFooter` · `PromptInputHeader` · `PromptInputHoverCard` · `PromptInputHoverCardContent` · `PromptInputHoverCardTrigger` · `PromptInputProvider` · `PromptInputSelect` · `PromptInputSelectContent` · `PromptInputSelectItem` · `PromptInputSelectTrigger` · `PromptInputSelectValue` · `PromptInputSpeechButton` · `PromptInputSubmit` · `PromptInputTab` · `PromptInputTabBody` · `PromptInputTabItem` · `PromptInputTabLabel` · `PromptInputTabsList` · `PromptInputTextarea` · `PromptInputToolbar` · `PromptInputTools` · `PromptSlotBar` · `PromptVariableFormCard` · `Prompts` · `Question` · `QuestionActions` · `QuestionDescription` · `QuestionInput` · `QuestionOption` · `QuestionOptions` · `QuestionPrompt` · `QuestionSubmit` · `Queue` · `QueueItem` · `QueueItemAction` · `QueueItemActions` · `QueueItemAttachment` · `QueueItemContent` · `QueueItemDescription` · `QueueItemFile` · `QueueItemImage` · `QueueItemIndicator` · `QueueList` · `QueueSection` · `QueueSectionContent` · `QueueSectionLabel` · `QueueSectionTrigger` · `Reasoning` · `ReasoningCollapse` · `ReasoningContent` · `ReasoningTrigger` · `Response` · `RetrievalProvenanceCard` · `Sandbox` · `SandboxContent` · `SandboxHeader` · `SandboxTabContent` · `SandboxTabs` · `SandboxTabsBar` · `SandboxTabsList` · `SandboxTabsTrigger` · `SchemaDisplay` · `SchemaDisplayBody` · `SchemaDisplayContent` · `SchemaDisplayDescription` · `SchemaDisplayExample` · `SchemaDisplayHeader` · `SchemaDisplayMethod` · `SchemaDisplayParameter` · `SchemaDisplayParameters` · `SchemaDisplayPath` · `SchemaDisplayProperty` · `SchemaDisplayRequest` · `SchemaDisplayResponse` · `Sender` · `SenderSwitch` · `Shimmer` · `SmartSuggest` · `Snippet` · `SnippetAddon` · `SnippetCopyButton` · `SnippetInput` · `SnippetText` · `Source` · `Sources` · `SourcesContent` · `SourcesTrigger` · `SpeechInput` · `StackTrace` · `StackTraceActions` · `StackTraceContent` · `StackTraceCopyButton` · `StackTraceError` · `StackTraceErrorMessage` · `StackTraceErrorType` · `StackTraceExpandButton` · `StackTraceFrames` · `StackTraceHeader` · `StreamRequestTimeoutError` · `StructuredOutputValidatorCard` · `SubagentTaskCard` · `Suggestion` · `Suggestions` · `Task` · `TaskContent` · `TaskItem` · `TaskItemFile` · `TaskTrigger` · `Temporary` · `Terminal` · `TerminalActions` · `TerminalClearButton` · `TerminalContent` · `TerminalCopyButton` · `TerminalHeader` · `TerminalStatus` · `TerminalTitle` · `Test` · `TestDuration` · `TestError` · `TestErrorMessage` · `TestErrorStack` · `TestName` · `TestResults` · `TestResultsContent` · `TestResultsDuration` · `TestResultsHeader` · `TestResultsProgress` · `TestResultsSummary` · `TestStatus` · `TestSuite` · `TestSuiteContent` · `TestSuiteName` · `TestSuiteStats` · `ThinkBlock` · `ThoughtChain` · `ThoughtToolResultCard` · `TokensWithCost` · `Tool` · `ToolApprovalBatchCard` · `ToolCallCard` · `ToolContent` · `ToolHeader` · `ToolInput` · `ToolOutput` · `ToolStatusBadge` · `Toolbar` · `Transcription` · `TranscriptionSegment` · `VoiceInput` · `VoiceSelector` · `VoiceSelectorAccent` · `VoiceSelectorAge` · `VoiceSelectorAttributes` · `VoiceSelectorBullet` · `VoiceSelectorContent` · `VoiceSelectorDescription` · `VoiceSelectorDialog` · `VoiceSelectorEmpty` · `VoiceSelectorGender` · `VoiceSelectorGroup` · `VoiceSelectorInput` · `VoiceSelectorItem` · `VoiceSelectorList` · `VoiceSelectorName` · `VoiceSelectorPreview` · `VoiceSelectorSeparator` · `VoiceSelectorShortcut` · `VoiceSelectorTrigger` · `VoiceSessionTelemetryCard` · `WebPreview` · `WebPreviewBody` · `WebPreviewConsole` · `WebPreviewNavigation` · `WebPreviewNavigationButton` · `WebPreviewUrl` · `Welcome`
+
+### @svadmin/surface/svelte (8 surface exports)
+
+`DEFAULT_SURFACE_CATALOG_VERSION` · `LIVE_OPENUI_RENDERER_GLOBAL_KEY` · `LiveOpenUISurfaceBridge` · `OpenUIDevtools` · `OpenUIStreamSelfHealPlayground` · `STYLED_SURFACE_CATALOG_VERSION` · `SurfaceEditPreview` · `SurfaceRenderer`
+
+### @svadmin/editor (32 editor exports)
+
+`BubbleMenu` · `CharacterCount` · `CodeBlockLowlight` · `Color` · `ColorPicker` · `Editor` · `FloatingMenu` · `Highlight` · `Image` · `ImageUpload` · `Link` · `LinkPopover` · `Placeholder` · `StarterKit` · `Subscript` · `Superscript` · `Table` · `TableCell` · `TableHeader` · `TableMenu` · `TableRow` · `TaskItem` · `TaskList` · `TextAlign` · `TextStyle` · `TiptapEditor` · `Toolbar` · `ToolbarButton` · `ToolbarGroup` · `ToolbarSelect` · `Typography` · `Underline`
+
+### @svadmin/flow (3 flow exports)
+
+`FLOW_PALETTE_MIME_TYPE` · `FlowCanvas` · `FlowPalette`
+
+### @svadmin/dock (3 dock exports)
+
+`DockLayout` · `DockWorkspace` · `SplitPane`

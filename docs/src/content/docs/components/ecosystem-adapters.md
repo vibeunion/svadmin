@@ -151,3 +151,7 @@ into logs, analytics, or the accessible name.
 Adapters exist only where a thin, stable wrapper adds value. Everything else is
 pointed at directly and never vendored — see
 [Ecosystem coverage](/guides/ecosystem-coverage/).
+
+### Vite `optimizeDeps` & CJS/ESM Interop Note
+
+`QRCode` resolves `qrcode` via dual CJS/ESM namespace fallback (`QRCodeNamespace.default ?? QRCodeNamespace`), so host Vite applications that exclude `@svadmin/ui` from `optimizeDeps` do **not** need a manual `optimizeDeps.include: ['qrcode']` workaround in dev mode.

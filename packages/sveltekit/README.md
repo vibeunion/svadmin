@@ -1,23 +1,19 @@
-# @svadmin/sveltekit
+# `@svadmin/sveltekit`
 
-SvelteKit integration for svadmin
+SvelteKit 3 router, SSR data loading, and progressive Form Actions integration for `svadmin`.
 
 ## Install
 
 ```bash
-bun add @svadmin/sveltekit
+bun add @svadmin/sveltekit @svadmin/core
 ```
 
-## Usage
+## Entrypoints
 
-```ts
-import { createSvelteKitRouterProvider } from '@svadmin/sveltekit';
+- `@svadmin/sveltekit` — `createSvelteKitRouterProvider()` built on `$app/navigation` and `$app/state` with base-path support.
+- `@svadmin/sveltekit/ssr` — Server-load prefetch & TanStack Query hydration helpers.
+- `@svadmin/sveltekit/server` — Validated SvelteKit Form Actions & TypeBox mutation handlers.
 
-const routerProvider = createSvelteKitRouterProvider();
-```
-
-SvelteKit router integration built on `$app/navigation` and `$app/state`, including base-path handling.
-
-Documentation: https://svadmin.nestjs.cn
+Documentation: https://svadmin.nestjs.cn/providers/sveltekit/
 
 License: MIT
