@@ -54,7 +54,9 @@ describe('Admin UI design principles contract', () => {
     for (const reference of ['svadmin', 'page patterns', 'shadcn/ui', 'Stripe style prompt', 'Runtime integration map']) {
       expect(design).toContain(reference);
     }
-    expect(read('packages/ui/src/default-theme.ts')).toContain("config?.layoutPreset ?? 'clean-flat'");
+    const defaultTheme = read('packages/ui/src/default-theme.ts');
+    expect(defaultTheme).toContain("export const DEFAULT_ADMIN_LAYOUT_PRESET: ThemeLayoutPreset = 'clean-flat'");
+    expect(defaultTheme).toContain('config?.layoutPreset ?? DEFAULT_ADMIN_LAYOUT_PRESET');
     expect(read('example/src/App.svelte')).not.toContain('themeConfig=');
     expect(read('packages/create-svadmin/template/src/App.svelte')).not.toContain('themeConfig=');
     expect(read('design/admin-ui/preview/Preview.svelte')).toContain('data-theme="default"');

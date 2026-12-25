@@ -624,6 +624,9 @@ const PARITY_ITEMS: ParityItem[] = [
   { name: 'ProFormRate', uiComponent: 'pro-form/ProFormRate.svelte', liteComponent: 'fields/LiteRatingField.svelte', category: 'fields', status: 'exact', strategy: '服务端评分控件' },
   { name: 'ProFormColorPicker', uiComponent: 'pro-form/ProFormColorPicker.svelte', liteComponent: 'fields/LiteTextField.svelte', category: 'fields', status: 'exact', strategy: '服务端原生颜色选择器' },
   { name: 'ProFormSegmented', uiComponent: 'pro-form/ProFormSegmented.svelte', liteComponent: 'LiteTabs.svelte', category: 'fields', status: 'exact', strategy: '服务端分段控制器' },
+  { name: 'ProFormOtp', uiComponent: 'pro-form/ProFormOtp.svelte', liteComponent: 'LiteOtpInput.svelte', category: 'fields', status: 'fallback', strategy: '服务端一次性验证码输入；ProForm 上下文校验由 SPA 承接' },
+  { name: 'ProFormTags', uiComponent: 'pro-form/ProFormTags.svelte', liteComponent: 'fields/LiteTagField.svelte', category: 'fields', status: 'fallback', strategy: '服务端标签字段复用原生同名输入；ProForm 上下文与拖拽排序由 SPA 承接' },
+  { name: 'ProFormTransfer', uiComponent: 'pro-form/ProFormTransfer.svelte', liteComponent: 'LiteTransfer.svelte', category: 'fields', status: 'fallback', strategy: '服务端双列转移表单；ProForm 上下文与过滤分页由 SPA 承接' },
   { name: 'ProFormDependency', uiComponent: 'pro-form/ProFormDependency.svelte', category: 'advanced', status: 'spa_only', strategy: '免适配 (ProForm 字段联动容器)', note: 'SSR 不持有动态字段联动；服务端校验独立执行' },
   { name: 'SavedViewsMenu', uiComponent: 'SavedViewsMenu.svelte', liteComponent: 'LiteSavedViewsMenu.svelte', category: 'layout', status: 'exact', strategy: '服务端已保存视图链接、当前项标记与空态' },
   { name: 'SecurityEventTable', uiComponent: 'SecurityEventTable.svelte', liteComponent: 'LiteSecurityEventTable.svelte', category: 'advanced', status: 'exact', strategy: '服务端安全事件时间、级别、操作者、动作与结果表格' },
@@ -758,6 +761,7 @@ const PARITY_ITEMS: ParityItem[] = [
   { name: 'ListItem', uiComponent: 'ListItem.svelte', liteComponent: 'LiteItemList.svelte', category: 'widgets', status: 'exact', strategy: '组合式列表项，共享 LiteItemList 语义列表行结构' },
   { name: 'ListItemMeta', uiComponent: 'ListItemMeta.svelte', liteComponent: 'LiteItemList.svelte', category: 'widgets', status: 'exact', strategy: '列表项标题、头像与描述元信息区' },
   { name: 'TableTransfer', uiComponent: 'TableTransfer.svelte', liteComponent: 'LiteTransfer.svelte', category: 'fields', status: 'fallback', strategy: '表格穿梭框复用双列转移表单，表格过滤与排序由客户端承接' },
+  { name: 'TableDropdown', uiComponent: 'TableDropdown.svelte', liteComponent: 'LiteRowActions.svelte', category: 'advanced', status: 'fallback', strategy: '服务端行操作列表；溢出菜单弹层、键盘漫游与复制由 SPA 承接' },
   { name: 'FileUploadCropDialog', uiComponent: 'FileUploadCropDialog.svelte', liteComponent: 'LiteImageCropper.svelte', category: 'fields', status: 'spa_only', strategy: '免适配 (Upload 内置图片裁剪弹窗属客户端增强)', note: 'Lite 通过原生裁剪参数表单提交到服务端处理' },
 
   // ─── R3 Wave Components & Extended Charts ──────────────────────────────

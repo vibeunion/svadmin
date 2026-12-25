@@ -13,7 +13,7 @@ export const SURFACE_LIMITS = {
   maxIdLength: 64,
   maxTitleLength: 120,
   maxJsonDepth: 64,
-  maxJsonNodes: 10_000,
+  maxJsonNodes: 20_000,
 } as const;
 
 export type JsonPrimitive = string | number | boolean | null;
