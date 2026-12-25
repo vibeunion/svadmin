@@ -1,5 +1,6 @@
 <script lang="ts">
   import { addTranslations } from '@svadmin/core';
+  import { useTranslation } from '@svadmin/core/i18n';
 
   export interface I18nStudioProps {
     /** Map of locale to translation dictionary records */
@@ -35,6 +36,8 @@
   }: I18nStudioProps = $props();
 
   // Internal reactive copy of dictionaries
+  const i18n = useTranslation();
+  const isZh = $derived(i18n.locale.startsWith('zh'));
   let localDictionaries = $state<Record<string, Record<string, string>>>({});
   let activeSource = $derived(sourceLocale);
   let activeTarget = $derived(targetLocale);
@@ -184,9 +187,13 @@
       await onSave(copyDictionaries(snapshot));
       if (generation !== inputGeneration) return;
       savedDictionaries = snapshot;
-      liveSuccessMessage = `Translations saved successfully (${count} keys)`;
+      liveSuccessMessage = isZh
+        ? `已保存翻译词条 (共 ${count} 条)`
+        : `Translations saved successfully (${count} keys)`;
     } catch {
-      if (generation === inputGeneration) errorMessage = 'Translation save failed. Please retry.';
+      if (generation === inputGeneration) {
+        errorMessage = isZh ? '保存翻译失败，请重试。' : 'Translation save failed. Please retry.';
+      }
     } finally {
       if (generation === inputGeneration) isSaving = false;
     }
@@ -197,7 +204,9 @@
     // Directly inject into core runtime dictionary
     addTranslations(activeTarget, targetDict);
     onApplyLive?.(activeTarget, targetDict);
-    liveSuccessMessage = `Applied hot reload for [${activeTarget}] directly to runtime`;
+    liveSuccessMessage = isZh
+      ? `已将 [${activeTarget}] 热更新至运行时`
+      : `Applied hot reload for [${activeTarget}] directly to runtime`;
     setTimeout(() => {
       liveSuccessMessage = null;
     }, 3000);
@@ -235,12 +244,16 @@
       localDictionaries = { ...localDictionaries, [activeTarget]: dict };
       showImportModal = false;
       importJsonText = '';
-      liveSuccessMessage = `Imported translations into [${activeTarget}]`;
+      liveSuccessMessage = isZh
+        ? `已导入翻译至 [${activeTarget}]`
+        : `Imported translations into [${activeTarget}]`;
       setTimeout(() => {
         liveSuccessMessage = null;
       }, 3000);
     } catch (e) {
-      errorMessage = `JSON import failed: ${e instanceof Error ? e.message : 'Invalid dictionary'}`;
+      errorMessage = isZh
+        ? `JSON 导入失败: ${e instanceof Error ? e.message : '词典格式无效'}`
+        : `JSON import failed: ${e instanceof Error ? e.message : 'Invalid dictionary'}`;
     }
   }
 
@@ -276,13 +289,17 @@
   <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
     <div>
       <div class="flex items-center gap-2">
-        <h2 class="text-lg font-semibold tracking-tight text-foreground">I18n Studio</h2>
+        <h2 class="text-lg font-semibold tracking-tight text-foreground">
+          {isZh ? '多语言工作台' : 'I18n Studio'}
+        </h2>
         <span class="rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
           {activeTarget}
         </span>
       </div>
       <p class="text-xs text-muted-foreground">
-        Manage bilingual/multilingual dictionaries, verify translation completeness, and apply hot reloads.
+        {isZh
+          ? '管理双语及多语言词典、核验翻译完整度并支持运行时热更新。'
+          : 'Manage bilingual/multilingual dictionaries, verify translation completeness, and apply hot reloads.'}
       </p>
     </div>
 
@@ -293,7 +310,7 @@
         class="inline-flex items-center rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
         onclick={() => (isAddingKey = !isAddingKey)}
       >
-        + Add Key
+        {isZh ? '+ 新增词条' : '+ Add Key'}
       </button>
 
       <button
@@ -301,7 +318,7 @@
         class="inline-flex items-center rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
         onclick={() => (showImportModal = true)}
       >
-        Import JSON
+        {isZh ? '导入 JSON' : 'Import JSON'}
       </button>
 
       <button
@@ -309,7 +326,7 @@
         class="inline-flex items-center rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
         onclick={handleExport}
       >
-        Export
+        {isZh ? '导出' : 'Export'}
       </button>
 
       {#if allowLiveApply}
@@ -318,7 +335,7 @@
           class="inline-flex items-center rounded-lg bg-secondary px-3 py-1.5 text-xs font-medium text-secondary-foreground hover:bg-secondary/90"
           onclick={handleLiveApply}
         >
-          ⚡ Hot Reload
+          {isZh ? '⚡ 热更新' : '⚡ Hot Reload'}
         </button>
       {/if}
 
@@ -328,7 +345,7 @@
         onclick={handleSaveAll}
         disabled={isSaving || !onSave}
       >
-        Save Changes
+        {isZh ? '保存更改' : 'Save Changes'}
       </button>
     </div>
   </div>
@@ -349,7 +366,7 @@
         class="text-success hover:underline"
         onclick={() => (liveSuccessMessage = null)}
       >
-        Dismiss
+        {isZh ? '关闭' : 'Dismiss'}
       </button>
     </div>
   {/if}
@@ -358,7 +375,9 @@
   {#if isAddingKey}
     <div class="flex flex-wrap items-end gap-3 rounded-lg border border-primary/20 bg-muted/40 p-3">
       <div class="flex flex-1 flex-col gap-1 min-w-[200px]">
-        <label for="new-key-input" class="text-xs font-medium text-foreground">Translation Key (dot notation)</label>
+        <label for="new-key-input" class="text-xs font-medium text-foreground">
+          {isZh ? '翻译 Key (点分命名)' : 'Translation Key (dot notation)'}
+        </label>
         <input
           id="new-key-input"
           type="text"
@@ -368,11 +387,13 @@
         />
       </div>
       <div class="flex flex-1 flex-col gap-1 min-w-[200px]">
-        <label for="new-source-input" class="text-xs font-medium text-foreground">Source Reference Value ({activeSource})</label>
+        <label for="new-source-input" class="text-xs font-medium text-foreground">
+          {isZh ? `源语言参考值 (${activeSource})` : `Source Reference Value (${activeSource})`}
+        </label>
         <input
           id="new-source-input"
           type="text"
-          placeholder="e.g. 验证并登录"
+          placeholder={isZh ? '例如：验证并登录' : 'e.g. Verify & Sign In'}
           bind:value={newSourceVal}
           class="rounded-md border border-border bg-background px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
         />
@@ -383,14 +404,14 @@
           class="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
           onclick={handleAddNewKey}
         >
-          Confirm Add
+          {isZh ? '确认添加' : 'Confirm Add'}
         </button>
         <button
           type="button"
           class="rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
           onclick={() => (isAddingKey = false)}
         >
-          Cancel
+          {isZh ? '取消' : 'Cancel'}
         </button>
       </div>
     </div>
@@ -400,7 +421,11 @@
   {#if showImportModal}
     <div class="flex flex-col gap-2 rounded-lg border border-border bg-muted/30 p-3">
       <div class="flex items-center justify-between">
-        <span class="text-xs font-semibold text-foreground">Paste JSON dictionary to merge into [{activeTarget}]</span>
+        <span class="text-xs font-semibold text-foreground">
+          {isZh
+            ? `粘贴 JSON 词典并合并至 [${activeTarget}]`
+            : `Paste JSON dictionary to merge into [${activeTarget}]`}
+        </span>
         <button
           type="button"
           class="text-xs text-muted-foreground hover:text-foreground"
@@ -421,7 +446,7 @@
           class="rounded-md bg-primary px-3 py-1 text-xs text-primary-foreground hover:bg-primary/90"
           onclick={handleImportSubmit}
         >
-          Merge Import
+          {isZh ? '合并导入' : 'Merge Import'}
         </button>
       </div>
     </div>
@@ -431,11 +456,11 @@
   <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/60 bg-muted/20 p-3">
     <!-- Language Pairs -->
     <div class="flex items-center gap-2">
-      <span class="text-xs text-muted-foreground">Source:</span>
+      <span class="text-xs text-muted-foreground">{isZh ? '源语言:' : 'Source:'}</span>
       <select
         value={activeSource}
         onchange={(event) => { activeSource = (event.currentTarget as HTMLSelectElement).value; }}
-        class="svadmin-select svadmin-select--inline"
+        class="svadmin-select w-auto"
         data-size="compact"
       >
         {#each locales as loc (loc)}
@@ -443,11 +468,11 @@
         {/each}
       </select>
 
-      <span class="text-xs text-muted-foreground">➔ Target:</span>
+      <span class="text-xs text-muted-foreground">{isZh ? '➔ 目标语言:' : '➔ Target:'}</span>
       <select
         value={activeTarget}
         onchange={(event) => { activeTarget = (event.currentTarget as HTMLSelectElement).value; }}
-        class="svadmin-select svadmin-select--inline"
+        class="svadmin-select w-auto"
         data-size="compact"
       >
         {#each locales as loc (loc)}
@@ -460,10 +485,12 @@
     <div class="flex items-center gap-3">
       <div class="flex flex-col items-end">
         <span class="text-xs font-semibold text-foreground">
-          {completionStats.percent}% Translated
+          {isZh ? `已完成 ${completionStats.percent}%` : `${completionStats.percent}% Translated`}
         </span>
         <span class="text-[10px] text-muted-foreground">
-          {completionStats.translated} / {completionStats.total} keys completed
+          {isZh
+            ? `${completionStats.translated} / ${completionStats.total} 条已翻译`
+            : `${completionStats.translated} / ${completionStats.total} keys completed`}
         </span>
       </div>
       <div class="h-2 w-24 overflow-hidden rounded-full bg-muted">
@@ -482,7 +509,7 @@
       <div class="relative">
         <input
           type="search"
-          placeholder="Filter by key, source, or target..."
+          placeholder={isZh ? '按 Key、源文或译文筛选...' : 'Filter by key, source, or target...'}
           bind:value={searchQuery}
           class="w-64 rounded-md border border-border bg-background px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
         />
@@ -491,10 +518,10 @@
       <!-- Namespace dropdown -->
       <select
         bind:value={selectedNamespace}
-        class="svadmin-select svadmin-select--inline"
+        class="svadmin-select w-auto"
         data-size="compact"
       >
-        <option value="all">All Namespaces</option>
+        <option value="all">{isZh ? '全部命名空间' : 'All Namespaces'}</option>
         {#each namespaces as ns (ns)}
           <option value={ns}>{ns}</option>
         {/each}
@@ -511,7 +538,7 @@
           }`}
           onclick={() => (statusFilter = 'all')}
         >
-          All
+          {isZh ? '全部' : 'All'}
         </button>
         <button
           type="button"
@@ -522,7 +549,7 @@
           }`}
           onclick={() => (statusFilter = 'missing')}
         >
-          Missing
+          {isZh ? '待译' : 'Missing'}
         </button>
         <button
           type="button"
@@ -533,13 +560,15 @@
           }`}
           onclick={() => (statusFilter = 'modified')}
         >
-          Modified
+          {isZh ? '已改' : 'Modified'}
         </button>
       </div>
     </div>
 
     <span class="text-xs text-muted-foreground">
-      Showing {filteredKeys.length} of {allKeys.length} entries
+      {isZh
+        ? `显示 ${filteredKeys.length} / 共 ${allKeys.length} 条`
+        : `Showing ${filteredKeys.length} of ${allKeys.length} entries`}
     </span>
   </div>
 
@@ -548,17 +577,17 @@
     <table class="w-full text-start text-xs text-foreground">
       <thead class="border-b border-border bg-muted/50 text-[11px] font-medium uppercase text-muted-foreground">
         <tr>
-          <th scope="col" class="py-2.5 ps-4 pe-3 w-1/4">Key & Namespace</th>
-          <th scope="col" class="px-3 py-2.5 w-1/3">Source: {activeSource}</th>
-          <th scope="col" class="px-3 py-2.5 w-1/3">Target: {activeTarget}</th>
-          <th scope="col" class="py-2.5 ps-3 pe-4 text-end">Actions</th>
+          <th scope="col" class="py-2.5 ps-4 pe-3 w-1/4">{isZh ? '词条与命名空间' : 'Key & Namespace'}</th>
+          <th scope="col" class="px-3 py-2.5 w-1/3">{isZh ? `源语言: ${activeSource}` : `Source: ${activeSource}`}</th>
+          <th scope="col" class="px-3 py-2.5 w-1/3">{isZh ? `目标语言: ${activeTarget}` : `Target: ${activeTarget}`}</th>
+          <th scope="col" class="py-2.5 ps-3 pe-4 text-end">{isZh ? '操作' : 'Actions'}</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-border bg-background">
         {#if filteredKeys.length === 0}
           <tr>
             <td colspan="4" class="py-8 text-center text-xs text-muted-foreground">
-              No translation keys match the selected filters.
+              {isZh ? '没有符合当前筛选条件的翻译词条。' : 'No translation keys match the selected filters.'}
             </td>
           </tr>
         {:else}
@@ -578,11 +607,11 @@
                     </span>
                     {#if isMissing}
                       <span class="rounded bg-destructive/10 px-1.5 py-0.5 text-[10px] font-semibold text-destructive">
-                        Missing
+                        {isZh ? '待译' : 'Missing'}
                       </span>
                     {:else if isModified}
                       <span class="rounded bg-warning/10 px-1.5 py-0.5 text-[10px] font-semibold text-warning">
-                        Draft
+                        {isZh ? '草稿' : 'Draft'}
                       </span>
                     {/if}
                   </div>
@@ -602,7 +631,7 @@
                   rows="2"
                   value={targetVal}
                   oninput={(e) => updateTargetTranslation(key, e.currentTarget.value)}
-                  placeholder={`Translate to ${activeTarget}...`}
+                  placeholder={isZh ? `翻译为 ${activeTarget}...` : `Translate to ${activeTarget}...`}
                   class={`w-full rounded border px-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-primary ${
                     isMissing
                       ? 'border-destructive/40 bg-destructive/5'
@@ -618,7 +647,7 @@
                 <button
                   type="button"
                   class="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                  title="Delete key"
+                  title={isZh ? '删除词条' : 'Delete key'}
                   onclick={() => handleDeleteKey(key)}
                 >
                   <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

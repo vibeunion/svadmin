@@ -349,5 +349,13 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('@SsrfHostRisk').components.some((c) => c.name === 'OpenUIEgressLockCarbonStdlib')).toBe(true);
     expect(searchCatalog('@GiniCoefficient').components.some((c) => c.name === 'OpenUIEgressLockCarbonStdlib')).toBe(true);
     expect(searchCatalog('AiToolPermissionScopeCard').components.some((c) => c.name === 'AiToolPermissionScopeCard')).toBe(true);
+    expect(searchCatalog('PortRangeInput').components.some((c) => c.name === 'PortTimezoneRegexAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('ProFormTimezone').components.some((c) => c.name === 'PortTimezoneRegexAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('ProFormRegex').components.some((c) => c.name === 'PortTimezoneRegexAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('KafkaPartitionSkewCard').components.some((c) => c.name === 'PartitionPdbOauthCommitmentWidgets')).toBe(true);
+    expect(searchCatalog('FinopsCommitmentCoverageCard').components.some((c) => c.name === 'PartitionPdbOauthCommitmentWidgets')).toBe(true);
+    expect(searchCatalog('@PartitionSkewVerdict').components.some((c) => c.name === 'OpenUIPartitionPdbCommitmentStdlib')).toBe(true);
+    expect(searchCatalog('@TheilEntropyIndex').components.some((c) => c.name === 'OpenUIPartitionPdbCommitmentStdlib')).toBe(true);
+    expect(searchCatalog('AiEvalRegressionGateCard').components.some((c) => c.name === 'AiEvalRegressionGateCard')).toBe(true);
   });
 });

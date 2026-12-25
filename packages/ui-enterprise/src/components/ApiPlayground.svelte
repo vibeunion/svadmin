@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
   import { Terminal, Play, Copy, Check, CheckCircle2, AlertCircle, Loader2 } from '@lucide/svelte';
   import { cn } from '../utils.js';
 
@@ -36,9 +37,27 @@
     class: className = '',
   }: ApiPlaygroundProps = $props();
 
+  const i18n = useTranslation();
+  const isZh = $derived(i18n.locale.startsWith('zh'));
+
   let method = $state<HttpMethod>(untrack(() => defaultMethod));
   let url = $state(untrack(() => defaultUrl));
   let requestBody = $state(untrack(() => defaultBody));
+  let prevDefaults = untrack(() => ({ defaultMethod, defaultUrl, defaultBody }));
+  $effect.pre(() => {
+    if (defaultMethod !== prevDefaults.defaultMethod) {
+      prevDefaults.defaultMethod = defaultMethod;
+      method = defaultMethod;
+    }
+    if (defaultUrl !== prevDefaults.defaultUrl) {
+      prevDefaults.defaultUrl = defaultUrl;
+      url = defaultUrl;
+    }
+    if (defaultBody !== prevDefaults.defaultBody) {
+      prevDefaults.defaultBody = defaultBody;
+      requestBody = defaultBody;
+    }
+  });
   let isExecuting = $state(false);
   let responseResult = $state<ApiResponse | null>(null);
   let isCurlCopied = $state(false);
@@ -102,7 +121,7 @@
       responseResult = {
         status: 500,
         durationMs: Date.now() - startTime,
-        error: err instanceof Error ? err.message : '接口调用异常中断',
+        error: err instanceof Error ? err.message : (isZh ? '接口调用异常中断' : 'Request failed unexpectedly'),
       };
     } finally {
       isExecuting = false;
@@ -133,16 +152,17 @@
   <header class="flex items-center justify-between border-b border-border pb-3">
     <div class="flex items-center gap-2">
       <Terminal class="h-4 w-4 text-primary" />
-      <h3 class="font-bold text-sm text-foreground">API 快捷调试工作台</h3>
+      <h3 class="font-bold text-sm text-foreground">{isZh ? 'API 快捷调试工作台' : 'API Request Playground'}</h3>
     </div>
-    <span class="text-xs font-mono text-muted-foreground">内嵌式接口探针</span>
+    <span class="text-xs font-mono text-muted-foreground">{isZh ? '内嵌式接口探针' : 'Embedded Probe'}</span>
   </header>
 
   <!-- URL Request Bar -->
   <div class="flex items-center gap-2 text-xs font-mono">
     <!-- Method Selector -->
     <select
-      class={cn('svadmin-select svadmin-select--inline font-bold cursor-pointer', getMethodTone(method))}
+      aria-label={isZh ? 'HTTP 请求方法' : 'HTTP Method'}
+      class={cn('svadmin-select w-auto font-bold cursor-pointer', getMethodTone(method))}
       bind:value={method}
       disabled={isExecuting}
     >
@@ -156,6 +176,7 @@
     <!-- URL Input -->
     <input
       type="text"
+      aria-label={isZh ? '请求 URL' : 'Request URL'}
       class="flex-1 rounded-md border border-input bg-background px-3 py-1.5 text-xs text-foreground outline-none focus:ring-1 focus:ring-primary"
       bind:value={url}
       placeholder="/api/v1/..."
@@ -171,10 +192,10 @@
     >
       {#if isExecuting}
         <Loader2 class="h-3.5 w-3.5 animate-spin" />
-        <span>请求中…</span>
+        <span>{isZh ? '请求中…' : 'Sending…'}</span>
       {:else}
         <Play class="h-3.5 w-3.5 fill-current" />
-        <span>发送请求</span>
+        <span>{isZh ? '发送请求' : 'Send Request'}</span>
       {/if}
     </button>
   </div>
@@ -183,13 +204,13 @@
   {#if ['POST', 'PUT', 'PATCH'].includes(method)}
     <div class="space-y-1 text-xs">
       <label for="api-request-body" class="block font-medium text-foreground font-mono">
-        请求正文 (Request Body JSON)
+        {isZh ? '请求正文 (Request Body JSON)' : 'Request Body (JSON)'}
       </label>
       <textarea
         id="api-request-body"
         class="w-full h-24 rounded-md border border-input bg-background p-3 font-mono text-xs leading-relaxed text-foreground outline-none focus:ring-1 focus:ring-primary"
         bind:value={requestBody}
-        placeholder="输入 JSON 正文…"
+        placeholder={isZh ? '输入 JSON 正文…' : 'Enter JSON payload…'}
       ></textarea>
     </div>
   {/if}
@@ -197,7 +218,7 @@
   <!-- Generated cURL preview box -->
   <div class="rounded-md border border-border bg-muted/20 p-3 space-y-2 text-xs font-mono">
     <div class="flex items-center justify-between text-muted-foreground">
-      <span class="font-bold text-foreground">一键生成标准终端 cURL 命令</span>
+      <span class="font-bold text-foreground">{isZh ? '一键生成标准终端 cURL 命令' : 'Generated cURL Command'}</span>
       <button
         type="button"
         class="inline-flex items-center gap-1 text-primary hover:underline cursor-pointer"
@@ -205,10 +226,10 @@
       >
         {#if isCurlCopied}
           <Check class="h-3 w-3 text-success" />
-          <span class="text-success font-semibold">已复制 cURL</span>
+          <span class="text-success font-semibold">{isZh ? '已复制 cURL' : 'Copied cURL'}</span>
         {:else}
           <Copy class="h-3 w-3" />
-          <span>复制 cURL</span>
+          <span>{isZh ? '复制 cURL' : 'Copy cURL'}</span>
         {/if}
       </button>
     </div>
@@ -233,20 +254,20 @@
           {/if}
         </div>
         <div class="flex items-center gap-3 text-muted-foreground">
-          <span>耗时: <strong>{responseResult.durationMs}ms</strong></span>
+          <span>{isZh ? '耗时:' : 'Duration:'} <strong>{responseResult.durationMs}ms</strong></span>
           {#if responseResult.sizeBytes}
-            <span>大小: <strong>{responseResult.sizeBytes} B</strong></span>
+            <span>{isZh ? '大小:' : 'Size:'} <strong>{responseResult.sizeBytes} B</strong></span>
           {/if}
         </div>
       </div>
 
       {#if responseResult.error}
         <div class="text-destructive font-semibold">
-          异常报错: {responseResult.error}
+          {isZh ? '异常报错:' : 'Error:'} {responseResult.error}
         </div>
       {:else if responseResult.data}
         <div>
-          <span class="text-muted-foreground block mb-1">响应结果数据 (JSON):</span>
+          <span class="text-muted-foreground block mb-1">{isZh ? '响应结果数据 (JSON):' : 'Response Body (JSON):'}</span>
           <pre class="rounded border border-border bg-muted/30 p-2.5 text-foreground max-h-48 overflow-y-auto whitespace-pre-wrap"><code>{JSON.stringify(responseResult.data, null, 2)}</code></pre>
         </div>
       {/if}

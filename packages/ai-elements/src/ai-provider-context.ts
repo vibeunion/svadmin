@@ -45,6 +45,7 @@ export type AIComponentName =
   | 'DlpRedactionAuditCard'
   | 'AiCircuitBreakerFallbackCard'
   | 'AiToolPermissionScopeCard'
+  | 'AiEvalRegressionGateCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

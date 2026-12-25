@@ -51,6 +51,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'feature-flag-blast-radius-card',
   'db-lock-contention-card',
   'greenops-carbon-intensity-card',
+  'kafka-partition-skew-card',
+  'k8s-pdb-eviction-readiness-card',
+  'oauth-token-scope-audit-card',
+  'finops-commitment-coverage-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -140,6 +144,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'feature-flag-blast-radius-card',
   'db-lock-contention-card',
   'greenops-carbon-intensity-card',
+  'kafka-partition-skew-card',
+  'k8s-pdb-eviction-readiness-card',
+  'oauth-token-scope-audit-card',
+  'finops-commitment-coverage-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

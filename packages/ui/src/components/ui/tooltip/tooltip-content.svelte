@@ -423,7 +423,7 @@
 					aria-hidden="true"
 					data-side={resolvedSide}
 					style={joinInlineStyles(arrowStyle, resolvedColor ? `background-color: ${resolvedColor}` : undefined, tooltip.anatomy?.styles.arrow, localAnatomy.styles.arrow)}
-					class={cn("svadmin-tooltip-arrow", tooltip.anatomy?.classes.arrow, localAnatomy.classes.arrow, arrowClasses)}
+					class={cn("absolute -z-10 size-2.5 rotate-45 rounded-[2px] bg-(--svadmin-tooltip-bg,var(--svadmin-ink))", tooltip.anatomy?.classes.arrow, localAnatomy.classes.arrow, arrowClasses)}
 				></div>
 			</div>
 		{/if}

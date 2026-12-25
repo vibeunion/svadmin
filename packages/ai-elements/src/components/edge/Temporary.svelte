@@ -41,5 +41,5 @@
   {...definedOptions({ "labelStyle": labelStyle })}
   {...definedOptions({ "interactionWidth": interactionWidth })}
   {...definedOptions({ markerStart, markerEnd })}
-  class="svadmin-ai-edge-temporary"
+  class="stroke-ring stroke-1 [stroke-dasharray:5,5]"
 />

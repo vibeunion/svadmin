@@ -271,7 +271,7 @@
     >
       <label class="grid min-w-0 gap-1 text-xs text-muted-foreground">
         <span>{isZh ? '区域' : 'Region'}</span>
-        <Select class="svadmin-select--inline min-w-[7rem]" size="small" aria-label="Region filter" bind:value={draftRegion}>
+        <Select class="w-auto min-w-[7rem]" size="small" aria-label="Region filter" bind:value={draftRegion}>
           <option value="">{isZh ? '全部区域' : 'All regions'}</option>
           <option value="east">{isZh ? '东区' : 'East'}</option>
           <option value="west">{isZh ? '西区' : 'West'}</option>

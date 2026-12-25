@@ -1,5 +1,5 @@
 /**
- * Consolidated codegen dispatch for Horizon-25..45 enterprise Surface widgets,
+ * Consolidated codegen dispatch for Horizon-25..46 enterprise Surface widgets,
  * keeping `codegen-widgets.ts` comfortably below 750 lines.
  */
 
@@ -10,6 +10,7 @@ import { renderDoraWafGpuFreezeWidgetMarkup } from './codegen-dora-waf-gpu-widge
 import { renderEgressFlagLockCarbonWidgetMarkup } from './codegen-egress-flag-lock-carbon-widgets.js';
 import { renderFinopsOncallDqModelWidgetMarkup } from './codegen-finops-oncall-dq-widgets.js';
 import { renderIndexShadowDriftDrWidgetMarkup } from './codegen-index-shadow-drift-widgets.js';
+import { renderPartitionPdbOauthCommitmentWidgetMarkup } from './codegen-partition-pdb-oauth-commitment-widgets.js';
 import { renderSlsaDlqQuotaSearchWidgetMarkup } from './codegen-slsa-dlq-quota-widgets.js';
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
 import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
@@ -54,6 +55,7 @@ export function renderExtendedSurfaceWidgetMarkup(
     renderIndexShadowDriftDrWidgetMarkup(widget, innerIndent, title) ??
     renderSlsaDlqQuotaSearchWidgetMarkup(widget, innerIndent, title) ??
     renderCostZtSunsetCdcWidgetMarkup(widget, innerIndent, title) ??
-    renderEgressFlagLockCarbonWidgetMarkup(widget, innerIndent, title)
+    renderEgressFlagLockCarbonWidgetMarkup(widget, innerIndent, title) ??
+    renderPartitionPdbOauthCommitmentWidgetMarkup(widget, innerIndent, title)
   );
 }

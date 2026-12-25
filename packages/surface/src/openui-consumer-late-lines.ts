@@ -142,5 +142,70 @@ export function summarizeLateEnterpriseWidget(
     };
   }
 
+  if (w.type === 'kafka-partition-skew-card') {
+    const topics = Array.isArray(p['topics']) ? p['topics'] : [];
+    const parts = topics
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['topicName'] ?? '')} (lag ${String(it['maxPartitionLag'] ?? 0)}/${String(it['medianPartitionLag'] ?? 0)} · URP ${String(it['underReplicatedPartitions'] ?? 0)} · ${String(it['posture'] ?? 'balanced')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'k8s-pdb-eviction-readiness-card') {
+    const budgets = Array.isArray(p['budgets']) ? p['budgets'] : [];
+    const parts = budgets
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['workloadName'] ?? '')} [ns/${String(it['namespace'] ?? '')}] (allow ${String(it['disruptionsAllowed'] ?? 0)} · ${String(it['status'] ?? 'drain-safe')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'oauth-token-scope-audit-card') {
+    const clients = Array.isArray(p['clients']) ? p['clients'] : [];
+    const parts = clients
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['clientName'] ?? '')} (TTL ${String(it['ttlHours'] ?? 0)}h · wildcard ${String(it['wildcardScopeCount'] ?? 0)} · ${String(it['risk'] ?? 'scoped-short-lived')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'finops-commitment-coverage-card') {
+    const cur = typeof p['currency'] === 'string' && p['currency'] ? p['currency'] : '$';
+    const pools = Array.isArray(p['pools']) ? p['pools'] : [];
+    const parts = pools
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['poolLabel'] ?? '')} (${cur}${String(it['committedSpendUsd'] ?? 0)}/${cur}${String(it['totalEligibleSpendUsd'] ?? 0)} · waste ${cur}${String(it['unusedWasteUsd'] ?? 0)} · ${String(it['grade'] ?? 'optimal')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }

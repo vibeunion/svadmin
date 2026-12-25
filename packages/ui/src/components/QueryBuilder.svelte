@@ -363,7 +363,7 @@
             >
               <!-- Field Picker -->
               <select data-size="compact"
-                class="svadmin-select svadmin-select--inline"
+                class="svadmin-select w-auto"
                 bind:value={item.field}
                 onchange={() => {
                   const newField = fields.find((f) => f.key === item.field);
@@ -380,7 +380,7 @@
 
               <!-- Operator Picker -->
               <select data-size="compact"
-                class="svadmin-select svadmin-select--inline font-mono"
+                class="svadmin-select w-auto font-mono"
                 bind:value={item.operator}
                 onchange={notifyChange}
                 disabled={readOnly}
