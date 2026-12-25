@@ -31,7 +31,7 @@ test.describe('DX Interactive Workflows', () => {
     await selectLocale(page, /简体中文/);
     await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe('zh-CN');
     await expect.poll(() => page.evaluate(() => document.documentElement.dir)).toBe('ltr');
-    await expect(page.getByText(/运营首页|工作台/).first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/运营首页|工作台/).filter({ visible: true }).first()).toBeVisible({ timeout: 10_000 });
 
     // ZH -> AR (RTL)
     await selectLocale(page, /العربية/);
