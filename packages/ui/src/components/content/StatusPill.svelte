@@ -13,4 +13,4 @@
   let { label, tone = 'neutral', class: className = '' }: Props = $props();
 </script>
 
-<StatusBadge status={tone} {label} class={cn('svadmin-status-pill', className)} />
+<StatusBadge status={tone} {label} class={cn('svadmin-status-pill max-w-full rounded-full whitespace-normal [overflow-wrap:anywhere]', className)} />

@@ -124,8 +124,15 @@
     {/if}
   </div>
   {#if mobile && (advanced || filters)}
-    <Sheet.Root bind:open={advancedOpen} class="svadmin-filter-bottom-sheet" role="dialog" aria-modal="true"
-      aria-label={resolvedAdvancedLabel} id={advancedPanelId} closeLabel={i18n.t('common.close')}>
+    <Sheet.Root
+      bind:open={advancedOpen}
+      class="svadmin-filter-bottom-sheet inset-x-0 top-auto bottom-0 h-auto max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-lg rounded-b-none px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] [&_.svadmin-sheet-close]:min-h-11 [&_.svadmin-sheet-close]:min-w-11 [&_[data-slot=sheet-content]]:grid [&_[data-slot=sheet-content]]:gap-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={resolvedAdvancedLabel}
+      id={advancedPanelId}
+      closeLabel={i18n.t('common.close')}
+    >
       <Sheet.Header><Sheet.Title>{resolvedAdvancedLabel}</Sheet.Title></Sheet.Header>
       <Sheet.Content>
         {@render filters?.()}

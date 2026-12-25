@@ -36,11 +36,11 @@
 <section aria-label={title} class={cn('svadmin-audit-section', className)} data-svadmin-audit-section data-accent={accent} data-state={state}>
   <header class="svadmin-audit-section__header">
     <div class="svadmin-audit-section__heading">
-      {#if eyebrow}<p class="svadmin-audit-section__eyebrow">{eyebrow}</p>{/if}
-      <h2>{title}</h2>
-      {#if description}<p class="svadmin-audit-section__description">{description}</p>{/if}
+      {#if eyebrow}<p class="svadmin-audit-section__eyebrow m-0 mb-1 text-[length:var(--svadmin-text-caption)] font-semibold tracking-normal text-muted-foreground">{eyebrow}</p>{/if}
+      <h2 class="m-0 text-[length:var(--svadmin-text-section)] leading-6 font-medium break-words text-foreground">{title}</h2>
+      {#if description}<p class="svadmin-audit-section__description m-0 mt-1 text-xs leading-[1.45] text-muted-foreground">{description}</p>{/if}
     </div>
-    {#if actions && state !== 'forbidden'}<div class="svadmin-audit-section__actions">{@render actions()}</div>{/if}
+    {#if actions && state !== 'forbidden'}<div class="svadmin-audit-section__actions flex max-w-full flex-initial flex-wrap items-center gap-2 max-md:[&_a]:inline-flex max-md:[&_a]:min-h-11 max-md:[&_a]:items-center">{@render actions()}</div>{/if}
   </header>
-  <div class="svadmin-audit-section__body"><AuditContent {state} {message} {retry} {children} /></div>
+  <div class="svadmin-audit-section__body min-w-0 [overflow-wrap:anywhere]"><AuditContent {state} {message} {retry} {children} /></div>
 </section>

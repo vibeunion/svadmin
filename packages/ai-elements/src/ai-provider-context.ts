@@ -40,6 +40,7 @@ export type AIComponentName =
   | 'KnowledgeIngestionCard'
   | 'BatchInferenceJobCard'
   | 'FineTuningJobCard'
+  | 'PolicyComplianceScorecard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

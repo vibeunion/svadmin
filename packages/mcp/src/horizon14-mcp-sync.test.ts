@@ -313,5 +313,13 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('GpuClusterUtilizationCard').components.some((c) => c.name === 'DoraWafGpuFreezeWidgets')).toBe(true);
     expect(searchCatalog('@DoraTier').components.some((c) => c.name === 'OpenUIDoraGpuWafStdlib')).toBe(true);
     expect(searchCatalog('FineTuningJobCard').components.some((c) => c.name === 'FineTuningJobCard')).toBe(true);
+    expect(searchCatalog('StatisticDivider').components.some((c) => c.name === 'StatisticDividerAndProFormControls')).toBe(true);
+    expect(searchCatalog('ProFormPercent').components.some((c) => c.name === 'StatisticDividerAndProFormControls')).toBe(true);
+    expect(searchCatalog('ProFormCheckCardGroup').components.some((c) => c.name === 'StatisticDividerAndProFormControls')).toBe(true);
+    expect(searchCatalog('CostAllocationMatrix').components.some((c) => c.name === 'FinopsOncallDqModelWidgets')).toBe(true);
+    expect(searchCatalog('ModelRegistryCard').components.some((c) => c.name === 'FinopsOncallDqModelWidgets')).toBe(true);
+    expect(searchCatalog('@ChargebackSharePct').components.some((c) => c.name === 'OpenUIFinopsOncallDqStdlib')).toBe(true);
+    expect(searchCatalog('@IqrBounds').components.some((c) => c.name === 'OpenUIFinopsOncallDqStdlib')).toBe(true);
+    expect(searchCatalog('PolicyComplianceScorecard').components.some((c) => c.name === 'PolicyComplianceScorecard')).toBe(true);
   });
 });

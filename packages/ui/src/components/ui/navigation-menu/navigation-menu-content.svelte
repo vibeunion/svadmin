@@ -12,6 +12,6 @@
 <NavigationMenuPrimitive.Content
 	bind:ref
 	data-slot="navigation-menu-content"
-	class={cn("svadmin-navigation-content", className)}
+	class={cn("svadmin-navigation-content start-0 top-0 w-full", className)}
 	{...restProps}
 />

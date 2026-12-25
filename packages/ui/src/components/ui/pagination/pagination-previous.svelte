@@ -27,12 +27,12 @@
   type="button"
   aria-label={resolvedLabel}
   data-slot="pagination-previous"
-  class={cn('svadmin-pagination-item svadmin-pagination-control', className)}
+  class={cn('svadmin-pagination-item svadmin-pagination-control gap-1', className)}
   {...restProps}
 >
   {#if children}
     {@render children()}
   {:else}
-    <ChevronLeft class="svadmin-pagination-icon rtl:rotate-180" />
+    <ChevronLeft class="svadmin-pagination-icon size-4 rtl:rotate-180" />
   {/if}
 </button>

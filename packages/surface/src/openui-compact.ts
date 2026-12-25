@@ -112,13 +112,13 @@ const VISIBILITY_OPERATORS = new Set<SurfaceVisibilityOperator>([
 ]);
 
 const OPENUI_CONSTRUCTOR_NAME_OVERRIDES: Readonly<Record<string, string>> = {
-  'carousel-deck': 'Carousel',
+  'carousel-deck': 'Carousel', 'incident-oncall-schedule-card': 'IncidentOnCallScheduleCard',
 };
 
 export const OPENUI_CONSTRUCTOR_ALIASES: Readonly<Record<string, string>> = {
   Table: 'ResourceTable', CarouselDeck: 'Carousel', Stack: 'StackContainer', Grid: 'StackContainer',
   GridContainer: 'StackContainer', Card: 'StackContainer', CardContainer: 'StackContainer',
-  Tabs: 'TabsContainer', Collapse: 'CollapseContainer', Split: 'SplitContainer', Accordion: 'AccordionContainer',
+  Tabs: 'TabsContainer', Collapse: 'CollapseContainer', Split: 'SplitContainer', Accordion: 'AccordionContainer', IncidentOncallScheduleCard: 'IncidentOnCallScheduleCard',
 };
 
 function toOpenUIName(widgetType: string): string {

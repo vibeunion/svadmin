@@ -106,6 +106,7 @@
   let bodyEl = $state<HTMLElement | null>(null);
   let tableOpen = $state(false);
   let hasChartSvg = $state(false);
+  let exportFeedback = $state<string | null>(null);
   let size = $state<{ width: number; height: number }>({ width: 0, height: 0 });
   let innerSliderCount = $state(0);
 
@@ -395,6 +396,10 @@
 
   export function exportPng(): boolean {
     if (typeof document === 'undefined' || chartState !== 'ready' || tableOpen || !bodyEl) return false;
+    exportFeedback = null;
+    const taintFallbackText = activeLocale.toLowerCase().startsWith('zh')
+      ? 'PNG 导出失败：画布包含受限内容或浏览器安全限制'
+      : 'PNG export failed due to canvas security restrictions';
     const bg = resolveOpaqueBg();
     const childCanvas = bodyEl.querySelector('canvas');
     const svg = findChartSvg(bodyEl);
@@ -406,13 +411,22 @@
       out.height = h;
       const ctx = out.getContext('2d');
       if (!ctx) return false;
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, w, h);
-      ctx.drawImage(childCanvas, 0, 0, w, h);
-      out.toBlob?.((pngBlob) => {
-        if (pngBlob) triggerBlobDownload(pngBlob, `${exportFilename}.png`);
-      }, 'image/png');
-      return true;
+      try {
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(childCanvas, 0, 0, w, h);
+        out.toBlob?.((pngBlob) => {
+          if (pngBlob) {
+            triggerBlobDownload(pngBlob, `${exportFilename}.png`);
+          } else {
+            exportFeedback = taintFallbackText;
+          }
+        }, 'image/png');
+        return true;
+      } catch {
+        exportFeedback = taintFallbackText;
+        return false;
+      }
     }
     if (typeof XMLSerializer === 'undefined' || typeof Image === 'undefined') {
       return false;
@@ -442,14 +456,25 @@
           }
           ctx.drawImage(img, 0, 0, w, h);
           canvas.toBlob((pngBlob) => {
-            if (pngBlob) triggerBlobDownload(pngBlob, `${exportFilename}.png`);
+            if (pngBlob) {
+              triggerBlobDownload(pngBlob, `${exportFilename}.png`);
+            } else {
+              exportFeedback = taintFallbackText;
+            }
           }, 'image/png');
+        } else {
+          exportFeedback = taintFallbackText;
         }
+      } catch {
+        exportFeedback = taintFallbackText;
       } finally {
         URL.revokeObjectURL(url);
       }
     };
-    img.onerror = () => URL.revokeObjectURL(url);
+    img.onerror = () => {
+      exportFeedback = taintFallbackText;
+      URL.revokeObjectURL(url);
+    };
     img.src = url;
     return true;
   }
@@ -607,7 +632,7 @@
 >
   <div
     bind:this={bodyEl}
-    class="svadmin-chart-container__body"
+    class="svadmin-chart-container__body min-w-0 p-4"
     {dir}
     data-chart={chartId}
     data-chart-theme={theme}
@@ -645,6 +670,11 @@
       </div>
     {:else}
       {@render children?.()}
+    {/if}
+    {#if exportFeedback}
+      <div role="status" aria-live="polite" data-chart-export-status class="mt-2 rounded-sm border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-xs text-warning-foreground">
+        {exportFeedback}
+      </div>
     {/if}
   </div>
   {#if showBrush && innerSliderCount === 0 && data.length > 1 && chartState === 'ready' && !tableOpen}

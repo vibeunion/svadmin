@@ -6,6 +6,6 @@
   let { class: className, children, ...restProps }: HTMLAttributes<HTMLUListElement> & { children?: Snippet } = $props();
 </script>
 
-<ul data-slot="pagination-content" class={cn("svadmin-pagination-content", className)} {...restProps}>
+<ul data-slot="pagination-content" class={cn("svadmin-pagination-content m-0 flex list-none flex-row items-center gap-2 p-0", className)} {...restProps}>
   {@render children?.()}
 </ul>
