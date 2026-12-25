@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack, type Snippet } from 'svelte';
+  import { untrack } from 'svelte';
   import CheckTagGroup, { type CheckTagOption } from '../CheckTagGroup.svelte';
   import type { CheckableTagSize } from '../CheckableTag.svelte';
   import type { FormRule } from '../form-context.svelte.js';
@@ -38,9 +38,6 @@
     wrapperCol?: ProFormColProps | undefined;
     convertValue?: ProFormValueHook | undefined;
     transform?: ProFormValueHook | undefined;
-    addonBefore?: string | Snippet | undefined;
-    addonAfter?: string | Snippet | undefined;
-    formItemProps?: Record<string, unknown> | undefined;
     fieldProps?: Record<string, unknown> | undefined;
     onchange?: ((value: string | string[]) => void) | undefined;
     onChange?: ((value: string | string[]) => void) | undefined;
@@ -68,9 +65,6 @@
     wrapperCol,
     convertValue,
     transform,
-    addonBefore,
-    addonAfter,
-    formItemProps,
     fieldProps,
     onchange,
     onChange,
@@ -127,9 +121,6 @@
   {wrapperCol}
   {convertValue}
   {transform}
-  {addonBefore}
-  {addonAfter}
-  {formItemProps}
   {fieldProps}
   options={normalizedShellOptions}
   value={currentValue}
