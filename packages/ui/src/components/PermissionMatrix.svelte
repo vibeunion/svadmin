@@ -130,7 +130,7 @@
     </div>
 
     <!-- Left: Role Selector Sidebar -->
-    <div class="svadmin-permission-matrix__desktop-sidebar hidden w-64 shrink-0 flex-col rounded-lg border border-border bg-card p-4 shadow-sm lg:flex">
+    <div class="svadmin-permission-matrix__desktop-sidebar max-lg:[display:none] w-64 shrink-0 flex-col rounded-lg border border-border bg-card p-4 shadow-sm lg:flex">
       <h2 class="mb-4 px-2 text-sm font-semibold text-muted-foreground">{i18n.t('permissions.roles') || 'Roles'}</h2>
       <div class="space-y-1 flex-1 overflow-y-auto">
         {#each roles as role, _i (_i)}
