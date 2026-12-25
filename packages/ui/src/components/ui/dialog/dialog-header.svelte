@@ -13,7 +13,7 @@
 <div
 	bind:this={ref}
 	data-slot="dialog-header"
-	class={cn("svadmin-dialog-header", className)}
+	class={cn("svadmin-dialog-header shrink-0", className)}
 	{...restProps}
 >
 	{@render children?.()}

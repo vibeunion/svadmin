@@ -208,7 +208,8 @@ describe('Remaining visual style contract', () => {
     expect(rule('.svadmin-slider__mark')).toContain('font-size: 14px');
     expect(rule('.svadmin-slider__mark')).toContain('line-height: 1');
     expect(rule('.svadmin-dropdown-item:hover')).toContain('var(--svadmin-fill-2, var(--muted))');
-    expect(rule('[data-slot="tooltip-content"]')).toContain('var(--color-tooltip-bg, #1D2129)');
+    expect(css).toContain('--svadmin-tooltip-bg: var(--color-tooltip-bg, var(--popover));');
+    expect(rule('[data-slot="tooltip-content"]')).toContain('var(--svadmin-tooltip-bg, var(--popover))');
     expect(css).toContain('background-color: var(--danger-light-1, #FFECE8);');
     expect(css).not.toContain('font-size: 0.9375rem;');
     expect(css).not.toContain('font-size: 0.6875rem;');

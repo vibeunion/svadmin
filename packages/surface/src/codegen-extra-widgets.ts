@@ -1,13 +1,15 @@
 /**
- * Consolidated codegen dispatch for Horizon-25..38 enterprise Surface widgets,
+ * Consolidated codegen dispatch for Horizon-25..44 enterprise Surface widgets,
  * keeping `codegen-widgets.ts` comfortably below 750 lines.
  */
 
 import { renderCertCronMigrationRiskWidgetMarkup } from './codegen-cert-cron-widgets.js';
+import { renderCostZtSunsetCdcWidgetMarkup } from './codegen-cost-zt-sunset-cdc-widgets.js';
 import { renderDesignA11yBundleHandoffWidgetMarkup } from './codegen-design-a11y-widgets.js';
 import { renderDoraWafGpuFreezeWidgetMarkup } from './codegen-dora-waf-gpu-widgets.js';
 import { renderFinopsOncallDqModelWidgetMarkup } from './codegen-finops-oncall-dq-widgets.js';
 import { renderIndexShadowDriftDrWidgetMarkup } from './codegen-index-shadow-drift-widgets.js';
+import { renderSlsaDlqQuotaSearchWidgetMarkup } from './codegen-slsa-dlq-quota-widgets.js';
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
 import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
 import { renderGatewayMeshVectorRetentionWidgetMarkup } from './codegen-gateway-mesh-widgets.js';
@@ -48,6 +50,8 @@ export function renderExtendedSurfaceWidgetMarkup(
     renderSloSbomChaosEntitlementWidgetMarkup(widget, innerIndent, title) ??
     renderDoraWafGpuFreezeWidgetMarkup(widget, innerIndent, title) ??
     renderFinopsOncallDqModelWidgetMarkup(widget, innerIndent, title) ??
-    renderIndexShadowDriftDrWidgetMarkup(widget, innerIndent, title)
+    renderIndexShadowDriftDrWidgetMarkup(widget, innerIndent, title) ??
+    renderSlsaDlqQuotaSearchWidgetMarkup(widget, innerIndent, title) ??
+    renderCostZtSunsetCdcWidgetMarkup(widget, innerIndent, title)
   );
 }

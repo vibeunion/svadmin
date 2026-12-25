@@ -3,6 +3,7 @@
  * keeping `openui-consumer-channels.ts` modular and comfortably below 750 lines.
  */
 
+import { summarizeLateEnterpriseWidget } from './openui-consumer-late-lines.js';
 import { escapeNotificationHtml } from './openui-enterprise-channels.js';
 import type { SurfaceWidget } from './types.js';
 
@@ -692,5 +693,53 @@ export function summarizeExtendedEnterpriseWidget(
       html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
     };
   }
-  return null;
+  if (w.type === 'supply-chain-attestation-card') {
+    const arts = Array.isArray(p['artifacts']) ? p['artifacts'] : [];
+    const parts = arts
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['artifactName'] ?? '')} (SLSA ${String(it['slsaLevel'] ?? 'L1')} · ${String(it['gateStatus'] ?? 'verified')})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'queue-dead-letter-card') {
+    const qs = Array.isArray(p['queues']) ? p['queues'] : [];
+    const parts = qs
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['queueName'] ?? '')} (${String(it['deadLetterCount'] ?? 0)} msgs · ${String(it['failureClass'] ?? '')})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'tenant-quota-anomaly-card') {
+    const tens = Array.isArray(p['tenants']) ? p['tenants'] : [];
+    const parts = tens
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['tenantName'] ?? '')} (${String(it['burstRps'] ?? 0)}/${String(it['baselineRps'] ?? 0)} RPS · ${String(it['posture'] ?? 'isolated')})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'search-relevance-bench-card') {
+    const cohs = Array.isArray(p['cohorts']) ? p['cohorts'] : [];
+    const parts = cohs
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['cohortName'] ?? '')} (NDCG ${String(it['ndcgAt10'] ?? 0)} · ${String(it['verdict'] ?? 'optimal')})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  return summarizeLateEnterpriseWidget(w, title);
 }

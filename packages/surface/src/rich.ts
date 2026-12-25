@@ -38,6 +38,8 @@ import SloSbomChaosEntitlementSurfaceWidget from './components/SloSbomChaosEntit
 import DoraWafGpuFreezeSurfaceWidget from './components/DoraWafGpuFreezeSurfaceWidget.svelte';
 import FinopsOncallDqModelSurfaceWidget from './components/FinopsOncallDqModelSurfaceWidget.svelte';
 import IndexShadowDriftDrSurfaceWidget from './components/IndexShadowDriftDrSurfaceWidget.svelte';
+import SlsaDlqQuotaSearchSurfaceWidget from './components/SlsaDlqQuotaSearchSurfaceWidget.svelte';
+import CostZtSunsetCdcSurfaceWidget from './components/CostZtSunsetCdcSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -66,6 +68,8 @@ import { sloSbomChaosEntitlementWidgetDefinitions } from './slo-sbom-chaos-entit
 import { doraWafGpuFreezeWidgetDefinitions } from './dora-waf-gpu-freeze-definitions.js';
 import { finopsOncallDqModelWidgetDefinitions } from './finops-oncall-dq-model-definitions.js';
 import { indexShadowDriftDrWidgetDefinitions } from './index-shadow-drift-dr-definitions.js';
+import { slsaDlqQuotaSearchWidgetDefinitions } from './slsa-dlq-quota-search-definitions.js';
+import { costZtSunsetCdcWidgetDefinitions } from './cost-zt-sunset-cdc-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -262,6 +266,12 @@ export function createRichSurfaceCatalog(
   }
   for (const isdd of indexShadowDriftDrWidgetDefinitions) {
     components.set(isdd.type, IndexShadowDriftDrSurfaceWidget);
+  }
+  for (const sdqs of slsaDlqQuotaSearchWidgetDefinitions) {
+    components.set(sdqs.type, SlsaDlqQuotaSearchSurfaceWidget);
+  }
+  for (const czsc of costZtSunsetCdcWidgetDefinitions) {
+    components.set(czsc.type, CostZtSunsetCdcSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

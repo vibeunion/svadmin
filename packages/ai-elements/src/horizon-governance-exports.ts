@@ -1,0 +1,114 @@
+/**
+ * Extracted Horizon-38..44 enterprise AI governance, safety, and operations card exports,
+ * keeping `packages/ai-elements/src/horizon-exports.ts` comfortably below 800 lines.
+ */
+
+// Horizon-38 Lane 3: pure-Tailwind AgentHandoffCard & KnowledgeIngestionCard.
+export {
+  default as AgentHandoffCard,
+  computeAgentHandoffCardSummary,
+  type AgentHandoffCardProps,
+  type AgentHandoffHop,
+  type AgentHandoffProtocol,
+  type AgentHandoffSemanticSlot,
+  type AgentHandoffState,
+  type AgentHandoffSummary,
+  type AgentHandoffSummaryInput,
+} from './components/AgentHandoffCard.svelte';
+export {
+  default as KnowledgeIngestionCard,
+  computeKnowledgeIngestionSummary,
+  type KnowledgeDocumentEntry,
+  type KnowledgeDocumentStage,
+  type KnowledgeIngestionCardProps,
+  type KnowledgeIngestionSemanticSlot,
+  type KnowledgeIngestionStatus,
+  type KnowledgeIngestionSummary,
+  type KnowledgeIngestionSummaryInput,
+  type KnowledgePipelineKind,
+} from './components/KnowledgeIngestionCard.svelte';
+
+// Horizon-39 Lane 3: pure-Tailwind BatchInferenceJobCard.
+export {
+  default as BatchInferenceJobCard,
+  computeBatchInferenceSummary,
+  type BatchInferenceJobCardProps,
+  type BatchInferenceProvider,
+  type BatchInferenceSemanticSlot,
+  type BatchInferenceSlaWindow,
+  type BatchInferenceStatus,
+  type BatchInferenceSummary,
+  type BatchInferenceSummaryInput,
+  type BatchShardEntry,
+  type BatchShardState,
+} from './components/BatchInferenceJobCard.svelte';
+
+// Horizon-40 Lane 3: pure-Tailwind FineTuningJobCard.
+export {
+  default as FineTuningJobCard,
+  computeFineTuningJobSummary,
+  type FineTuningCheckpointEntry,
+  type FineTuningJobCardProps,
+  type FineTuningJobSummary,
+  type FineTuningMethod,
+  type FineTuningSemanticSlot,
+  type FineTuningStatus,
+  type FineTuningSummaryInput,
+} from './components/FineTuningJobCard.svelte';
+
+// Horizon-41 Lane 3: pure-Tailwind PolicyComplianceScorecard.
+export {
+  default as PolicyComplianceScorecard,
+  computePolicyComplianceSummary,
+  type PolicyComplianceControlItem,
+  type PolicyComplianceFramework,
+  type PolicyComplianceScorecardProps,
+  type PolicyComplianceSemanticSlot,
+  type PolicyComplianceSummary,
+  type PolicyComplianceSummaryInput,
+  type PolicyComplianceVerdict,
+  type PolicyControlStatus,
+} from './components/PolicyComplianceScorecard.svelte';
+
+// Horizon-42 Lane 3: pure-Tailwind RedTeamCampaignCard.
+export {
+  default as RedTeamCampaignCard,
+  computeRedTeamCampaignSummary,
+  type RedTeamAttackSuite,
+  type RedTeamCampaignCardProps,
+  type RedTeamCampaignPosture,
+  type RedTeamCampaignSummary,
+  type RedTeamCampaignSummaryInput,
+  type RedTeamProbeOutcome,
+  type RedTeamProbeSeverity,
+  type RedTeamProbeVectorItem,
+  type RedTeamSemanticSlot,
+} from './components/RedTeamCampaignCard.svelte';
+
+// Horizon-43 Lane 3: pure-Tailwind DlpRedactionAuditCard.
+export {
+  default as DlpRedactionAuditCard,
+  computeDlpRedactionSummary,
+  type DlpPolicyProfile,
+  type DlpRedactionAuditCardProps,
+  type DlpRedactionSemanticSlot,
+  type DlpRedactionSpanItem,
+  type DlpRedactionSummary,
+  type DlpRedactionSummaryInput,
+  type DlpSpanAction,
+  type DlpTurnPosture,
+} from './components/DlpRedactionAuditCard.svelte';
+
+// Horizon-44 Lane 3: pure-Tailwind AiCircuitBreakerFallbackCard.
+export {
+  default as AiCircuitBreakerFallbackCard,
+  computeAiCircuitBreakerSummary,
+  type AiCircuitBreakerFallbackCardProps,
+  type AiCircuitBreakerSemanticSlot,
+  type AiCircuitBreakerSummary,
+  type AiCircuitBreakerSummaryInput,
+  type AiCircuitState,
+  type AiFailoverPolicyMode,
+  type AiFleetAvailabilityPosture,
+  type AiUpstreamEndpointHealth,
+} from './components/AiCircuitBreakerFallbackCard.svelte';

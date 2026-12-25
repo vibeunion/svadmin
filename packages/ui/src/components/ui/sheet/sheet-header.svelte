@@ -15,7 +15,7 @@
 <div
 	bind:this={ref}
 	data-slot="sheet-header"
-	class={cn("svadmin-sheet-header", className)}
+	class={cn("svadmin-sheet-header shrink-0", className)}
 	{...restProps}
 >
 	{@render children?.()}

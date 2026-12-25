@@ -232,7 +232,7 @@
 
 {#if isFileInput}
 	<div
-		class={cn("svadmin-file-input", anatomy.classes.wrapper, className)}
+		class={cn("svadmin-file-input relative h-9 w-full min-w-0", anatomy.classes.wrapper, className)}
 		style={joinInlineStyles(typeof styleProp === 'string' ? styleProp : undefined, anatomy.styles.wrapper)}
 		data-disabled={effectiveDisabled ? "true" : undefined}
 		data-input-state={inputState}
@@ -246,7 +246,7 @@
 			aria-invalid={ariaInvalid}
 			aria-busy={inputState === "loading" ? "true" : undefined}
 			style={anatomy.styles.input}
-			class={cn("svadmin-input", anatomy.classes.input)}
+			class={cn("svadmin-input absolute inset-0 z-1 h-full cursor-pointer appearance-none border-0 p-0 opacity-0", anatomy.classes.input)}
 			type="file"
 			bind:files
 			{...attributes}
@@ -254,9 +254,9 @@
 			onblur={handleBlur}
 			onselect={handleSelect}
 		/>
-		<span class="svadmin-file-input__visual" aria-hidden="true">
-			<span class="svadmin-file-input__button">{i18n.t("common.chooseFile")}</span>
-			<span class="svadmin-file-input__name">{selectedFileLabel}</span>
+		<span class="svadmin-file-input__visual pointer-events-none flex size-full items-center gap-3 overflow-hidden rounded-sm border border-border bg-card py-1 ps-1 pe-3 text-muted-foreground shadow-[var(--shadow-control)] transition-colors" aria-hidden="true">
+			<span class="svadmin-file-input__button inline-flex h-7 shrink-0 items-center rounded-md border border-border/60 bg-muted px-2.5 text-xs whitespace-nowrap text-foreground">{i18n.t("common.chooseFile")}</span>
+			<span class="svadmin-file-input__name truncate">{selectedFileLabel}</span>
 		</span>
 	</div>
 {:else if hasWrapper}
@@ -285,7 +285,7 @@
 		{#if allowClear && filled && !effectiveDisabled}
 			<button
 				type="button"
-				class="svadmin-input-clear"
+				class="svadmin-input-clear ms-1 inline-flex shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-xs leading-none text-muted-foreground hover:text-foreground"
 				aria-label={clearInputLabel}
 				onclick={clearInput}
 			>

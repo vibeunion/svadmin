@@ -164,7 +164,7 @@
 </script>
 
 <div
-  class="svadmin-field"
+  class="svadmin-field flex flex-col"
   data-svadmin-field
   data-svadmin-field-key={field.key}
 >

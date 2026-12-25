@@ -11,6 +11,6 @@
 
 <AlertDialogPrimitive.Overlay
 	bind:ref
-	class={cn("svadmin-alert-dialog-overlay", className)}
+	class={cn("svadmin-alert-dialog-overlay fixed inset-0 z-[var(--svadmin-z-index-base,1000)] isolate backdrop-blur-none", className)}
 	{...restProps}
 />

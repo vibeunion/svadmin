@@ -8,7 +8,10 @@
 <label
   bind:this={ref}
   data-slot="label"
-  class={cn("svadmin-label", className)}
+  class={cn(
+    "svadmin-label flex items-center gap-2 text-sm leading-none font-medium text-foreground select-none data-[disabled=true]:cursor-not-allowed data-[disabled=true]:text-[var(--svadmin-text-4)]",
+    className,
+  )}
   {...restProps}
 >
   {@render children?.()}
