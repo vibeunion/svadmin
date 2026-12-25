@@ -6,12 +6,6 @@ import { describe, expect, it } from 'vitest';
 const root = dirname(fileURLToPath(import.meta.url));
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 
-function block(source: string, selector: string): string {
-  const start = source.indexOf(selector);
-  expect(start, selector).toBeGreaterThan(-1);
-  return source.slice(start, source.indexOf('}', start));
-}
-
 describe('Official panel metrics for calendar, date, image, and QR status', () => {
   it('uses the calendar panel circle, today dot, and text-4 disabled day', () => {
     const source = read('components/Calendar.svelte');

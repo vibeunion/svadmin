@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack, type Snippet } from 'svelte';
+  import { untrack } from 'svelte';
   import TagsInput, { type TagsInputChangeMeta, type TagsInputValidationResult } from '../TagsInput.svelte';
   import type { FormRule } from '../form-context.svelte.js';
   import type { ProFormColProps } from '../auto-form-pro-utils.js';
@@ -35,9 +35,6 @@
     colProps?: ProFormColProps | undefined;
     labelCol?: ProFormColProps | undefined;
     wrapperCol?: ProFormColProps | undefined;
-    addonBefore?: string | Snippet | undefined;
-    addonAfter?: string | Snippet | undefined;
-    formItemProps?: Record<string, unknown> | undefined;
     fieldProps?: Record<string, unknown> | undefined;
     onchange?: ((value: string[], meta: TagsInputChangeMeta) => void) | undefined;
   }
@@ -63,9 +60,6 @@
     colProps,
     labelCol,
     wrapperCol,
-    addonBefore,
-    addonAfter,
-    formItemProps,
     fieldProps,
     onchange,
   }: Props = $props();
@@ -101,9 +95,6 @@
   {colProps}
   {labelCol}
   {wrapperCol}
-  {addonBefore}
-  {addonAfter}
-  {formItemProps}
   {fieldProps}
   value={currentValue}
 >
