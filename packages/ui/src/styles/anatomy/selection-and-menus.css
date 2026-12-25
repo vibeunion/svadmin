@@ -637,4 +637,26 @@
     }
   }
 }
+
+@supports (appearance: base-select) {
+  .svadmin-base-select,
+  .svadmin-base-select::picker(select) {
+    appearance: base-select;
+  }
+  .svadmin-base-select::picker(select) {
+    margin-block-start: 0.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 0.5rem);
+    background: var(--popover, var(--card));
+    color: var(--popover-foreground, var(--foreground));
+    padding: 0.25rem;
+    box-shadow: var(--svadmin-shadow-popup, var(--shadow-overlay));
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 140ms ease-out, transform 140ms ease-out, display 140ms allow-discrete, overlay 140ms allow-discrete;
+  }
+  @starting-style {
+    .svadmin-base-select::picker(select) { opacity: 0; transform: translateY(-4px); }
+  }
+}
 }

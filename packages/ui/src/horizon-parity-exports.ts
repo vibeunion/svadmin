@@ -164,3 +164,81 @@ export { default as ProFormSearchSelect } from './components/pro-form/ProFormSel
 export { default as ProFormDateRange } from './components/pro-form/ProFormDateRangePicker.svelte';
 export { default as ProFormDateTimeRange } from './components/pro-form/ProFormDateTimeRangePicker.svelte';
 export { default as ProFormTimeRange } from './components/pro-form/ProFormTimeRangePicker.svelte';
+
+// Horizon-43 Enterprise UI & ProForm parity exports (SecretInput, KeyValueInput, CronInput, ProFormSecret, ProFormKeyValue, ProFormCron & Segmented/BadgeRibbon/TagInput aliases)
+export {
+  default as SecretInput,
+  maskSecretPreview,
+  type SecretInputProps,
+} from './components/SecretInput.svelte';
+export {
+  default as KeyValueInput,
+  type KeyValueEntry,
+  type KeyValueInputProps,
+} from './components/KeyValueInput.svelte';
+export {
+  default as CronInput,
+  DEFAULT_CRON_PRESETS,
+  validatePosixCron5,
+  type CronInputProps,
+  type CronPresetOption,
+  type CronValidationResult,
+} from './components/CronInput.svelte';
+export {
+  default as ProFormSecret,
+  type ProFormSecretProps,
+} from './components/pro-form/ProFormSecret.svelte';
+export {
+  default as ProFormKeyValue,
+  type ProFormKeyValueProps,
+} from './components/pro-form/ProFormKeyValue.svelte';
+export {
+  default as ProFormCron,
+  type ProFormCronProps,
+} from './components/pro-form/ProFormCron.svelte';
+export { default as Segmented } from './components/SegmentedControl.svelte';
+export { default as TagInput } from './components/TagsInput.svelte';
+
+// Horizon-44 Enterprise UI & ProForm parity exports (CidrInput, DurationInput, SemverInput, ProFormCidr, ProFormDuration, ProFormSemver & ProFormColor alias)
+export {
+  default as CidrInput,
+  DEFAULT_CIDR_PRESETS,
+  parseCidrBlock,
+  type CidrAddressScope,
+  type CidrInputProps,
+  type CidrIpVersion,
+  type CidrPresetOption,
+  type CidrValidationResult,
+} from './components/CidrInput.svelte';
+export {
+  default as DurationInput,
+  DEFAULT_DURATION_PRESETS,
+  DURATION_UNIT_MULTIPLIERS,
+  formatDurationCanonical,
+  parseDurationToMs,
+  type DurationInputProps,
+  type DurationPresetOption,
+  type DurationUnit,
+} from './components/DurationInput.svelte';
+export {
+  default as SemverInput,
+  bumpSemverTag,
+  parseSemverTag,
+  type SemverBumpPart,
+  type SemverInputProps,
+  type SemverReleaseChannel,
+  type SemverValidationResult,
+} from './components/SemverInput.svelte';
+export {
+  default as ProFormCidr,
+  type ProFormCidrProps,
+} from './components/pro-form/ProFormCidr.svelte';
+export {
+  default as ProFormDuration,
+  type ProFormDurationProps,
+} from './components/pro-form/ProFormDuration.svelte';
+export {
+  default as ProFormSemver,
+  type ProFormSemverProps,
+} from './components/pro-form/ProFormSemver.svelte';
+export { default as ProFormColor } from './components/pro-form/ProFormColorPicker.svelte';

@@ -611,8 +611,8 @@
             }
           }}
         >
-          <div class="svadmin-color-panel__sv-white absolute inset-0 rtl:[background:linear-gradient(to_left,var(--svadmin-text-white,Canvas),transparent)]"></div>
-          <div class="svadmin-color-panel__sv-black absolute inset-0"></div>
+          <div class="svadmin-color-panel__sv-white absolute inset-0 [background:linear-gradient(to_right,var(--svadmin-color-gamut-white,Canvas),transparent)] rtl:[background:linear-gradient(to_left,var(--svadmin-color-gamut-white,Canvas),transparent)]"></div>
+          <div class="svadmin-color-panel__sv-black absolute inset-0 [background:linear-gradient(to_top,var(--svadmin-color-gamut-black,CanvasText),transparent)]"></div>
           <span
             class="pointer-events-none absolute h-3 w-3 -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--svadmin-text-white,Canvas)] shadow"
             style={`inset-inline-start: ${hsva.s}%; top: ${100 - hsva.v}%;`}
@@ -628,7 +628,7 @@
               max="360"
               value={hsva.h}
               data-svadmin-color-hue
-              class="svadmin-color-panel__hue w-full"
+              class="svadmin-color-panel__hue h-2.5 w-full appearance-none rounded-full [background:linear-gradient(to_right,var(--svadmin-color-gamut-hue-stops))] rtl:[background:linear-gradient(to_left,var(--svadmin-color-gamut-hue-stops))]"
               oninput={(e) => commitHsva({ ...hsva, h: Number((e.currentTarget as HTMLInputElement).value) }, format, { recordRecent: false, complete: false })}
               onchange={(e) => commitHsva({ ...hsva, h: Number((e.currentTarget as HTMLInputElement).value) }, format, { recordRecent: true, complete: true })}
             />
@@ -643,7 +643,7 @@
                 step="0.01"
                 value={hsva.a}
                 data-svadmin-color-alpha
-                class="svadmin-color-panel__alpha w-full"
+                class="svadmin-color-panel__alpha h-2.5 w-full appearance-none rounded-full [background:linear-gradient(to_right,transparent,var(--foreground))] rtl:[background:linear-gradient(to_left,transparent,var(--foreground))]"
                 oninput={(e) => commitHsva({ ...hsva, a: Number((e.currentTarget as HTMLInputElement).value) }, format, { recordRecent: false, complete: false })}
                 onchange={(e) => commitHsva({ ...hsva, a: Number((e.currentTarget as HTMLInputElement).value) }, format, { recordRecent: true, complete: true })}
               />

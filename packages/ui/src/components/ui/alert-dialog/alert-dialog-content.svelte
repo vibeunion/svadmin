@@ -11,6 +11,13 @@
 	} from "../../../semantic-anatomy.js";
 	import { useComponentConfig } from "../../component-config.js";
 	import { buildWatermarkOverlayStyle, getWatermarkContext } from "../../watermark-context.js";
+	import {
+		acquireBodyScrollLock,
+		isTopmostOverlayLayer,
+		markSuppressedLowerEscape,
+		pushOverlayEscapeLayer,
+		subscribeOverlayEscapeLayers,
+	} from "../../scroll-lock.js";
 
 	let {
 		ref = $bindable(null),
@@ -19,6 +26,9 @@
 		style,
 		class: className,
 		portalProps,
+		preventScroll: preventScrollProp = undefined,
+		escapeKeydownBehavior: escapeKeydownBehaviorProp = undefined,
+		onEscapeKeydown: userOnEscapeKeydown = undefined,
 		children,
 		...restProps
 	}: WithoutChildrenOrChild<AlertDialogPrimitive.ContentProps> & {
@@ -43,6 +53,51 @@
 			styles,
 		}),
 	);
+
+	let overlayStackTick = $state(0);
+	const alertDialogLayerToken = Symbol("svadmin-alert-dialog-layer");
+	const effectivePreventScroll = $derived(preventScrollProp ?? true);
+	const isAlertDialogTopmost = $derived.by(() => {
+		void overlayStackTick;
+		return isTopmostOverlayLayer(alertDialogLayerToken);
+	});
+
+	$effect(() => {
+		return subscribeOverlayEscapeLayers(() => {
+			overlayStackTick += 1;
+		});
+	});
+
+	function trackOpen(_node: HTMLElement, isOpen: boolean) {
+		let releaseScrollLock: (() => void) | null = null;
+		let releaseEscapeLayer: (() => void) | null = null;
+
+		const syncLocks = (active: boolean) => {
+			if (active) {
+				if (effectivePreventScroll && !releaseScrollLock) {
+					releaseScrollLock = acquireBodyScrollLock();
+				}
+				if (!releaseEscapeLayer) {
+					releaseEscapeLayer = pushOverlayEscapeLayer(alertDialogLayerToken);
+				}
+			} else {
+				releaseScrollLock?.();
+				releaseScrollLock = null;
+				releaseEscapeLayer?.();
+				releaseEscapeLayer = null;
+			}
+		};
+
+		syncLocks(isOpen);
+		return {
+			update(nextOpen: boolean) {
+				syncLocks(nextOpen);
+			},
+			destroy() {
+				syncLocks(false);
+			},
+		};
+	}
 </script>
 
 <AlertDialogPortal {...portalProps}>
@@ -53,24 +108,38 @@
 	<AlertDialogPrimitive.Content
 		bind:ref
 		data-watermark-inherit={watermarkOverlayStyle ? "true" : undefined}
+		preventScroll={false}
 		trapFocus={restProps.trapFocus ?? config.focusLock ?? true}
+		escapeKeydownBehavior={!isAlertDialogTopmost ? "close" : (escapeKeydownBehaviorProp ?? "close")}
+		onEscapeKeydown={(event) => {
+			if (!isTopmostOverlayLayer(alertDialogLayerToken)) {
+				event.preventDefault();
+				markSuppressedLowerEscape();
+				return;
+			}
+			userOnEscapeKeydown?.(event);
+		}}
 		class={cn(
-			"svadmin-alert-dialog-content",
+			"svadmin-alert-dialog-content fixed top-1/2 left-1/2 z-[var(--svadmin-z-index-popup,calc(var(--svadmin-z-index-base,1000)+1))] grid w-full max-w-lg -translate-x-1/2 -translate-y-1/2 gap-0 rounded-md border border-border bg-card p-0 text-foreground shadow-[var(--svadmin-shadow-overlay)]",
 			slotMap.classes.content,
 			className,
 		)}
 		style={slotMap.styles.content}
 		{...restProps}
 	>
-		{@render children?.()}
-		{#if watermarkOverlayStyle}
-			<div
-				data-svadmin-watermark
-				data-svadmin-watermark-overlay="true"
-				aria-hidden="true"
-				class="pointer-events-none absolute inset-0 select-none"
-				style={watermarkOverlayStyle}
-			></div>
-		{/if}
+		{#snippet child({ props, open: dialogOpen })}
+			<div {...props} use:trackOpen={dialogOpen}>
+				{@render children?.()}
+				{#if watermarkOverlayStyle}
+					<div
+						data-svadmin-watermark
+						data-svadmin-watermark-overlay="true"
+						aria-hidden="true"
+						class="pointer-events-none absolute inset-0 select-none"
+						style={watermarkOverlayStyle}
+					></div>
+				{/if}
+			</div>
+		{/snippet}
 	</AlertDialogPrimitive.Content>
 </AlertDialogPortal>

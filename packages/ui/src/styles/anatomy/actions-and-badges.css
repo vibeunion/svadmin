@@ -580,25 +580,7 @@
   border-radius: 9999px;
 }
 
-.svadmin-button-group > :is([data-slot="button"], .svadmin-button):not(:first-child):not(:last-child) {
-  border-radius: 0;
-}
-.svadmin-button-group[data-direction="horizontal"] > :is([data-slot="button"], .svadmin-button):first-child:not(:last-child) {
-  border-start-end-radius: 0;
-  border-end-end-radius: 0;
-}
-.svadmin-button-group[data-direction="horizontal"] > :is([data-slot="button"], .svadmin-button):last-child:not(:first-child) {
-  border-start-start-radius: 0;
-  border-end-start-radius: 0;
-}
-.svadmin-button-group[data-direction="vertical"] > :is([data-slot="button"], .svadmin-button):first-child:not(:last-child) {
-  border-end-start-radius: 0;
-  border-end-end-radius: 0;
-}
-.svadmin-button-group[data-direction="vertical"] > :is([data-slot="button"], .svadmin-button):last-child:not(:first-child) {
-  border-start-start-radius: 0;
-  border-start-end-radius: 0;
-}
+
 
 :is([data-slot="button"], .svadmin-button):is([data-variant="link"], .svadmin-button--link, [data-variant="text"], .svadmin-button--text):is(:disabled, [aria-disabled="true"], [data-disabled]),
 :is([data-svadmin-button], .svadmin-button):is([data-variant="link"], .svadmin-button--link, [data-variant="text"], .svadmin-button--text):is(:disabled, [aria-disabled="true"], [data-disabled]) {
@@ -703,14 +685,4 @@
   color: var(--success);
 }
 
-.svadmin-avatar {
-  display: flex;
-  flex-shrink: 0;
-  overflow: hidden;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-}
-
-.svadmin-avatar[data-size="default"] { width: 2.5rem; height: 2.5rem; }
 }

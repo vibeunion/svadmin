@@ -19,6 +19,7 @@
   import { formLayoutStyle } from './auto-form-values.js';
   import {
     applyProFormTransforms,
+    deleteProFormPathValue,
     getProFormPathValue,
     hasProFormPathValue,
     normalizeProFormFieldName,
@@ -289,7 +290,9 @@
           const entry = modalConverts.get(k);
           const initVal = getProFormPathValue(initialValues, n);
           next = setProFormPathValue(next, n, entry ? entry.fn(initVal, next) : initVal);
-        } else if (!Array.isArray(n)) Reflect.deleteProperty(next, k);
+        } else {
+          next = deleteProFormPathValue(next, n);
+        }
         Reflect.deleteProperty(nextErr, k);
       }
       modalValues = next;
@@ -442,6 +445,7 @@
   $effect(() => {
     if (open === lastOpen) return;
     const opening = open && lastOpen === false;
+    const closing = !open && lastOpen === true;
     lastOpen = open;
     resetRequestState();
     if (opening || open) {
@@ -462,6 +466,13 @@
         });
       }
       focusFirstField();
+    } else if (closing && destroyOnClose) {
+      untrack(() => {
+        modalConvertedKeys.clear();
+        modalValues = applyModalConverts({ ...initialValues });
+        modalErrors = {};
+      });
+      formElement?.reset();
     }
   });
 
@@ -607,9 +618,9 @@
     </Dialog.Trigger>
   {/if}
 
-  <Dialog.Content closeOnOverlayClick={maskClosable} {size} loading={busy} {draggable} {fullscreenable} bind:fullscreen {classNames} styles={slotStyles} class={cn('svadmin-dialog-form', widthClass, className)} style={widthStyle}>
+  <Dialog.Content closeOnOverlayClick={maskClosable} {size} loading={busy} {draggable} {fullscreenable} bind:fullscreen {classNames} styles={slotStyles} class={cn('svadmin-dialog-form flex flex-col overflow-hidden', widthClass, className)} style={widthStyle}>
     {#if resourceName && !children && !quickFields}
-      <div class="svadmin-dialog-form__body">
+      <div class="svadmin-dialog-form__body flex min-h-0 max-h-full flex-1 flex-col gap-4 overflow-hidden">
         <Dialog.Header class={anatomy.classes.header} style={anatomy.styles.header}>
           <Dialog.Title>{title}</Dialog.Title>
           {#if description}
@@ -645,7 +656,7 @@
         data-layout={layout}
         data-label-align={labelAlign}
         style={formLayoutStyle(labelWidth, labelCol?.span)}
-        class="svadmin-dialog-form__body"
+        class="svadmin-dialog-form__body flex min-h-0 max-h-full flex-1 flex-col gap-4 overflow-hidden"
       >
         <Dialog.Header class={anatomy.classes.header} style={anatomy.styles.header}>
           <Dialog.Title>{title}</Dialog.Title>

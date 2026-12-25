@@ -322,5 +322,54 @@ export {
   type AlertBannerProps,
   type AlertBannerTone,
 } from '../components/AlertBanner.svelte';
+export {
+  default as SecretInput,
+  maskSecretPreview,
+  type SecretInputProps,
+} from '../components/SecretInput.svelte';
+export {
+  default as KeyValueInput,
+  type KeyValueEntry,
+  type KeyValueInputProps,
+} from '../components/KeyValueInput.svelte';
+export {
+  default as CronInput,
+  DEFAULT_CRON_PRESETS,
+  validatePosixCron5,
+  type CronInputProps,
+  type CronPresetOption,
+  type CronValidationResult,
+} from '../components/CronInput.svelte';
+export { default as Segmented } from '../components/SegmentedControl.svelte';
+export { default as TagInput } from '../components/TagsInput.svelte';
+export {
+  default as CidrInput,
+  DEFAULT_CIDR_PRESETS,
+  parseCidrBlock,
+  type CidrAddressScope,
+  type CidrInputProps,
+  type CidrIpVersion,
+  type CidrPresetOption,
+  type CidrValidationResult,
+} from '../components/CidrInput.svelte';
+export {
+  default as DurationInput,
+  DEFAULT_DURATION_PRESETS,
+  DURATION_UNIT_MULTIPLIERS,
+  formatDurationCanonical,
+  parseDurationToMs,
+  type DurationInputProps,
+  type DurationPresetOption,
+  type DurationUnit,
+} from '../components/DurationInput.svelte';
+export {
+  default as SemverInput,
+  bumpSemverTag,
+  parseSemverTag,
+  type SemverBumpPart,
+  type SemverInputProps,
+  type SemverReleaseChannel,
+  type SemverValidationResult,
+} from '../components/SemverInput.svelte';
 export * from '../semantic-anatomy.js';
 export * from '../virtual-window.js';

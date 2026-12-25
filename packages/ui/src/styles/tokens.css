@@ -162,6 +162,10 @@
   --svadmin-palette-gray-1: var(--color-gray-1);
   --svadmin-palette-gray-3: var(--color-gray-3);
   --svadmin-palette-gray-6: var(--color-gray-6);
+  --svadmin-tooltip-bg: var(--color-tooltip-bg, var(--popover));
+  --svadmin-color-gamut-white: #FFFFFF;
+  --svadmin-color-gamut-black: #000000;
+  --svadmin-color-gamut-hue-stops: #FF0000, #FFFF00, #00FF00, #00FFFF, #0000FF, #FF00FF, #FF0000;
 }
 
 .dark,

@@ -106,7 +106,7 @@ const textareaRecipeStyles = tv({ base: "svadmin-textarea" });
 
 const cardRecipeStyles = tv({
   slots: {
-    root: "svadmin-card",
+    root: "svadmin-card flex flex-col gap-4 overflow-hidden rounded-md border border-border bg-card py-[var(--svadmin-card-padding,1rem)] px-0 text-sm text-card-foreground shadow-[var(--svadmin-shadow-surface)] data-[bordered=false]:border-0 data-[bordered=false]:shadow-none data-[size=sm]:gap-3 data-[size=sm]:py-3",
     cover: "svadmin-card__cover overflow-hidden",
     header: "flex flex-row items-center justify-between pb-2",
     title: "svadmin-card-title text-[length:var(--svadmin-text-section)] leading-[1.5] font-medium tracking-normal text-card-foreground in-data-[size=sm]:text-sm",
@@ -117,10 +117,10 @@ const cardRecipeStyles = tv({
   variants: {
     size: {
       default: {},
-      sm: { root: "svadmin-card--small" },
+      sm: { root: "svadmin-card--small gap-3 py-3" },
     },
     hoverable: {
-      true: { root: "svadmin-card--hoverable" },
+      true: { root: "svadmin-card--hoverable cursor-pointer transition-[box-shadow,border-color] duration-150 ease-out hover:border-ring hover:shadow-[var(--svadmin-shadow-surface-hover)]" },
       false: {},
     },
     bordered: {
@@ -128,11 +128,11 @@ const cardRecipeStyles = tv({
       false: { root: "border-0 shadow-none" },
     },
     hasCover: {
-      true: { root: "svadmin-card--has-cover" },
+      true: { root: "svadmin-card--has-cover pt-0" },
       false: {},
     },
     hasActions: {
-      true: { root: "svadmin-card--has-actions" },
+      true: { root: "svadmin-card--has-actions pb-0" },
       false: {},
     },
   },
@@ -190,34 +190,34 @@ const tabsRecipeStyles = tv({
 
 const dialogRecipeStyles = tv({
   slots: {
-    overlay: "svadmin-dialog-overlay",
-    content: "svadmin-dialog-content",
+    overlay: "svadmin-dialog-overlay fixed inset-0 z-[var(--svadmin-z-index-base,1000)] isolate backdrop-blur-none",
+    content: "svadmin-dialog-content fixed top-1/2 left-1/2 flex w-full flex-col gap-0 overflow-hidden rounded-md bg-card p-0 text-foreground outline-none",
     loading: "svadmin-dialog-loading absolute inset-0 z-10 flex items-center justify-center bg-background/70",
-    fullscreen: "svadmin-dialog-fullscreen",
+    fullscreen: "svadmin-dialog-fullscreen absolute top-2 end-10",
     close: "svadmin-dialog-dismiss absolute top-[10px] end-[12px]",
   },
 });
 
 const sheetRecipeStyles = tv({
   slots: {
-    overlay: "svadmin-sheet-overlay",
-    panel: "svadmin-sheet-panel transition-[transform,opacity] duration-[var(--svadmin-motion-normal,220ms)] ease-[var(--svadmin-motion-easing,cubic-bezier(0.16,1,0.3,1))] data-[state=open]:data-[side=right]:animate-sv-sheet-enter-right data-[state=open]:data-[side=left]:animate-sv-sheet-enter-left data-[state=open]:data-[side=top]:animate-sv-sheet-enter-top data-[state=open]:data-[side=bottom]:animate-sv-sheet-enter-bottom data-[state=closed]:opacity-0 data-[state=closed]:pointer-events-none motion-reduce:transition-none motion-reduce:animate-none",
-    content: "svadmin-sheet-content",
-    resizeHandle: "svadmin-sheet-resize-handle",
+    overlay: "svadmin-sheet-overlay fixed inset-0 z-[var(--svadmin-z-index-base,1000)] isolate backdrop-blur-none",
+    panel: "svadmin-sheet-panel fixed box-border flex h-full w-3/4 max-w-sm flex-col gap-0 bg-card p-0 text-foreground shadow-[var(--svadmin-shadow-overlay)] transition-[transform,opacity] duration-[var(--svadmin-motion-normal,220ms)] ease-[var(--svadmin-motion-easing,cubic-bezier(0.16,1,0.3,1))] data-[state=open]:data-[side=right]:animate-sv-sheet-enter-right data-[state=open]:data-[side=left]:animate-sv-sheet-enter-left data-[state=open]:data-[side=top]:animate-sv-sheet-enter-top data-[state=open]:data-[side=bottom]:animate-sv-sheet-enter-bottom data-[state=closed]:opacity-0 data-[state=closed]:pointer-events-none motion-reduce:transition-none motion-reduce:animate-none",
+    content: "svadmin-sheet-content flex flex-1 min-h-0 flex-col gap-0 p-0",
+    resizeHandle: "svadmin-sheet-resize-handle absolute z-5 touch-none",
     loading: "absolute inset-0 z-20 flex items-center justify-center bg-background/70",
-    close: "svadmin-sheet-close",
+    close: "svadmin-sheet-close absolute top-[14px] end-4 cursor-pointer rounded-xs border-0 bg-transparent p-1 text-inherit opacity-70 transition-opacity hover:opacity-100",
   },
 });
 
 const inputRecipeStyles = tv({
   slots: {
-    wrapper: "svadmin-input-wrapper flex items-center",
+    wrapper: "svadmin-input-wrapper inline-flex w-full min-w-0 items-center px-3 text-sm text-foreground outline-none shadow-none data-[has-addon-before=true]:ps-0 data-[has-addon-before=true]:overflow-hidden data-[has-addon-after=true]:pe-0 data-[has-addon-after=true]:overflow-hidden",
     input: "svadmin-input",
-    prefix: "svadmin-input-prefix",
-    suffix: "svadmin-input-suffix",
-    addonBefore: "svadmin-input-addon-before",
-    addonAfter: "svadmin-input-addon-after",
-    count: "svadmin-input-count px-2 text-[11px] tabular-nums text-muted-foreground",
+    prefix: "svadmin-input-prefix me-3 inline-flex shrink-0 select-none items-center whitespace-nowrap text-muted-foreground",
+    suffix: "svadmin-input-suffix ms-3 inline-flex shrink-0 select-none items-center whitespace-nowrap text-muted-foreground",
+    addonBefore: "svadmin-input-addon-before me-0 inline-flex h-full shrink-0 items-center border-0 rounded-none bg-[var(--svadmin-fill-3,var(--muted))] px-3 text-[length:var(--svadmin-text-body)] whitespace-nowrap text-muted-foreground",
+    addonAfter: "svadmin-input-addon-after ms-0 inline-flex h-full shrink-0 items-center border-0 rounded-none bg-[var(--svadmin-fill-3,var(--muted))] px-3 text-[length:var(--svadmin-text-body)] whitespace-nowrap text-muted-foreground",
+    count: "svadmin-input-count px-2 text-[11px] tabular-nums text-muted-foreground data-[limit-state=error]:text-destructive",
   },
   variants: {
     wrapped: {
