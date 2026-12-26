@@ -111,6 +111,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'lancedb-ivf-pq-recall-drift-card',
   'redpanda-rack-partition-skew-card',
   'coredns-upstream-servfail-card',
+  'clickhouse-merge-parts-backlog-card',
+  'vitess-vreplication-lag-card',
+  'cockroachdb-range-lease-skew-card',
+  'ray-cluster-autoscaler-pending-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -260,6 +264,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'lancedb-ivf-pq-recall-drift-card',
   'redpanda-rack-partition-skew-card',
   'coredns-upstream-servfail-card',
+  'clickhouse-merge-parts-backlog-card',
+  'vitess-vreplication-lag-card',
+  'cockroachdb-range-lease-skew-card',
+  'ray-cluster-autoscaler-pending-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

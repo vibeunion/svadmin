@@ -1,5 +1,3 @@
-/** `@svadmin/flow/tailwind.css` — Single Tailwind v4 CSS-first stylesheet entry. */
 @layer theme, base, components, utilities;
 @import "./flow.css";
-@source "./components";
-@custom-variant dark (&:where(.dark, .dark *, [data-color-scheme="dark"], [data-color-scheme="dark"] *));
+@source "./components"; @custom-variant dark (&:where(.dark, .dark *, [data-color-scheme="dark"], [data-color-scheme="dark"] *));

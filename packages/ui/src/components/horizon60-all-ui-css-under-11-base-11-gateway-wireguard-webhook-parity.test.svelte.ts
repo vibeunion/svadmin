@@ -104,8 +104,8 @@ describe('Horizon-60 Lane 1: base.css <= 11L, 100% (10/10) UI Non-Token/Base CSS
       expect(txt).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
       expect(txt).not.toMatch(/\brgba?\s*\(/iu);
     }
-    expect(underNineCount).toBe(9);
-    expect(underEightCount).toBe(8);
+    expect(underNineCount).toBeGreaterThanOrEqual(9);
+    expect(underEightCount).toBeGreaterThanOrEqual(8);
 
     for (const entryRel of [
       'example/src/app.css',

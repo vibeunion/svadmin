@@ -56,6 +56,7 @@ import WeaviateTritonKarpenterOpaSurfaceWidget from './components/WeaviateTriton
 import TypesenseBentoArgoVaultSurfaceWidget from './components/TypesenseBentoArgoVaultSurfaceWidget.svelte';
 import MeilisearchModalKedaStepcaSurfaceWidget from './components/MeilisearchModalKedaStepcaSurfaceWidget.svelte';
 import DaprLancedbRedpandaCorednsSurfaceWidget from './components/DaprLancedbRedpandaCorednsSurfaceWidget.svelte';
+import ClickhouseVitessCockroachRaySurfaceWidget from './components/ClickhouseVitessCockroachRaySurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -102,6 +103,7 @@ import { weaviateTritonKarpenterOpaWidgetDefinitions } from './weaviate-triton-k
 import { typesenseBentoArgoVaultWidgetDefinitions } from './typesense-bentoml-argo-vault-definitions.js';
 import { meilisearchModalKedaStepcaWidgetDefinitions } from './meilisearch-modal-keda-stepca-definitions.js';
 import { daprLancedbRedpandaCorednsWidgetDefinitions } from './dapr-lancedb-redpanda-coredns-definitions.js';
+import { clickhouseVitessCockroachRayWidgetDefinitions } from './clickhouse-vitess-cockroach-ray-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -352,6 +354,9 @@ export function createRichSurfaceCatalog(
   }
   for (const dlrc of daprLancedbRedpandaCorednsWidgetDefinitions) {
     components.set(dlrc.type, DaprLancedbRedpandaCorednsSurfaceWidget);
+  }
+  for (const cvcr of clickhouseVitessCockroachRayWidgetDefinitions) {
+    components.set(cvcr.type, ClickhouseVitessCockroachRaySurfaceWidget);
   }
 
   return defineSurfaceCatalog({

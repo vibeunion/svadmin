@@ -461,5 +461,69 @@ export function summarizeH54EnterpriseWidget(
     };
   }
 
+  if (w.type === 'clickhouse-merge-parts-backlog-card') {
+    const partitions = Array.isArray(p['partitions']) ? p['partitions'] : [];
+    const parts = partitions
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['tablePartition'] ?? '')} (parts ${String(it['activeParts'] ?? 0)} · mut ${String(it['pendingMutations'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'vitess-vreplication-lag-card') {
+    const workflows = Array.isArray(p['workflows']) ? p['workflows'] : [];
+    const parts = workflows
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['workflowShard'] ?? '')} (lag ${String(it['lagSec'] ?? 0)}s · vdiff ${String(it['vdiffMismatches'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'cockroachdb-range-lease-skew-card') {
+    const stores = Array.isArray(p['stores']) ? p['stores'] : [];
+    const parts = stores
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['localityStore'] ?? '')} (skew ${String(it['leaseSkewPct'] ?? 0)}% · underRep ${String(it['underReplicatedRanges'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'ray-cluster-autoscaler-pending-card') {
+    const workerGroups = Array.isArray(p['workerGroups']) ? p['workerGroups'] : [];
+    const parts = workerGroups
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['workerGroup'] ?? '')} (bundles ${String(it['pendingBundles'] ?? 0)} · spill ${String(it['objectStoreSpillPct'] ?? 0)}%)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }

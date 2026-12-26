@@ -229,7 +229,7 @@
     </button>
   {/if}
   {#if suffix}
-    <span class="svadmin-input-suffix shrink-0 text-xs text-muted-foreground" aria-hidden="true">
+    <span class="svadmin-input-suffix ms-1 inline-flex shrink-0 items-center text-xs whitespace-nowrap text-muted-foreground select-none" aria-hidden="true">
       {#if typeof suffix === 'string'}{suffix}{:else}{@render suffix()}{/if}
     </span>
   {/if}
