@@ -37,6 +37,7 @@ import { BUILTIN_PARTITION_PDB_COMMITMENT_STDLIB_FUNCTIONS } from './openui-part
 import { BUILTIN_SPIFFE_GRAPHQL_STORAGE_NEIGHBOR_STDLIB_FUNCTIONS } from './openui-spiffe-graphql-storage-neighbor-stdlib.js';
 import { BUILTIN_BGP_WASM_PII_READREPLICA_STDLIB_FUNCTIONS } from './openui-bgp-wasm-pii-readreplica-stdlib.js';
 import { BUILTIN_RAFT_VEX_REBALANCE_KVCACHE_STDLIB_FUNCTIONS } from './openui-raft-vex-rebalance-kvcache-stdlib.js';
+import { BUILTIN_EBPF_JWKS_CLICKHOUSE_TEMPORAL_STDLIB_FUNCTIONS } from './openui-ebpf-jwks-clickhouse-temporal-stdlib.js';
 
 export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] = [
   ...BUILTIN_ANALYTICS_FUNCTIONS,
@@ -73,4 +74,5 @@ export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] 
   ...BUILTIN_SPIFFE_GRAPHQL_STORAGE_NEIGHBOR_STDLIB_FUNCTIONS,
   ...BUILTIN_BGP_WASM_PII_READREPLICA_STDLIB_FUNCTIONS,
   ...BUILTIN_RAFT_VEX_REBALANCE_KVCACHE_STDLIB_FUNCTIONS,
+  ...BUILTIN_EBPF_JWKS_CLICKHOUSE_TEMPORAL_STDLIB_FUNCTIONS,
 ];

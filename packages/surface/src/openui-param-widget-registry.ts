@@ -67,6 +67,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'supply-chain-cve-vex-card',
   'kafka-consumer-rebalance-card',
   'gpu-kv-cache-eviction-card',
+  'ebpf-probe-overhead-card',
+  'oidc-jwk-keyset-rotation-card',
+  'clickhouse-merge-part-card',
+  'temporal-workflow-dlq-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -172,6 +176,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'supply-chain-cve-vex-card',
   'kafka-consumer-rebalance-card',
   'gpu-kv-cache-eviction-card',
+  'ebpf-probe-overhead-card',
+  'oidc-jwk-keyset-rotation-card',
+  'clickhouse-merge-part-card',
+  'temporal-workflow-dlq-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

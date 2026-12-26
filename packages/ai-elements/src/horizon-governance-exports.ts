@@ -181,3 +181,17 @@ export {
   type AiSemanticCacheSummaryInput,
   type AiSemanticCacheTier,
 } from './components/AiSemanticCacheHitCard.svelte';
+
+// Horizon-50 Lane 3: pure-Tailwind AiMcpServerTrustCard.
+export {
+  default as AiMcpServerTrustCard,
+  computeAiMcpServerTrustSummary,
+  type AiMcpServerTrustCardProps,
+  type AiMcpServerTrustItem,
+  type AiMcpServerTrustSlot,
+  type AiMcpServerTrustSummary,
+  type AiMcpServerTrustSummaryInput,
+  type AiMcpServerVerdict,
+  type AiMcpTransportMode,
+  type AiMcpTrustPosture,
+} from './components/AiMcpServerTrustCard.svelte';

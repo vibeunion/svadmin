@@ -45,6 +45,7 @@ import PartitionPdbOauthCommitmentSurfaceWidget from './components/PartitionPdbO
 import SpiffeGraphqlStorageNeighborSurfaceWidget from './components/SpiffeGraphqlStorageNeighborSurfaceWidget.svelte';
 import BgpWasmPiiReadreplicaSurfaceWidget from './components/BgpWasmPiiReadreplicaSurfaceWidget.svelte';
 import RaftVexRebalanceKvcacheSurfaceWidget from './components/RaftVexRebalanceKvcacheSurfaceWidget.svelte';
+import EbpfJwksClickhouseTemporalSurfaceWidget from './components/EbpfJwksClickhouseTemporalSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -80,6 +81,7 @@ import { partitionPdbOauthCommitmentWidgetDefinitions } from './partition-pdb-oa
 import { spiffeGraphqlStorageNeighborWidgetDefinitions } from './spiffe-graphql-storage-neighbor-definitions.js';
 import { bgpWasmPiiReadreplicaWidgetDefinitions } from './bgp-wasm-pii-readreplica-definitions.js';
 import { raftVexRebalanceKvcacheWidgetDefinitions } from './raft-vex-rebalance-kvcache-definitions.js';
+import { ebpfJwksClickhouseTemporalWidgetDefinitions } from './ebpf-jwks-clickhouse-temporal-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -297,6 +299,9 @@ export function createRichSurfaceCatalog(
   }
   for (const rvrk of raftVexRebalanceKvcacheWidgetDefinitions) {
     components.set(rvrk.type, RaftVexRebalanceKvcacheSurfaceWidget);
+  }
+  for (const ejct of ebpfJwksClickhouseTemporalWidgetDefinitions) {
+    components.set(ejct.type, EbpfJwksClickhouseTemporalSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
+import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRawSnippet } from 'svelte';
@@ -87,7 +88,7 @@ describe('Horizon-12 P0 & P2 (h12-1, h12-2, h12-9, h12-10): Official flat visual
     expect(fullResolvedCss).toContain('max-width: min(var(--svadmin-modal-width, 520px), calc(100% - 2rem));');
     expect(fullResolvedCss).toContain('max-width: min(var(--svadmin-modal-simple-width, 464px), calc(100% - 2rem));');
     expect(fullResolvedCss).toContain('top: var(--svadmin-modal-top, 100px);');
-    expect(fullResolvedCss).toContain('text-align: var(--svadmin-modal-header-align, start);');
+    expect(readFileSync(resolve(uiRoot, 'src/components/ui/dialog/dialog-header.svelte'), 'utf8')).toContain('[text-align:var(--svadmin-modal-header-align,start)]');
     expect(fullResolvedCss).toContain('box-shadow: var(--svadmin-modal-shadow, none);');
     expect(fullResolvedCss).toContain('var(--svadmin-duration-4) var(--svadmin-easing-overshoot)');
   });
