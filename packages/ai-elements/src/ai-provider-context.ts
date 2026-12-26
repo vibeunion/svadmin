@@ -60,6 +60,7 @@ export type AIComponentName =
   | 'AiMcpSamplingHumanApprovalCard'
   | 'AiMcpRootUriBoundaryCard'
   | 'AiMcpToolAnnotationTrustCard'
+  | 'AiMcpResourceSubscriptionFloodCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

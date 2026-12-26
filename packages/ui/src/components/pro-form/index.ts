@@ -50,7 +50,7 @@ export { default as ProFormSegmented } from './ProFormSegmented.svelte';
 export { default as ProFormMentions, type ProFormMentionsProps } from './ProFormMentions.svelte';
 export { default as ProFormCheckTagGroup, type ProFormCheckTagGroupProps } from './ProFormCheckTagGroup.svelte';
 export { default as ProFormDependency } from './ProFormDependency.svelte';
-export { default as ProFormItem } from '../FormItem.svelte';
+export { default as ProFormItem } from './ProFormItem.svelte';
 export { default as ProFormGroup } from '../ProFormGroup.svelte';
 export { default as ProFormFieldSet } from '../ProFormFieldSet.svelte';
 export { default as ProFormCaptcha } from '../ProFormCaptcha.svelte';
@@ -124,3 +124,6 @@ export { default as ProFormNginxUpstreamKeepalive, type ProFormNginxUpstreamKeep
 export { default as ProFormGatewayApiHttpRoute, type ProFormGatewayApiHttpRouteProps } from './ProFormGatewayApiHttpRoute.svelte';
 export { default as ProFormWireGuardPeerEndpoint, type ProFormWireGuardPeerEndpointProps } from './ProFormWireGuardPeerEndpoint.svelte';
 export { default as ProFormOpenApiWebhookCallback, type ProFormOpenApiWebhookCallbackProps } from './ProFormOpenApiWebhookCallback.svelte';
+export { default as ProFormOAuth2PkceClientGrant, type ProFormOAuth2PkceClientGrantProps } from './ProFormOAuth2PkceClientGrant.svelte';
+export { default as ProFormKubernetesPodDisruptionBudget, type ProFormKubernetesPodDisruptionBudgetProps } from './ProFormKubernetesPodDisruptionBudget.svelte';
+export { default as ProFormClickHouseMergeTreeOrder, type ProFormClickHouseMergeTreeOrderProps } from './ProFormClickHouseMergeTreeOrder.svelte';
