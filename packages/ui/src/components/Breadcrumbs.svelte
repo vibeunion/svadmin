@@ -188,7 +188,7 @@
           {/if}
         {/if}
         <Breadcrumb.Item>
-          <span class="svadmin-breadcrumbs__item animate-[svadmin-page-enter_200ms_ease-out]">
+          <span class="svadmin-breadcrumbs__item inline-flex min-w-0 [overflow-wrap:anywhere] animate-[svadmin-page-enter_200ms_ease-out]">
           {#if crumb.hidden}
             <DropdownMenu.Root>
               <DropdownMenu.Trigger

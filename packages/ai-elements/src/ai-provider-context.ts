@@ -59,6 +59,7 @@ export type AIComponentName =
   | 'AiToolCallSandboxEgressCard'
   | 'AiMcpSamplingHumanApprovalCard'
   | 'AiMcpRootUriBoundaryCard'
+  | 'AiMcpToolAnnotationTrustCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

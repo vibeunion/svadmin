@@ -65,7 +65,7 @@
 </script>
 
 {#if shouldRender}
-  <div class="flex flex-col sm:flex-row items-center justify-between gap-3 px-1 py-2 text-sm text-muted-foreground" data-svadmin-pagination data-pagination-mode={isCursorMode ? 'cursor' : 'offset'}>
+  <div class="flex flex-col sm:flex-row items-center justify-between gap-3 px-1 py-2 text-sm text-muted-foreground [.layout-clean-flat_&]:rounded-none [.layout-clean-flat_&]:border-t [.layout-clean-flat_&]:border-[var(--svadmin-border)] [.layout-clean-flat_&]:px-[0.15rem] [.layout-clean-flat_&]:pt-3 [.layout-clean-flat_&]:pb-[0.35rem]" data-svadmin-pagination data-pagination-mode={isCursorMode ? 'cursor' : 'offset'}>
     <div class="flex shrink-0 items-center gap-3">
       {#if !isCursorMode && totalText !== null}
         <span class="shrink-0 whitespace-nowrap tabular-nums leading-8" data-pagination-total>{totalText}</span>
@@ -89,7 +89,7 @@
     </div>
     <div class="flex flex-wrap items-center gap-2">
       <PaginationUI.Root>
-        <PaginationUI.Content>
+        <PaginationUI.Content class="[.layout-clean-flat_&]:flex-wrap [.layout-clean-flat_&]:justify-center">
           {#if isCursorMode}
             <PaginationUI.Item>
               <PaginationUI.Previous

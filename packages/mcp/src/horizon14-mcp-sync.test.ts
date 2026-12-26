@@ -439,5 +439,11 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('@MeilisearchTaskLagVerdict').components.some((c) => c.name === 'OpenUIMeilisearchModalKedaStepcaStdlib')).toBe(true);
     expect(searchCatalog('@OctileSkewnessValue').components.some((c) => c.name === 'OpenUIMeilisearchModalKedaStepcaStdlib')).toBe(true);
     expect(searchCatalog('AiMcpRootUriBoundaryCard').components.some((c) => c.name === 'AiMcpRootUriBoundaryCard')).toBe(true);
+    expect(searchCatalog('GatewayApiHttpRouteInput').components.some((c) => c.name === 'GatewayApiWireGuardOpenApiWebhookAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('DaprActorPlacementSkewCard').components.some((c) => c.name === 'DaprLancedbRedpandaCorednsWidgets')).toBe(true);
+    expect(searchCatalog('CorednsUpstreamServfailCard').components.some((c) => c.name === 'DaprLancedbRedpandaCorednsWidgets')).toBe(true);
+    expect(searchCatalog('@DaprActorSkewVerdict').components.some((c) => c.name === 'OpenUIDaprLancedbRedpandaCorednsStdlib')).toBe(true);
+    expect(searchCatalog('@DecileTailRatioValue').components.some((c) => c.name === 'OpenUIDaprLancedbRedpandaCorednsStdlib')).toBe(true);
+    expect(searchCatalog('AiMcpToolAnnotationTrustCard').components.some((c) => c.name === 'AiMcpToolAnnotationTrustCard')).toBe(true);
   });
 });

@@ -85,3 +85,5 @@ export * from './typesense-bentoml-argo-vault-definitions.js';
 export * from './openui-typesense-bentoml-argo-vault-stdlib.js';
 export * from './meilisearch-modal-keda-stepca-definitions.js';
 export * from './openui-meilisearch-modal-keda-stepca-stdlib.js';
+export * from './dapr-lancedb-redpanda-coredns-definitions.js';
+export * from './openui-dapr-lancedb-redpanda-coredns-stdlib.js';

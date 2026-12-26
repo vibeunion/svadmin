@@ -132,7 +132,7 @@
             data-svadmin-field={field.key}
             data-svadmin-field-type={field.type}
             style={grid ? (gridColStyle(field.colProps ?? colProps) ?? 'grid-column: span 24 / span 24;') : undefined}
-            class={cn('relative group-data-[form-layout=inline]/form:flex-[0_1_auto]', !grid && group.columns > 1 && isFullWidthField(field) && 'col-span-full', !grid && spanClass(spanByKey.get(field.key)), !!errors[field.key] && 'border-destructive')}
+            class={cn('relative group-data-[form-layout=inline]/form:flex-[0_1_auto] [[data-form-layout=horizontal]_&>div:not([data-svadmin-field-error])]:grid [[data-form-layout=horizontal]_&>div:not([data-svadmin-field-error])]:grid-cols-[minmax(5.5rem,var(--svadmin-form-label-width,7.5rem))_minmax(0,1fr)] [[data-form-layout=horizontal]_&>div:not([data-svadmin-field-error])]:items-start [[data-form-layout=horizontal]_&>div:not([data-svadmin-field-error])]:gap-x-[var(--svadmin-space-3)] [[data-form-layout=horizontal]_&>div:not([data-svadmin-field-error])]:gap-y-[var(--svadmin-space-2)] [[data-form-layout=horizontal][data-label-align=right]_&_label]:justify-end [[data-form-layout=horizontal][data-label-align=right]_&_label]:text-end', !grid && group.columns > 1 && isFullWidthField(field) && 'col-span-full', !grid && spanClass(spanByKey.get(field.key)), !!errors[field.key] && 'border-destructive')}
           >
             {#if customField}
               {@render customField({
@@ -167,7 +167,7 @@
               />
             {/if}
             {#if errors[field.key]}
-              <p id={fieldErrorId(field.key)} data-svadmin-field-error data-error-mode={errorDisplay} class={errorDisplay === 'popover' ? 'pointer-events-none absolute end-0 -top-1 z-20 max-w-[16rem] truncate rounded border border-destructive/40 bg-popover px-2 py-0.5 text-xs text-destructive shadow-md' : 'text-destructive text-[0.8125rem] mt-1'} role="alert" aria-live="polite">{errors[field.key]}</p>
+              <p id={fieldErrorId(field.key)} data-svadmin-field-error data-error-mode={errorDisplay} class={errorDisplay === 'popover' ? 'pointer-events-none absolute end-0 -top-1 z-20 max-w-[16rem] truncate rounded border border-destructive/40 bg-popover px-2 py-0.5 text-xs text-destructive shadow-md' : 'mt-1 min-h-5 text-[0.8125rem] leading-[1.667] text-destructive'} role="alert" aria-live="polite">{errors[field.key]}</p>
             {/if}
           </div>
         {/each}
