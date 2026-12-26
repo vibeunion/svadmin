@@ -11,6 +11,7 @@ import { renderEgressFlagLockCarbonWidgetMarkup } from './codegen-egress-flag-lo
 import { renderFinopsOncallDqModelWidgetMarkup } from './codegen-finops-oncall-dq-widgets.js';
 import { renderIndexShadowDriftDrWidgetMarkup } from './codegen-index-shadow-drift-widgets.js';
 import { renderPartitionPdbOauthCommitmentWidgetMarkup } from './codegen-partition-pdb-oauth-commitment-widgets.js';
+import { renderSpiffeGraphqlStorageNeighborWidgetMarkup } from './codegen-spiffe-graphql-storage-neighbor-widgets.js';
 import { renderSlsaDlqQuotaSearchWidgetMarkup } from './codegen-slsa-dlq-quota-widgets.js';
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
 import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
@@ -56,6 +57,7 @@ export function renderExtendedSurfaceWidgetMarkup(
     renderSlsaDlqQuotaSearchWidgetMarkup(widget, innerIndent, title) ??
     renderCostZtSunsetCdcWidgetMarkup(widget, innerIndent, title) ??
     renderEgressFlagLockCarbonWidgetMarkup(widget, innerIndent, title) ??
-    renderPartitionPdbOauthCommitmentWidgetMarkup(widget, innerIndent, title)
+    renderPartitionPdbOauthCommitmentWidgetMarkup(widget, innerIndent, title) ??
+    renderSpiffeGraphqlStorageNeighborWidgetMarkup(widget, innerIndent, title)
   );
 }

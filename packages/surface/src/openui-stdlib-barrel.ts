@@ -34,6 +34,7 @@ import { BUILTIN_SLSA_DLQ_QUOTA_STDLIB_FUNCTIONS } from './openui-slsa-dlq-quota
 import { BUILTIN_COST_ZT_SUNSET_CDC_STDLIB_FUNCTIONS } from './openui-cost-zt-sunset-cdc-stdlib.js';
 import { BUILTIN_EGRESS_LOCK_CARBON_STDLIB_FUNCTIONS } from './openui-egress-lock-carbon-stdlib.js';
 import { BUILTIN_PARTITION_PDB_COMMITMENT_STDLIB_FUNCTIONS } from './openui-partition-pdb-oauth-commitment-stdlib.js';
+import { BUILTIN_SPIFFE_GRAPHQL_STORAGE_NEIGHBOR_STDLIB_FUNCTIONS } from './openui-spiffe-graphql-storage-neighbor-stdlib.js';
 
 export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] = [
   ...BUILTIN_ANALYTICS_FUNCTIONS,
@@ -67,4 +68,5 @@ export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] 
   ...BUILTIN_COST_ZT_SUNSET_CDC_STDLIB_FUNCTIONS,
   ...BUILTIN_EGRESS_LOCK_CARBON_STDLIB_FUNCTIONS,
   ...BUILTIN_PARTITION_PDB_COMMITMENT_STDLIB_FUNCTIONS,
+  ...BUILTIN_SPIFFE_GRAPHQL_STORAGE_NEIGHBOR_STDLIB_FUNCTIONS,
 ];

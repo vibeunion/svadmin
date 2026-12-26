@@ -139,7 +139,7 @@
     theme,
     toastOptions: {
       classes: {
-        toast: cn('svadmin-toast-item font-sans', slotMap.classes.root),
+        toast: cn('svadmin-toast-item mx-auto min-h-10 w-fit min-w-40 max-w-[min(32rem,calc(100vw-2rem))] rounded-[var(--radius)] border border-border bg-popover px-4 py-[9px] font-sans text-[length:var(--svadmin-text-body)] leading-[var(--svadmin-leading-body)] text-foreground shadow-[var(--svadmin-shadow-popup)] [&_[data-icon]]:size-4 [&_[data-icon]]:shrink-0 data-[type=success]:[&_[data-icon]]:text-[var(--success)] data-[type=error]:[&_[data-icon]]:text-destructive data-[type=warning]:[&_[data-icon]]:text-[var(--warning)] data-[type=info]:[&_[data-icon]]:text-primary', slotMap.classes.root),
         title: slotMap.classes.title,
         description: slotMap.classes.description,
         actionButton: slotMap.classes.action,

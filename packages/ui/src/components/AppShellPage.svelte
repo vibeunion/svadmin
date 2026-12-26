@@ -191,7 +191,7 @@
   {#if footer}
     <footer
       class={cn(
-        'svadmin-app-shell__footer [grid-area:footer] mx-auto flex w-full max-w-[var(--svadmin-shell-max)] flex-wrap items-center justify-between gap-sv-2 border-t border-border text-sv-caption text-muted-foreground',
+        'svadmin-app-shell__footer [grid-area:footer] mx-auto flex w-full max-w-[var(--svadmin-shell-max)] flex-wrap items-center justify-between gap-sv-2 border-t border-border pt-[var(--svadmin-space-3)] pb-[max(var(--svadmin-space-3),env(safe-area-inset-bottom,0px))] ps-[max(var(--svadmin-shell-gutter),env(safe-area-inset-left,0px))] pe-[max(var(--svadmin-shell-gutter),env(safe-area-inset-right,0px))] text-sv-caption text-muted-foreground',
         slotMap.classes.footer,
       )}
       style={slotMap.styles.footer}

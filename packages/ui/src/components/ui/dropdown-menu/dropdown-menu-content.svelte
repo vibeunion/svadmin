@@ -16,6 +16,7 @@
 	} from "../../../anchor-positioning.js";
 	import PopupPortal from "../popup-portal.svelte";
 	import { hasComponentConfig, isRtlDirection, useComponentConfig } from "../../component-config.js";
+	import { useParentOverlayZIndex } from "../../../z-index-context.js";
 
 	type Props = WithElementRef<HTMLAttributes<HTMLDivElement>> & {
 		align?: "start" | "center" | "end";
@@ -45,6 +46,7 @@
 
 	const config = useComponentConfig();
 	const configProvided = hasComponentConfig();
+	const parentZIndex = useParentOverlayZIndex();
 	const getOpen = getContext<() => boolean>("svadmin-dropdown-open");
 	const setOpen = getContext<((next: boolean) => void) | undefined>("svadmin-dropdown-set-open");
 	const getRoot = getContext<(() => HTMLElement | null) | undefined>("svadmin-dropdown-root");
@@ -164,9 +166,12 @@
 		node.style.bottom = "auto";
 		node.style.transform = "none";
 		node.style.margin = "0";
-		node.style.zIndex = configProvided
-			? String((Number.isFinite(config.zIndex) ? config.zIndex : 1000) + 50)
-			: "var(--svadmin-z-index-popup, 1050)";
+		const fallbackZ = parentZIndex !== undefined
+			? parentZIndex + 30
+			: configProvided && Number.isFinite(config.zIndex)
+				? config.zIndex + 30
+				: 1050;
+		node.style.zIndex = `var(--svadmin-z-index-popup, ${fallbackZ})`;
 		if (resolvedMaxHeight) {
 			node.style.maxHeight = resolvedMaxHeight;
 			node.style.overflowY = "auto";
@@ -213,7 +218,8 @@
 		tabindex="-1"
 		data-slot="dropdown-menu-content"
 		data-css-anchor-active={cssAnchorSupported ? "true" : undefined}
-		class={cn("svadmin-dropdown-content", `svadmin-dropdown-align-${align}`, rootAnatomy?.classes.content, localAnatomy.classes.content, className)}
+		data-motion={configProvided && config.motion === false ? "reduced" : undefined}
+		class={cn("svadmin-dropdown-content absolute z-50 mt-1 min-w-32 overflow-hidden rounded-[var(--radius)] border border-[var(--svadmin-fill-3,var(--border))] bg-popover py-1 text-popover-foreground shadow-[var(--svadmin-shadow-popup,var(--svadmin-shadow-overlay))]", align === "start" ? "svadmin-dropdown-align-start start-0" : align === "end" ? "svadmin-dropdown-align-end end-0" : `svadmin-dropdown-align-${align}`, rootAnatomy?.classes.content, localAnatomy.classes.content, className)}
 		style={joinInlineStyles(resolvedMaxHeight ? `max-height:${resolvedMaxHeight};overflow-y:auto` : undefined, typeof styleProp === "string" ? styleProp : undefined, rootAnatomy?.styles.content, localAnatomy.styles.content)}
 		{...restProps}
 		onkeydown={handleMenuKeydown}
@@ -226,7 +232,7 @@
 
 {#if isOpen}
 	{#if portal}
-		<PopupPortal anchor={triggerNode}>
+		<PopupPortal kind="dropdown-menu" anchor={triggerNode}>
 			{@render menuContent()}
 		</PopupPortal>
 	{:else}

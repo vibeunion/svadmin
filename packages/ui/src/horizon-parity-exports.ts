@@ -341,3 +341,45 @@ export {
   default as ProFormTagInput,
 } from './components/pro-form/ProFormTags.svelte';
 export { default as ProFormTransfer } from './components/pro-form/ProFormTransfer.svelte';
+export {
+  default as HttpHeaderInput,
+  DEFAULT_HTTP_HEADER_PRESETS,
+  isSensitiveHttpHeaderName,
+  validateHttpHeadersList,
+  validateHttpHeadersMap,
+  type HttpHeaderEntry,
+  type HttpHeaderInputProps,
+  type HttpHeaderPresetOption,
+  type HttpHeaderSecurityPosture,
+  type HttpHeaderValidationResult,
+} from './components/HttpHeaderInput.svelte';
+export {
+  default as LocaleCodeInput,
+  DEFAULT_BCP47_LOCALE_PRESETS,
+  validateBcp47LocaleTag,
+  type LocaleCodeInputProps,
+  type LocaleCodePresetOption,
+  type LocaleValidationResult,
+  type LocaleWritingDirection,
+} from './components/LocaleCodeInput.svelte';
+export {
+  default as UrnResourceInput,
+  DEFAULT_URN_RESOURCE_PRESETS,
+  parseUrnResourceIdentifier,
+  type UrnBlastRadiusTier,
+  type UrnResourceInputProps,
+  type UrnResourcePresetOption,
+  type UrnResourceValidationResult,
+} from './components/UrnResourceInput.svelte';
+export {
+  default as ProFormHttpHeaders,
+  type ProFormHttpHeadersProps,
+} from './components/pro-form/ProFormHttpHeaders.svelte';
+export {
+  default as ProFormLocaleCode,
+  type ProFormLocaleCodeProps,
+} from './components/pro-form/ProFormLocaleCode.svelte';
+export {
+  default as ProFormUrnResource,
+  type ProFormUrnResourceProps,
+} from './components/pro-form/ProFormUrnResource.svelte';

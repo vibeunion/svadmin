@@ -25,7 +25,7 @@
   data-svadmin-auth-page
 >
   {#if showAside}
-    <aside class="svadmin-auth-aside hidden flex-col justify-between border-e border-border bg-card p-10 lg:flex xl:p-12" data-svadmin-auth-aside>
+    <aside class="svadmin-auth-aside hidden min-w-0 flex-col justify-between border-e border-border bg-card p-10 lg:flex xl:p-12" data-svadmin-auth-aside>
       <div class="flex items-center gap-3" data-svadmin-auth-brand>
         {#if brandMark}{@render brandMark()}{:else}<span data-svadmin-auth-default-mark><SvadminLogo size={40} /></span>{/if}
         <span class="text-lg font-semibold text-foreground">{brand}</span>
@@ -34,14 +34,14 @@
       <p class="text-xs text-muted-foreground">{brand}</p>
     </aside>
   {/if}
-  <main class="flex items-center justify-center p-5 sm:p-8 lg:p-12" data-svadmin-auth-main>
+  <main class="flex min-w-0 items-center justify-center p-5 sm:p-8 lg:p-12 [&>div]:min-w-0" data-svadmin-auth-main>
     <div class="w-full max-w-md space-y-5">
       <div class={showAside ? 'flex items-center gap-3 lg:hidden' : 'flex items-center justify-center gap-3'} data-svadmin-auth-brand>
         {#if brandMark}{@render brandMark()}{:else}<span data-svadmin-auth-default-mark><SvadminLogo size={36} /></span>{/if}
         <span class="text-base font-semibold text-foreground">{brand}</span>
       </div>
       <section
-        class="rounded-lg border border-border bg-card p-5 shadow-sm sm:p-7"
+        class="min-w-0 rounded-lg border border-border bg-card p-5 shadow-sm sm:p-7 [&_form]:min-w-0"
         data-svadmin-auth-card
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}

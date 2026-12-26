@@ -2,7 +2,7 @@
 	import { Popover as PopoverPrimitive } from "bits-ui";
 	import { getContext, type ComponentProps } from "svelte";
 	import { cn, type WithoutChildrenOrChild } from "../../../utils.js";
-	import { useComponentConfig } from "../../component-config.js";
+	import { hasComponentConfig, isRtlDirection, useComponentConfig } from "../../component-config.js";
 	import {
 		joinInlineStyles,
 		resolveSemanticAnatomy,
@@ -55,6 +55,7 @@
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof PopupPortal>> | undefined;
 	} = $props();
 
+	const hasConfig = hasComponentConfig();
 	const config = useComponentConfig();
 	const parentZIndex = useParentOverlayZIndex();
 	const triggerCtx = getContext<PopoverTriggerContextValue | undefined>(POPOVER_TRIGGER_CONTEXT_KEY);
@@ -78,7 +79,7 @@
 	const popAnchorToken = $derived(sanitizeCssAnchorToken(`popover-${popUid}`));
 	const cssAnchorPopupStyle = $derived(
 		cssAnchorSupported && anchor
-			? `position-anchor:${popAnchorToken};position-try-fallbacks:${resolvePositionTryFallbacks('bottom', true) ?? 'flip-block'}`
+			? `position-anchor:${popAnchorToken};position-try-fallbacks:${resolvePositionTryFallbacks(side, true) ?? 'flip-block'}`
 			: undefined,
 	);
 
@@ -136,6 +137,13 @@
 	const dualMaxHeightVar = $derived(
 		dualAvailableMaxHeight !== undefined ? `--svadmin-overlay-max-height:${dualAvailableMaxHeight}px` : undefined,
 	);
+	const resolvedDir = $derived.by<"ltr" | "rtl">(() => {
+		const explicitDir = restProps.dir;
+		if (explicitDir === "rtl" || explicitDir === "ltr") return explicitDir;
+		const scopeDir = ref?.closest?.(".svadmin-popup-scope")?.getAttribute("dir");
+		if (scopeDir === "rtl" || scopeDir === "ltr") return scopeDir;
+		return isRtlDirection(anchor, hasConfig ? config.direction : undefined) ? "rtl" : "ltr";
+	});
 
 	function handleMouseEnter(event: MouseEvent): void {
 		if (triggerCtx?.hasTrigger?.("hover") ?? triggerCtx?.getTrigger() === "hover") {
@@ -171,12 +179,13 @@
 			{align}
 			{side}
 			{sideOffset}
+			dir={resolvedDir}
 			data-dual-overlay-side={dualResolvedSide}
 			data-reference-hidden={dualReferenceHidden ? "true" : undefined}
 			data-css-anchor-active={cssAnchorSupported && anchor ? "true" : undefined}
 			data-watermark-inherit={watermarkOverlayStyle ? "true" : undefined}
 			style={joinInlineStyles(resolvedZIndexStyle, dualMaxHeightVar, cssAnchorPopupStyle, typeof styleProp === "string" ? styleProp : undefined, rootAnatomy?.styles.content, localAnatomy.styles.content)}
-			class={cn("svadmin-popover-content relative", rootAnatomy?.classes.content, localAnatomy.classes.content, className)}
+			class={cn("svadmin-popover-content relative z-[calc(var(--svadmin-z-index-popup,1001)+50)] w-72 rounded-[var(--radius)] border border-border bg-popover px-4 py-3 text-popover-foreground shadow-[var(--svadmin-shadow-popup,var(--svadmin-shadow-overlay))] outline-none data-[state=closed]:scale-95 data-[state=closed]:opacity-0", rootAnatomy?.classes.content, localAnatomy.classes.content, className)}
 			onmouseenter={handleMouseEnter}
 			onmouseleave={handleMouseLeave}
 			onfocusin={handleFocusIn}
@@ -190,12 +199,13 @@
 			{align}
 			{side}
 			{sideOffset}
+			dir={resolvedDir}
 			data-dual-overlay-side={dualResolvedSide}
 			data-reference-hidden={dualReferenceHidden ? "true" : undefined}
 			data-css-anchor-active={cssAnchorSupported && anchor ? "true" : undefined}
 			data-watermark-inherit={watermarkOverlayStyle ? "true" : undefined}
 			style={joinInlineStyles(resolvedZIndexStyle, dualMaxHeightVar, cssAnchorPopupStyle, typeof styleProp === "string" ? styleProp : undefined, rootAnatomy?.styles.content, localAnatomy.styles.content)}
-			class={cn("svadmin-popover-content relative", rootAnatomy?.classes.content, localAnatomy.classes.content, className)}
+			class={cn("svadmin-popover-content relative z-[calc(var(--svadmin-z-index-popup,1001)+50)] w-72 rounded-[var(--radius)] border border-border bg-popover px-4 py-3 text-popover-foreground shadow-[var(--svadmin-shadow-popup,var(--svadmin-shadow-overlay))] outline-none data-[state=closed]:scale-95 data-[state=closed]:opacity-0", rootAnatomy?.classes.content, localAnatomy.classes.content, className)}
 			onmouseenter={handleMouseEnter}
 			onmouseleave={handleMouseLeave}
 			onfocusin={handleFocusIn}

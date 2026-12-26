@@ -357,5 +357,13 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('@PartitionSkewVerdict').components.some((c) => c.name === 'OpenUIPartitionPdbCommitmentStdlib')).toBe(true);
     expect(searchCatalog('@TheilEntropyIndex').components.some((c) => c.name === 'OpenUIPartitionPdbCommitmentStdlib')).toBe(true);
     expect(searchCatalog('AiEvalRegressionGateCard').components.some((c) => c.name === 'AiEvalRegressionGateCard')).toBe(true);
+    expect(searchCatalog('HttpHeaderInput').components.some((c) => c.name === 'HttpHeaderLocaleUrnAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('ProFormLocaleCode').components.some((c) => c.name === 'HttpHeaderLocaleUrnAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('ProFormUrnResource').components.some((c) => c.name === 'HttpHeaderLocaleUrnAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('MtlsSpiffeTrustCard').components.some((c) => c.name === 'SpiffeGraphqlStorageNeighborWidgets')).toBe(true);
+    expect(searchCatalog('TenantNoisyNeighborCard').components.some((c) => c.name === 'SpiffeGraphqlStorageNeighborWidgets')).toBe(true);
+    expect(searchCatalog('@SpiffeTrustVerdict').components.some((c) => c.name === 'OpenUISpiffeGraphqlStorageNeighborStdlib')).toBe(true);
+    expect(searchCatalog('@JainsFairnessIndex').components.some((c) => c.name === 'OpenUISpiffeGraphqlStorageNeighborStdlib')).toBe(true);
+    expect(searchCatalog('AiRagCitationGroundingCard').components.some((c) => c.name === 'AiRagCitationGroundingCard')).toBe(true);
   });
 });

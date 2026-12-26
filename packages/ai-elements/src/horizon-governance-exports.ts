@@ -140,3 +140,16 @@ export {
   type AiEvalReleasePosture,
   type AiEvalSuiteVerdict,
 } from './components/AiEvalRegressionGateCard.svelte';
+
+// Horizon-47 Lane 3: pure-Tailwind AiRagCitationGroundingCard.
+export {
+  default as AiRagCitationGroundingCard,
+  computeAiRagCitationGroundingSummary,
+  type AiRagCitationGroundingCardProps,
+  type AiRagCitationGroundingSummary,
+  type AiRagCitationGroundingSummaryInput,
+  type AiRagClaimAttribution,
+  type AiRagEntailmentVerdict,
+  type AiRagGroundingPosture,
+  type AiRagGroundingSemanticSlot,
+} from './components/AiRagCitationGroundingCard.svelte';

@@ -13,7 +13,7 @@
 <div
 	bind:this={ref}
 	data-slot="dialog-header"
-	class={cn("svadmin-dialog-header shrink-0", className)}
+	class={cn("svadmin-dialog-header flex min-h-12 shrink-0 flex-col justify-center gap-1 border-b border-border px-5 py-3 [text-align:var(--svadmin-modal-header-align,start)]", className)}
 	{...restProps}
 >
 	{@render children?.()}

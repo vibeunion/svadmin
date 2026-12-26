@@ -42,6 +42,7 @@ import SlsaDlqQuotaSearchSurfaceWidget from './components/SlsaDlqQuotaSearchSurf
 import CostZtSunsetCdcSurfaceWidget from './components/CostZtSunsetCdcSurfaceWidget.svelte';
 import EgressFlagLockCarbonSurfaceWidget from './components/EgressFlagLockCarbonSurfaceWidget.svelte';
 import PartitionPdbOauthCommitmentSurfaceWidget from './components/PartitionPdbOauthCommitmentSurfaceWidget.svelte';
+import SpiffeGraphqlStorageNeighborSurfaceWidget from './components/SpiffeGraphqlStorageNeighborSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -74,6 +75,7 @@ import { slsaDlqQuotaSearchWidgetDefinitions } from './slsa-dlq-quota-search-def
 import { costZtSunsetCdcWidgetDefinitions } from './cost-zt-sunset-cdc-definitions.js';
 import { egressFlagLockCarbonWidgetDefinitions } from './egress-flag-lock-carbon-definitions.js';
 import { partitionPdbOauthCommitmentWidgetDefinitions } from './partition-pdb-oauth-commitment-definitions.js';
+import { spiffeGraphqlStorageNeighborWidgetDefinitions } from './spiffe-graphql-storage-neighbor-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -282,6 +284,9 @@ export function createRichSurfaceCatalog(
   }
   for (const ppoc of partitionPdbOauthCommitmentWidgetDefinitions) {
     components.set(ppoc.type, PartitionPdbOauthCommitmentSurfaceWidget);
+  }
+  for (const sgsn of spiffeGraphqlStorageNeighborWidgetDefinitions) {
+    components.set(sgsn.type, SpiffeGraphqlStorageNeighborSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

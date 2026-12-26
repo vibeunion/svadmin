@@ -247,7 +247,7 @@
       data-slot="table-column-resizer"
       data-column-resizer={columnId}
       data-resizing={resizing ? 'true' : undefined}
-      class="svadmin-table-resizer cursor-col-resize"
+      class="svadmin-table-resizer absolute inset-y-1 end-0 w-1.5 cursor-col-resize touch-none border-e-2 border-transparent transition-colors select-none hover:border-e-primary data-[resizing=true]:border-e-primary"
       onpointerdown={startPointerResize}
       ondblclick={handleAutoFit}
     ></span>

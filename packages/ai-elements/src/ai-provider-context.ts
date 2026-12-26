@@ -46,6 +46,7 @@ export type AIComponentName =
   | 'AiCircuitBreakerFallbackCard'
   | 'AiToolPermissionScopeCard'
   | 'AiEvalRegressionGateCard'
+  | 'AiRagCitationGroundingCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

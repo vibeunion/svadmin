@@ -8,7 +8,7 @@
 
 <a
   data-slot="breadcrumb-link"
-  class={cn("svadmin-breadcrumb-link", className)}
+  class={cn("svadmin-breadcrumb-link rounded-[2px] transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-[var(--link-6,var(--primary))]", className)}
   {...restProps}
 >
   {@render children?.()}
