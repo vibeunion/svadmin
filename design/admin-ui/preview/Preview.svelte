@@ -37,12 +37,21 @@
     const labels: Record<string, string> = { ready: tx('正常', 'Ready'), loading: tx('加载中', 'Loading'), 'initial-empty': tx('首次无数据', 'First use'), 'filtered-empty': tx('筛选无结果', 'No matches'), error: tx('请求失败', 'Error'), forbidden: tx('无权限', 'Forbidden'), partial: tx('部分数据', 'Partial'), dirty: tx('待保存', 'Unsaved'), invalid: tx('校验失败', 'Invalid'), saving: tx('保存中', 'Saving'), saved: tx('保存成功', 'Saved'), readonly: tx('只读', 'Read only') };
     return Object.hasOwn(labels, key) ? labels[key] : key;
   }
-  // 样例专属布局不依赖旧 productList；控件仍使用真实发布组件。
+  const selectCls = 'min-h-8 rounded-md border border-border bg-card px-2 py-1 font-[inherit] text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+  const sectionCls = 'flex min-w-0 flex-col gap-4 border-t border-border py-6 first:border-t-0 [&_h2]:m-0 [&_h2]:text-base [&_h2]:font-semibold [&_p]:m-0';
+  const fieldCls = 'flex min-w-0 flex-col gap-2 font-medium [&>span]:text-xs [&>span]:font-normal';
   const listStyles = {
-    filters: 'kit-list-filters', filter: 'kit-list-filter', filterCount: 'kit-list-filter-count',
-    table: 'kit-list-table', numeric: 'kit-number', identity: 'kit-list-identity',
-    avatar: 'kit-list-avatar', name: 'kit-customer-name', secondary: 'kit-cell-sub',
-    footer: 'kit-list-footer', help: 'kit-muted',
+    filters: 'flex flex-wrap gap-2',
+    filter: 'inline-flex min-h-9 cursor-pointer items-center gap-2 border-0 border-b-2 border-transparent bg-transparent px-3 py-2 font-[inherit] text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-b-primary aria-pressed:font-semibold aria-pressed:text-foreground',
+    filterCount: 'text-xs tabular-nums',
+    table: 'min-w-0 max-w-full overflow-x-auto border-y border-border bg-card [&_tbody_tr]:border-b [&_tbody_tr]:border-border',
+    numeric: 'whitespace-nowrap text-end tabular-nums',
+    identity: 'flex items-center gap-3',
+    avatar: 'grid h-8 w-8 shrink-0 place-items-center rounded-md bg-muted text-xs text-muted-foreground',
+    name: 'block max-w-[340px] whitespace-normal font-medium [overflow-wrap:anywhere]',
+    secondary: 'block text-xs text-muted-foreground',
+    footer: 'mt-3 mb-0 text-xs text-muted-foreground',
+    help: 'text-muted-foreground',
   };
   let statusFilter = $state<'all' | 'active' | 'pending'>('all');
   const statuses = ['all', 'active', 'pending'] as const;
@@ -96,7 +105,6 @@
     clearSave();
     if (!formName.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formEmail)) { phase = 'invalid'; return; }
     phase = 'saving'; const generation = saveGeneration;
-    // 仅模拟生命周期；任何预览动作均不调用生产 API。
     timer = setTimeout(() => {
       if (generation !== saveGeneration) return;
       if (failSave) { phase = 'error'; return; }
@@ -113,51 +121,51 @@
 </script>
 
 <svelte:head><title>svadmin · {viewLabel(view)}</title></svelte:head>
-<div class:dark={theme === 'dark'} class="svadmin-theme layout-clean-flat kit-root" data-theme="default" data-theme-mode={theme}>
-  <a class="kit-skip" href="#kit-main">{tx('跳到样例内容', 'Skip to preview')}</a>
-  <header class="kit-controls" aria-label={tx('设计预览控制', 'Preview controls')}>
-    <div class="kit-brand"><strong>svadmin</strong><span>Admin UI · v0.1</span></div>
-    <div class="kit-options">
-      <label>{tx('主题', 'Theme')}<select data-testid="theme" bind:value={theme}><option value="light">Light</option><option value="dark">Dark</option></select></label>
-      <label>{tx('语言', 'Language')}<select data-testid="locale" bind:value={locale}><option value="zh-CN">中文</option><option value="en">English</option></select></label>
+<div class:dark={theme === 'dark'} class="svadmin-theme layout-clean-flat kit-root min-h-screen bg-background text-sm leading-normal text-foreground" data-theme="default" data-theme-mode={theme}>
+  <a class="absolute top-[-100px] left-3 z-10 bg-card p-3 text-foreground focus:top-2" href="#kit-main">{tx('跳到样例内容', 'Skip to preview')}</a>
+  <header class="flex min-h-[72px] items-center justify-between gap-6 border-b border-border bg-card px-8 py-4 max-[700px]:flex-wrap max-[700px]:gap-3 max-[700px]:p-4" aria-label={tx('设计预览控制', 'Preview controls')}>
+    <div class="flex items-baseline gap-3 max-[700px]:flex-wrap"><strong class="text-xl font-semibold">svadmin</strong><span class="text-muted-foreground">Admin UI · v0.1</span></div>
+    <div class="flex flex-wrap gap-4 max-[700px]:gap-2">
+      <label class="flex items-center gap-2 max-[700px]:gap-1 max-[700px]:text-xs">{tx('主题', 'Theme')}<select class={selectCls} data-testid="theme" bind:value={theme}><option value="light">Light</option><option value="dark">Dark</option></select></label>
+      <label class="flex items-center gap-2 max-[700px]:gap-1 max-[700px]:text-xs">{tx('语言', 'Language')}<select class={selectCls} data-testid="locale" bind:value={locale}><option value="zh-CN">中文</option><option value="en">English</option></select></label>
     </div>
   </header>
-  <div class="kit-layout">
-    <nav class="kit-nav" aria-label={tx('设计样例', 'Design examples')}>
-      <p class="kit-eyebrow">Workspace</p>
+  <div class="grid grid-cols-[208px_minmax(0,1fr)] max-[700px]:grid-cols-[minmax(0,1fr)]">
+    <nav class="border-r border-border bg-background px-4 py-6 max-[700px]:flex max-[700px]:flex-wrap max-[700px]:gap-1 max-[700px]:border-r-0 max-[700px]:border-b max-[700px]:px-3 max-[700px]:py-2" aria-label={tx('设计样例', 'Design examples')}>
+      <p class="mx-3 mt-0 mb-4 text-[11px] text-muted-foreground max-[700px]:hidden">Workspace</p>
       {#each Object.keys(scenarios) as key (key)}
-        <button type="button" data-testid={'nav-' + key} aria-current={view === key ? 'page' : undefined} onclick={() => navigate(key)}><span aria-hidden="true">{#if key === 'resource-list'}<Users size={16} />{:else if key === 'record-detail'}<UserRound size={16} />{:else if key === 'settings'}<Settings2 size={16} />{:else}<PanelsTopLeft size={16} />{/if}</span>{viewLabel(key)}</button>
+        <button type="button" class="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent px-3 py-2 text-start font-[inherit] text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent-foreground max-[700px]:w-auto max-[700px]:flex-1" data-testid={'nav-' + key} aria-current={view === key ? 'page' : undefined} onclick={() => navigate(key)}><span aria-hidden="true">{#if key === 'resource-list'}<Users size={16} />{:else if key === 'record-detail'}<UserRound size={16} />{:else if key === 'settings'}<Settings2 size={16} />{:else}<PanelsTopLeft size={16} />{/if}</span>{viewLabel(key)}</button>
       {/each}
-      <p class="kit-nav-note">{tx('真实组件 · 合成数据\n无后端写入', 'Real components · Synthetic data\nNo backend writes')}</p>
+      <p class="mx-3 my-8 whitespace-pre-line text-xs text-muted-foreground max-[700px]:hidden">{tx('真实组件 · 合成数据\n无后端写入', 'Real components · Synthetic data\nNo backend writes')}</p>
     </nav>
-    <div class="kit-workspace">
-      <div class="kit-scenario">
-        <label>{tx('场景', 'Scenario')}<select data-testid="scenario" bind:value={scenario}>{#each scenarios[view] ?? [] as state (state)}<option value={state}>{stateLabel(state)}</option>{/each}</select></label>
-        {#if view === 'resource-list'}<label class="kit-check"><input data-testid="allow-create" type="checkbox" bind:checked={allowCreate} />{tx('允许创建（模拟）', 'Allow create (mock)')}</label>{/if}
-        {#if view === 'settings'}<label class="kit-check"><input data-testid="fail-save" type="checkbox" bind:checked={failSave} />{tx('模拟保存失败', 'Simulate save failure')}</label>{/if}
-        <span>{tx('浏览器样例；尚未同步到 Figma', 'Browser specimen; not synchronized to Figma')}</span>
+    <div class="min-w-0 bg-background">
+      <div class="flex min-h-[60px] flex-wrap items-center gap-x-6 gap-y-3 border-b border-border px-8 py-3 max-[700px]:gap-x-4 max-[700px]:gap-y-2 max-[700px]:px-4">
+        <label class="flex items-center gap-2">{tx('场景', 'Scenario')}<select class={selectCls} data-testid="scenario" bind:value={scenario}>{#each scenarios[view] ?? [] as state (state)}<option value={state}>{stateLabel(state)}</option>{/each}</select></label>
+        {#if view === 'resource-list'}<label class="flex items-center gap-2 text-xs"><input class="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" data-testid="allow-create" type="checkbox" bind:checked={allowCreate} />{tx('允许创建（模拟）', 'Allow create (mock)')}</label>{/if}
+        {#if view === 'settings'}<label class="flex items-center gap-2 text-xs"><input class="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" data-testid="fail-save" type="checkbox" bind:checked={failSave} />{tx('模拟保存失败', 'Simulate save failure')}</label>{/if}
+        <span class="ms-auto text-xs text-muted-foreground max-[700px]:m-0 max-[700px]:basis-full">{tx('浏览器样例；尚未同步到 Figma', 'Browser specimen; not synchronized to Figma')}</span>
       </div>
-      <main id="kit-main" tabindex="-1" data-testid="specimen" data-view={view} data-scenario={scenario}>
+      <main id="kit-main" class="mx-auto flex min-h-[720px] max-w-[1184px] flex-col items-stretch gap-6 p-8 -outline-offset-2 max-[700px]:gap-5 max-[700px]:px-4 max-[700px]:py-6" tabindex="-1" data-testid="specimen" data-view={view} data-scenario={scenario}>
         <ContentPageShell width="wide" pageId="design-kit">
         {#if view === 'components'}
           <ContentPageHeader title={viewLabel(view)} eyebrow="FOUNDATIONS" description={tx('查看现有组件的尺寸、语义状态及键盘表现。这里没有复制第三方图层。', 'Inspect existing component sizes, semantic states and keyboard behavior. No third-party layers are copied.')} />
-          <section class="kit-section" aria-labelledby="buttons-title"><h2 id="buttons-title">Button</h2><p class="kit-muted">{tx('两种外观 × 三种尺寸 × 默认／禁用；使用真实组件。', 'Two variants × three sizes × enabled/disabled; actual components.')}</p>
-            {#each buttonVariants as variant (variant)}<div class="kit-demo-row">{#each buttonSizes as size (size)}<Button {variant} {size}>{tx('新增客户', 'Create customer')}</Button><Button {variant} {size} disabled>{tx('新增客户', 'Create customer')}</Button>{/each}</div>{/each}
+          <section class={sectionCls} aria-labelledby="buttons-title"><h2 id="buttons-title">Button</h2><p class="text-muted-foreground">{tx('两种外观 × 三种尺寸 × 默认／禁用；使用真实组件。', 'Two variants × three sizes × enabled/disabled; actual components.')}</p>
+            {#each buttonVariants as variant (variant)}<div class="flex flex-wrap items-center gap-3">{#each buttonSizes as size (size)}<Button {variant} {size}>{tx('新增客户', 'Create customer')}</Button><Button {variant} {size} disabled>{tx('新增客户', 'Create customer')}</Button>{/each}</div>{/each}
           </section>
-          <section class="kit-section" aria-labelledby="inputs-title"><h2 id="inputs-title">Input</h2><div class="kit-field-grid">
-            <label for="demo-default" class="kit-field">{tx('默认 / 可输入', 'Default / editable')}<Input id="demo-default" data-testid="input-default" bind:value={sample} placeholder={tx('输入客户名称', 'Enter customer name')} /><span class="kit-muted">{tx('使用 Tab 检查焦点。', 'Use Tab to inspect focus.')}</span></label>
-            <label for="demo-filled" class="kit-field">{tx('已有内容', 'Filled')}<Input id="demo-filled" value="Aster Studio" /></label>
-            <label for="demo-disabled" class="kit-field">{tx('禁用', 'Disabled')}<Input id="demo-disabled" data-testid="input-disabled" value="Aster Studio" disabled /></label>
-            <label for="demo-readonly" class="kit-field">{tx('只读', 'Read only')}<Input id="demo-readonly" data-testid="input-readonly" value="demo_001" readonly /></label>
-            <label for="demo-invalid" class="kit-field">{tx('校验失败', 'Invalid')}<Input id="demo-invalid" data-testid="input-invalid" value="invalid" aria-invalid="true" aria-describedby="invalid-hint" /><span id="invalid-hint" class="kit-error">{tx('请输入有效的邮箱地址。', 'Enter a valid email address.')}</span></label>
-            <label for="demo-file" class="kit-field">{tx('文件', 'File')}<Input id="demo-file" data-testid="input-file" type="file" accept=".csv" /></label>
+          <section class={sectionCls} aria-labelledby="inputs-title"><h2 id="inputs-title">Input</h2><div class="grid grid-cols-2 gap-6 max-[700px]:grid-cols-1">
+            <label for="demo-default" class={fieldCls}>{tx('默认 / 可输入', 'Default / editable')}<Input id="demo-default" data-testid="input-default" bind:value={sample} placeholder={tx('输入客户名称', 'Enter customer name')} /><span class="text-muted-foreground">{tx('使用 Tab 检查焦点。', 'Use Tab to inspect focus.')}</span></label>
+            <label for="demo-filled" class={fieldCls}>{tx('已有内容', 'Filled')}<Input id="demo-filled" value="Aster Studio" /></label>
+            <label for="demo-disabled" class={fieldCls}>{tx('禁用', 'Disabled')}<Input id="demo-disabled" data-testid="input-disabled" value="Aster Studio" disabled /></label>
+            <label for="demo-readonly" class={fieldCls}>{tx('只读', 'Read only')}<Input id="demo-readonly" data-testid="input-readonly" value="demo_001" readonly /></label>
+            <label for="demo-invalid" class={fieldCls}>{tx('校验失败', 'Invalid')}<Input id="demo-invalid" data-testid="input-invalid" value="invalid" aria-invalid="true" aria-describedby="invalid-hint" /><span id="invalid-hint" class="text-destructive">{tx('请输入有效的邮箱地址。', 'Enter a valid email address.')}</span></label>
+            <label for="demo-file" class={fieldCls}>{tx('文件', 'File')}<Input id="demo-file" data-testid="input-file" type="file" accept=".csv" /></label>
           </div></section>
-          <section class="kit-section" aria-labelledby="badges-title"><h2 id="badges-title">Badge</h2><div class="kit-demo-row">{#each badgeVariants as variant (variant)}<Badge {variant}>{variant}</Badge>{/each}</div><div class="kit-demo-row"><StatusBadge status="success" label={tx('已启用', 'Active')} /><StatusBadge status="warning" label={tx('待审核', 'Pending review')} /><StatusBadge status="danger" label={tx('失败', 'Failed')} /><StatusBadge status="info" label={tx('处理中', 'Processing')} /><StatusBadge status="neutral" label={tx('已归档', 'Archived')} /></div></section>
+          <section class={sectionCls} aria-labelledby="badges-title"><h2 id="badges-title">Badge</h2><div class="flex flex-wrap items-center gap-3">{#each badgeVariants as variant (variant)}<Badge {variant}>{variant}</Badge>{/each}</div><div class="flex flex-wrap items-center gap-3"><StatusBadge status="success" label={tx('已启用', 'Active')} /><StatusBadge status="warning" label={tx('待审核', 'Pending review')} /><StatusBadge status="danger" label={tx('失败', 'Failed')} /><StatusBadge status="info" label={tx('处理中', 'Processing')} /><StatusBadge status="neutral" label={tx('已归档', 'Archived')} /></div></section>
         {:else if view === 'resource-list'}
           <ContentPageHeader title={viewLabel(view)} eyebrow="WORKSPACE" description={tx('管理客户、查看状态并保留当前搜索上下文。', 'Review customers and status without losing your search context.')}>
             {#snippet actions()}{#if scenario !== 'forbidden' && allowCreate}<Button data-testid="create" onclick={demoCreate}>{tx('新增客户', 'Create customer')}</Button>{/if}{/snippet}
           </ContentPageHeader>
-          {#if demoNotice}<p role="status" class="kit-inline-status">{demoNotice}</p>{/if}
+          {#if demoNotice}<p role="status" class="m-0 py-2">{demoNotice}</p>{/if}
           {#if scenario === 'forbidden'}<DataState state="forbidden" title={tx('无权查看客户', 'Customer access restricted')} description={tx('请联系工作区管理员。此样例不会读取客户数据。', 'Contact the workspace administrator. This scene does not display customer data.')} />
           {:else}
             <div class={listStyles.filters} role="group" aria-label={tx('客户状态', 'Customer status')}>
@@ -176,10 +184,10 @@
               {#snippet action()}<Button data-testid="clear-filters" variant="outline" onclick={() => { query = ''; statusFilter = 'all'; scenario = 'ready'; }}>{tx('清除筛选', 'Clear filters')}</Button>{/snippet}
             </DataState>
             {:else}
-              <!-- svelte-ignore a11y_no_noninteractive_tabindex (命名滚动区域需支持原生键盘滚动；keyboard.mjs 验证 Tab、方向键与焦点退出。) -->
-              <div class={listStyles.table + ' kit-table-scroll'} role="region" aria-label={tx('客户数据', 'Customer data')} tabindex="0"><Table.Root containerClass="overflow-x-visible">
+              <!-- svelte-ignore a11y_no_noninteractive_tabindex (named scroll region supports native keyboard scrolling and focus exit; verified by keyboard.mjs.) -->
+              <div class={listStyles.table + ' focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'} role="region" aria-label={tx('客户数据', 'Customer data')} tabindex="0"><Table.Root containerClass="overflow-x-visible">
                 <Table.Caption>{tx('合成数据，仅用于设计评审', 'Synthetic data for design review only')}</Table.Caption>
-                <Table.Header><Table.Row><Table.Head>{tx('客户', 'Customer')}</Table.Head><Table.Head>{tx('状态', 'Status')}</Table.Head><Table.Head data-align="end" class={listStyles.numeric}>{tx('交易总额', 'Volume')}</Table.Head><Table.Head><span class="kit-visually-hidden">{tx('操作', 'Actions')}</span></Table.Head></Table.Row></Table.Header>
+                <Table.Header><Table.Row><Table.Head>{tx('客户', 'Customer')}</Table.Head><Table.Head>{tx('状态', 'Status')}</Table.Head><Table.Head data-align="end" class={listStyles.numeric}>{tx('交易总额', 'Volume')}</Table.Head><Table.Head><span class="sr-only">{tx('操作', 'Actions')}</span></Table.Head></Table.Row></Table.Header>
                 <Table.Body>{#each filtered as customer (customer.id)}<Table.Row><Table.Cell><div class={listStyles.identity}><span class={listStyles.avatar} aria-hidden="true">{customer.id.slice(-2)}</span><div><span class={listStyles.name}>{customer.name}</span><span class={listStyles.secondary}>{customer.email}</span></div></div></Table.Cell><Table.Cell><StatusBadge status={customer.status === 'active' ? 'success' : 'warning'} label={customer.status === 'active' ? tx('已启用', 'Active') : tx('待审核', 'Pending')} /></Table.Cell><Table.Cell data-align="end" class={listStyles.numeric}>{money(customer.amount)}</Table.Cell><Table.Cell><Button data-testid={'open-' + customer.id} variant="ghost" size="sm" onclick={() => { selectedId = customer.id; void navigate('record-detail'); }}>{tx('查看', 'View')}<ChevronRight size={14} aria-hidden="true" /></Button></Table.Cell></Table.Row>{/each}</Table.Body>
               </Table.Root></div>
               <p class={listStyles.footer} data-testid="count">{filtered.length} {tx('位客户', 'customers')}</p>
@@ -195,14 +203,14 @@
             <StatusBadge status={selected.status === 'active' ? 'success' : 'warning'} label={selected.status === 'active' ? tx('已启用', 'Active') : tx('待审核', 'Pending')} />
             <WorkspaceLayout secondaryWidth="20rem">
               {#snippet primary()}
-                <section class="kit-section kit-activity" aria-labelledby="activity-title">
+                <section class={sectionCls} aria-labelledby="activity-title">
                   <SectionHeader id="activity-title" title={tx('活动记录', 'Activity')} description={tx('按时间查看与此客户有关的变更。', 'Changes associated with this customer, in time order.')} />
                   {#if scenario === 'partial'}<DataState state="error" title={tx('活动记录暂不可用', 'Activity unavailable')} description={tx('已加载的客户信息保持可见。', 'Loaded customer information remains visible.')} retry={() => scenario = 'ready'} retryLabel={tx('重试此部分', 'Retry this section')} />
-                  {:else}<ol class="kit-timeline"><li><strong>{tx('客户信息已更新', 'Customer updated')}</strong><span class="kit-muted">2026-09-19 09:30 UTC · {tx('合成事件', 'Synthetic event')}</span></li><li><strong>{tx('客户已创建', 'Customer created')}</strong><span class="kit-muted">{selected?.created} · {tx('合成事件', 'Synthetic event')}</span></li></ol>{/if}
+                  {:else}<ol class="m-0 grid list-none gap-0 p-0"><li class="relative border-l border-border pb-7 pl-6 before:absolute before:top-1.5 before:-left-1 before:h-[7px] before:w-[7px] before:rounded-full before:bg-muted-foreground"><strong class="font-medium">{tx('客户信息已更新', 'Customer updated')}</strong><span class="mt-1 block text-xs text-muted-foreground">2026-09-19 09:30 UTC · {tx('合成事件', 'Synthetic event')}</span></li><li class="relative border-l border-transparent pb-7 pl-6 before:absolute before:top-1.5 before:-left-1 before:h-[7px] before:w-[7px] before:rounded-full before:bg-muted-foreground"><strong class="font-medium">{tx('客户已创建', 'Customer created')}</strong><span class="mt-1 block text-xs text-muted-foreground">{selected?.created} · {tx('合成事件', 'Synthetic event')}</span></li></ol>{/if}
                 </section>
               {/snippet}
               {#snippet secondary()}
-                <section class="kit-section" aria-labelledby="attributes-title">
+                <section class="{sectionCls} pt-0" aria-labelledby="attributes-title">
                   <SectionHeader id="attributes-title" title={tx('客户信息', 'Details')} />
                   <DescriptionList columns={1} items={[{ label: tx('邮箱', 'Email'), value: selected?.email }, { label: tx('创建日期', 'Created'), value: selected?.created }, { label: tx('交易总额', 'Volume'), value: money(selected?.amount ?? 0) }, { label: tx('数据来源', 'Data source'), value: tx('合成演示数据', 'Synthetic fixture') }]} />
                 </section>
@@ -216,39 +224,38 @@
           <form novalidate onsubmit={save} data-testid="settings-form" aria-busy={busy}>
             <div id="settings-general"><SettingsGroup title={tx('基本信息', 'General information')} description={tx('这些设置只在当前预览内生效。', 'These settings affect this preview only.')}>
               <SettingsFieldRow label={tx('工作区名称', 'Workspace name')} description={tx('用于导航与内部通知。', 'Shown in navigation and internal notifications.')}>
-                {#snippet control()}<div class="kit-form-control"><Input data-testid="workspace-name" aria-label={tx('工作区名称', 'Workspace name')} bind:value={formName} oninput={(event) => { formName = event.currentTarget.value; changed(); }} disabled={busy} {readonly} aria-invalid={invalid && !formName.trim()} aria-describedby={invalid && !formName.trim() ? 'name-error' : undefined} />{#if invalid && !formName.trim()}<p id="name-error" role="alert" class="kit-error">{tx('请填写工作区名称。', 'Enter a workspace name.')}</p>{/if}</div>{/snippet}
+                {#snippet control()}<div class="w-full max-w-full max-[700px]:w-[min(260px,100%)]"><Input data-testid="workspace-name" aria-label={tx('工作区名称', 'Workspace name')} bind:value={formName} oninput={(event) => { formName = event.currentTarget.value; changed(); }} disabled={busy} {readonly} aria-invalid={invalid && !formName.trim()} aria-describedby={invalid && !formName.trim() ? 'name-error' : undefined} />{#if invalid && !formName.trim()}<p id="name-error" role="alert" class="mt-1 mb-0 text-xs text-destructive">{tx('请填写工作区名称。', 'Enter a workspace name.')}</p>{/if}</div>{/snippet}
               </SettingsFieldRow>
               <SettingsFieldRow label={tx('账单邮箱', 'Billing email')} description={tx('不会发送真实邮件。', 'No real email is sent.')} separated>
-                {#snippet control()}<div class="kit-form-control"><Input data-testid="billing-email" aria-label={tx('账单邮箱', 'Billing email')} type="email" bind:value={formEmail} oninput={(event) => { formEmail = event.currentTarget.value; changed(); }} disabled={busy} {readonly} aria-invalid={invalid && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formEmail)} aria-describedby={invalid && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formEmail) ? 'email-error' : undefined} />{#if invalid && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formEmail)}<p id="email-error" role="alert" class="kit-error">{tx('请输入有效邮箱。', 'Enter a valid email.')}</p>{/if}</div>{/snippet}
+                {#snippet control()}<div class="w-full max-w-full max-[700px]:w-[min(260px,100%)]"><Input data-testid="billing-email" aria-label={tx('账单邮箱', 'Billing email')} type="email" bind:value={formEmail} oninput={(event) => { formEmail = event.currentTarget.value; changed(); }} disabled={busy} {readonly} aria-invalid={invalid && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formEmail)} aria-describedby={invalid && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formEmail) ? 'email-error' : undefined} />{#if invalid && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formEmail)}<p id="email-error" role="alert" class="mt-1 mb-0 text-xs text-destructive">{tx('请输入有效邮箱。', 'Enter a valid email.')}</p>{/if}</div>{/snippet}
               </SettingsFieldRow>
             </SettingsGroup></div>
-            <div class="kit-save-bar">
+            <div class="flex min-h-20 items-center justify-between gap-4 border-t border-border max-[700px]:items-start max-[700px]:py-4">
               <div aria-live="polite" data-testid="save-state" data-phase={phase}>
-                {#if phase === 'error'}<p role="alert" class="kit-error">{tx('保存失败，输入已保留。请重试。', 'Save failed. Input retained; try again.')}</p>
-                {:else if phase === 'saved'}<p role="status">{tx('已保存', 'Saved')}</p>
-                {:else if readonly}<p class="kit-muted">{tx('只读权限', 'Read-only access')}</p>
-                {:else if busy}<p role="status">{tx('正在保存…', 'Saving…')}</p>
-                {:else if phase === 'dirty'}<p class="kit-muted">{tx('有未保存的修改', 'Unsaved changes')}</p>{/if}
+                {#if phase === 'error'}<p role="alert" class="m-0 text-destructive">{tx('保存失败，输入已保留。请重试。', 'Save failed. Input retained; try again.')}</p>
+                {:else if phase === 'saved'}<p role="status" class="m-0">{tx('已保存', 'Saved')}</p>
+                {:else if readonly}<p class="m-0 text-muted-foreground">{tx('只读权限', 'Read-only access')}</p>
+                {:else if busy}<p role="status" class="m-0">{tx('正在保存…', 'Saving…')}</p>
+                {:else if phase === 'dirty'}<p class="m-0 text-muted-foreground">{tx('有未保存的修改', 'Unsaved changes')}</p>{/if}
               </div>
               <Button data-testid="save" type="submit" disabled={busy || readonly || phase === 'ready' || phase === 'saved'}>{busy ? tx('正在保存…', 'Saving…') : tx('保存修改', 'Save changes')}</Button>
             </div>
           </form>
-              <div id="settings-developer" class="kit-developer">
+              <div id="settings-developer" class="mt-8">
                 <SettingsGroup title={tx('开发者访问', 'Developer access')} description={tx('只展示密钥元数据，不暴露或复制凭证。', 'Key metadata only. No credentials are exposed or copied.')}>
                   <ApiKeyList keys={[{ id: 'fixture-key-1', name: tx('只读集成（样例）', 'Read-only integration (sample)'), prefix: 'example', maskedToken: '•••• •••• 001', permissions: ['customers:read'], createdAt: '2026-09-01', lastUsedAt: tx('合成记录', 'Synthetic record') }]} />
                 </SettingsGroup>
               </div>
             {/snippet}
             {#snippet secondary()}
-              <nav class="kit-settings-nav" aria-label={tx('页面内导航', 'On this page')}>
-                <p class="kit-muted">{tx('此页面', 'On this page')}</p>
-                <a href="#settings-general">{tx('基本信息', 'General information')}</a>
-                <a href="#settings-developer">{tx('开发者访问', 'Developer access')}</a>
+              <nav class="flex flex-col gap-3 pt-5 text-[13px] max-[700px]:pt-0" aria-label={tx('页面内导航', 'On this page')}>
+                <p class="m-0 font-medium text-muted-foreground">{tx('此页面', 'On this page')}</p>
+                <a class="py-1 text-foreground no-underline hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-ring" href="#settings-general">{tx('基本信息', 'General information')}</a>
+                <a class="py-1 text-foreground no-underline hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-ring" href="#settings-developer">{tx('开发者访问', 'Developer access')}</a>
               </nav>
               <p class={listStyles.help}>{tx('此预览不连接生产数据；保存仅影响当前会话。', 'This preview is disconnected from production. Saves affect this session only.')}</p>
             {/snippet}
           </WorkspaceLayout>
-
         {/if}
         </ContentPageShell>
       </main>

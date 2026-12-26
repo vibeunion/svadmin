@@ -465,3 +465,45 @@ export {
   default as ProFormJsonPath,
   type ProFormJsonPathProps,
 } from './components/pro-form/ProFormJsonPath.svelte';
+
+// Horizon-50: IEEE 802 MacAddressInput, RFC 7519 JwtClaimsInspectorInput & LogFilterQueryInput + ProForm wrappers.
+export {
+  default as MacAddressInput,
+  DEFAULT_MAC_ADDRESS_PRESETS,
+  parseMacAddressSpec,
+  type MacAddressInputProps,
+  type MacAddressPosture,
+  type MacAddressPresetOption,
+  type MacAddressValidationResult,
+} from './components/MacAddressInput.svelte';
+export {
+  default as JwtClaimsInspectorInput,
+  DEFAULT_JWT_SAMPLE_PRESETS,
+  inspectJwtStructureSpec,
+  type JwtClaimsInspectorInputProps,
+  type JwtPresetOption,
+  type JwtSecurityPosture,
+  type JwtStructureInspectionResult,
+} from './components/JwtClaimsInspectorInput.svelte';
+export {
+  default as LogFilterQueryInput,
+  DEFAULT_LOG_FILTER_PRESETS,
+  parseLogFilterQuerySpec,
+  type LogFilterPredicate,
+  type LogFilterPresetOption,
+  type LogFilterQueryInputProps,
+  type LogFilterValidationResult,
+  type LogQueryPosture,
+} from './components/LogFilterQueryInput.svelte';
+export {
+  default as ProFormMacAddress,
+  type ProFormMacAddressProps,
+} from './components/pro-form/ProFormMacAddress.svelte';
+export {
+  default as ProFormJwtClaims,
+  type ProFormJwtClaimsProps,
+} from './components/pro-form/ProFormJwtClaims.svelte';
+export {
+  default as ProFormLogFilterQuery,
+  type ProFormLogFilterQueryProps,
+} from './components/pro-form/ProFormLogFilterQuery.svelte';

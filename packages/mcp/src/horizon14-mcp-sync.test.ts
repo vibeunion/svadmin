@@ -379,5 +379,11 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('@RaftQuorumVerdict').components.some((c) => c.name === 'OpenUIRaftVexRebalanceKvcacheStdlib')).toBe(true);
     expect(searchCatalog('@WinsorizedMean').components.some((c) => c.name === 'OpenUIRaftVexRebalanceKvcacheStdlib')).toBe(true);
     expect(searchCatalog('AiSemanticCacheHitCard').components.some((c) => c.name === 'AiSemanticCacheHitCard')).toBe(true);
+    expect(searchCatalog('MacAddressInput').components.some((c) => c.name === 'MacJwtLogQueryAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('EbpfProbeOverheadCard').components.some((c) => c.name === 'EbpfJwksClickhouseTemporalWidgets')).toBe(true);
+    expect(searchCatalog('TemporalWorkflowDlqCard').components.some((c) => c.name === 'EbpfJwksClickhouseTemporalWidgets')).toBe(true);
+    expect(searchCatalog('@EbpfOverheadVerdict').components.some((c) => c.name === 'OpenUIEbpfJwksClickhouseTemporalStdlib')).toBe(true);
+    expect(searchCatalog('@RootMeanSquare').components.some((c) => c.name === 'OpenUIEbpfJwksClickhouseTemporalStdlib')).toBe(true);
+    expect(searchCatalog('AiMcpServerTrustCard').components.some((c) => c.name === 'AiMcpServerTrustCard')).toBe(true);
   });
 });

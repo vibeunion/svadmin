@@ -48,7 +48,6 @@
 .svadmin-skeleton[data-animation="false"] { animation: none; }
 .svadmin-progress { position: relative; width: 100%; height: 4px; overflow: hidden; border-radius: 999px; background: var(--svadmin-fill-3, var(--border)); }
 .svadmin-breadcrumb-page { color: var(--foreground); font-weight: 500; }
-.svadmin-dialog-header { text-align: var(--svadmin-modal-header-align, start); }
 .svadmin-dialog-footer { display: flex; flex-direction: row; justify-content: flex-end; align-items: center; gap: 8px; padding: 16px 20px; border-top: 1px solid var(--border); }
 .svadmin-alert-dialog-footer { display: flex; flex-direction: row; justify-content: flex-end; align-items: center; gap: 8px; padding: 16px 20px; border-top: 1px solid var(--border); }
 .svadmin-dialog-title, .svadmin-sheet-title { color: var(--foreground); font-size: var(--svadmin-text-section); line-height: 1.5; font-weight: 500; }

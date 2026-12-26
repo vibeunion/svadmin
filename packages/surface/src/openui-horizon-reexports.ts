@@ -65,3 +65,5 @@ export * from './bgp-wasm-pii-readreplica-definitions.js';
 export * from './openui-bgp-wasm-pii-readreplica-stdlib.js';
 export * from './raft-vex-rebalance-kvcache-definitions.js';
 export * from './openui-raft-vex-rebalance-kvcache-stdlib.js';
+export * from './ebpf-jwks-clickhouse-temporal-definitions.js';
+export * from './openui-ebpf-jwks-clickhouse-temporal-stdlib.js';

@@ -38,6 +38,7 @@ import { partitionPdbOauthCommitmentWidgetDefinitions } from './partition-pdb-oa
 import { spiffeGraphqlStorageNeighborWidgetDefinitions } from './spiffe-graphql-storage-neighbor-definitions.js';
 import { bgpWasmPiiReadreplicaWidgetDefinitions } from './bgp-wasm-pii-readreplica-definitions.js';
 import { raftVexRebalanceKvcacheWidgetDefinitions } from './raft-vex-rebalance-kvcache-definitions.js';
+import { ebpfJwksClickhouseTemporalWidgetDefinitions } from './ebpf-jwks-clickhouse-temporal-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -369,6 +370,7 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...spiffeGraphqlStorageNeighborWidgetDefinitions,
     ...bgpWasmPiiReadreplicaWidgetDefinitions,
     ...raftVexRebalanceKvcacheWidgetDefinitions,
+    ...ebpfJwksClickhouseTemporalWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {
