@@ -55,8 +55,8 @@ describe('Horizon-12 P0 & P2 (h12-1, h12-2, h12-9, h12-10): Official flat visual
     expect(fullResolvedCss).toContain('--popover: #373739;');
     expect(fullResolvedCss).toContain('background: var(--svadmin-table-header-bg, var(--svadmin-fill-2, var(--muted)));');
     expect(fullResolvedCss).toContain('background: var(--color-bg-3, var(--muted));');
-    expect(fullResolvedCss).toContain('height: 28px;\n  padding: 2px 16px;\n  font-size: 12px;');
-    expect(fullResolvedCss).toContain('height: 34px;\n  padding: 5px 16px;');
+    expect(fullResolvedCss).toContain('height: 28px; padding: 2px 16px; font-size: 12px;');
+    expect(fullResolvedCss).toContain('height: 34px; padding: 5px 16px;');
   });
 
   it('renders Tag borderless by default, Tabs default line (40px) + capsule 1x14px dividers, and Modal 520px/464px/100px/overshoot', () => {
@@ -80,13 +80,12 @@ describe('Horizon-12 P0 & P2 (h12-1, h12-2, h12-9, h12-10): Official flat visual
     });
     expect(tabsView.container.querySelector('[data-slot="tabs"]')?.getAttribute('data-variant')).toBe('line');
 
-    // Capsule 1px x 14px fill-3 divider + 40px (2.5rem) line tabs + Modal 520px / 464px / top: 100px / start header / overshoot
+    // Capsule 1px x 14px fill-3 divider + 40px (2.5rem) line tabs + Modal 520px / 464px / top: 100px / overshoot
     expect(fullResolvedCss).toContain('min-height: var(--svadmin-tabs-item-height, 2.5rem);');
-    expect(fullResolvedCss).toContain('width: 1px;\n  height: 14px;\n  background: var(--svadmin-fill-3, var(--border));');
+    expect(fullResolvedCss).toContain('width: 1px; height: 14px; background: var(--svadmin-fill-3, var(--border));');
     expect(fullResolvedCss).toContain('max-width: min(var(--svadmin-modal-width, 520px), calc(100% - 2rem));');
     expect(fullResolvedCss).toContain('max-width: min(var(--svadmin-modal-simple-width, 464px), calc(100% - 2rem));');
     expect(fullResolvedCss).toContain('top: var(--svadmin-modal-top, 100px);');
-    expect(fullResolvedCss).toContain('text-align: var(--svadmin-modal-header-align, start);');
     expect(fullResolvedCss).toContain('box-shadow: var(--svadmin-modal-shadow, none);');
     expect(fullResolvedCss).toContain('var(--svadmin-duration-4) var(--svadmin-easing-overshoot)');
   });

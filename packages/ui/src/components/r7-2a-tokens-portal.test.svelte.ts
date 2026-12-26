@@ -99,7 +99,7 @@ describe('R7-2A: Styles, Tokens, ConfigProvider, PopupPortal & Primitives', () =
     );
     expect(primitivesCss).toContain('.svadmin-input-wrapper:focus-within[data-input-state="warning"]');
     expect(primitivesCss).toContain('.svadmin-textarea-wrapper:focus-within[data-input-state="warning"]');
-    expect(primitivesCss).toContain('margin-inline-start: 0;\n    margin-inline-end: 0;');
+    expect(primitivesCss).toContain('margin-inline-start: 0; margin-inline-end: 0;');
     expect(primitivesCss).toContain('margin-inline-start: 252px;');
     expect(readUiFile('components/BackTop.svelte')).toContain('z-[var(--svadmin-z-index-base,30)]');
 

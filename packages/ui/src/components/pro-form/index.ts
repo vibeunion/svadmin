@@ -97,3 +97,6 @@ export { default as ProFormLogFilterQuery, type ProFormLogFilterQueryProps } fro
 export { default as ProFormOciImageRef, type ProFormOciImageRefProps } from './ProFormOciImageRef.svelte';
 export { default as ProFormK8sLabelSelector, type ProFormK8sLabelSelectorProps } from './ProFormK8sLabelSelector.svelte';
 export { default as ProFormSshPublicKey, type ProFormSshPublicKeyProps } from './ProFormSshPublicKey.svelte';
+export { default as ProFormSpiffeId, type ProFormSpiffeIdProps } from './ProFormSpiffeId.svelte';
+export { default as ProFormPgConnectionUri, type ProFormPgConnectionUriProps } from './ProFormPgConnectionUri.svelte';
+export { default as ProFormIbanAccount, type ProFormIbanAccountProps } from './ProFormIbanAccount.svelte';

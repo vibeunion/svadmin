@@ -50,7 +50,7 @@
     data-cmdk-dialog=""
     class="svadmin-command-dialog-content overflow-hidden p-0"
   >
-    <Dialog.DialogHeader class="svadmin-sr-only sr-only">
+    <Dialog.DialogHeader class="sr-only">
       <Dialog.DialogTitle>{dialogLabel}</Dialog.DialogTitle>
       <Dialog.DialogDescription>{dialogDescription}</Dialog.DialogDescription>
     </Dialog.DialogHeader>

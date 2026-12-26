@@ -391,5 +391,11 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('@CniPolicyDropVerdict').components.some((c) => c.name === 'OpenUICiliumPgbouncerOtelArgocdStdlib')).toBe(true);
     expect(searchCatalog('@TrimeanValue').components.some((c) => c.name === 'OpenUICiliumPgbouncerOtelArgocdStdlib')).toBe(true);
     expect(searchCatalog('AiA2aAgentCardTrustCard').components.some((c) => c.name === 'AiA2aAgentCardTrustCard')).toBe(true);
+    expect(searchCatalog('SpiffeIdInput').components.some((c) => c.name === 'SpiffePgUriIbanAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('VaultLeaseRenewalCard').components.some((c) => c.name === 'VaultValkeyCephKyvernoWidgets')).toBe(true);
+    expect(searchCatalog('KyvernoAdmissionPolicyCard').components.some((c) => c.name === 'VaultValkeyCephKyvernoWidgets')).toBe(true);
+    expect(searchCatalog('@VaultLeaseVerdict').components.some((c) => c.name === 'OpenUIVaultValkeyCephKyvernoStdlib')).toBe(true);
+    expect(searchCatalog('@MedianAbsoluteDeviation').components.some((c) => c.name === 'OpenUIVaultValkeyCephKyvernoStdlib')).toBe(true);
+    expect(searchCatalog('AiToolReplayDeterminismCard').components.some((c) => c.name === 'AiToolReplayDeterminismCard')).toBe(true);
   });
 });

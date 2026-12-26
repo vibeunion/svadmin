@@ -149,10 +149,14 @@ describe('Horizon-14 h14-1: semantic anatomy closure and Modal blur classNames m
 describe('Horizon-14 h14-2: official flat micro-pixels, palette, sticky shadows, icon stroke & steppers', () => {
   it('updates modal/alert/sheet footers, palette tokens, tag rules, checkbox, sticky shadows, icon stroke, steppers and tag geometry', () => {
     const selectionCss = readResolvedCssFile(resolve(uiRoot, 'src/styles/anatomy/selection-and-menus.css'));
-    expect(selectionCss).toContain('text-align: var(--svadmin-modal-header-align, start);');
-    expect(selectionCss).toContain('.svadmin-dialog-footer {\n  display: flex;\n  flex-direction: row;\n  justify-content: flex-end;\n  align-items: center;\n  gap: 8px;');
-    expect(selectionCss).toContain('.svadmin-alert-dialog-footer {\n  display: flex;\n  flex-direction: row;\n  justify-content: flex-end;\n  align-items: center;\n  gap: 8px;');
-    expect(selectionCss).toContain('.svadmin-sheet-footer {\n  display: flex;\n  flex-direction: row;\n  justify-content: flex-end;\n  align-items: center;\n  gap: 8px;');
+    const dialogHeaderSrc = readFileSync(resolve(uiRoot, 'src/components/ui/dialog/dialog-header.svelte'), 'utf8');
+    expect(dialogHeaderSrc).toContain('[text-align:var(--svadmin-modal-header-align,start)]');
+    expect(selectionCss).toContain(
+      '.svadmin-dialog-footer, .svadmin-alert-dialog-footer { display: flex; flex-direction: row; justify-content: flex-end; align-items: center; gap: 8px;',
+    );
+    expect(selectionCss).toContain(
+      '.svadmin-sheet-footer { display: flex; flex-direction: row; justify-content: flex-end; align-items: center; gap: 8px;',
+    );
     expect(selectionCss).toContain('[data-slot="tag"][data-color="magenta"]');
     expect(selectionCss).toContain('[data-slot="tag"][data-color="gray"]');
     expect(selectionCss).toContain('color-mix(in srgb, var(--color-magenta-6) 20%, transparent)');
@@ -160,7 +164,7 @@ describe('Horizon-14 h14-2: official flat micro-pixels, palette, sticky shadows,
     expect(selectionCss).toContain(':is([data-slot="tag"], .svadmin-tag)[data-bordered="false"]');
     expect(selectionCss).toContain('background: var(--card);');
     expect(selectionCss).toContain('border-color: var(--primary);');
-    expect(selectionCss).toContain('.svadmin-checkbox-indicator svg {\n  width: 10px;\n  height: 10px;');
+    expect(selectionCss).toContain('.svadmin-checkbox-indicator svg { width: 10px; height: 10px; }');
     expect(selectionCss).toContain('stroke-width: var(--svadmin-icon-stroke-width, 1.6);');
     expect(selectionCss).toContain('.svadmin-numeric-input[data-controls-mode="embed"] .svadmin-numeric-steppers');
     expect(selectionCss).toContain('height: 22px;');

@@ -190,7 +190,7 @@
             style={sortDirection === 'desc' ? 'border-top-color: var(--primary);' : undefined}
           ></span>
         </span>
-        <span class="svadmin-sr-only">
+        <span class="sr-only">
           {#if sortDirection === 'asc'}↑
           {:else if sortDirection === 'desc'}↓
           {:else}⇅

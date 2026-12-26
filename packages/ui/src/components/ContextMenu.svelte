@@ -349,7 +349,7 @@
           class={cn(
             'flex w-full cursor-default select-none items-center rounded-sm px-2.5 py-1.5 text-sm outline-none transition-colors text-start',
             item.disabled
-              ? 'svadmin-context-menu-item--disabled pointer-events-none'
+              ? 'svadmin-context-menu-item--disabled pointer-events-none bg-[var(--svadmin-fill-2,var(--muted))] text-[var(--svadmin-text-4)] opacity-100'
               : item.danger
                 ? 'text-destructive hover:bg-destructive/10 focus:bg-destructive/10'
                 : 'hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground',

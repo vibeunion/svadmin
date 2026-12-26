@@ -148,5 +148,5 @@
       <Copy size={14} aria-hidden="true" />
     {/if}
   </button>
-  <span class="svadmin-sr-only sr-only" role="status" aria-live="polite">{statusText}</span>
+  <span class="sr-only" role="status" aria-live="polite">{statusText}</span>
 </span>

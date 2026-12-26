@@ -24,5 +24,5 @@
 
 <span aria-hidden="true" data-slot="pagination-ellipsis" class={cn("svadmin-pagination-ellipsis flex size-8 items-center justify-center", className)} {...restProps}>
   <Ellipsis class="svadmin-pagination-icon size-4" />
-  <span class="svadmin-sr-only sr-only">{morePagesLabel}</span>
+  <span class="sr-only">{morePagesLabel}</span>
 </span>

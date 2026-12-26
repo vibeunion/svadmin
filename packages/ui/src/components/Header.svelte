@@ -371,8 +371,8 @@
     {#if showSearch && onSearchClick}
       <Button variant="outline" size="sm" onclick={onSearchClick} aria-label={i18n.t('common.search')} class="svadmin-header-search gap-2 text-muted-foreground px-2 sm:px-3">
         <Search class="h-3.5 w-3.5" />
-        <span class="svadmin-show-sm-inline text-xs">{i18n.t('common.search')}</span>
-        <kbd class="svadmin-show-sm-inline-flex shrink-0 whitespace-nowrap items-center gap-0.5 rounded border bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium font-mono text-muted-foreground">
+        <span class="svadmin-show-sm-inline hidden sm:inline text-xs">{i18n.t('common.search')}</span>
+        <kbd class="svadmin-show-sm-inline-flex hidden sm:inline-flex shrink-0 whitespace-nowrap items-center gap-0.5 rounded border bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium font-mono text-muted-foreground">
           <span class="text-xs">⌘</span>K
         </kbd>
       </Button>
@@ -442,7 +442,7 @@
     {/if}
 
     {#if showFullscreen}
-      <span class="svadmin-show-sm-inline-flex">
+      <span class="svadmin-show-sm-inline-flex hidden sm:inline-flex">
         <FullscreenButton />
       </span>
     {/if}

@@ -353,7 +353,7 @@
 					aria-describedby={[triggerProps["aria-describedby"], describedBy].filter(Boolean).join(" ") || undefined}
 				>
 					{@render control()}
-					<span id={restrictionId} class="svadmin-sr-only">{restriction}</span>
+					<span id={restrictionId} class="sr-only">{restriction}</span>
 				</span>
 			{/snippet}
 		</Tooltip.Trigger>
