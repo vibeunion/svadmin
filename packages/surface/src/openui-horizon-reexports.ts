@@ -73,3 +73,5 @@ export * from './vault-redis-ceph-kyverno-definitions.js';
 export * from './openui-vault-redis-ceph-kyverno-stdlib.js';
 export * from './nats-iceberg-ray-trivy-definitions.js';
 export * from './openui-nats-iceberg-ray-trivy-stdlib.js';
+export * from './vllm-envoy-cosign-openfga-definitions.js';
+export * from './openui-vllm-envoy-cosign-openfga-stdlib.js';

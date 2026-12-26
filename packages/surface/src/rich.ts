@@ -49,6 +49,7 @@ import EbpfJwksClickhouseTemporalSurfaceWidget from './components/EbpfJwksClickh
 import CiliumPgbouncerOtelArgocdSurfaceWidget from './components/CiliumPgbouncerOtelArgocdSurfaceWidget.svelte';
 import VaultRedisCephKyvernoSurfaceWidget from './components/VaultRedisCephKyvernoSurfaceWidget.svelte';
 import NatsIcebergRayTrivySurfaceWidget from './components/NatsIcebergRayTrivySurfaceWidget.svelte';
+import VllmEnvoyCosignOpenfgaSurfaceWidget from './components/VllmEnvoyCosignOpenfgaSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -88,6 +89,7 @@ import { ebpfJwksClickhouseTemporalWidgetDefinitions } from './ebpf-jwks-clickho
 import { ciliumPgbouncerOtelArgocdWidgetDefinitions } from './cilium-pgbouncer-otel-argocd-definitions.js';
 import { vaultRedisCephKyvernoWidgetDefinitions } from './vault-redis-ceph-kyverno-definitions.js';
 import { natsIcebergRayTrivyWidgetDefinitions } from './nats-iceberg-ray-trivy-definitions.js';
+import { vllmEnvoyCosignOpenfgaWidgetDefinitions } from './vllm-envoy-cosign-openfga-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -317,6 +319,9 @@ export function createRichSurfaceCatalog(
   }
   for (const nirt of natsIcebergRayTrivyWidgetDefinitions) {
     components.set(nirt.type, NatsIcebergRayTrivySurfaceWidget);
+  }
+  for (const veco of vllmEnvoyCosignOpenfgaWidgetDefinitions) {
+    components.set(veco.type, VllmEnvoyCosignOpenfgaSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

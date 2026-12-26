@@ -41,6 +41,7 @@ import { BUILTIN_EBPF_JWKS_CLICKHOUSE_TEMPORAL_STDLIB_FUNCTIONS } from './openui
 import { BUILTIN_CILIUM_PGBOUNCER_OTEL_ARGOCD_STDLIB_FUNCTIONS } from './openui-cilium-pgbouncer-otel-argocd-stdlib.js';
 import { BUILTIN_VAULT_REDIS_CEPH_KYVERNO_STDLIB_FUNCTIONS } from './openui-vault-redis-ceph-kyverno-stdlib.js';
 import { BUILTIN_NATS_ICEBERG_RAY_TRIVY_STDLIB_FUNCTIONS } from './openui-nats-iceberg-ray-trivy-stdlib.js';
+import { BUILTIN_VLLM_ENVOY_COSIGN_OPENFGA_STDLIB_FUNCTIONS } from './openui-vllm-envoy-cosign-openfga-stdlib.js';
 
 export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] = [
   ...BUILTIN_ANALYTICS_FUNCTIONS,
@@ -81,4 +82,5 @@ export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] 
   ...BUILTIN_CILIUM_PGBOUNCER_OTEL_ARGOCD_STDLIB_FUNCTIONS,
   ...BUILTIN_VAULT_REDIS_CEPH_KYVERNO_STDLIB_FUNCTIONS,
   ...BUILTIN_NATS_ICEBERG_RAY_TRIVY_STDLIB_FUNCTIONS,
+  ...BUILTIN_VLLM_ENVOY_COSIGN_OPENFGA_STDLIB_FUNCTIONS,
 ];
