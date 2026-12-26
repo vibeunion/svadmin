@@ -43,6 +43,7 @@ import { ciliumPgbouncerOtelArgocdWidgetDefinitions } from './cilium-pgbouncer-o
 import { vaultRedisCephKyvernoWidgetDefinitions } from './vault-redis-ceph-kyverno-definitions.js';
 import { natsIcebergRayTrivyWidgetDefinitions } from './nats-iceberg-ray-trivy-definitions.js';
 import { vllmEnvoyCosignOpenfgaWidgetDefinitions } from './vllm-envoy-cosign-openfga-definitions.js';
+import { milvusFlinkLitellmFalcoWidgetDefinitions } from './milvus-flink-litellm-falco-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -379,6 +380,7 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...vaultRedisCephKyvernoWidgetDefinitions,
     ...natsIcebergRayTrivyWidgetDefinitions,
     ...vllmEnvoyCosignOpenfgaWidgetDefinitions,
+    ...milvusFlinkLitellmFalcoWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {

@@ -77,5 +77,69 @@ export function summarizeH54EnterpriseWidget(
     };
   }
 
+  if (w.type === 'milvus-hnsw-segment-health-card') {
+    const collections = Array.isArray(p['collections']) ? p['collections'] : [];
+    const parts = collections
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['collectionName'] ?? '')} (unindexed ${String(it['unindexedSegments'] ?? 0)} · recall ${String(it['recallAt10Pct'] ?? 0)}%)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'flink-checkpoint-backpressure-card') {
+    const operators = Array.isArray(p['operators']) ? p['operators'] : [];
+    const parts = operators
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['operatorJob'] ?? '')} (bp ${String(it['backpressurePct'] ?? 0)}% · align ${String(it['checkpointAlignMs'] ?? 0)}ms)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'litellm-router-tpm-quota-card') {
+    const routes = Array.isArray(p['routes']) ? p['routes'] : [];
+    const parts = routes
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['routeGroup'] ?? '')} (tpm ${String(it['tpmUtilizationPct'] ?? 0)}% · 429s ${String(it['rateLimit429Count'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'falco-runtime-syscall-drift-card') {
+    const workloads = Array.isArray(p['workloads']) ? p['workloads'] : [];
+    const parts = workloads
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['workloadPod'] ?? '')} (crit ${String(it['criticalAlerts'] ?? 0)} · ringdrop ${String(it['ringdropPct'] ?? 0)}%)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }

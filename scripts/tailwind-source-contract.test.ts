@@ -133,7 +133,7 @@ describe('@svadmin/ui Tailwind v4 CSS-first stylesheet contract', () => {
     expect(css).not.toContain('border-radius: 0.875rem');
     expect(css).not.toContain('text-transform: uppercase');
     expect(css).toContain(
-      '.layout-clean-flat [data-svadmin-auth-page] > main > div > section > header h1 { color: var(--foreground); font-size: 1.25rem;',
+      '.layout-clean-flat [data-svadmin-auth-page] > main > div > section > header h1 {\n  color: var(--foreground);\n  font-size: 1.25rem;',
     );
     const toolbar = css.slice(css.indexOf('.layout-clean-flat[data-theme="default"] [data-svadmin-table-toolbar]'));
     expect(toolbar.startsWith('.layout-clean-flat[data-theme="default"] [data-svadmin-table-toolbar]')).toBe(true);

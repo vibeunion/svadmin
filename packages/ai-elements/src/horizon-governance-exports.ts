@@ -249,3 +249,15 @@ export {
   type AiStructuredOutputSchemaSummary,
   type AiStructuredOutputSchemaSummaryInput,
 } from './components/AiStructuredOutputSchemaDriftCard.svelte';
+export {
+  default as AiReasoningBudgetSpinCard,
+  computeAiReasoningBudgetSpinSummary,
+  type AiReasoningBudgetPosture,
+  type AiReasoningBudgetSpinCardProps,
+  type AiReasoningBudgetSpinSlot,
+  type AiReasoningBudgetSpinSummary,
+  type AiReasoningBudgetSpinSummaryInput,
+  type AiReasoningEffortTier,
+  type AiReasoningTraceItem,
+  type AiReasoningTraceVerdict,
+} from './components/AiReasoningBudgetSpinCard.svelte';

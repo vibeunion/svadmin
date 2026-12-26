@@ -87,6 +87,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'envoy-outlier-circuit-card',
   'cosign-rekor-attestation-card',
   'openfga-rebac-tuple-lag-card',
+  'milvus-hnsw-segment-health-card',
+  'flink-checkpoint-backpressure-card',
+  'litellm-router-tpm-quota-card',
+  'falco-runtime-syscall-drift-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -212,6 +216,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'envoy-outlier-circuit-card',
   'cosign-rekor-attestation-card',
   'openfga-rebac-tuple-lag-card',
+  'milvus-hnsw-segment-health-card',
+  'flink-checkpoint-backpressure-card',
+  'litellm-router-tpm-quota-card',
+  'falco-runtime-syscall-drift-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

@@ -669,3 +669,43 @@ export {
   default as ProFormPemCertificateChain,
   type ProFormPemCertificateChainProps,
 } from './components/pro-form/ProFormPemCertificateChain.svelte';
+// Horizon-55: GraphQL selection-set depth/introspection, Redis/Valkey RESP URI & W3C CSP3 directive policy controls
+export {
+  default as GraphqlSelectionSetInput,
+  DEFAULT_GRAPHQL_SELECTION_SET_PRESETS,
+  parseGraphqlSelectionSetSpec,
+  type GraphqlSelectionSetInputProps,
+  type GraphqlSelectionSetParseResult,
+  type GraphqlSelectionSetPosture,
+  type GraphqlSelectionSetPresetOption,
+} from './components/GraphqlSelectionSetInput.svelte';
+export {
+  default as RedisRespUriInput,
+  DEFAULT_REDIS_RESP_URI_PRESETS,
+  inspectRedisRespUriSpec,
+  type RedisRespUriInputProps,
+  type RedisRespUriInspectResult,
+  type RedisRespUriPosture,
+  type RedisRespUriPresetOption,
+} from './components/RedisRespUriInput.svelte';
+export {
+  default as CspDirectivePolicyInput,
+  DEFAULT_CSP_DIRECTIVE_POLICY_PRESETS,
+  inspectCspDirectivePolicySpec,
+  type CspDirectivePolicyInputProps,
+  type CspDirectivePolicyInspectResult,
+  type CspDirectivePolicyPosture,
+  type CspDirectivePolicyPresetOption,
+} from './components/CspDirectivePolicyInput.svelte';
+export {
+  default as ProFormGraphqlSelectionSet,
+  type ProFormGraphqlSelectionSetProps,
+} from './components/pro-form/ProFormGraphqlSelectionSet.svelte';
+export {
+  default as ProFormRedisRespUri,
+  type ProFormRedisRespUriProps,
+} from './components/pro-form/ProFormRedisRespUri.svelte';
+export {
+  default as ProFormCspDirectivePolicy,
+  type ProFormCspDirectivePolicyProps,
+} from './components/pro-form/ProFormCspDirectivePolicy.svelte';
