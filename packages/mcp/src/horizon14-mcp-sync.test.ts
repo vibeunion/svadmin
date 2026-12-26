@@ -397,5 +397,11 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('@VaultLeaseVerdict').components.some((c) => c.name === 'OpenUIVaultValkeyCephKyvernoStdlib')).toBe(true);
     expect(searchCatalog('@MedianAbsoluteDeviation').components.some((c) => c.name === 'OpenUIVaultValkeyCephKyvernoStdlib')).toBe(true);
     expect(searchCatalog('AiToolReplayDeterminismCard').components.some((c) => c.name === 'AiToolReplayDeterminismCard')).toBe(true);
+    expect(searchCatalog('K8sResourceQuantityInput').components.some((c) => c.name === 'K8sQuantityS3UriDidAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('NatsJetstreamConsumerLagCard').components.some((c) => c.name === 'NatsIcebergRayTrivyWidgets')).toBe(true);
+    expect(searchCatalog('TrivyImageVulnGateCard').components.some((c) => c.name === 'NatsIcebergRayTrivyWidgets')).toBe(true);
+    expect(searchCatalog('@K8sQuantityBytes').components.some((c) => c.name === 'OpenUINatsIcebergRayTrivyStdlib')).toBe(true);
+    expect(searchCatalog('@QuartileDispersionCoeff').components.some((c) => c.name === 'OpenUINatsIcebergRayTrivyStdlib')).toBe(true);
+    expect(searchCatalog('AiContextWindowIntegrityCard').components.some((c) => c.name === 'AiContextWindowIntegrityCard')).toBe(true);
   });
 });

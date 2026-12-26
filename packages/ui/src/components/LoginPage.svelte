@@ -266,7 +266,7 @@
         <p class="text-xs text-muted-foreground">{componentText(i18n, i18n.locale, 'login.qrHint')}</p>
       </div>
     {:else}
-      <form onsubmit={handleSubmit} class="space-y-5" data-svadmin-login-form>
+      <form onsubmit={handleSubmit} class="space-y-5 [&_button]:scroll-my-2 [&_input]:scroll-my-2" data-svadmin-login-form>
         {#if error}
           <Alert.Root variant="destructive" id="login-error" data-svadmin-login-error aria-live="assertive">
             <AlertCircle class="h-4 w-4" />

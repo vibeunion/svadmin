@@ -40,6 +40,7 @@ import { BUILTIN_RAFT_VEX_REBALANCE_KVCACHE_STDLIB_FUNCTIONS } from './openui-ra
 import { BUILTIN_EBPF_JWKS_CLICKHOUSE_TEMPORAL_STDLIB_FUNCTIONS } from './openui-ebpf-jwks-clickhouse-temporal-stdlib.js';
 import { BUILTIN_CILIUM_PGBOUNCER_OTEL_ARGOCD_STDLIB_FUNCTIONS } from './openui-cilium-pgbouncer-otel-argocd-stdlib.js';
 import { BUILTIN_VAULT_REDIS_CEPH_KYVERNO_STDLIB_FUNCTIONS } from './openui-vault-redis-ceph-kyverno-stdlib.js';
+import { BUILTIN_NATS_ICEBERG_RAY_TRIVY_STDLIB_FUNCTIONS } from './openui-nats-iceberg-ray-trivy-stdlib.js';
 
 export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] = [
   ...BUILTIN_ANALYTICS_FUNCTIONS,
@@ -79,4 +80,5 @@ export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] 
   ...BUILTIN_EBPF_JWKS_CLICKHOUSE_TEMPORAL_STDLIB_FUNCTIONS,
   ...BUILTIN_CILIUM_PGBOUNCER_OTEL_ARGOCD_STDLIB_FUNCTIONS,
   ...BUILTIN_VAULT_REDIS_CEPH_KYVERNO_STDLIB_FUNCTIONS,
+  ...BUILTIN_NATS_ICEBERG_RAY_TRIVY_STDLIB_FUNCTIONS,
 ];

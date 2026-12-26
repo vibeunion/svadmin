@@ -592,5 +592,54 @@ export function summarizeLateEnterpriseWidget(
     };
   }
 
+  if (w.type === 'nats-jetstream-consumer-lag-card') {
+    const consumers = Array.isArray(p['consumers']) ? p['consumers'] : [];
+    const parts = consumers
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['streamConsumer'] ?? '')} (ack ${String(it['ackPending'] ?? 0)}/${String(it['maxAckPending'] ?? 0)} · redeliv ${String(it['redeliveredCount'] ?? 0)})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'iceberg-compaction-health-card') {
+    const tables = Array.isArray(p['tables']) ? p['tables'] : [];
+    const parts = tables
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['tableName'] ?? '')} (small ${String(it['smallFileRatioPct'] ?? 0)}% · deletes ${String(it['deleteFileCount'] ?? 0)})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'ray-cluster-actor-quota-card') {
+    const pools = Array.isArray(p['pools']) ? p['pools'] : [];
+    const parts = pools
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['actorPool'] ?? '')} (plasma ${String(it['plasmaFillPct'] ?? 0)}% · spill ${String(it['spilledMbPerSec'] ?? 0)} MB/s)`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+  if (w.type === 'trivy-image-vuln-gate-card') {
+    const images = Array.isArray(p['images']) ? p['images'] : [];
+    const parts = images
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map((it) => `${String(it['imageRef'] ?? '')} (crit ${String(it['criticalFixable'] ?? 0)} · kev ${String(it['kevMatchedCount'] ?? 0)})`)
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }

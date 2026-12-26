@@ -330,7 +330,7 @@
 		aria-label={restProps["aria-label"]}
 		aria-labelledby={restProps["aria-labelledby"]}
 		aria-describedby={describedBy}
-		class={cn(anatomy.classes.restriction, restrictionClass)}
+		class={cn("relative", anatomy.classes.restriction, restrictionClass)}
 		style={joinInlineStyles("display: inline-flex; flex-direction: column; align-items: flex-start; gap: .375rem; min-width: 0; max-width: 100%", restrictionStyle, anatomy.styles.restriction)}
 	>
 		{@render control()}
@@ -348,7 +348,7 @@
 					role="group"
 					aria-label={restProps["aria-label"]}
 					aria-labelledby={restProps["aria-labelledby"]}
-					class={cn(anatomy.classes.restriction, restrictionClass)}
+					class={cn("relative", anatomy.classes.restriction, restrictionClass)}
 					style={joinInlineStyles("position: relative; display: inline-flex; max-width: 100%", restrictionStyle, anatomy.styles.restriction)}
 					aria-describedby={[triggerProps["aria-describedby"], describedBy].filter(Boolean).join(" ") || undefined}
 				>

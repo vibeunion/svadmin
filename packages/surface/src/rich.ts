@@ -48,6 +48,7 @@ import RaftVexRebalanceKvcacheSurfaceWidget from './components/RaftVexRebalanceK
 import EbpfJwksClickhouseTemporalSurfaceWidget from './components/EbpfJwksClickhouseTemporalSurfaceWidget.svelte';
 import CiliumPgbouncerOtelArgocdSurfaceWidget from './components/CiliumPgbouncerOtelArgocdSurfaceWidget.svelte';
 import VaultRedisCephKyvernoSurfaceWidget from './components/VaultRedisCephKyvernoSurfaceWidget.svelte';
+import NatsIcebergRayTrivySurfaceWidget from './components/NatsIcebergRayTrivySurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -86,6 +87,7 @@ import { raftVexRebalanceKvcacheWidgetDefinitions } from './raft-vex-rebalance-k
 import { ebpfJwksClickhouseTemporalWidgetDefinitions } from './ebpf-jwks-clickhouse-temporal-definitions.js';
 import { ciliumPgbouncerOtelArgocdWidgetDefinitions } from './cilium-pgbouncer-otel-argocd-definitions.js';
 import { vaultRedisCephKyvernoWidgetDefinitions } from './vault-redis-ceph-kyverno-definitions.js';
+import { natsIcebergRayTrivyWidgetDefinitions } from './nats-iceberg-ray-trivy-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -312,6 +314,9 @@ export function createRichSurfaceCatalog(
   }
   for (const vrck of vaultRedisCephKyvernoWidgetDefinitions) {
     components.set(vrck.type, VaultRedisCephKyvernoSurfaceWidget);
+  }
+  for (const nirt of natsIcebergRayTrivyWidgetDefinitions) {
+    components.set(nirt.type, NatsIcebergRayTrivySurfaceWidget);
   }
 
   return defineSurfaceCatalog({

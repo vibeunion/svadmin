@@ -41,6 +41,7 @@ import { raftVexRebalanceKvcacheWidgetDefinitions } from './raft-vex-rebalance-k
 import { ebpfJwksClickhouseTemporalWidgetDefinitions } from './ebpf-jwks-clickhouse-temporal-definitions.js';
 import { ciliumPgbouncerOtelArgocdWidgetDefinitions } from './cilium-pgbouncer-otel-argocd-definitions.js';
 import { vaultRedisCephKyvernoWidgetDefinitions } from './vault-redis-ceph-kyverno-definitions.js';
+import { natsIcebergRayTrivyWidgetDefinitions } from './nats-iceberg-ray-trivy-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -375,6 +376,7 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...ebpfJwksClickhouseTemporalWidgetDefinitions,
     ...ciliumPgbouncerOtelArgocdWidgetDefinitions,
     ...vaultRedisCephKyvernoWidgetDefinitions,
+    ...natsIcebergRayTrivyWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {

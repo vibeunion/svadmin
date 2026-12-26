@@ -223,3 +223,17 @@ export {
   type AiToolReplayTraceItem,
   type AiToolReplayVerdict,
 } from './components/AiToolReplayDeterminismCard.svelte';
+
+// Horizon-53 Lane 3: pure-Tailwind AiContextWindowIntegrityCard.
+export {
+  default as AiContextWindowIntegrityCard,
+  computeAiContextWindowIntegritySummary,
+  type AiContextBlockOrigin,
+  type AiContextBlockVerdict,
+  type AiContextWindowBlockItem,
+  type AiContextWindowIntegrityCardProps,
+  type AiContextWindowIntegritySlot,
+  type AiContextWindowIntegritySummary,
+  type AiContextWindowIntegritySummaryInput,
+  type AiContextWindowPosture,
+} from './components/AiContextWindowIntegrityCard.svelte';

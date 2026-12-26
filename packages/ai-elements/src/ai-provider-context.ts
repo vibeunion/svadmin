@@ -52,6 +52,7 @@ export type AIComponentName =
   | 'AiMcpServerTrustCard'
   | 'AiA2aAgentCardTrustCard'
   | 'AiToolReplayDeterminismCard'
+  | 'AiContextWindowIntegrityCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'
