@@ -141,5 +141,69 @@ export function summarizeH54EnterpriseWidget(
     };
   }
 
+  if (w.type === 'qdrant-payload-index-drift-card') {
+    const shards = Array.isArray(p['shards']) ? p['shards'] : [];
+    const parts = shards
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['collectionShard'] ?? '')} (scan ${String(it['unindexedFilterScanMs'] ?? 0)}ms · tomb ${String(it['tombstoneRatioPct'] ?? 0)}%)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'sglang-radix-cache-hit-card') {
+    const pools = Array.isArray(p['pools']) ? p['pools'] : [];
+    const parts = pools
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['workerPool'] ?? '')} (hit ${String(it['hitRatioPct'] ?? 0)}% · wait ${String(it['prefillWaitMs'] ?? 0)}ms)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'linkerd-success-rate-budget-card') {
+    const profiles = Array.isArray(p['profiles']) ? p['profiles'] : [];
+    const parts = profiles
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['serviceProfile'] ?? '')} (sr ${String(it['successRatePct'] ?? 0)}% · retry ${String(it['retryAmplificationPct'] ?? 0)}%)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'tetragon-kprobe-enforcement-card') {
+    const policies = Array.isArray(p['policies']) ? p['policies'] : [];
+    const parts = policies
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['tracingPolicy'] ?? '')} (sigkill ${String(it['sigkillBlocks'] ?? 0)} · unpinned ${String(it['unpinnedExecCount'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }

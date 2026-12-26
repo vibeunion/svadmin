@@ -91,6 +91,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'flink-checkpoint-backpressure-card',
   'litellm-router-tpm-quota-card',
   'falco-runtime-syscall-drift-card',
+  'qdrant-payload-index-drift-card',
+  'sglang-radix-cache-hit-card',
+  'linkerd-success-rate-budget-card',
+  'tetragon-kprobe-enforcement-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -220,6 +224,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'flink-checkpoint-backpressure-card',
   'litellm-router-tpm-quota-card',
   'falco-runtime-syscall-drift-card',
+  'qdrant-payload-index-drift-card',
+  'sglang-radix-cache-hit-card',
+  'linkerd-success-rate-budget-card',
+  'tetragon-kprobe-enforcement-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

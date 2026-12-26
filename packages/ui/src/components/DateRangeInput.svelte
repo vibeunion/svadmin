@@ -489,7 +489,7 @@
           {/if}
         {/snippet}
       </Popover.Trigger>
-      <Popover.Content class="svadmin-date-picker-panel w-auto p-0" align="start">
+      <Popover.Content class="svadmin-date-picker-panel z-80 w-auto p-0" align="start">
         <DateRangePanel
           {value}
           {mode}

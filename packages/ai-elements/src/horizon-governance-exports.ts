@@ -261,3 +261,15 @@ export {
   type AiReasoningTraceItem,
   type AiReasoningTraceVerdict,
 } from './components/AiReasoningBudgetSpinCard.svelte';
+export {
+  default as AiMultiAgentConsensusGuardCard,
+  computeAiMultiAgentConsensusSummary,
+  type AiConsensusRoundItem,
+  type AiConsensusRoundVerdict,
+  type AiConsensusVotingProtocol,
+  type AiMultiAgentConsensusGuardCardProps,
+  type AiMultiAgentConsensusPosture,
+  type AiMultiAgentConsensusSlot,
+  type AiMultiAgentConsensusSummary,
+  type AiMultiAgentConsensusSummaryInput,
+} from './components/AiMultiAgentConsensusGuardCard.svelte';

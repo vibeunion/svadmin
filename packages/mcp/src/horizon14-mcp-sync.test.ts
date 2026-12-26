@@ -415,5 +415,11 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('@VectorSegmentBacklogVerdict').components.some((c) => c.name === 'OpenUIMilvusFlinkLitellmFalcoStdlib')).toBe(true);
     expect(searchCatalog('@InterdecileRangeValue').components.some((c) => c.name === 'OpenUIMilvusFlinkLitellmFalcoStdlib')).toBe(true);
     expect(searchCatalog('AiReasoningBudgetSpinCard').components.some((c) => c.name === 'AiReasoningBudgetSpinCard')).toBe(true);
+    expect(searchCatalog('OtelTraceparentInput').components.some((c) => c.name === 'OtelCorsPromqlAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('QdrantPayloadIndexDriftCard').components.some((c) => c.name === 'QdrantSglangLinkerdTetragonWidgets')).toBe(true);
+    expect(searchCatalog('TetragonKprobeEnforcementCard').components.some((c) => c.name === 'QdrantSglangLinkerdTetragonWidgets')).toBe(true);
+    expect(searchCatalog('@QdrantPayloadDriftVerdict').components.some((c) => c.name === 'OpenUIQdrantSglangLinkerdTetragonStdlib')).toBe(true);
+    expect(searchCatalog('@GastwirthLocationValue').components.some((c) => c.name === 'OpenUIQdrantSglangLinkerdTetragonStdlib')).toBe(true);
+    expect(searchCatalog('AiMultiAgentConsensusGuardCard').components.some((c) => c.name === 'AiMultiAgentConsensusGuardCard')).toBe(true);
   });
 });
