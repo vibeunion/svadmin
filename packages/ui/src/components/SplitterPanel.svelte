@@ -173,7 +173,7 @@
     aria-valuemax={max}
     aria-valuenow={Math.round(percent)}
     class={cn(
-      'svadmin-splitter-bar group/splitter-bar relative flex shrink-0 items-center justify-center bg-border/70 transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none',
+      'svadmin-splitter-bar group/splitter-bar relative flex shrink-0 basis-[var(--svadmin-splitter-bar-size,4px)] items-center justify-center bg-[var(--svadmin-splitter-bar-bg,var(--border))] hover:bg-[var(--svadmin-splitter-bar-hover-bg,var(--primary))] data-[dragging=true]:bg-[var(--svadmin-splitter-bar-hover-bg,var(--primary))] transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none',
       gutterResizable
         ? cn('hover:bg-primary/40', isHorizontal ? 'w-1.5 cursor-col-resize' : 'h-1.5 cursor-row-resize')
         : cn('opacity-70', isHorizontal ? 'w-1 cursor-default' : 'h-1 cursor-default'),
