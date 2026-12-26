@@ -50,6 +50,7 @@ export type AIComponentName =
   | 'AiPromptInjectionFirewallCard'
   | 'AiSemanticCacheHitCard'
   | 'AiMcpServerTrustCard'
+  | 'AiA2aAgentCardTrustCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

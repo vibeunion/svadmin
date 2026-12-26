@@ -575,3 +575,44 @@ export {
   default as ProFormLogFilterQuery,
   type ProFormLogFilterQueryProps,
 } from '../components/pro-form/ProFormLogFilterQuery.svelte';
+// Horizon-51: OciImageRefInput, K8sLabelSelectorInput & SshPublicKeyInput + ProForm wrappers.
+export {
+  default as OciImageRefInput,
+  DEFAULT_OCI_IMAGE_PRESETS,
+  parseOciImageRefSpec,
+  type OciImagePinPosture,
+  type OciImagePresetOption,
+  type OciImageRefInputProps,
+  type OciImageRefValidationResult,
+} from '../components/OciImageRefInput.svelte';
+export {
+  default as K8sLabelSelectorInput,
+  DEFAULT_K8S_LABEL_SELECTOR_PRESETS,
+  parseK8sLabelSelectorSpec,
+  type K8sLabelRequirement,
+  type K8sLabelSelectorInputProps,
+  type K8sLabelSelectorPresetOption,
+  type K8sLabelSelectorValidationResult,
+  type K8sSelectorPosture,
+} from '../components/K8sLabelSelectorInput.svelte';
+export {
+  default as SshPublicKeyInput,
+  DEFAULT_SSH_PUBLIC_KEY_PRESETS,
+  inspectSshPublicKeySpec,
+  type SshKeyStrengthPosture,
+  type SshPublicKeyInputProps,
+  type SshPublicKeyInspectionResult,
+  type SshPublicKeyPresetOption,
+} from '../components/SshPublicKeyInput.svelte';
+export {
+  default as ProFormOciImageRef,
+  type ProFormOciImageRefProps,
+} from '../components/pro-form/ProFormOciImageRef.svelte';
+export {
+  default as ProFormK8sLabelSelector,
+  type ProFormK8sLabelSelectorProps,
+} from '../components/pro-form/ProFormK8sLabelSelector.svelte';
+export {
+  default as ProFormSshPublicKey,
+  type ProFormSshPublicKeyProps,
+} from '../components/pro-form/ProFormSshPublicKey.svelte';

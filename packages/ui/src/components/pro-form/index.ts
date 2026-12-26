@@ -94,3 +94,6 @@ export { default as ProFormJsonPath, type ProFormJsonPathProps } from './ProForm
 export { default as ProFormMacAddress, type ProFormMacAddressProps } from './ProFormMacAddress.svelte';
 export { default as ProFormJwtClaims, type ProFormJwtClaimsProps } from './ProFormJwtClaims.svelte';
 export { default as ProFormLogFilterQuery, type ProFormLogFilterQueryProps } from './ProFormLogFilterQuery.svelte';
+export { default as ProFormOciImageRef, type ProFormOciImageRefProps } from './ProFormOciImageRef.svelte';
+export { default as ProFormK8sLabelSelector, type ProFormK8sLabelSelectorProps } from './ProFormK8sLabelSelector.svelte';
+export { default as ProFormSshPublicKey, type ProFormSshPublicKeyProps } from './ProFormSshPublicKey.svelte';

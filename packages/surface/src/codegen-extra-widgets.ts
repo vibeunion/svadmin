@@ -15,6 +15,7 @@ import { renderSpiffeGraphqlStorageNeighborWidgetMarkup } from './codegen-spiffe
 import { renderBgpWasmPiiReadreplicaWidgetMarkup } from './codegen-bgp-wasm-pii-readreplica-widgets.js';
 import { renderRaftVexRebalanceKvcacheWidgetMarkup } from './codegen-raft-vex-rebalance-kvcache-widgets.js';
 import { renderEbpfJwksClickhouseTemporalWidgetMarkup } from './codegen-ebpf-jwks-clickhouse-temporal-widgets.js';
+import { renderCiliumPgbouncerOtelArgocdWidgetMarkup } from './codegen-cilium-pgbouncer-otel-argocd-widgets.js';
 import { renderSlsaDlqQuotaSearchWidgetMarkup } from './codegen-slsa-dlq-quota-widgets.js';
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
 import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
@@ -64,6 +65,7 @@ export function renderExtendedSurfaceWidgetMarkup(
     renderSpiffeGraphqlStorageNeighborWidgetMarkup(widget, innerIndent, title) ??
     renderBgpWasmPiiReadreplicaWidgetMarkup(widget, innerIndent, title) ??
     renderRaftVexRebalanceKvcacheWidgetMarkup(widget, innerIndent, title) ??
-    renderEbpfJwksClickhouseTemporalWidgetMarkup(widget, innerIndent, title)
+    renderEbpfJwksClickhouseTemporalWidgetMarkup(widget, innerIndent, title) ??
+    renderCiliumPgbouncerOtelArgocdWidgetMarkup(widget, innerIndent, title)
   );
 }

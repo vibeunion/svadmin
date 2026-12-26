@@ -195,3 +195,17 @@ export {
   type AiMcpTransportMode,
   type AiMcpTrustPosture,
 } from './components/AiMcpServerTrustCard.svelte';
+
+// Horizon-51 Lane 3: pure-Tailwind AiA2aAgentCardTrustCard.
+export {
+  default as AiA2aAgentCardTrustCard,
+  computeAiA2aAgentCardTrustSummary,
+  type AiA2aAgentCardTrustCardProps,
+  type AiA2aAgentCardTrustSummary,
+  type AiA2aAgentCardTrustSummaryInput,
+  type AiA2aAgentTrustSlot,
+  type AiA2aAuthScheme,
+  type AiA2aFederationPosture,
+  type AiA2aPeerAgentItem,
+  type AiA2aPeerVerdict,
+} from './components/AiA2aAgentCardTrustCard.svelte';

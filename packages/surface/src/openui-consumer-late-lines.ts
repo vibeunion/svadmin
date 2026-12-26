@@ -464,5 +464,69 @@ export function summarizeLateEnterpriseWidget(
     };
   }
 
+  if (w.type === 'cilium-network-policy-drop-card') {
+    const policies = Array.isArray(p['policies']) ? p['policies'] : [];
+    const parts = policies
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['policyName'] ?? '')} (${String(it['direction'] ?? 'egress')} · drop ${String(it['droppedPps'] ?? 0)} pps · ${String(it['posture'] ?? 'enforcing-zero-drop')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'pgbouncer-transaction-pool-card') {
+    const pools = Array.isArray(p['pools']) ? p['pools'] : [];
+    const parts = pools
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['databasePool'] ?? '')} (sv ${String(it['svActive'] ?? 0)}/${String(it['maxPoolSize'] ?? 100)} · waiting ${String(it['clWaiting'] ?? 0)} · ${String(it['posture'] ?? 'pool-balanced')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'otel-collector-backpressure-card') {
+    const pipelines = Array.isArray(p['pipelines']) ? p['pipelines'] : [];
+    const parts = pipelines
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['pipelineName'] ?? '')} (queue ${String(it['queueFillPct'] ?? 0)}% · refused ${String(it['refusedSpansPct'] ?? 0)}% · ${String(it['posture'] ?? 'pipeline-healthy')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'argocd-gitops-drift-card') {
+    const apps = Array.isArray(p['apps']) ? p['apps'] : [];
+    const parts = apps
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['appName'] ?? '')} (drifted ${String(it['driftedResources'] ?? 0)} · ${String(it['posture'] ?? 'synced-healthy')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }
