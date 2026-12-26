@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/vibeunion/svadmin/compare/flow-v0.10.0...flow-v0.11.0) (2026-12-26)
+
+
+### 🚀 Features
+
+* **ui,editor,flow,charts,surface,ai-elements,mcp:** horizon-49 css 201 and hostname envvar jsonpath parity ([#1092](https://github.com/vibeunion/svadmin/issues/1092)) ([bc8d276](https://github.com/vibeunion/svadmin/commit/bc8d276716b99592dc90e1dfa08956c006bfc441))
+
 ## [0.10.0](https://github.com/vibeunion/svadmin/compare/flow-v0.9.0...flow-v0.10.0) (2026-12-26)
 
 

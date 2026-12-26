@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.24.0](https://github.com/vibeunion/svadmin/compare/mcp-v0.23.0...mcp-v0.24.0) (2026-12-26)
+
+
+### 🚀 Features
+
+* **ui,editor,flow,charts,surface,ai-elements,mcp:** horizon-49 css 201 and hostname envvar jsonpath parity ([#1092](https://github.com/vibeunion/svadmin/issues/1092)) ([bc8d276](https://github.com/vibeunion/svadmin/commit/bc8d276716b99592dc90e1dfa08956c006bfc441))
+* **ui,ui-enterprise,surface,ai-elements,mcp:** horizon-50 css 200 preview ai docs and mac jwt logquery parity ([#1090](https://github.com/vibeunion/svadmin/issues/1090)) ([5bfdf27](https://github.com/vibeunion/svadmin/commit/5bfdf275a8628d4243ec9455cb83d2e2e1d7f914))
+* **ui,ui-enterprise,surface,ai-elements,mcp:** horizon-51 css 150 oci k8s ssh and openui a2a trust parity ([#1091](https://github.com/vibeunion/svadmin/issues/1091)) ([d84e0c0](https://github.com/vibeunion/svadmin/commit/d84e0c0e8b31e3d1e79aee06bd708f1920b68641))
+
 ## [0.23.0](https://github.com/vibeunion/svadmin/compare/mcp-v0.22.0...mcp-v0.23.0) (2026-12-26)
 
 

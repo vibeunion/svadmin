@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.43.0](https://github.com/vibeunion/svadmin/compare/surface-v0.42.0...surface-v0.43.0) (2026-12-26)
+
+
+### 🚀 Features
+
+* **ui,editor,flow,charts,surface,ai-elements,mcp:** horizon-49 css 201 and hostname envvar jsonpath parity ([#1092](https://github.com/vibeunion/svadmin/issues/1092)) ([bc8d276](https://github.com/vibeunion/svadmin/commit/bc8d276716b99592dc90e1dfa08956c006bfc441))
+* **ui,ui-enterprise,surface,ai-elements,mcp:** horizon-50 css 200 preview ai docs and mac jwt logquery parity ([#1090](https://github.com/vibeunion/svadmin/issues/1090)) ([5bfdf27](https://github.com/vibeunion/svadmin/commit/5bfdf275a8628d4243ec9455cb83d2e2e1d7f914))
+* **ui,ui-enterprise,surface,ai-elements,mcp:** horizon-51 css 150 oci k8s ssh and openui a2a trust parity ([#1091](https://github.com/vibeunion/svadmin/issues/1091)) ([d84e0c0](https://github.com/vibeunion/svadmin/commit/d84e0c0e8b31e3d1e79aee06bd708f1920b68641))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/charts bumped from ^0.12.0 to ^0.13.0
+  * peerDependencies
+    * @svadmin/ui bumped from >=0.127.0 <0.167.0 to >=0.167.0
+
 ## [0.42.0](https://github.com/vibeunion/svadmin/compare/surface-v0.41.0...surface-v0.42.0) (2026-12-26)
 
 
