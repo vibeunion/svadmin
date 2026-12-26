@@ -103,3 +103,6 @@ export { default as ProFormIbanAccount, type ProFormIbanAccountProps } from './P
 export { default as ProFormK8sResourceQuantity, type ProFormK8sResourceQuantityProps } from './ProFormK8sResourceQuantity.svelte';
 export { default as ProFormS3ObjectUri, type ProFormS3ObjectUriProps } from './ProFormS3ObjectUri.svelte';
 export { default as ProFormDidIdentifier, type ProFormDidIdentifierProps } from './ProFormDidIdentifier.svelte';
+export { default as ProFormCelPolicyExpression, type ProFormCelPolicyExpressionProps } from './ProFormCelPolicyExpression.svelte';
+export { default as ProFormKafkaTopicPartitionUri, type ProFormKafkaTopicPartitionUriProps } from './ProFormKafkaTopicPartitionUri.svelte';
+export { default as ProFormPemCertificateChain, type ProFormPemCertificateChainProps } from './ProFormPemCertificateChain.svelte';

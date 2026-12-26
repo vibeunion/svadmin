@@ -237,3 +237,15 @@ export {
   type AiContextWindowIntegritySummaryInput,
   type AiContextWindowPosture,
 } from './components/AiContextWindowIntegrityCard.svelte';
+export {
+  default as AiStructuredOutputSchemaDriftCard,
+  computeAiStructuredOutputSchemaSummary,
+  type AiSchemaDecodingMode,
+  type AiSchemaFieldDriftVerdict,
+  type AiStructuredOutputFieldItem,
+  type AiStructuredOutputPosture,
+  type AiStructuredOutputSchemaDriftCardProps,
+  type AiStructuredOutputSchemaSlot,
+  type AiStructuredOutputSchemaSummary,
+  type AiStructuredOutputSchemaSummaryInput,
+} from './components/AiStructuredOutputSchemaDriftCard.svelte';
