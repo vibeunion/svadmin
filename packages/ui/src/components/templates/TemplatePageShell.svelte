@@ -100,7 +100,7 @@
       ontabchange: tabs && tabs.length > 0 ? handleTabChange : undefined,
     })}
   />
-  {#if metrics}<section class="svadmin-template-page__metrics grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-[var(--svadmin-space-4)]" aria-label={resolvedMetricsLabel}>{@render metrics()}</section>{/if}
+  {#if metrics}<section data-svadmin-template-cards class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-[var(--svadmin-space-4)]" aria-label={resolvedMetricsLabel}>{@render metrics()}</section>{/if}
   {#if toolbar}<div class="svadmin-template-page__toolbar flex flex-wrap items-center justify-between gap-[var(--svadmin-space-3)] border-y border-border py-[var(--svadmin-space-3)]">{@render toolbar()}</div>{/if}
   <div
     class={cn(
@@ -108,8 +108,8 @@
       Boolean(secondary) && 'has-secondary grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)] md:items-start min-[90rem]:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]',
     )}
   >
-    <div class="svadmin-template-page__primary grid min-w-0 gap-[var(--svadmin-space-4)]" aria-label={primaryLabel}>{@render primary?.()}</div>
-    {#if secondary}<aside class="svadmin-template-page__secondary grid min-w-0 gap-[var(--svadmin-space-4)] max-md:order-2" aria-label={secondaryLabel}>{@render secondary()}</aside>{/if}
+    <div data-svadmin-template-cards class="grid min-w-0 gap-[var(--svadmin-space-4)] [&>*]:min-w-0" aria-label={primaryLabel}>{@render primary?.()}</div>
+    {#if secondary}<aside data-svadmin-template-cards class="grid min-w-0 gap-[var(--svadmin-space-4)] [&>*]:min-w-0 max-md:order-2" aria-label={secondaryLabel}>{@render secondary()}</aside>{/if}
   </div>
   {#if footer}
     {#if stickyFooter}

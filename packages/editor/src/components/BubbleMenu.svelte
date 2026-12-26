@@ -54,7 +54,7 @@
 </script>
 
 <div
-  class="svadmin-bubble-menu invisible z-50 flex animate-[svadmin-menu-in_0.15s_ease-out] items-center gap-0.5 rounded-lg border border-[var(--editor-border,var(--border))] bg-popover px-1.5 py-1 shadow-popup motion-reduce:animate-none [&_.svadmin-toolbar-btn]:h-[30px] [&_.svadmin-toolbar-btn]:w-[30px] [&_.svadmin-toolbar-btn_svg]:h-3.5 [&_.svadmin-toolbar-btn_svg]:w-3.5"
+  class="svadmin-bubble-menu invisible z-50 flex animate-svadmin-menu-in motion-reduce:animate-none items-center gap-0.5 rounded-lg border border-[var(--editor-border,var(--border))] bg-popover px-1.5 py-1 shadow-popup motion-reduce:animate-none [&_.svadmin-toolbar-btn]:h-[30px] [&_.svadmin-toolbar-btn]:w-[30px] [&_.svadmin-toolbar-btn_svg]:h-3.5 [&_.svadmin-toolbar-btn_svg]:w-3.5"
   bind:this={menuElement}
 >
   <ToolbarButton title={t('editor.bold')} active={isBold} onclick={() => editor.chain().focus().toggleBold().run()}>

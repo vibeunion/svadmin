@@ -98,7 +98,8 @@ describe('Horizon-38 Lane 1: 100% Non-Engine Zero-<style> @svadmin/ui Closure, E
 
     const flowCss = readFileSync(resolve(REPO_ROOT, 'packages/flow/src/flow.css'), 'utf8');
     expect(flowCss).not.toContain('svadmin-flow-palette');
-    expect(flowCss).toContain('text-align: start;');
+    expect(flowCss).not.toContain('text-align: start;');
+    expect(readFileSync(resolve(REPO_ROOT, 'packages/flow/src/components/FlowCanvas.svelte'), 'utf8')).toContain('text-start');
 
     for (const rel of [
       'packages/ui-enterprise/src/components/GanttChart.svelte',

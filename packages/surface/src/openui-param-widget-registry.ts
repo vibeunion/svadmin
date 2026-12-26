@@ -63,6 +63,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'wasm-plugin-sandbox-card',
   'pii-column-classification-card',
   'read-replica-routing-card',
+  'etcd-raft-quorum-card',
+  'supply-chain-cve-vex-card',
+  'kafka-consumer-rebalance-card',
+  'gpu-kv-cache-eviction-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -164,6 +168,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'wasm-plugin-sandbox-card',
   'pii-column-classification-card',
   'read-replica-routing-card',
+  'etcd-raft-quorum-card',
+  'supply-chain-cve-vex-card',
+  'kafka-consumer-rebalance-card',
+  'gpu-kv-cache-eviction-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

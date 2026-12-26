@@ -344,10 +344,10 @@ describe('R5-2A design-token alignment & base component refinements', () => {
     expect(darkSiderSlice).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
 
     expect(legacyCss).toContain(
-      '.layout-clean-flat [data-slot="card"] {\n  min-width: 0;\n  border-color: var(--svadmin-border);\n  border-radius: var(--radius-md);',
+      '.layout-clean-flat [data-slot="card"] { min-width: 0; border-color: var(--svadmin-border); border-radius: var(--radius-md);',
     );
     expect(legacyCss).toContain(
-      '.layout-clean-flat [data-svadmin-table-toolbar] [data-slot="input"] {\n  height: var(--svadmin-control-h);',
+      '.layout-clean-flat [data-svadmin-table-toolbar] [data-slot="input"] { height: var(--svadmin-control-h);',
     );
   });
 

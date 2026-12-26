@@ -90,7 +90,7 @@
   nodesDraggable={interactive}
   nodesConnectable={interactive}
   elementsSelectable={interactive}
-  class={['svadmin-flow-canvas', className]}
+  class={['svadmin-flow-canvas min-h-96 rounded-lg text-start', className]}
   aria-label={resolvedAriaLabel}
   {...(onconnect === undefined ? {} : { onconnect })}
   {...(onnodeclick === undefined ? {} : { onnodeclick })}

@@ -30,7 +30,7 @@ describe('Remaining visual style contract', () => {
       expect(block, selector).not.toContain('opacity: 0.5');
       expect(block, selector).toContain('opacity: 1');
     }
-    expect(css).toContain('50% {\n    opacity: 0.5;');
+    expect(css).toContain('50% { opacity: 0.5;');
   });
 
   it('keeps button focus outline and flat input border focus, including native select', () => {
