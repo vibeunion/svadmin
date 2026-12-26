@@ -38,6 +38,7 @@ import { BUILTIN_SPIFFE_GRAPHQL_STORAGE_NEIGHBOR_STDLIB_FUNCTIONS } from './open
 import { BUILTIN_BGP_WASM_PII_READREPLICA_STDLIB_FUNCTIONS } from './openui-bgp-wasm-pii-readreplica-stdlib.js';
 import { BUILTIN_RAFT_VEX_REBALANCE_KVCACHE_STDLIB_FUNCTIONS } from './openui-raft-vex-rebalance-kvcache-stdlib.js';
 import { BUILTIN_EBPF_JWKS_CLICKHOUSE_TEMPORAL_STDLIB_FUNCTIONS } from './openui-ebpf-jwks-clickhouse-temporal-stdlib.js';
+import { BUILTIN_CILIUM_PGBOUNCER_OTEL_ARGOCD_STDLIB_FUNCTIONS } from './openui-cilium-pgbouncer-otel-argocd-stdlib.js';
 
 export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] = [
   ...BUILTIN_ANALYTICS_FUNCTIONS,
@@ -75,4 +76,5 @@ export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] 
   ...BUILTIN_BGP_WASM_PII_READREPLICA_STDLIB_FUNCTIONS,
   ...BUILTIN_RAFT_VEX_REBALANCE_KVCACHE_STDLIB_FUNCTIONS,
   ...BUILTIN_EBPF_JWKS_CLICKHOUSE_TEMPORAL_STDLIB_FUNCTIONS,
+  ...BUILTIN_CILIUM_PGBOUNCER_OTEL_ARGOCD_STDLIB_FUNCTIONS,
 ];

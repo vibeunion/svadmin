@@ -422,12 +422,12 @@ const surfaceTableRecipeStyles = tv({
 
 const stepsRecipeStyles = tv({
   slots: {
-    root: "svadmin-steps",
-    item: "svadmin-steps__item",
-    action: "svadmin-steps__action",
-    indicator: "svadmin-steps__indicator",
-    title: "svadmin-steps__title",
-    description: "svadmin-steps__description",
+    root: "svadmin-steps flex",
+    item: "svadmin-steps__item min-w-0",
+    action: "svadmin-steps__action min-w-0",
+    indicator: "svadmin-steps__indicator shrink-0",
+    title: "svadmin-steps__title text-foreground",
+    description: "svadmin-steps__description text-muted-foreground",
     connector: "svadmin-steps__connector",
   },
   variants: {
@@ -438,13 +438,13 @@ const stepsRecipeStyles = tv({
 
 const collapseRecipeStyles = tv({
   slots: {
-    root: "svadmin-collapse",
-    item: "svadmin-collapse__item",
-    header: "svadmin-collapse-item__header",
-    trigger: "svadmin-collapse__trigger",
-    icon: "svadmin-collapse__icon",
-    content: "svadmin-collapse__content",
-    body: "svadmin-collapse__content-inner",
+    root: "svadmin-collapse box-border",
+    item: "svadmin-collapse__item box-border",
+    header: "svadmin-collapse-item__header box-border",
+    trigger: "svadmin-collapse__trigger box-border",
+    icon: "svadmin-collapse__icon text-muted-foreground",
+    content: "svadmin-collapse__content box-border",
+    body: "svadmin-collapse__content-inner min-h-0",
   },
   variants: {
     bordered: { true: {}, false: { root: "svadmin-collapse--borderless" } },
@@ -456,25 +456,25 @@ const collapseRecipeStyles = tv({
 
 const timelineRecipeStyles = tv({
   slots: {
-    root: "svadmin-timeline",
-    item: "svadmin-timeline__item",
+    root: "svadmin-timeline list-none",
+    item: "svadmin-timeline__item relative",
     dot: "svadmin-timeline__marker",
-    content: "svadmin-timeline__content",
-    time: "svadmin-timeline__time",
-    title: "svadmin-timeline__title",
-    description: "svadmin-timeline__description",
+    content: "svadmin-timeline__content min-w-0",
+    time: "svadmin-timeline__time text-muted-foreground",
+    title: "svadmin-timeline__title text-foreground",
+    description: "svadmin-timeline__description text-muted-foreground",
   },
 });
 
 const treeRecipeStyles = tv({
   slots: {
-    root: "svadmin-tree",
-    row: "svadmin-tree__row",
+    root: "svadmin-tree m-0 list-none p-0 text-foreground",
+    row: "svadmin-tree__row relative",
     indent: "svadmin-tree__indent",
-    switcher: "svadmin-tree__switcher",
-    item: "svadmin-tree__item",
-    label: "svadmin-tree__label",
-    empty: "svadmin-tree__empty",
+    switcher: "svadmin-tree__switcher shrink-0",
+    item: "svadmin-tree__item min-w-0",
+    label: "svadmin-tree__label min-w-0",
+    empty: "svadmin-tree__empty text-muted-foreground",
   },
   variants: {
     showLine: { true: { root: "svadmin-tree--lines" }, false: {} },
@@ -484,21 +484,21 @@ const treeRecipeStyles = tv({
 
 const datePickerRecipeStyles = tv({
   slots: {
-    root: "svadmin-date-picker relative flex w-full items-center gap-1",
+    root: "svadmin-date-picker relative flex w-full min-w-0 items-center gap-1",
     trigger: "svadmin-date-picker__trigger flex w-full cursor-pointer items-center justify-between border border-[var(--svadmin-input-border-color,transparent)] rounded-[var(--svadmin-date-picker-trigger-radius,var(--border-radius-small,2px))] bg-[var(--svadmin-input-bg,var(--svadmin-fill-2,var(--muted)))] px-3 text-start text-[length:var(--svadmin-text-body)] leading-[1.5715] text-foreground min-h-[var(--svadmin-control-h)] hover:not(:disabled):not([data-disabled=true]):not([data-variant=outlined]):not([data-variant=borderless]):not([data-variant=underlined]):bg-[var(--svadmin-input-hover-bg,var(--svadmin-fill-3,var(--border)))] data-[variant=outlined]:border-border data-[variant=outlined]:bg-card focus-visible:border-ring focus-visible:bg-[var(--svadmin-input-focus-bg,var(--card))] focus-visible:[outline:var(--svadmin-input-focus-ring-width,0px)_solid_var(--ring)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] disabled:cursor-not-allowed disabled:opacity-100 disabled:border-transparent disabled:bg-[var(--svadmin-fill-2,var(--muted))] disabled:text-[var(--svadmin-text-4)] data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-100 data-[disabled=true]:border-transparent data-[disabled=true]:bg-[var(--svadmin-fill-2,var(--muted))] data-[disabled=true]:text-[var(--svadmin-text-4)]",
     panel: "svadmin-date-picker-panel z-80 w-auto p-0",
     cell: "svadmin-date-picker__cell inline-flex min-h-8 cursor-pointer items-center justify-center rounded-[var(--border-radius-small,2px)] border-0 bg-transparent text-[length:var(--svadmin-text-body)] font-medium text-foreground disabled:cursor-not-allowed disabled:opacity-100 disabled:text-[var(--svadmin-text-4)]",
-    footer: "svadmin-date-picker__footer",
+    footer: "svadmin-date-picker__footer border-border",
   },
 });
 
 const cascaderRecipeStyles = tv({
   slots: {
-    root: "svadmin-cascader relative w-full",
+    root: "svadmin-cascader relative w-full min-w-0",
     trigger: "cascader-control svadmin-cascader-trigger group/trigger",
     display: "cascader-display flex min-w-0 flex-1 flex-wrap items-center gap-1 overflow-hidden",
     tag: "svadmin-cascader-tag inline-flex h-6 max-h-6 max-w-36 shrink-0 items-center gap-1 overflow-hidden rounded-[2px] border border-border bg-card px-1.5 text-xs font-normal text-foreground group-focus-within/trigger:bg-[var(--svadmin-fill-2)] group-data-[state=open]/trigger:bg-[var(--svadmin-fill-2)]",
-    panel: "svadmin-cascader-panel w-auto min-w-[180px] rounded-[4px] border border-border py-1 px-0 shadow-lg",
+    panel: "svadmin-cascader-panel w-auto min-w-[180px] max-w-[calc(100vw-32px)] rounded-[4px] border border-border py-1 px-0 shadow-lg",
   },
 });
 

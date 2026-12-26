@@ -271,7 +271,7 @@
 <header
   data-svadmin-topbar
   class={cn(
-    `${fixedHeader ? 'sticky top-0' : 'static'} z-30 flex h-[var(--svadmin-shell-topbar-h)] min-h-[var(--svadmin-shell-topbar-h)] w-full shrink-0 items-center justify-between gap-2 border-b border-border bg-card py-0 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] md:ps-[max(1.5rem,env(safe-area-inset-left,0px))] md:pe-[max(1.5rem,env(safe-area-inset-right,0px))] [&_.svadmin-breadcrumbs--spaced]:mb-0`,
+    `${fixedHeader ? 'sticky top-0' : 'static'} z-30 flex h-[var(--svadmin-shell-topbar-h)] min-h-[var(--svadmin-shell-topbar-h)] w-full shrink-0 items-center justify-between gap-2 border-b border-border bg-card py-0 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] md:ps-[max(1.5rem,env(safe-area-inset-left,0px))] md:pe-[max(1.5rem,env(safe-area-inset-right,0px))] [&_.svadmin-breadcrumbs]:mb-0`,
     headerAnatomy.classes.header,
     className,
   )}

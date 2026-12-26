@@ -44,7 +44,14 @@ describe('cross-package design system', () => {
     expect(css).toContain('@layer components');
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\s*\(/);
     expect(css).not.toContain('hsl(var(');
-    expect(css).toContain('--editor-primary: var(--primary);');
+    expect(css).not.toContain('--editor-primary: var(--primary);');
+    expect(css).not.toContain('--editor-border: var(--border);');
+    expect(read('packages/editor/src/components/Editor.svelte')).toContain(
+      'var(--editor-border,var(--border))',
+    );
+    expect(read('packages/editor/src/components/ToolbarButton.svelte')).toContain(
+      'var(--editor-primary,var(--primary))',
+    );
     expect(css).toContain('prefers-reduced-motion: reduce');
     expect(css).toContain('var(--svadmin-motion-fast, 150ms)');
     expect(css).not.toContain('transition: all');

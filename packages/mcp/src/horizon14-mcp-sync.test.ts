@@ -385,5 +385,11 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('@EbpfOverheadVerdict').components.some((c) => c.name === 'OpenUIEbpfJwksClickhouseTemporalStdlib')).toBe(true);
     expect(searchCatalog('@RootMeanSquare').components.some((c) => c.name === 'OpenUIEbpfJwksClickhouseTemporalStdlib')).toBe(true);
     expect(searchCatalog('AiMcpServerTrustCard').components.some((c) => c.name === 'AiMcpServerTrustCard')).toBe(true);
+    expect(searchCatalog('OciImageRefInput').components.some((c) => c.name === 'OciK8sSelectorSshKeyAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('CiliumNetworkPolicyDropCard').components.some((c) => c.name === 'CiliumPgbouncerOtelArgocdWidgets')).toBe(true);
+    expect(searchCatalog('ArgocdGitopsDriftCard').components.some((c) => c.name === 'CiliumPgbouncerOtelArgocdWidgets')).toBe(true);
+    expect(searchCatalog('@CniPolicyDropVerdict').components.some((c) => c.name === 'OpenUICiliumPgbouncerOtelArgocdStdlib')).toBe(true);
+    expect(searchCatalog('@TrimeanValue').components.some((c) => c.name === 'OpenUICiliumPgbouncerOtelArgocdStdlib')).toBe(true);
+    expect(searchCatalog('AiA2aAgentCardTrustCard').components.some((c) => c.name === 'AiA2aAgentCardTrustCard')).toBe(true);
   });
 });

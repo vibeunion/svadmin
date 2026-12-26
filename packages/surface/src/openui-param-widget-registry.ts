@@ -71,6 +71,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'oidc-jwk-keyset-rotation-card',
   'clickhouse-merge-part-card',
   'temporal-workflow-dlq-card',
+  'cilium-network-policy-drop-card',
+  'pgbouncer-transaction-pool-card',
+  'otel-collector-backpressure-card',
+  'argocd-gitops-drift-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -180,6 +184,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'oidc-jwk-keyset-rotation-card',
   'clickhouse-merge-part-card',
   'temporal-workflow-dlq-card',
+  'cilium-network-policy-drop-card',
+  'pgbouncer-transaction-pool-card',
+  'otel-collector-backpressure-card',
+  'argocd-gitops-drift-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

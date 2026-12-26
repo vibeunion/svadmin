@@ -83,7 +83,6 @@ html[data-svadmin-custom-menu-width="true"] .svadmin-sidebar-content-expanded { 
 .svadmin-page-header__title { min-width: 0; color: var(--foreground); font-size: var(--svadmin-text-title); font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
 .svadmin-page-header__description { color: var(--muted-foreground); font-size: var(--svadmin-text-body); line-height: var(--svadmin-leading-body); overflow-wrap: anywhere; }
 .svadmin-breadcrumbs { min-width: 0; }
-.svadmin-breadcrumbs--spaced { margin-bottom: var(--svadmin-space-4); }
 .svadmin-breadcrumbs__item { display: inline-flex; min-width: 0; overflow-wrap: anywhere; }
 .svadmin-filter-toolbar { --svadmin-filter-control-height: var(--svadmin-control-h); --svadmin-filter-control-font: var(--svadmin-text-body); --svadmin-filter-search-icon-size: var(--svadmin-space-4); min-width: 0; }
 .svadmin-filter-toolbar__search { position: relative; min-width: 0; }
@@ -93,20 +92,7 @@ html[data-svadmin-custom-menu-width="true"] .svadmin-sidebar-content-expanded { 
 .svadmin-filter-toolbar__search-icon { position: absolute; top: 50%; inset-inline-start: var(--svadmin-space-3); width: var(--svadmin-filter-search-icon-size); height: var(--svadmin-filter-search-icon-size); color: var(--muted-foreground); transform: translateY(-50%); pointer-events: none; }
 .svadmin-filter-toolbar .svadmin-filter-toolbar__input[data-slot="input"] { height: var(--svadmin-filter-control-height); padding-inline: calc(var(--svadmin-space-5) + var(--svadmin-space-3)); font-size: var(--svadmin-filter-control-font); line-height: var(--svadmin-leading-tight); }
 .svadmin-filter-toolbar .svadmin-filter-toolbar__clear { position: absolute; inset-block: 0; inset-inline-end: var(--svadmin-space-1); margin-block: auto; }
-.svadmin-filter-toolbar .svadmin-filter-toolbar-advanced {
-  margin-top: var(--svadmin-space-2);
-  border: 1px solid var(--border);
-  @supports (color: color-mix(in lab, red, red)) {
-    border: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
-  }
-  border-radius: var(--radius-lg);
-  background: var(--muted);
-  @supports (color: color-mix(in lab, red, red)) {
-    background: color-mix(in oklch, var(--muted) 20%, transparent);
-  }
-  padding: var(--svadmin-space-3);
-  overflow-wrap: anywhere;
-}
+.svadmin-filter-toolbar .svadmin-filter-toolbar-advanced { margin-top: var(--svadmin-space-2); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--muted); padding: var(--svadmin-space-3); overflow-wrap: anywhere; @supports (color: color-mix(in lab, red, red)) { border: 1px solid color-mix(in oklch, var(--border) 60%, transparent); background: color-mix(in oklch, var(--muted) 20%, transparent); } }
 .svadmin-data-panel { --svadmin-panel-padding: var(--svadmin-space-5); }
 .svadmin-data-panel[data-padding="compact"] { --svadmin-panel-padding: var(--svadmin-space-4); }
 .svadmin-data-panel[data-padding="none"] { --svadmin-panel-padding: 0; }
@@ -135,26 +121,16 @@ html[data-svadmin-custom-menu-width="true"] .svadmin-sidebar-content-expanded { 
 @keyframes svadmin-tooltip-enter { from { opacity: 0; } to { opacity: 1; } }
 @keyframes svadmin-input-loading { from { background-position: 0 0; } to { background-position: 100% 0; } }
 @keyframes svadmin-overlay-enter { from { opacity: 0; } to { opacity: 1; } }
-@keyframes svadmin-dialog-enter {
-from { opacity: 0; transform: translate(-50%, -48%) scale(0.98); }
-to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-}
+@keyframes svadmin-dialog-enter { from { opacity: 0; transform: translate(-50%, -48%) scale(0.98); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
 @keyframes svadmin-popover-enter { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
 @keyframes svadmin-spin { to { transform: rotate(360deg); } }
 @keyframes svadmin-pulse {
-50% { opacity: 0.5; }
+  50% {
+    opacity: 0.5;
+  }
 }
 @keyframes svadmin-menu-enter { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
 @keyframes svadmin-batch-enter { from { opacity: 0; translate: 0 1rem; } to { opacity: 1; translate: 0 0; } }
-@keyframes svadmin-dialog-zoom-in {
-from { opacity: 0; transform: translate(-50%, -50%) scale(0.96); }
-to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-}
-@keyframes svadmin-popup-fade-in {
-from { opacity: 0; transform: translateY(-4px) scale(0.98); }
-to { opacity: 1; transform: translateY(0) scale(1); }
-}
-@keyframes svadmin-submenu-expand {
-from { opacity: 0; transform: translateY(-4px); }
-to { opacity: 1; transform: translateY(0); }
-}
+@keyframes svadmin-dialog-zoom-in { from { opacity: 0; transform: translate(-50%, -50%) scale(0.96); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+@keyframes svadmin-popup-fade-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes svadmin-submenu-expand { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
