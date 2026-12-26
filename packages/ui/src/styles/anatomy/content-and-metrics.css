@@ -88,7 +88,6 @@ details.svadmin-collapsible-filter[open] > :not(summary), details[data-svadmin-f
 .layout-clean-flat :is([data-svadmin-audit-section], [data-svadmin-evidence-card])[data-accent="warning"], .layout-clean-flat [data-svadmin-coverage-matrix] [data-accent="warning"] { --svadmin-accent-color: var(--warning); }
 .layout-clean-flat :is([data-svadmin-audit-section], [data-svadmin-evidence-card])[data-accent="danger"], .layout-clean-flat [data-svadmin-coverage-matrix] [data-accent="danger"] { --svadmin-accent-color: var(--destructive); }
 .layout-clean-flat :is([data-svadmin-audit-section], [data-svadmin-evidence-card])[data-accent="neutral"], .layout-clean-flat [data-svadmin-coverage-matrix] [data-accent="neutral"] { --svadmin-accent-color: var(--muted-foreground); }
-.svadmin-audit-section__header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.75rem 1rem; padding: 1rem 1.25rem; border-block-end: 1px solid var(--svadmin-border, var(--border)); }
 .layout-clean-flat [data-svadmin-coverage-matrix]:focus-visible { outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
 .layout-clean-flat [data-svadmin-coverage-matrix] table { width: 100%; border-collapse: collapse; font-size: var(--svadmin-text-body); }
 .layout-clean-flat [data-svadmin-coverage-matrix] caption { padding: 0.75rem; text-align: start; font-weight: 600; }

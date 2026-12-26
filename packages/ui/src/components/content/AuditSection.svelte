@@ -34,7 +34,7 @@
 </script>
 
 <section aria-label={title} class={cn('svadmin-audit-section', className)} data-svadmin-audit-section data-accent={accent} data-state={state}>
-  <header class="svadmin-audit-section__header">
+  <header class="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 border-b border-[var(--svadmin-border,var(--border))] px-5 py-4">
     <div class="min-w-0 flex-[1_1_11rem] break-words">
       {#if eyebrow}<p class="svadmin-audit-section__eyebrow m-0 mb-1 text-[length:var(--svadmin-text-caption)] font-semibold tracking-normal text-muted-foreground">{eyebrow}</p>{/if}
       <h2 class="m-0 text-[length:var(--svadmin-text-section)] leading-6 font-medium break-words text-foreground">{title}</h2>

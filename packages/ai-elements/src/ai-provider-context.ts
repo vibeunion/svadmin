@@ -49,6 +49,7 @@ export type AIComponentName =
   | 'AiRagCitationGroundingCard'
   | 'AiPromptInjectionFirewallCard'
   | 'AiSemanticCacheHitCard'
+  | 'AiMcpServerTrustCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

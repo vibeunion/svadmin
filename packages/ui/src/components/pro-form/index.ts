@@ -91,3 +91,6 @@ export { default as ProFormCurrencyCode, type ProFormCurrencyCodeProps } from '.
 export { default as ProFormHostname, type ProFormHostnameProps } from './ProFormHostname.svelte';
 export { default as ProFormEnvVarName, type ProFormEnvVarNameProps } from './ProFormEnvVarName.svelte';
 export { default as ProFormJsonPath, type ProFormJsonPathProps } from './ProFormJsonPath.svelte';
+export { default as ProFormMacAddress, type ProFormMacAddressProps } from './ProFormMacAddress.svelte';
+export { default as ProFormJwtClaims, type ProFormJwtClaimsProps } from './ProFormJwtClaims.svelte';
+export { default as ProFormLogFilterQuery, type ProFormLogFilterQueryProps } from './ProFormLogFilterQuery.svelte';

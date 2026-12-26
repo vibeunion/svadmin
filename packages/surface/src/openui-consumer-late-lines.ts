@@ -400,5 +400,69 @@ export function summarizeLateEnterpriseWidget(
     };
   }
 
+  if (w.type === 'ebpf-probe-overhead-card') {
+    const probes = Array.isArray(p['probes']) ? p['probes'] : [];
+    const parts = probes
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['probeName'] ?? '')} (${String(it['hookPoint'] ?? '')} · CPU ${String(it['cpuOverheadPct'] ?? 0)}% · ${String(it['posture'] ?? 'jit-nominal')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'oidc-jwk-keyset-rotation-card') {
+    const keys = Array.isArray(p['keys']) ? p['keys'] : [];
+    const parts = keys
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['kid'] ?? '')} [${String(it['alg'] ?? 'ES256')} · age ${String(it['ageDays'] ?? 0)}d/${String(it['maxAgeDays'] ?? 90)}d · ${String(it['posture'] ?? 'dual-key-healthy')}]`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'clickhouse-merge-part-card') {
+    const tables = Array.isArray(p['tables']) ? p['tables'] : [];
+    const parts = tables
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['tableName'] ?? '')} (parts ${String(it['activeParts'] ?? 0)}/${String(it['throttleThresholdParts'] ?? 300)} · ${String(it['posture'] ?? 'compaction-optimal')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'temporal-workflow-dlq-card') {
+    const queues = Array.isArray(p['queues']) ? p['queues'] : [];
+    const parts = queues
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['taskQueue'] ?? '')} (stuck ${String(it['stuckWorkflows'] ?? 0)} · nonDet ${String(it['nonDetErrors'] ?? 0)} · ${String(it['posture'] ?? 'deterministic-clean')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }
