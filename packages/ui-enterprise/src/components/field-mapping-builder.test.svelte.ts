@@ -24,7 +24,7 @@ describe('FieldMappingBuilder', () => {
       },
     });
 
-    expect(screen.getByText('字段映射与转换规则')).toBeTruthy();
+    expect(screen.getByText('Field Mapping & Transforms')).toBeTruthy();
     expect(screen.getByText('账号名')).toBeTruthy();
     expect(screen.getByText('邮箱地址')).toBeTruthy();
     expect(screen.getByText('用户权限')).toBeTruthy();
@@ -40,7 +40,7 @@ describe('FieldMappingBuilder', () => {
       },
     });
 
-    const autoMatchBtn = screen.getByText('智能自动匹配');
+    const autoMatchBtn = screen.getByText('Auto Match');
     await fireEvent.click(autoMatchBtn);
 
     expect(onchange).toHaveBeenCalled();
@@ -59,10 +59,10 @@ describe('FieldMappingBuilder', () => {
       },
     });
 
-    const previewBtn = screen.getByText('实时推演');
+    const previewBtn = screen.getByText('Live Preview');
     await fireEvent.click(previewBtn);
 
-    expect(screen.getByText('目标数据样本推演结果 (前 3 条)')).toBeTruthy();
+    expect(screen.getByText('Sample Transform Preview (First 3 Rows)')).toBeTruthy();
   });
 
   it('supports resetting all field mappings to empty', async () => {
@@ -75,7 +75,7 @@ describe('FieldMappingBuilder', () => {
       },
     });
 
-    const resetBtn = screen.getByTitle('清空全部映射');
+    const resetBtn = screen.getByTitle('Clear all mappings');
     await fireEvent.click(resetBtn);
 
     expect(onchange).toHaveBeenCalled();
