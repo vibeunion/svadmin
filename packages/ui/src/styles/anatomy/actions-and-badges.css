@@ -1,39 +1,19 @@
-/*  Layered component state, OpenUI, and anatomy contracts (@svadmin/ui)  */
 @layer components {
-  [data-svadmin-filter-toolbar] .svadmin-filter-toolbar-advanced[hidden] {
-    display: none !important;
-  }
-  [data-svadmin-filter-toolbar] .svadmin-filter-toolbar-advanced:not([hidden]) {
-    min-width: 0;
-  }
+  [data-svadmin-filter-toolbar] .svadmin-filter-toolbar-advanced[hidden] { display: none !important; }
+  [data-svadmin-filter-toolbar] .svadmin-filter-toolbar-advanced:not([hidden]) { min-width: 0; }
 [data-slot="card-title"] { letter-spacing: 0; }
 :is([data-slot="button"], .svadmin-button),
 :is([data-svadmin-button], .svadmin-button),
 [data-slot="input"],
 [data-slot="select-trigger"],
 [data-slot="select"],
-[data-slot="textarea"] {
-  box-shadow: var(--svadmin-button-shadow, none);
-  transition:
-    background-color var(--svadmin-duration-1) var(--svadmin-easing-standard),
-    border-color var(--svadmin-duration-1) var(--svadmin-easing-standard),
-    color var(--svadmin-duration-1) var(--svadmin-easing-standard),
-    box-shadow var(--svadmin-duration-1) var(--svadmin-easing-standard);
-}
+[data-slot="textarea"] { box-shadow: var(--svadmin-button-shadow, none); transition: background-color var(--svadmin-duration-1) var(--svadmin-easing-standard), border-color var(--svadmin-duration-1) var(--svadmin-easing-standard), color var(--svadmin-duration-1) var(--svadmin-easing-standard), box-shadow var(--svadmin-duration-1) var(--svadmin-easing-standard); }
 [data-slot="input"],
 [data-slot="textarea"],
 [data-slot="select"],
 [data-slot="select-trigger"] { background-color: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted))); }
-[data-slot="card"] {
-  box-shadow: var(--shadow-surface);
-  transition:
-    border-color var(--svadmin-motion-fast) var(--svadmin-motion-easing),
-    box-shadow var(--svadmin-motion-fast) var(--svadmin-motion-easing);
-}
-[data-slot="card"][data-interactive="true"]:hover {
-  border-color: color-mix(in oklch, var(--primary) 24%, var(--border));
-  box-shadow: var(--shadow-surface-hover);
-}
+[data-slot="card"] { box-shadow: var(--shadow-surface); transition: border-color var(--svadmin-motion-fast) var(--svadmin-motion-easing), box-shadow var(--svadmin-motion-fast) var(--svadmin-motion-easing); }
+[data-slot="card"][data-interactive="true"]:hover { border-color: color-mix(in oklch, var(--primary) 24%, var(--border)); box-shadow: var(--shadow-surface-hover); }
 [data-slot="dialog-content"],
 [data-slot="sheet-content"] { box-shadow: var(--shadow-overlay); }
 [data-slot="popover-content"],
@@ -41,73 +21,26 @@
 [data-slot="context-menu-content"] { box-shadow: var(--svadmin-shadow-popup, var(--shadow-overlay)); }
 :is([data-slot="button"], .svadmin-button):focus-visible,
 :is([data-svadmin-button], .svadmin-button):focus-visible,
-.sidebar-menu-item:focus-visible {
-  border-color: var(--ring);
-  outline: var(--svadmin-focus-width) solid var(--ring);
-  outline-offset: var(--svadmin-focus-offset);
-}
+.sidebar-menu-item:focus-visible { border-color: var(--ring); outline: var(--svadmin-focus-width) solid var(--ring); outline-offset: var(--svadmin-focus-offset); }
 [data-slot="input"]:focus-visible,
 [data-slot="textarea"]:focus-visible,
 [data-slot="select"]:focus-visible,
 [data-slot="select-trigger"]:focus-visible,
 .svadmin-input-wrapper:focus-within,
-.svadmin-textarea-wrapper:focus-within {
-  border-color: var(--ring);
-  outline: none;
-}
+.svadmin-textarea-wrapper:focus-within { border-color: var(--ring); outline: none; }
 @supports (color: color-mix(in oklch, black, white)) {
   :is([data-slot="button"], .svadmin-button):focus-visible,
   :is([data-svadmin-button], .svadmin-button):focus-visible,
-  .sidebar-menu-item:focus-visible {
-    outline: var(--svadmin-focus-width) solid color-mix(in oklch, var(--ring) 48%, transparent);
-  }
+  .sidebar-menu-item:focus-visible { outline: var(--svadmin-focus-width) solid color-mix(in oklch, var(--ring) 48%, transparent); }
 }
 .svadmin-input-wrapper:focus-within:is([data-input-state="error"], :has([aria-invalid="true"])),
-.svadmin-textarea-wrapper:focus-within:is([data-input-state="error"], :has([aria-invalid="true"])) {
-  border-color: var(--destructive);
-  background: var(--card);
-  outline: none;
-}
+.svadmin-textarea-wrapper:focus-within:is([data-input-state="error"], :has([aria-invalid="true"])) { border-color: var(--destructive); background: var(--card); outline: none; }
 .svadmin-input-wrapper:focus-within[data-input-state="warning"],
-.svadmin-textarea-wrapper:focus-within[data-input-state="warning"] {
-  border-color: var(--warning);
-  background: var(--card);
-  outline: none;
-}
+.svadmin-textarea-wrapper:focus-within[data-input-state="warning"] { border-color: var(--warning); background: var(--card); outline: none; }
 .svadmin-input-wrapper [data-slot="input"]:focus-visible,
-.svadmin-textarea-wrapper [data-slot="textarea"]:focus-visible {
-  outline: none;
-  border-color: transparent;
-}
-:is([data-slot="button"], [data-svadmin-button], .svadmin-button) {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border: 1px solid transparent;
-  border-radius: var(--svadmin-button-radius, var(--border-radius-small, 2px));
-  background-clip: padding-box;
-  font-size: 0.875rem;
-  /* Official button: weight 400, line-height 1.5715. */
-  font-weight: 400;
-  line-height: 1.5715;
-  white-space: nowrap;
-  user-select: none;
-  outline: none;
-  transition:
-    background-color var(--svadmin-duration-1) var(--svadmin-easing-standard),
-    border-color var(--svadmin-duration-1) var(--svadmin-easing-standard),
-    color var(--svadmin-duration-1) var(--svadmin-easing-standard),
-    box-shadow var(--svadmin-duration-1) var(--svadmin-easing-standard),
-    transform var(--svadmin-duration-1) var(--svadmin-easing-standard);
-}
-:is([data-slot="button"], [data-svadmin-button], .svadmin-button) > svg {
-  width: 1rem;
-  height: 1rem;
-  flex-shrink: 0;
-  pointer-events: none;
-}
+.svadmin-textarea-wrapper [data-slot="textarea"]:focus-visible { outline: none; border-color: transparent; }
+:is([data-slot="button"], [data-svadmin-button], .svadmin-button) { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: var(--svadmin-button-radius, var(--border-radius-small, 2px)); background-clip: padding-box; font-size: 0.875rem; font-weight: 400; line-height: 1.5715; white-space: nowrap; user-select: none; outline: none; transition: background-color var(--svadmin-duration-1) var(--svadmin-easing-standard), border-color var(--svadmin-duration-1) var(--svadmin-easing-standard), color var(--svadmin-duration-1) var(--svadmin-easing-standard), box-shadow var(--svadmin-duration-1) var(--svadmin-easing-standard), transform var(--svadmin-duration-1) var(--svadmin-easing-standard); }
+:is([data-slot="button"], [data-svadmin-button], .svadmin-button) > svg { width: 1rem; height: 1rem; flex-shrink: 0; pointer-events: none; }
 :is([data-slot="button"], [data-svadmin-button], .svadmin-button):not(:disabled, [aria-disabled="true"], [data-disabled]):active { transform: translateY(1px); }
 :is([data-slot="button"], [data-svadmin-button], .svadmin-button):is([data-variant="default"], .svadmin-button--default) {
   background: var(--primary);
@@ -121,7 +54,6 @@
   color: var(--primary);
 }
 :is([data-slot="button"], [data-svadmin-button], .svadmin-button):is([data-variant="outline"], .svadmin-button--outline):hover {
-  /* Hover and press use color-5 / color-7 on every preset. */
   border-color: var(--primary-5, var(--primary));
   background: transparent;
   color: var(--primary-5, var(--primary));
@@ -133,7 +65,6 @@
 }
 :is([data-slot="button"], [data-svadmin-button], .svadmin-button):is([data-variant="secondary"], .svadmin-button--secondary) {
   background: var(--secondary);
-  /* Official secondary text is text-2, not text-1. */
   color: var(--muted-foreground);
 }
 :is([data-slot="button"], [data-svadmin-button], .svadmin-button):is([data-variant="secondary"], .svadmin-button--secondary):hover {
@@ -149,20 +80,17 @@
   color: var(--foreground);
 }
 :is([data-slot="button"], [data-svadmin-button], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive) {
-  /* danger-6 配白字对比不足 4.5。浅色用更深的 danger-7，暗色在下方改成深色字。 */
   background: var(--danger-7, var(--destructive));
   color: var(--destructive-foreground);
   border-color: transparent;
 }
 :is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"], [data-theme="dark"]) :is([data-slot="button"], [data-svadmin-button], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive) { color: var(--svadmin-color-dark-on-danger, var(--background)); }
 :is([data-slot="button"], [data-svadmin-button], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive):hover {
-  /* danger-5 配白字只有 3.0:1；hover 保持 danger-7，避免对比度回退。 */
   background: var(--danger-7, var(--destructive));
   color: var(--destructive-foreground);
   border-color: transparent;
 }
 :is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"], [data-theme="dark"]) :is([data-slot="button"], [data-svadmin-button], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive):hover {
-  /* 暗色 hover 的 danger-5 更亮，继续使用深色字以保持 4.5:1 对比度。 */
   color: var(--svadmin-color-dark-on-danger, var(--background));
 }
 :is([data-slot="button"], [data-svadmin-button], .svadmin-button):is([data-variant="destructive"], .svadmin-button--destructive):active {
@@ -303,7 +231,6 @@
 :is([data-slot="button"], [data-svadmin-button], .svadmin-button):is([data-variant="link"], .svadmin-button--link):hover { color: var(--link-5, var(--primary-5, var(--primary))); }
 :is([data-slot="button"], [data-svadmin-button], .svadmin-button):is([data-variant="link"], .svadmin-button--link):active { color: var(--link-7, var(--primary-7, var(--primary))); }
 :is([data-slot="button"], [data-svadmin-button], .svadmin-button):is([data-variant="dashed"], .svadmin-button--dashed) {
-  /* Official dashed: fill-2 background, text-2, neutral-3 dashed border. */
   border-color: var(--border);
   border-style: dashed;
   background: var(--svadmin-fill-2, var(--muted));
@@ -320,7 +247,6 @@
   color: var(--primary);
 }
 :is([data-slot="button"], [data-svadmin-button], .svadmin-button):is([data-variant="text"], .svadmin-button--text):hover {
-  /* Official text button: hover fill-2, press fill-3, label stays primary-6. */
   background: var(--svadmin-fill-2, var(--muted));
   color: var(--primary);
 }
@@ -436,7 +362,6 @@
 :is([data-slot="button"], [data-svadmin-button], .svadmin-button):is([data-variant="link"], .svadmin-button--link, [data-variant="text"], .svadmin-button--text):is(:disabled, [aria-disabled="true"], [data-disabled]) {
   background: transparent;
   border-color: transparent;
-  /* Disabled text and link buttons use the faded brand step, not text-4. */
   color: var(--primary-light-3, var(--primary-3));
 }
 :is([data-slot="button"], [data-svadmin-button], .svadmin-button):is([data-size="default"], .svadmin-button-size--default) { min-height: var(--svadmin-control-h); padding: 0 15px; gap: 8px; }
@@ -454,7 +379,6 @@
   row-gap: 0.125rem;
   align-items: center;
   width: 100%;
-  /* Official alert: 2px radius, 8px 15px padding, transparent border, info fill is primary-light-1. */
   border: 1px solid transparent;
   border-radius: 2px;
   padding: 8px 15px;

@@ -461,5 +461,32 @@ export {
   type UrnResourcePresetOption,
   type UrnResourceValidationResult,
 } from '../components/UrnResourceInput.svelte';
+export {
+  default as MimeTypeInput,
+  DEFAULT_MIME_TYPE_PRESETS,
+  parseMimeTypeSpec,
+  type MimeSecurityPosture,
+  type MimeTypeInputProps,
+  type MimeTypePresetOption,
+  type MimeTypeValidationResult,
+} from '../components/MimeTypeInput.svelte';
+export {
+  default as HashDigestInput,
+  DEFAULT_HASH_DIGEST_PRESETS,
+  validateHashDigestSpec,
+  type HashDigestAlgorithm,
+  type HashDigestInputProps,
+  type HashDigestPresetOption,
+  type HashDigestSecurityPosture,
+  type HashDigestValidationResult,
+} from '../components/HashDigestInput.svelte';
+export {
+  default as CurrencyCodeInput,
+  DEFAULT_ISO4217_CURRENCY_PRESETS,
+  validateIso4217CurrencyCode,
+  type CurrencyCodeInputProps,
+  type CurrencyCodePresetOption,
+  type CurrencyCodeValidationResult,
+} from '../components/CurrencyCodeInput.svelte';
 export * from '../semantic-anatomy.js';
 export * from '../virtual-window.js';

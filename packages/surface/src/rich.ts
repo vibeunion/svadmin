@@ -43,6 +43,7 @@ import CostZtSunsetCdcSurfaceWidget from './components/CostZtSunsetCdcSurfaceWid
 import EgressFlagLockCarbonSurfaceWidget from './components/EgressFlagLockCarbonSurfaceWidget.svelte';
 import PartitionPdbOauthCommitmentSurfaceWidget from './components/PartitionPdbOauthCommitmentSurfaceWidget.svelte';
 import SpiffeGraphqlStorageNeighborSurfaceWidget from './components/SpiffeGraphqlStorageNeighborSurfaceWidget.svelte';
+import BgpWasmPiiReadreplicaSurfaceWidget from './components/BgpWasmPiiReadreplicaSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -76,6 +77,7 @@ import { costZtSunsetCdcWidgetDefinitions } from './cost-zt-sunset-cdc-definitio
 import { egressFlagLockCarbonWidgetDefinitions } from './egress-flag-lock-carbon-definitions.js';
 import { partitionPdbOauthCommitmentWidgetDefinitions } from './partition-pdb-oauth-commitment-definitions.js';
 import { spiffeGraphqlStorageNeighborWidgetDefinitions } from './spiffe-graphql-storage-neighbor-definitions.js';
+import { bgpWasmPiiReadreplicaWidgetDefinitions } from './bgp-wasm-pii-readreplica-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -287,6 +289,9 @@ export function createRichSurfaceCatalog(
   }
   for (const sgsn of spiffeGraphqlStorageNeighborWidgetDefinitions) {
     components.set(sgsn.type, SpiffeGraphqlStorageNeighborSurfaceWidget);
+  }
+  for (const bwpr of bgpWasmPiiReadreplicaWidgetDefinitions) {
+    components.set(bwpr.type, BgpWasmPiiReadreplicaSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

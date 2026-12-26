@@ -61,3 +61,5 @@ export * from './partition-pdb-oauth-commitment-definitions.js';
 export * from './openui-partition-pdb-oauth-commitment-stdlib.js';
 export * from './spiffe-graphql-storage-neighbor-definitions.js';
 export * from './openui-spiffe-graphql-storage-neighbor-stdlib.js';
+export * from './bgp-wasm-pii-readreplica-definitions.js';
+export * from './openui-bgp-wasm-pii-readreplica-stdlib.js';

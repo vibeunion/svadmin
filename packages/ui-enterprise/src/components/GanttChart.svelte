@@ -3,7 +3,7 @@
   import { cn } from '../utils.js';
   import { useTranslation } from '@svadmin/core/i18n';
   import { GANTT_LIMITS, validateGantt } from '@svadmin/core/gantt';
-  import { Diamond, Download, RotateCw, ZoomIn } from '@lucide/svelte';
+  import { ChevronDown, ChevronRight, Diamond, Download, RotateCw, ZoomIn } from '@lucide/svelte';
   import { Button } from '@svadmin/ui/components/ui/button/index.js';
 
   export type GanttZoomScale = 'day' | 'week' | 'month';
@@ -11,9 +11,9 @@
   export interface GanttTask {
     id: string;
     title: string;
-    startDay: number; // 0-based offset
+    startDay: number;
     durationDays: number;
-    progress?: number; // 0 to 100
+    progress?: number;
     category?: string;
     assignee?: string;
     status?: 'planned' | 'in_progress' | 'completed' | 'delayed';
@@ -27,6 +27,8 @@
     dayLabelPrefix?: string;
     zoomScale?: GanttZoomScale;
     showControls?: boolean;
+    todayDay?: number | undefined;
+    groupByCategory?: boolean | undefined;
     onselecttask?: (task: GanttTask) => void;
     onreschedule?: (params: { task: GanttTask; startDay: number; durationDays: number }) => void;
     enableExport?: boolean;
@@ -43,6 +45,8 @@
     dayLabelPrefix = 'D',
     zoomScale: zoomScaleProp = 'day',
     showControls = false,
+    todayDay,
+    groupByCategory = true,
     onselecttask,
     onreschedule,
     enableExport = false,
@@ -60,6 +64,10 @@
 
   const safeDays = $derived(
     Number.isSafeInteger(totalDays) && totalDays > 0 && totalDays <= GANTT_LIMITS.days ? totalDays : 0,
+  );
+  const scaleStep = $derived(activeScale === 'week' ? 7 : activeScale === 'month' ? 30 : 1);
+  const gridTotalDays = $derived(
+    safeDays === 0 ? 0 : Math.ceil(safeDays / scaleStep) * scaleStep,
   );
   const days = $derived.by(() => {
     if (safeDays === 0) return [];
@@ -79,12 +87,51 @@
   const displayError = $derived(error || (validationError ? i18n.t(`gantt.${validationError}`) : ''));
   const available = $derived(!loading && !displayError);
 
+  let rootEl = $state<HTMLDivElement | null>(null);
   let gridEl = $state<HTMLDivElement | null>(null);
   let dragPreviewDays = $state<Record<string, number>>({});
+  let dragPreviewDurations = $state<Record<string, number>>({});
   let dragState = $state<{ taskId: string; originDay: number; durationDays: number; startClientX: number } | null>(null);
+  let resizeState = $state<{ taskId: string; startDay: number; originDuration: number; startClientX: number } | null>(null);
+  let collapsedCategories = $state<Set<string>>(new Set());
+
+  const hasWbsGroups = $derived(groupByCategory && tasks.some((t) => Boolean(t.category)));
+  const wbsEntries = $derived.by<Array<{ kind: 'group'; category: string; count: number } | { kind: 'task'; task: GanttTask }>>(() => {
+    if (!hasWbsGroups) return tasks.map((task) => ({ kind: 'task', task }));
+    const buckets = new Map<string, GanttTask[]>();
+    for (const t of tasks) {
+      const cat = t.category || (isZh ? '未分组' : 'General');
+      const arr = buckets.get(cat) ?? [];
+      arr.push(t);
+      buckets.set(cat, arr);
+    }
+    const list: Array<{ kind: 'group'; category: string; count: number } | { kind: 'task'; task: GanttTask }> = [];
+    for (const [category, groupTasks] of buckets.entries()) {
+      list.push({ kind: 'group', category, count: groupTasks.length });
+      if (!collapsedCategories.has(category)) {
+        for (const task of groupTasks) list.push({ kind: 'task', task });
+      }
+    }
+    return list;
+  });
+
+  const visibleTasks = $derived(
+    wbsEntries.filter((e): e is { kind: 'task'; task: GanttTask } => e.kind === 'task').map((e) => e.task),
+  );
+
+  function toggleWbsCategory(cat: string) {
+    const next = new Set(collapsedCategories);
+    if (next.has(cat)) next.delete(cat);
+    else next.add(cat);
+    collapsedCategories = next;
+  }
 
   function getEffectiveStartDay(task: GanttTask): number {
     return dragPreviewDays[task.id] ?? task.startDay;
+  }
+
+  function getEffectiveDuration(task: GanttTask): number {
+    return dragPreviewDurations[task.id] ?? task.durationDays;
   }
 
   function startDragReschedule(e: PointerEvent, task: GanttTask) {
@@ -93,56 +140,116 @@
     dragState = {
       taskId: task.id,
       originDay: getEffectiveStartDay(task),
-      durationDays: task.durationDays,
+      durationDays: getEffectiveDuration(task),
+      startClientX: e.clientX,
+    };
+  }
+
+  function startDragResize(e: PointerEvent, task: GanttTask) {
+    if (!available || !onreschedule || task.milestone) return;
+    e.stopPropagation();
+    resizeState = {
+      taskId: task.id,
+      startDay: getEffectiveStartDay(task),
+      originDuration: getEffectiveDuration(task),
       startClientX: e.clientX,
     };
   }
 
   function handleDragMove(e: PointerEvent) {
-    if (!dragState || !gridEl || safeDays === 0) return;
+    if ((!dragState && !resizeState) || !gridEl || safeDays === 0) return;
     const rect = gridEl.getBoundingClientRect();
     const width = Math.max(1, rect.width);
-    const deltaDays = Math.round(((e.clientX - dragState.startClientX) / width) * safeDays);
-    const maxStart = Math.max(0, safeDays - dragState.durationDays);
-    const nextDay = Math.max(0, Math.min(maxStart, dragState.originDay + deltaDays));
-    dragPreviewDays = { ...dragPreviewDays, [dragState.taskId]: nextDay };
-  }
-
-  function commitDragReschedule() {
-    if (!dragState) return;
-    const state = dragState;
-    dragState = null;
-    const task = tasks.find((t) => t.id === state.taskId);
-    const nextDay = dragPreviewDays[state.taskId];
-    if (task && nextDay !== undefined && nextDay !== task.startDay) {
-      onreschedule?.({ task, startDay: nextDay, durationDays: task.durationDays });
+    const spanDays = Math.max(1, gridTotalDays);
+    if (resizeState) {
+      const deltaDays = Math.round(((e.clientX - resizeState.startClientX) / width) * spanDays);
+      const maxDur = Math.max(1, safeDays - resizeState.startDay);
+      const nextDur = Math.max(1, Math.min(maxDur, resizeState.originDuration + deltaDays));
+      dragPreviewDurations = { ...dragPreviewDurations, [resizeState.taskId]: nextDur };
+      return;
+    }
+    if (dragState) {
+      const deltaDays = Math.round(((e.clientX - dragState.startClientX) / width) * spanDays);
+      const maxStart = Math.max(0, safeDays - dragState.durationDays);
+      const nextDay = Math.max(0, Math.min(maxStart, dragState.originDay + deltaDays));
+      dragPreviewDays = { ...dragPreviewDays, [dragState.taskId]: nextDay };
     }
   }
 
+  function commitDragReschedule() {
+    if (resizeState) {
+      const rs = resizeState;
+      resizeState = null;
+      const task = tasks.find((t) => t.id === rs.taskId);
+      const nextDur = dragPreviewDurations[rs.taskId];
+      if (task && nextDur !== undefined && nextDur !== task.durationDays) {
+        onreschedule?.({ task, startDay: rs.startDay, durationDays: nextDur });
+      }
+    }
+    if (dragState) {
+      const state = dragState;
+      dragState = null;
+      const task = tasks.find((t) => t.id === state.taskId);
+      const nextDay = dragPreviewDays[state.taskId];
+      if (task && nextDay !== undefined && nextDay !== task.startDay) {
+        onreschedule?.({ task, startDay: nextDay, durationDays: getEffectiveDuration(task) });
+      }
+    }
+  }
+
+  $effect(() => {
+    if (typeof window === 'undefined' || (!dragState && !resizeState)) return;
+    const onMove = (e: PointerEvent) => handleDragMove(e);
+    const onUp = () => commitDragReschedule();
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+  });
+
   const dependencyPaths = $derived.by(() => {
-    if (safeDays === 0 || tasks.length === 0) return [];
+    if (safeDays === 0 || visibleTasks.length === 0) return [];
+    const spanDays = Math.max(1, gridTotalDays);
     const indexById = new Map<string, { task: GanttTask; rowIndex: number }>();
-    tasks.forEach((t, idx) => indexById.set(t.id, { task: t, rowIndex: idx }));
+    let rowIdx = 0;
+    for (const entry of wbsEntries) {
+      if (entry.kind === 'task') {
+        indexById.set(entry.task.id, { task: entry.task, rowIndex: rowIdx });
+      }
+      rowIdx += 1;
+    }
     const rowH = 40;
     const paths: Array<{ id: string; d: string }> = [];
-    tasks.forEach((target, targetIdx) => {
-      if (!target.dependencies?.length) return;
+    for (const entry of wbsEntries) {
+      if (entry.kind !== 'task') continue;
+      const target = entry.task;
+      const targetEntry = indexById.get(target.id);
+      if (!targetEntry || !target.dependencies?.length) continue;
       const targetStart = getEffectiveStartDay(target);
-      const x2 = (targetStart / safeDays) * 1000;
-      const y2 = targetIdx * rowH + rowH / 2;
+      const x2 = (targetStart / spanDays) * 1000;
+      const y2 = targetEntry.rowIndex * rowH + rowH / 2;
       for (const depId of target.dependencies) {
         const srcEntry = indexById.get(depId);
         if (!srcEntry) continue;
         const srcStart = getEffectiveStartDay(srcEntry.task);
-        const x1 = ((srcStart + (srcEntry.task.milestone ? 0.5 : srcEntry.task.durationDays)) / safeDays) * 1000;
+        const srcDur = srcEntry.task.milestone ? 0.5 : getEffectiveDuration(srcEntry.task);
+        const x1 = ((srcStart + srcDur) / spanDays) * 1000;
         const y1 = srcEntry.rowIndex * rowH + rowH / 2;
         const midX = x1 <= x2 ? (x1 + x2) / 2 : x1 + 18;
         const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${midX.toFixed(1)} ${y1.toFixed(1)} L ${midX.toFixed(1)} ${y2.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`;
         paths.push({ id: `${depId}->${target.id}`, d });
       }
-    });
+    }
     return paths;
   });
+
+  function resolveCssToken(tokenName: string, fallback: string): string {
+    if (typeof window === 'undefined' || !rootEl) return fallback;
+    const raw = getComputedStyle(rootEl).getPropertyValue(tokenName).trim();
+    return raw || fallback;
+  }
 
   function exportSvg() {
     if (typeof document === 'undefined' || typeof URL.createObjectURL !== 'function' || safeDays === 0) return;
@@ -151,17 +258,50 @@
     const rowH = 36;
     const headH = 32;
     const width = labelW + chartW;
-    const height = headH + Math.max(1, tasks.length) * rowH + 16;
+    const height = headH + Math.max(1, visibleTasks.length) * rowH + 16;
     const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const barRows = tasks
+    const bgColor = resolveCssToken('--card', 'Canvas');
+    const fgColor = resolveCssToken('--foreground', 'CanvasText');
+    const borderColor = resolveCssToken('--border', 'GrayText');
+    const primaryColor = resolveCssToken('--primary', 'Highlight');
+    const successColor = resolveCssToken('--success', 'Green');
+    const dangerColor = resolveCssToken('--destructive', 'Red');
+
+    const indexMap = new Map<string, number>();
+    visibleTasks.forEach((t, idx) => indexMap.set(t.id, idx));
+
+    const barRows = visibleTasks
       .map((t, idx) => {
         const y = headH + idx * rowH;
-        const x = labelW + (getEffectiveStartDay(t) / safeDays) * chartW;
-        const w = Math.max(6, (t.durationDays / safeDays) * chartW);
-        return `<text x="8" y="${y + 22}" font-size="11" fill="currentColor">${esc(t.title)}</text><rect x="${x.toFixed(1)}" y="${y + 8}" width="${w.toFixed(1)}" height="20" rx="4" fill="#3b82f6" opacity="0.85" />`;
+        const start = getEffectiveStartDay(t);
+        const dur = getEffectiveDuration(t);
+        const x = labelW + (start / safeDays) * chartW;
+        const w = Math.max(6, (dur / safeDays) * chartW);
+        const fill = t.status === 'completed' ? successColor : t.status === 'delayed' ? dangerColor : primaryColor;
+        const progW = t.progress !== undefined ? (w * Math.max(0, Math.min(100, t.progress))) / 100 : 0;
+        const progRect = progW > 0 ? `<rect x="${x.toFixed(1)}" y="${y + 8}" width="${progW.toFixed(1)}" height="20" rx="4" fill="${fgColor}" opacity="0.22" />` : '';
+        return `<text x="8" y="${y + 22}" font-size="11" fill="${fgColor}">${esc(t.title)}</text><rect x="${x.toFixed(1)}" y="${y + 8}" width="${w.toFixed(1)}" height="20" rx="4" fill="${fill}" opacity="0.88" />${progRect}`;
       })
       .join('');
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="#ffffff" />${barRows}</svg>`;
+
+    const depArrows = visibleTasks
+      .flatMap((t, targetIdx) =>
+        (t.dependencies ?? []).map((depId) => {
+          const srcIdx = indexMap.get(depId);
+          if (srcIdx === undefined) return '';
+          const src = visibleTasks[srcIdx];
+          if (!src) return '';
+          const x1 = labelW + ((getEffectiveStartDay(src) + (src.milestone ? 0.5 : getEffectiveDuration(src))) / safeDays) * chartW;
+          const y1 = headH + srcIdx * rowH + rowH / 2;
+          const x2 = labelW + (getEffectiveStartDay(t) / safeDays) * chartW;
+          const y2 = headH + targetIdx * rowH + rowH / 2;
+          const midX = x1 <= x2 ? (x1 + x2) / 2 : x1 + 14;
+          return `<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${midX.toFixed(1)} ${y1.toFixed(1)} L ${midX.toFixed(1)} ${y2.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${primaryColor}" stroke-width="1.5" stroke-dasharray="3 2" marker-end="url(#gantt-export-arrow)" />`;
+        }),
+      )
+      .join('');
+
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><defs><marker id="gantt-export-arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M 0 0 L 6 3 L 0 6 z" fill="${primaryColor}" /></marker></defs><rect width="100%" height="100%" fill="${bgColor}" stroke="${borderColor}" />${barRows}${depArrows}</svg>`;
     const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;
@@ -171,9 +311,13 @@
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 100);
   }
+
   function taskLabel(task: GanttTask): string {
-    const range = task.milestone ? i18n.t('gantt.milestone', { day: task.startDay + 1 })
-      : i18n.t('gantt.range', { start: task.startDay + 1, end: task.startDay + task.durationDays });
+    const start = getEffectiveStartDay(task);
+    const dur = getEffectiveDuration(task);
+    const range = task.milestone
+      ? i18n.t('gantt.milestone', { day: start + 1 })
+      : i18n.t('gantt.range', { start: start + 1, end: start + dur });
     const progress = task.progress === undefined ? '' : `, ${i18n.t('gantt.progress', { progress: task.progress })}`;
     const dependencies = task.dependencies?.length
       ? `, ${i18n.t('gantt.dependsOn', { tasks: task.dependencies.join(', ') })}` : '';
@@ -207,13 +351,18 @@
         return 'bg-primary text-primary-foreground';
     }
   }
+
+  const hasTodayIndicator = $derived(
+    todayDay !== undefined && Number.isFinite(todayDay) && todayDay >= 0 && todayDay < safeDays,
+  );
 </script>
 
 <div
+  bind:this={rootEl}
   role="region"
   aria-label={ariaLabel ?? i18n.t('gantt.title')}
   aria-busy={loading}
-  class={cn('svadmin-gantt space-y-3 rounded-[var(--radius)] border border-border bg-card p-4 text-xs shadow-none [&_.svadmin-badge]:rounded-[2px] [&_.svadmin-badge]:text-[length:var(--svadmin-text-caption)] [&_.svadmin-badge]:font-medium [&_.svadmin-badge]:tracking-normal [&_.svadmin-badge]:normal-case [&_[role=button]]:min-h-[var(--svadmin-table-head-h)] [&_[role=group]]:min-h-[var(--svadmin-table-head-h)]', className)}
+  class={cn('svadmin-gantt space-y-3 rounded-[var(--radius)] border border-border bg-card p-4 text-xs text-foreground leading-[var(--svadmin-leading-body)] shadow-none [&_.svadmin-badge]:rounded-[2px] [&_.svadmin-badge]:text-[length:var(--svadmin-text-caption)] [&_.svadmin-badge]:font-medium [&_.svadmin-badge]:tracking-normal [&_.svadmin-badge]:normal-case [&_[role=button]]:min-h-[var(--svadmin-table-head-h)] [&_[role=group]]:min-h-[var(--svadmin-table-head-h)]', className)}
   onpointermove={handleDragMove}
   onpointerup={commitDragReschedule}
 >
@@ -280,14 +429,28 @@
         </div>
       </div>
 
-      <!-- Task Rows & Dependency Arrows -->
+      <!-- Task Rows, Today Indicator & Dependency Arrows -->
       <div class="relative divide-y divide-border/40">
+        {#if hasTodayIndicator && todayDay !== undefined}
+          {@const todayPct = ((todayDay + 0.5) / Math.max(1, gridTotalDays)) * 100}
+          <div
+            data-gantt-today
+            aria-hidden="true"
+            class="pointer-events-none absolute top-0 bottom-0 z-10 border-s-2 border-dashed border-destructive/80"
+            style={`left: calc(14rem + (100% - 14rem) * ${(todayPct / 100).toFixed(4)});`}
+          >
+            <span class="absolute -top-0.5 -translate-x-1/2 rounded bg-destructive px-1 py-0.2 text-[9px] font-semibold text-destructive-foreground">
+              {isZh ? '今日' : 'Today'}
+            </span>
+          </div>
+        {/if}
+
         {#if dependencyPaths.length > 0}
           <svg
             data-gantt-dependencies
             aria-hidden="true"
             class="pointer-events-none absolute top-0 bottom-0 right-0 left-56 z-20 h-full w-[calc(100%-14rem)] overflow-visible"
-            viewBox={`0 0 1000 ${Math.max(40, tasks.length * 40)}`}
+            viewBox={`0 0 1000 ${Math.max(40, wbsEntries.length * 40)}`}
             preserveAspectRatio="none"
           >
             <defs>
@@ -308,98 +471,123 @@
           </svg>
         {/if}
 
-        {#each tasks as task (task.id)}
-          {@const currentStart = getEffectiveStartDay(task)}
-          {@const leftPct = (currentStart / Math.max(1, safeDays)) * 100}
-          {@const widthPct = (task.durationDays / Math.max(1, safeDays)) * 100}
-          <!-- 只有配置选择回调时才同时启用按钮角色和键盘焦点。 -->
-          <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-          <div
-            role={onselecttask ? 'button' : 'group'}
-            tabindex={onselecttask ? 0 : undefined}
-            aria-label={taskLabel(task)}
-            class="flex items-center hover:bg-muted/20 transition-colors cursor-pointer"
-            onclick={() => selectTask(task)}
-            onkeydown={(e) => {
-              if (onreschedule && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-                e.preventDefault();
-                const delta = e.key === 'ArrowRight' ? 1 : -1;
-                const next = Math.max(0, Math.min(Math.max(0, safeDays - task.durationDays), currentStart + delta));
-                dragPreviewDays = { ...dragPreviewDays, [task.id]: next };
-                onreschedule({ task, startDay: next, durationDays: task.durationDays });
-                return;
-              }
-              if (onselecttask && (e.key === 'Enter' || e.key === ' ') && !e.repeat && !e.isComposing) {
-                e.preventDefault();
-                selectTask(task);
-              }
-            }}
-          >
-            <!-- Task Info Column -->
-            <div class="w-56 p-2.5 border-e border-border/60 flex items-center justify-between gap-2 shrink-0">
-              <div class="truncate font-medium text-foreground">{task.title}</div>
-              {#if task.status}
-                <Badge variant="outline" class={cn('text-[9px] px-1 py-0', getStatusBadgeVariant(task.status))}>
-                  {i18n.t(`gantt.${task.status}`)}
-                </Badge>
-              {/if}
-            </div>
-
-            <!-- Task Bar Grid Area -->
-            <div class="flex-1 relative h-10 flex items-center px-1">
-              <!-- Grid vertical guideline background -->
-              <div class="absolute inset-0 flex pointer-events-none">
-                {#each days as _, idx (idx)}
-                  <div class="flex-1 border-e border-border/20 last:border-e-0"></div>
-                {/each}
-              </div>
-
-              <!-- Bar element -->
-              {#if task.milestone}
-                <span data-gantt-milestone style={`position: absolute; left: ${leftPct}%; width: 16px; height: 16px;`}>
-                  <Diamond aria-hidden="true" size={16} />
-                </span>
-              {:else}
-              <div
-                class={cn(
-                  'svadmin-gantt__bar relative h-6 flex items-center justify-between rounded-[2px] shadow-none px-2 text-[10px] font-medium overflow-hidden transition-all group hover:brightness-110',
-                  onreschedule && 'cursor-grab active:cursor-grabbing',
-                  getBarColor(task.status)
-                )}
-                data-gantt-bar={task.id}
-                style={`margin-left: ${leftPct}%; width: ${widthPct}%; flex-shrink: 0;`}
+        {#each wbsEntries as entry (entry.kind === 'group' ? `grp:${entry.category}` : entry.task.id)}
+          {#if entry.kind === 'group'}
+            {@const isCollapsed = collapsedCategories.has(entry.category)}
+            <div class="flex items-center bg-muted/35 h-10 px-2.5 font-semibold text-foreground" data-gantt-wbs-group={entry.category}>
+              <button
+                type="button"
+                data-gantt-toggle-group={entry.category}
+                aria-expanded={!isCollapsed}
+                class="inline-flex items-center gap-1.5 hover:text-primary"
+                onclick={() => toggleWbsCategory(entry.category)}
               >
-                {#if onreschedule}
-                  <div
-                    role="slider"
-                    tabindex="0"
-                    aria-label={isZh ? `调整 ${task.title} 开始日期` : `Reschedule ${task.title}`}
-                    aria-valuemin={0}
-                    aria-valuemax={Math.max(0, safeDays - task.durationDays)}
-                    aria-valuenow={currentStart}
-                    data-gantt-drag={task.id}
-                    class="absolute inset-0 z-20 cursor-grab active:cursor-grabbing"
-                    onpointerdown={(e) => startDragReschedule(e, task)}
-                  ></div>
-                {/if}
-                <!-- Inner progress fill -->
-                {#if task.progress !== undefined}
-                  <div
-                    class="absolute inset-y-0 left-0 bg-foreground/20 pointer-events-none"
-                    style={`width: ${task.progress}%;`}
-                  ></div>
-                {/if}
-
-                <span class="truncate relative z-10">{task.title}</span>
-                {#if task.progress !== undefined}
-                  <span class="relative z-10 text-[9px] opacity-90 font-mono tabular-nums">{task.progress}%</span>
+                {#if isCollapsed}<ChevronRight class="h-3.5 w-3.5" aria-hidden="true" />{:else}<ChevronDown class="h-3.5 w-3.5" aria-hidden="true" />{/if}
+                <span>{entry.category}</span>
+                <span class="text-[10px] font-normal text-muted-foreground tabular-nums">({entry.count})</span>
+              </button>
+            </div>
+          {:else}
+            {@const task = entry.task}
+            {@const currentStart = getEffectiveStartDay(task)}
+            {@const currentDur = getEffectiveDuration(task)}
+            {@const leftPct = (currentStart / Math.max(1, gridTotalDays)) * 100}
+            {@const widthPct = (currentDur / Math.max(1, gridTotalDays)) * 100}
+            <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+            <div
+              role={onselecttask ? 'button' : 'group'}
+              tabindex={onselecttask ? 0 : undefined}
+              aria-label={taskLabel(task)}
+              class="flex items-center hover:bg-muted/20 transition-colors cursor-pointer"
+              onclick={() => selectTask(task)}
+              onkeydown={(e) => {
+                if (onreschedule && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+                  e.preventDefault();
+                  const delta = e.key === 'ArrowRight' ? 1 : -1;
+                  const next = Math.max(0, Math.min(Math.max(0, safeDays - currentDur), currentStart + delta));
+                  dragPreviewDays = { ...dragPreviewDays, [task.id]: next };
+                  onreschedule({ task, startDay: next, durationDays: currentDur });
+                  return;
+                }
+                if (onselecttask && (e.key === 'Enter' || e.key === ' ') && !e.repeat && !e.isComposing) {
+                  e.preventDefault();
+                  selectTask(task);
+                }
+              }}
+            >
+              <!-- Task Info Column -->
+              <div class="w-56 p-2.5 border-e border-border/60 flex items-center justify-between gap-2 shrink-0">
+                <div class="truncate font-medium text-foreground">{task.title}</div>
+                {#if task.status}
+                  <Badge variant="outline" class={cn('text-[9px] px-1 py-0', getStatusBadgeVariant(task.status))}>
+                    {i18n.t(`gantt.${task.status}`)}
+                  </Badge>
                 {/if}
               </div>
-              {/if}
-            </div>
-          </div>
-        {/each}
 
+              <!-- Task Bar Grid Area -->
+              <div class="flex-1 relative h-10 flex items-center px-1">
+                <div class="absolute inset-0 flex pointer-events-none">
+                  {#each days as _, idx (idx)}
+                    <div class="flex-1 border-e border-border/20 last:border-e-0"></div>
+                  {/each}
+                </div>
+
+                {#if task.milestone}
+                  <span data-gantt-milestone style={`position: absolute; left: ${leftPct}%; width: 16px; height: 16px;`}>
+                    <Diamond aria-hidden="true" size={16} />
+                  </span>
+                {:else}
+                <div
+                  class={cn(
+                    'svadmin-gantt__bar group relative flex h-6 items-center justify-between overflow-hidden rounded-[2px] px-2 text-[10px] font-medium shadow-none transition-all hover:brightness-110',
+                    onreschedule && 'cursor-grab active:cursor-grabbing',
+                    getBarColor(task.status)
+                  )}
+                  data-gantt-bar={task.id}
+                  style={`margin-left: ${leftPct}%; width: ${widthPct}%; flex-shrink: 0;`}
+                >
+                  {#if onreschedule}
+                    <div
+                      role="slider"
+                      tabindex="0"
+                      aria-label={isZh ? `调整 ${task.title} 开始日期` : `Reschedule ${task.title}`}
+                      aria-valuemin={0}
+                      aria-valuemax={Math.max(0, safeDays - currentDur)}
+                      aria-valuenow={currentStart}
+                      data-gantt-drag={task.id}
+                      class="absolute inset-y-0 start-0 end-2 z-20 cursor-grab active:cursor-grabbing"
+                      onpointerdown={(e) => startDragReschedule(e, task)}
+                    ></div>
+                    <div
+                      role="slider"
+                      tabindex="0"
+                      aria-label={isZh ? `调整 ${task.title} 持续天数` : `Resize ${task.title} duration`}
+                      aria-valuemin={1}
+                      aria-valuemax={Math.max(1, safeDays - currentStart)}
+                      aria-valuenow={currentDur}
+                      data-gantt-resize={task.id}
+                      class="absolute inset-y-0 end-0 w-2 z-30 cursor-ew-resize bg-foreground/20 hover:bg-foreground/40"
+                      onpointerdown={(e) => startDragResize(e, task)}
+                    ></div>
+                  {/if}
+                  {#if task.progress !== undefined}
+                    <div
+                      class="absolute inset-y-0 left-0 bg-foreground/20 pointer-events-none"
+                      style={`width: ${task.progress}%;`}
+                    ></div>
+                  {/if}
+
+                  <span class="truncate relative z-10">{task.title}</span>
+                  {#if task.progress !== undefined}
+                    <span class="relative z-10 text-[9px] opacity-90 font-mono tabular-nums">{task.progress}%</span>
+                  {/if}
+                </div>
+                {/if}
+              </div>
+            </div>
+          {/if}
+        {/each}
       </div>
     </div>
   </div>

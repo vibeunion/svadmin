@@ -272,5 +272,69 @@ export function summarizeLateEnterpriseWidget(
     };
   }
 
+  if (w.type === 'bgp-route-health-card') {
+    const peers = Array.isArray(p['peers']) ? p['peers'] : [];
+    const parts = peers
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `AS${String(it['peerAsn'] ?? 0)} ${String(it['peerLabel'] ?? '')} (pfx ${String(it['acceptedPrefixes'] ?? 0)}/${String(it['maxPrefixLimit'] ?? 1)} · flaps ${String(it['flapCount1h'] ?? 0)} · ${String(it['posture'] ?? 'established-stable')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'wasm-plugin-sandbox-card') {
+    const plugins = Array.isArray(p['plugins']) ? p['plugins'] : [];
+    const parts = plugins
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['pluginName'] ?? '')} (mem ${String(it['memoryUsedMb'] ?? 0)}/${String(it['memoryLimitMb'] ?? 1)}MB · traps ${String(it['hostcallTrapCount'] ?? 0)} · ${String(it['posture'] ?? 'sandbox-healthy')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'pii-column-classification-card') {
+    const columns = Array.isArray(p['columns']) ? p['columns'] : [];
+    const parts = columns
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['tableColumn'] ?? '')} (${String(it['sensitivityClass'] ?? 'PII')} · ${String(it['posture'] ?? 'masked-encrypted')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'read-replica-routing-card') {
+    const replicas = Array.isArray(p['replicas']) ? p['replicas'] : [];
+    const parts = replicas
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['replicaName'] ?? '')} (lag ${String(it['replayLagMs'] ?? 0)}ms/${String(it['maxStaleReadMs'] ?? 100)}ms · ${String(it['posture'] ?? 'serving-fresh')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }
