@@ -44,6 +44,7 @@ import { BUILTIN_NATS_ICEBERG_RAY_TRIVY_STDLIB_FUNCTIONS } from './openui-nats-i
 import { BUILTIN_VLLM_ENVOY_COSIGN_OPENFGA_STDLIB_FUNCTIONS } from './openui-vllm-envoy-cosign-openfga-stdlib.js';
 import { BUILTIN_MILVUS_FLINK_LITELLM_FALCO_STDLIB_FUNCTIONS } from './openui-milvus-flink-litellm-falco-stdlib.js';
 import { BUILTIN_QDRANT_SGLANG_LINKERD_TETRAGON_STDLIB_FUNCTIONS } from './openui-qdrant-sglang-linkerd-tetragon-stdlib.js';
+import { BUILTIN_WEAVIATE_TRITON_KARPENTER_OPA_STDLIB_FUNCTIONS } from './openui-weaviate-triton-karpenter-opa-stdlib.js';
 
 export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] = [
   ...BUILTIN_ANALYTICS_FUNCTIONS,
@@ -87,4 +88,5 @@ export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] 
   ...BUILTIN_VLLM_ENVOY_COSIGN_OPENFGA_STDLIB_FUNCTIONS,
   ...BUILTIN_MILVUS_FLINK_LITELLM_FALCO_STDLIB_FUNCTIONS,
   ...BUILTIN_QDRANT_SGLANG_LINKERD_TETRAGON_STDLIB_FUNCTIONS,
+  ...BUILTIN_WEAVIATE_TRITON_KARPENTER_OPA_STDLIB_FUNCTIONS,
 ];

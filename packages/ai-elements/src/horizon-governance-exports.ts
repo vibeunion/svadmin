@@ -273,3 +273,15 @@ export {
   type AiMultiAgentConsensusSummary,
   type AiMultiAgentConsensusSummaryInput,
 } from './components/AiMultiAgentConsensusGuardCard.svelte';
+export {
+  default as AiToolCallSandboxEgressCard,
+  computeAiToolCallSandboxEgressSummary,
+  type AiSandboxEgressVerdict,
+  type AiSandboxIsolationRuntime,
+  type AiToolCallEgressAttemptItem,
+  type AiToolCallSandboxEgressCardProps,
+  type AiToolCallSandboxEgressPosture,
+  type AiToolCallSandboxEgressSlot,
+  type AiToolCallSandboxEgressSummary,
+  type AiToolCallSandboxEgressSummaryInput,
+} from './components/AiToolCallSandboxEgressCard.svelte';

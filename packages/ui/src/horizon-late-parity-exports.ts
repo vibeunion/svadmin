@@ -38,3 +38,42 @@ export {
   default as ProFormPromqlAlertExpr,
   type ProFormPromqlAlertExprProps,
 } from './components/pro-form/ProFormPromqlAlertExpr.svelte';
+export {
+  default as CloudEventsEnvelopeInput,
+  DEFAULT_CLOUDEVENTS_ENVELOPE_PRESETS,
+  parseCloudEventsEnvelopeSpec,
+  type CloudEventsEnvelopeInputProps,
+  type CloudEventsEnvelopeParseResult,
+  type CloudEventsEnvelopePosture,
+  type CloudEventsEnvelopePresetOption,
+} from './components/CloudEventsEnvelopeInput.svelte';
+export {
+  default as JsonPatchOperationInput,
+  DEFAULT_JSON_PATCH_OPERATION_PRESETS,
+  inspectJsonPatchOperationSpec,
+  type JsonPatchOperationInputProps,
+  type JsonPatchOperationInspectResult,
+  type JsonPatchOperationPosture,
+  type JsonPatchOperationPresetOption,
+} from './components/JsonPatchOperationInput.svelte';
+export {
+  default as SystemdUnitHardeningInput,
+  DEFAULT_SYSTEMD_UNIT_HARDENING_PRESETS,
+  inspectSystemdUnitHardeningSpec,
+  type SystemdUnitHardeningInputProps,
+  type SystemdUnitHardeningInspectResult,
+  type SystemdUnitHardeningPosture,
+  type SystemdUnitHardeningPresetOption,
+} from './components/SystemdUnitHardeningInput.svelte';
+export {
+  default as ProFormCloudEventsEnvelope,
+  type ProFormCloudEventsEnvelopeProps,
+} from './components/pro-form/ProFormCloudEventsEnvelope.svelte';
+export {
+  default as ProFormJsonPatchOperation,
+  type ProFormJsonPatchOperationProps,
+} from './components/pro-form/ProFormJsonPatchOperation.svelte';
+export {
+  default as ProFormSystemdUnitHardening,
+  type ProFormSystemdUnitHardeningProps,
+} from './components/pro-form/ProFormSystemdUnitHardening.svelte';

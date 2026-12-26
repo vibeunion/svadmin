@@ -113,8 +113,11 @@ describe('R7-2A: Styles, Tokens, ConfigProvider, PopupPortal & Primitives', () =
     expect(legacyCss).toContain('.svadmin-top-navigation');
     expect(legacyCss).toContain("[data-svadmin-navigation-theme='system']");
     expect(legacyCss).toContain('.svadmin-theme-dark');
-    expect(legacyCss).toContain("[data-svadmin-navigation='split'][data-svadmin-fix-siderbar='false']");
-    expect(legacyCss).toContain('calc(var(--svadmin-custom-menu-width, 240px) + 4rem)');
+    const layoutSrc = readUiFile('components/Layout.svelte');
+    expect(layoutSrc).toContain(
+      'group-data-[svadmin-navigation=split]/layout:group-data-[svadmin-fix-siderbar=false]/layout:[&_[data-svadmin-sidebar]]:ms-16',
+    );
+    expect(layoutSrc).toContain('calc(var(--svadmin-custom-menu-width,240px)+4rem)');
   });
 
   it('derives dynamic --primary-1..10, --primary-light-1..4, and --accent in ConfigProvider when colorPrimary has no colorPreset', async () => {

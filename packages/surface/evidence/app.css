@@ -1,11 +1,5 @@
 @import "tailwindcss";
 @import "@svadmin/ui/tailwind.css";
-
 @layer base {
-  body {
-    margin: 0;
-    color: var(--foreground);
-    background: var(--background);
-    font-family: system-ui, sans-serif;
-  }
+  body { margin: 0; color: var(--foreground); background: var(--background); font-family: system-ui, sans-serif; }
 }

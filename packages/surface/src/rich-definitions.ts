@@ -45,6 +45,7 @@ import { natsIcebergRayTrivyWidgetDefinitions } from './nats-iceberg-ray-trivy-d
 import { vllmEnvoyCosignOpenfgaWidgetDefinitions } from './vllm-envoy-cosign-openfga-definitions.js';
 import { milvusFlinkLitellmFalcoWidgetDefinitions } from './milvus-flink-litellm-falco-definitions.js';
 import { qdrantSglangLinkerdTetragonWidgetDefinitions } from './qdrant-sglang-linkerd-tetragon-definitions.js';
+import { weaviateTritonKarpenterOpaWidgetDefinitions } from './weaviate-triton-karpenter-opa-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -383,6 +384,7 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...vllmEnvoyCosignOpenfgaWidgetDefinitions,
     ...milvusFlinkLitellmFalcoWidgetDefinitions,
     ...qdrantSglangLinkerdTetragonWidgetDefinitions,
+    ...weaviateTritonKarpenterOpaWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {
