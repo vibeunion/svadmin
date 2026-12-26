@@ -517,15 +517,15 @@
               {/if}
             </div>
             {#if descMeta?.render}
-              <div class="svadmin-item-list__description m-0 mt-1 text-xs text-muted-foreground">
+              <div class="m-0 mt-1 text-xs text-muted-foreground">
                 {@render descMeta.render({ item: displayItem, record: displayItem.meta ?? {} })}
               </div>
             {:else if (descMeta?.valueType || descMeta?.valueEnum) && displayItem.description !== undefined}
-              <div class="svadmin-item-list__description m-0 mt-1 text-xs text-muted-foreground">
+              <div class="m-0 mt-1 text-xs text-muted-foreground">
                 <FieldDisplay type={descMeta.valueType ?? 'select'} value={displayItem.description} options={metaOptions(descMeta)} valueEnum={descMeta.valueEnum} />
               </div>
             {:else if displayItem.description}
-              <p class="svadmin-item-list__description m-0 mt-1 text-xs text-muted-foreground">{displayItem.description}</p>
+              <p class="m-0 mt-1 text-xs text-muted-foreground">{displayItem.description}</p>
             {/if}
             {#if contentMeta?.render}
               <div class="mt-1.5 text-xs text-foreground/90">{@render contentMeta.render({ item: displayItem, record: displayItem.meta ?? {} })}</div>

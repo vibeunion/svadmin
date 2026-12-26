@@ -135,6 +135,8 @@ try {
         if (breadcrumbs instanceof HTMLElement) {
           breadcrumbs.style.flexWrap = 'wrap';
           breadcrumbs.style.lineHeight = '1.5';
+          // The retired .svadmin-page-header__breadcrumbs BEM rule provided var(--svadmin-space-4).
+          breadcrumbs.style.marginBottom = 'var(--svadmin-space-4)';
         }
         const eyebrow = row.querySelector(':scope > div:first-child > p:first-child');
         const description = row.querySelector(':scope > div:first-child > p:last-child');

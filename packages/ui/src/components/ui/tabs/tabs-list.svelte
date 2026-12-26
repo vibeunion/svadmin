@@ -339,7 +339,7 @@
 	{#if (scrollable || overflow === "scroll") && orientation === "horizontal" && hasOverflow}
 		<button
 			type="button"
-			class="svadmin-tabs-scroll-btn inline-flex size-7 shrink-0 items-center justify-center rounded-sm border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
+			class="inline-flex size-7 shrink-0 items-center justify-center rounded-sm border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-2,var(--muted))] disabled:text-[var(--svadmin-text-4)] disabled:opacity-100"
 			data-slot="tabs-scroll-prev"
 			aria-label={scrollPrevLabel}
 			disabled={!canScrollPrev}
@@ -390,7 +390,7 @@
 	{#if (scrollable || overflow === "scroll") && orientation === "horizontal" && hasOverflow}
 		<button
 			type="button"
-			class="svadmin-tabs-scroll-btn inline-flex size-7 shrink-0 items-center justify-center rounded-sm border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
+			class="inline-flex size-7 shrink-0 items-center justify-center rounded-sm border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-2,var(--muted))] disabled:text-[var(--svadmin-text-4)] disabled:opacity-100"
 			data-slot="tabs-scroll-next"
 			aria-label={scrollNextLabel}
 			disabled={!canScrollNext}

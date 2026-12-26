@@ -65,7 +65,8 @@ const maximumInitialBytes = 1_175_000;
 // 同一轮实测 372,576 gzip 字节；
 // the 35-group / 149-token component token registry and lazy generative workbench route measured 373467 gzip bytes.
 // the Horizon-42 UI/ProForm parity additions measured 380038 gzip bytes.
-const maximumInitialGzipBytes = 381_000;
+// the Horizon-45 UI/ProForm/OpenUI additions measured 380943 gzip bytes.
+const maximumInitialGzipBytes = 382_000;
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);

@@ -78,5 +78,69 @@ export function summarizeLateEnterpriseWidget(
     };
   }
 
+  if (w.type === 'egress-allowlist-audit-card') {
+    const rules = Array.isArray(p['rules']) ? p['rules'] : [];
+    const parts = rules
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['destinationPattern'] ?? '')} [${String(it['protocolPort'] ?? 'HTTPS:443')}] (SSRF blocked ${String(it['deniedSsrfAttempts'] ?? 0)} · ${String(it['verdict'] ?? 'enforced')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'feature-flag-blast-radius-card') {
+    const flags = Array.isArray(p['flags']) ? p['flags'] : [];
+    const parts = flags
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['flagKey'] ?? '')} (${String(it['exposedTenants'] ?? 0)}/${String(it['totalTenants'] ?? 1)} tenants · ${String(it['errorDeltaBps'] ?? 0)}bps · ${String(it['posture'] ?? 'contained')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'db-lock-contention-card') {
+    const blockers = Array.isArray(p['blockers']) ? p['blockers'] : [];
+    const parts = blockers
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `PID ${String(it['blockerPid'] ?? 0)} ${String(it['relationName'] ?? '')} [${String(it['lockMode'] ?? 'RowExclusive')}] (${String(it['blockedWaitersCount'] ?? 0)} waiters · ${String(it['maxWaitDurationMs'] ?? 0)}ms · ${String(it['severity'] ?? 'nominal')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'greenops-carbon-intensity-card') {
+    const regions = Array.isArray(p['regions']) ? p['regions'] : [];
+    const parts = regions
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['regionLabel'] ?? '')} (${String(it['gramsCo2PerKwh'] ?? 0)}gCO2/kWh · ${String(it['renewablePercent'] ?? 0)}% renewable · ${String(it['band'] ?? 'low-carbon')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }

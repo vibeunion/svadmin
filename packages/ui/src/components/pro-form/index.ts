@@ -71,3 +71,8 @@ export { default as ProFormCidr, type ProFormCidrProps } from './ProFormCidr.sve
 export { default as ProFormDuration, type ProFormDurationProps } from './ProFormDuration.svelte';
 export { default as ProFormSemver, type ProFormSemverProps } from './ProFormSemver.svelte';
 export { default as ProFormColor } from './ProFormColorPicker.svelte';
+export { default as ProFormByteSize, type ProFormByteSizeProps } from './ProFormByteSize.svelte';
+export { default as ProFormEndpoint, type ProFormEndpointProps } from './ProFormEndpoint.svelte';
+export { default as ProFormSlug, type ProFormSlugProps } from './ProFormSlug.svelte';
+export { default as ProFormNumber } from './ProFormDigit.svelte';
+export { default as ProFormUpload } from './ProFormUploadButton.svelte';

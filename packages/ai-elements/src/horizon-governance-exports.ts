@@ -1,5 +1,5 @@
 /**
- * Extracted Horizon-38..44 enterprise AI governance, safety, and operations card exports,
+ * Extracted Horizon-38..45 enterprise AI governance, safety, and operations card exports,
  * keeping `packages/ai-elements/src/horizon-exports.ts` comfortably below 800 lines.
  */
 
@@ -112,3 +112,17 @@ export {
   type AiFleetAvailabilityPosture,
   type AiUpstreamEndpointHealth,
 } from './components/AiCircuitBreakerFallbackCard.svelte';
+
+// Horizon-45 Lane 3: pure-Tailwind AiToolPermissionScopeCard.
+export {
+  default as AiToolPermissionScopeCard,
+  computeAiToolPermissionSummary,
+  type AiToolAccessLevel,
+  type AiToolCapabilityGrant,
+  type AiToolPermissionPosture,
+  type AiToolPermissionScopeCardProps,
+  type AiToolPermissionSemanticSlot,
+  type AiToolPermissionSummary,
+  type AiToolPermissionSummaryInput,
+  type AiToolResourceDomain,
+} from './components/AiToolPermissionScopeCard.svelte';

@@ -44,6 +44,7 @@ export type AIComponentName =
   | 'RedTeamCampaignCard'
   | 'DlpRedactionAuditCard'
   | 'AiCircuitBreakerFallbackCard'
+  | 'AiToolPermissionScopeCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

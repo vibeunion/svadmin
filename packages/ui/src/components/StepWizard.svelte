@@ -412,7 +412,7 @@
 
             {#if index < activeSteps.length - 1}
               {#if direction === 'horizontal'}
-                <div class="svadmin-show-sm-flex flex-1 items-center px-1">
+                <div class="max-sm:[display:none] sm:flex flex-1 items-center px-1">
                   <div
                     class={cn(
                       'h-0.5 w-full rounded-full transition-colors',

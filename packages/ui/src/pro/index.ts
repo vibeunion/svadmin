@@ -371,5 +371,37 @@ export {
   type SemverReleaseChannel,
   type SemverValidationResult,
 } from '../components/SemverInput.svelte';
+export {
+  default as ByteSizeInput,
+  BYTE_SIZE_MULTIPLIERS_IEC,
+  BYTE_SIZE_MULTIPLIERS_SI,
+  DEFAULT_BYTE_SIZE_PRESETS,
+  formatByteSizeCanonical,
+  parseByteSizeToBytes,
+  type ByteSizeBaseMode,
+  type ByteSizeInputProps,
+  type ByteSizePresetOption,
+  type ByteSizeUnit,
+} from '../components/ByteSizeInput.svelte';
+export {
+  default as EndpointInput,
+  DEFAULT_ENDPOINT_PRESETS,
+  parseEndpointUrl,
+  type EndpointHostSafety,
+  type EndpointInputProps,
+  type EndpointPresetOption,
+  type EndpointScheme,
+  type EndpointValidationResult,
+  type ParseEndpointOptions,
+} from '../components/EndpointInput.svelte';
+export {
+  default as SlugInput,
+  DEFAULT_RESERVED_SLUGS,
+  normalizeSlugIdentifier,
+  validateSlugIdentifier,
+  type SlugInputProps,
+  type SlugValidationOptions,
+  type SlugValidationResult,
+} from '../components/SlugInput.svelte';
 export * from '../semantic-anatomy.js';
 export * from '../virtual-window.js';
