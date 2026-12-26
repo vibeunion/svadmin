@@ -48,6 +48,7 @@ export type AIComponentName =
   | 'AiEvalRegressionGateCard'
   | 'AiRagCitationGroundingCard'
   | 'AiPromptInjectionFirewallCard'
+  | 'AiSemanticCacheHitCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

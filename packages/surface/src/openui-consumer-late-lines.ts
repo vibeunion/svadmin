@@ -336,5 +336,69 @@ export function summarizeLateEnterpriseWidget(
     };
   }
 
+  if (w.type === 'etcd-raft-quorum-card') {
+    const members = Array.isArray(p['members']) ? p['members'] : [];
+    const parts = members
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['memberName'] ?? '')} [${String(it['role'] ?? 'follower')}] (fsync ${String(it['walFsyncP99Ms'] ?? 0)}ms · ${String(it['posture'] ?? 'voter-healthy')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'supply-chain-cve-vex-card') {
+    const findings = Array.isArray(p['findings']) ? p['findings'] : [];
+    const parts = findings
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['cveId'] ?? '')} ${String(it['packageName'] ?? '')} (CVSS ${String(it['cvssScore'] ?? 0)} · VEX=${String(it['vexStatus'] ?? 'affected')} · ${String(it['posture'] ?? 'patch-scheduled')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'kafka-consumer-rebalance-card') {
+    const groups = Array.isArray(p['groups']) ? p['groups'] : [];
+    const parts = groups
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['groupId'] ?? '')} (lag ${String(it['totalLagRecords'] ?? 0)} · reb ${String(it['rebalances1h'] ?? 0)} · ${String(it['posture'] ?? 'cooperative-stable')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'gpu-kv-cache-eviction-card') {
+    const pools = Array.isArray(p['pools']) ? p['pools'] : [];
+    const parts = pools
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['poolName'] ?? '')} (KV ${String(it['kvBlocksUsedPct'] ?? 0)}% · hit ${String(it['prefixHitPct'] ?? 0)}% · ${String(it['posture'] ?? 'paged-optimal')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }

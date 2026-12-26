@@ -490,3 +490,46 @@ export {
 } from '../components/CurrencyCodeInput.svelte';
 export * from '../semantic-anatomy.js';
 export * from '../virtual-window.js';
+
+// Horizon-49 ProForm parity re-exports.
+export {
+  default as HostnameInput,
+  DEFAULT_HOSTNAME_PRESETS,
+  validateHostnameSpec,
+  type HostnameInputProps,
+  type HostnamePresetOption,
+  type HostnameSecurityPosture,
+  type HostnameValidationResult,
+  type ValidateHostnameOptions,
+} from '../components/HostnameInput.svelte';
+export {
+  default as EnvVarNameInput,
+  DEFAULT_ENV_VAR_NAME_PRESETS,
+  validateEnvVarNameSpec,
+  type EnvVarNameInputProps,
+  type EnvVarNamePresetOption,
+  type EnvVarNameValidationResult,
+  type EnvVarSecurityPosture,
+  type ValidateEnvVarNameOptions,
+} from '../components/EnvVarNameInput.svelte';
+export {
+  default as JsonPathInput,
+  DEFAULT_JSON_PATH_PRESETS,
+  validateJsonPathSpec,
+  type JsonPathInputProps,
+  type JsonPathPresetOption,
+  type JsonPathSecurityPosture,
+  type JsonPathValidationResult,
+} from '../components/JsonPathInput.svelte';
+export {
+  default as ProFormHostname,
+  type ProFormHostnameProps,
+} from '../components/pro-form/ProFormHostname.svelte';
+export {
+  default as ProFormEnvVarName,
+  type ProFormEnvVarNameProps,
+} from '../components/pro-form/ProFormEnvVarName.svelte';
+export {
+  default as ProFormJsonPath,
+  type ProFormJsonPathProps,
+} from '../components/pro-form/ProFormJsonPath.svelte';

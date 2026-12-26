@@ -160,7 +160,7 @@
     </nav>
     <button
       type="button"
-      class="svadmin-app-shell__scrim"
+      class={mobileOpen ? 'fixed inset-x-0 bottom-0 top-[var(--svadmin-shell-topbar-h)] z-40 block cursor-pointer border-0 bg-foreground opacity-[0.28] lg:hidden' : 'hidden'}
       tabindex="-1"
       aria-hidden="true"
       data-slot="app-shell-scrim"

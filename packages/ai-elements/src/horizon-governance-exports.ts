@@ -167,3 +167,17 @@ export {
   type AiPromptInspectionSegment,
   type AiPromptSegmentVerdict,
 } from './components/AiPromptInjectionFirewallCard.svelte';
+
+// Horizon-49 Lane 3: pure-Tailwind AiSemanticCacheHitCard.
+export {
+  default as AiSemanticCacheHitCard,
+  computeAiSemanticCacheSummary,
+  type AiCacheClusterVerdict,
+  type AiSemanticCacheClusterEntry,
+  type AiSemanticCacheHitCardProps,
+  type AiSemanticCachePosture,
+  type AiSemanticCacheSlot,
+  type AiSemanticCacheSummary,
+  type AiSemanticCacheSummaryInput,
+  type AiSemanticCacheTier,
+} from './components/AiSemanticCacheHitCard.svelte';
