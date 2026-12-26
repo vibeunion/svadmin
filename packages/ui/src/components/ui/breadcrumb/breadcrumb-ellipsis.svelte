@@ -16,5 +16,5 @@
   {...restProps}
 >
   <Ellipsis class="svadmin-breadcrumb-icon size-3.5" />
-  <span class="svadmin-sr-only">{i18n.t('common.more')}</span>
+  <span class="sr-only">{i18n.t('common.more')}</span>
 </span>

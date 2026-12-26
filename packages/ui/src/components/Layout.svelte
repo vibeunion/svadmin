@@ -294,7 +294,7 @@
     class={cn('flex h-screen', className)}
     in:fade={{ duration: 150 }}
   >
-    <div class="svadmin-layout__desktop-sidebar bg-sidebar/80 p-4 space-y-4" style:width="{effectiveMenuWidth}px">
+    <div class="svadmin-layout__desktop-sidebar max-md:hidden bg-sidebar/80 p-4 space-y-4" style:width="{effectiveMenuWidth}px">
       <Skeleton class="h-8 w-32" />
       <div class="space-y-2 mt-6">
         {#each Array(5) as _, _i (_i)}
@@ -449,7 +449,7 @@
     {/if}
 
     {#if showSidebar}
-      <div class="svadmin-layout__desktop-sidebar">
+      <div class="svadmin-layout__desktop-sidebar max-md:hidden">
         <Sidebar {collapsed} {...sidebarProps} showBrand={!isMixWithHeader} offsetTop={isMixWithHeader} onToggle={handleSidebarCollapseToggle} />
       </div>
     {/if}

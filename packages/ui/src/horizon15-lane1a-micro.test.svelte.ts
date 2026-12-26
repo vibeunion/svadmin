@@ -164,12 +164,12 @@ describe('Horizon-15 Lane 1A', () => {
     await waitFor(() => expect(formattedTextareaEl.value).toBe('abcde'));
     expect(formattedTextarea.container.querySelector('[data-slot="textarea-word-limit"]')?.textContent?.trim()).toBe('5 / 5');
 
-    const css = readSource('./styles/anatomy/inputs-and-dialogs.css');
-    expect(css).toContain('border: 0;');
-    expect(readSource('./recipes.ts')).toContain('var(--svadmin-fill-3,var(--muted))');
-    const inputSource = readSource('./components/ui/input/input.svelte');
-    expect(inputSource).toContain('data-slot="input-addon-before"');
-    expect(inputSource).toContain('data-slot="input-addon-after"');
+    const recipesSrc = readSource('./recipes.ts');
+    const inputSrc = readSource('./components/ui/input/input.svelte');
+    expect(recipesSrc).toContain('bg-[var(--svadmin-fill-3,var(--muted))]');
+    expect(recipesSrc).toContain('border-0');
+    expect(inputSrc).toContain('data-slot="input-addon-before"');
+    expect(inputSrc).toContain('data-slot="input-addon-after"');
   });
 
   it('supports Alert semantic default icons and closable dismiss callbacks', async () => {

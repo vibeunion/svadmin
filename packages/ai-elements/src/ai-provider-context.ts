@@ -51,6 +51,7 @@ export type AIComponentName =
   | 'AiSemanticCacheHitCard'
   | 'AiMcpServerTrustCard'
   | 'AiA2aAgentCardTrustCard'
+  | 'AiToolReplayDeterminismCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

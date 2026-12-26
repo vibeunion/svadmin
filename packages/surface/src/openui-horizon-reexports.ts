@@ -69,3 +69,5 @@ export * from './ebpf-jwks-clickhouse-temporal-definitions.js';
 export * from './openui-ebpf-jwks-clickhouse-temporal-stdlib.js';
 export * from './cilium-pgbouncer-otel-argocd-definitions.js';
 export * from './openui-cilium-pgbouncer-otel-argocd-stdlib.js';
+export * from './vault-redis-ceph-kyverno-definitions.js';
+export * from './openui-vault-redis-ceph-kyverno-stdlib.js';

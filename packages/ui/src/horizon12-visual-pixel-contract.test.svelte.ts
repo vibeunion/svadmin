@@ -82,7 +82,7 @@ describe('Horizon-12 P0 & P2 (h12-1, h12-2, h12-9, h12-10): Official flat visual
     });
     expect(tabsView.container.querySelector('[data-slot="tabs"]')?.getAttribute('data-variant')).toBe('line');
 
-    // Capsule 1px x 14px fill-3 divider + 40px (2.5rem) line tabs + Modal 520px / 464px / top: 100px / start header / overshoot
+    // Capsule 1px x 14px fill-3 divider + 40px (2.5rem) line tabs + Modal 520px / 464px / top: 100px / overshoot
     expect(fullResolvedCss).toContain('min-height: var(--svadmin-tabs-item-height, 2.5rem);');
     expect(fullResolvedCss).toContain('width: 1px; height: 14px; background: var(--svadmin-fill-3, var(--border));');
     expect(fullResolvedCss).toContain('max-width: min(var(--svadmin-modal-width, 520px), calc(100% - 2rem));');

@@ -87,7 +87,7 @@
               {/if}
             {/if}
           </span>
-          <span class={cn(isVertical ? 'inline' : 'svadmin-show-sm-inline')}>{step.title}</span>
+          <span class={cn(isVertical ? 'inline' : 'max-sm:hidden')}>{step.title}</span>
           {#if subTitle}
             <span class="max-md:[display:none] text-xs font-normal text-muted-foreground md:inline">{subTitle}</span>
           {/if}
