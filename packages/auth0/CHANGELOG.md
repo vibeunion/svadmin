@@ -1,5 +1,14 @@
 # @svadmin/auth0
 
+## [0.2.30](https://github.com/vibeunion/svadmin/compare/auth0-v0.2.29...auth0-v0.2.30) (2026-12-26)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.95.0
+
 ## [0.2.29](https://github.com/vibeunion/svadmin/compare/auth0-v0.2.28...auth0-v0.2.29) (2026-12-22)
 
 

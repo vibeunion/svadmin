@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/sse",
-  "version": "0.3.22",
+  "version": "0.3.23",
   "description": "Native Server-Sent Events (SSE) LiveProvider adapter for svadmin",
   "type": "module",
   "sideEffects": false,

@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.165.0](https://github.com/vibeunion/svadmin/compare/ui-v0.164.0...ui-v0.165.0) (2026-12-26)
+
+
+### 🚀 Features
+
+* **charts,ui,surface,ai-elements,mcp:** Horizon-39 8-package Tailwind v4 closure, UI BEM retirement & OpenUI SLO/SBOM/Chaos widgets ([#1077](https://github.com/vibeunion/svadmin/issues/1077)) ([5151b45](https://github.com/vibeunion/svadmin/commit/5151b45f70b1969108ad27bebb426c56ac69a73d))
+* **editor,flow,surface,ai-elements,ui,charts,mcp:** Horizon-38 pure-Tailwind editor/flow BEM retirement, OpenUI gateway/mesh/vector/retention widgets & zero-eval stdlib ([#1073](https://github.com/vibeunion/svadmin/issues/1073)) ([9c018c4](https://github.com/vibeunion/svadmin/commit/9c018c4403b3c9c73e38d50ee84248bd19e9b0fb))
+* **ui,core,example:** unify Tailwind v4 single-entry closure, clean-flat layout preset, zero-FOUC storage & default CRUD baseline ([#1069](https://github.com/vibeunion/svadmin/issues/1069)) ([ba2fb2a](https://github.com/vibeunion/svadmin/commit/ba2fb2aecd1e9d001d98f3e2f97cbc3cf1288a52))
+* **ui,core,example:** unify Tailwind v4 single-entry closure, clean-flat layout preset, zero-FOUC storage & default CRUD baseline ([#1070](https://github.com/vibeunion/svadmin/issues/1070)) ([8df30bd](https://github.com/vibeunion/svadmin/commit/8df30bd7e2ee1cc584798f9f5aaa722604e38d12))
+* **ui,surface,ai-elements,charts,editor,mcp:** Horizon-37 pure-Tailwind Collapse closure, OpenUI 111/123 widgets & 165 zero-eval stdlib ([#1068](https://github.com/vibeunion/svadmin/issues/1068)) ([647c8a5](https://github.com/vibeunion/svadmin/commit/647c8a5907ff92e67866c1341f149332bfcc6d9c))
+* **ui,surface,ai-elements,mcp:** Horizon-40 611L UI BEM retirement, ProForm parity, OpenUI DORA/WAF/GPU/freeze widgets & FineTuningJobCard ([#1078](https://github.com/vibeunion/svadmin/issues/1078)) ([e0588d7](https://github.com/vibeunion/svadmin/commit/e0588d7f928b92a25734ee5d5e2ed2508b2a5286))
+* **ui,surface,ai-elements,mcp:** Horizon-41 638L UI BEM retirement, ProForm parity, OpenUI FinOps/on-call/DQ/model widgets & PolicyComplianceScorecard ([#1079](https://github.com/vibeunion/svadmin/issues/1079)) ([7757b15](https://github.com/vibeunion/svadmin/commit/7757b15e353858b27d31672338d7af19f3b4b177))
+* **ui,surface,ai-elements,mcp:** Horizon-42 1098L UI BEM retirement, ProForm parity, OpenUI index/shadow/drift/DR widgets & RedTeamCampaignCard ([#1080](https://github.com/vibeunion/svadmin/issues/1080)) ([e6257b0](https://github.com/vibeunion/svadmin/commit/e6257b02cad8f47c27bb300e75f1633c93537ced))
+* **ui,surface,ai-elements,mcp:** Horizon-44 100% non-lite zero-style closure, 8/8 UI stylesheets &lt;=800L, ProForm infra parity & OpenUI/AI failover governance ([#1082](https://github.com/vibeunion/svadmin/issues/1082)) ([4188325](https://github.com/vibeunion/svadmin/commit/418832591c2c09d462e0e8cec98ddab92140f506))
+* **ui,surface,ai-elements,mcp:** Horizon-45 8/8 UI zero-hex closure, 7/7 anatomy &lt;=700L, ProForm storage/endpoint/slug parity & OpenUI/AI tool-scope governance ([#1085](https://github.com/vibeunion/svadmin/issues/1085)) ([3cfea7d](https://github.com/vibeunion/svadmin/commit/3cfea7d9aedd41b1e5241f9f514631851d7f6113))
+* **ui,surface,ai-elements,mcp:** zero-style UI closure, Pro controls & OpenUI a11y/handoff suite ([#1074](https://github.com/vibeunion/svadmin/issues/1074)) ([7ca13c7](https://github.com/vibeunion/svadmin/commit/7ca13c7e847e321f5b82049d1761623302ccc479))
+
+
+### 🐛 Bug Fixes
+
+* **ui:** support qrcode commonjs interop under optimizeDeps exclude ([#1072](https://github.com/vibeunion/svadmin/issues/1072)) ([bfc28c0](https://github.com/vibeunion/svadmin/commit/bfc28c0931ea29cfdb47d04a2abab260d27d396b))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/devtools bumped to 0.9.2
+  * devDependencies
+    * @svadmin/ai-elements bumped to 0.33.0
+    * @svadmin/charts bumped to 0.11.0
+  * peerDependencies
+    * @svadmin/core bumped to 0.95.0
+
 ## [0.164.0](https://github.com/vibeunion/svadmin/compare/ui-v0.163.0...ui-v0.164.0) (2026-12-24)
 
 

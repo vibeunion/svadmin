@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/meilisearch",
-  "version": "0.3.26",
+  "version": "0.3.27",
   "description": "Meilisearch instant search & faceted DataProvider for svadmin",
   "type": "module",
   "sideEffects": false,
