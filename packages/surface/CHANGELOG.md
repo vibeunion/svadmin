@@ -14,7 +14,7 @@
   * dependencies
     * @svadmin/charts bumped from ^0.11.0 to ^0.12.0
   * peerDependencies
-    * @svadmin/ui bumped from >=0.127.0 <0.166.0 to >=0.166.0
+    * @svadmin/ui bumped from >=0.127.0 <0.166.0 to >=0.127.0 <0.167.0
 
 ## [0.41.0](https://github.com/vibeunion/svadmin/compare/surface-v0.40.0...surface-v0.41.0) (2026-12-26)
 
