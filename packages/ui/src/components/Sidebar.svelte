@@ -389,7 +389,7 @@
     </div>
   {/if}
 
-  <ScrollArea class="flex-1 sidebar-scroll">
+  <ScrollArea class="flex-1 [&_[data-radix-scroll-area-viewport]>div]:flex [&_[data-radix-scroll-area-viewport]>div]:min-h-full [&_[data-radix-scroll-area-viewport]>div]:flex-col">
   {#if tenants && tenants.length > 0}
     <div class="px-2 pb-2" class:pt-2={!showBrand} data-svadmin-sidebar-tenant-switcher>
       <TenantSwitcher {tenants} currentTenantId={effectiveTenantId} {collapsed} {...(onTenantSwitch ? { onSwitch: onTenantSwitch } : {})} />

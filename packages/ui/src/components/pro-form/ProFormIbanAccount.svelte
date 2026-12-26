@@ -1,0 +1,118 @@
+<script lang="ts">
+  import { untrack } from 'svelte';
+  import IbanAccountInput, {
+    DEFAULT_IBAN_ACCOUNT_PRESETS,
+    type IbanAccountPresetOption,
+    type IbanAccountValidationResult,
+  } from '../IbanAccountInput.svelte';
+  import type { FormRule } from '../form-context.svelte.js';
+  import type { ProFormColProps } from '../auto-form-pro-utils.js';
+  import ProFormFieldShell from './ProFormFieldShell.svelte';
+  import {
+    allocateFieldSetSlotName,
+    normalizeProFormFieldName,
+    readProFormValue,
+    useOptionalProFormContext,
+    writeProFormValue,
+    type ProFormFieldName,
+    type ProFormFieldWidth,
+  } from './pro-form-context.svelte.js';
+
+  export interface ProFormIbanAccountProps {
+    name?: ProFormFieldName | undefined;
+    label?: string | undefined;
+    tooltip?: string | undefined;
+    value?: string | undefined;
+    presets?: readonly IbanAccountPresetOption[] | undefined;
+    placeholder?: string | undefined;
+    required?: boolean | undefined;
+    rules?: readonly FormRule[] | undefined;
+    readonly?: boolean | undefined;
+    disabled?: boolean | undefined;
+    hidden?: boolean | undefined;
+    width?: ProFormFieldWidth | undefined;
+    colProps?: ProFormColProps | undefined;
+    labelCol?: ProFormColProps | undefined;
+    wrapperCol?: ProFormColProps | undefined;
+    fieldProps?: Record<string, unknown> | undefined;
+    onchange?:
+      | ((iban: string, analysis: IbanAccountValidationResult) => void)
+      | undefined;
+  }
+
+  const DEFAULT_IBAN = 'DE89 3704 0044 0532 0130 00';
+
+  let {
+    name,
+    label,
+    tooltip,
+    value = $bindable(DEFAULT_IBAN),
+    presets = DEFAULT_IBAN_ACCOUNT_PRESETS,
+    placeholder,
+    required,
+    rules,
+    readonly = false,
+    disabled = false,
+    hidden,
+    width,
+    colProps,
+    labelCol,
+    wrapperCol,
+    fieldProps,
+    onchange,
+  }: ProFormIbanAccountProps = $props();
+
+  const ctx = useOptionalProFormContext();
+  const allocatedSlot = untrack(() =>
+    name === undefined ? allocateFieldSetSlotName(undefined) : undefined,
+  );
+  const activeName = $derived(name ?? allocatedSlot);
+  const htmlName = $derived(normalizeProFormFieldName(activeName));
+  const currentIban = $derived<string>(
+    (() => {
+      const raw = activeName && ctx ? readProFormValue(ctx, activeName) : value;
+      return typeof raw === 'string' ? raw : DEFAULT_IBAN;
+    })(),
+  );
+
+  function handleIbanChange(
+    nextIban: string,
+    analysis: IbanAccountValidationResult,
+  ): void {
+    value = nextIban;
+    if (activeName && ctx) writeProFormValue(ctx, activeName, nextIban);
+    onchange?.(nextIban, analysis);
+  }
+</script>
+
+<ProFormFieldShell
+  name={activeName}
+  {label}
+  {tooltip}
+  {required}
+  {rules}
+  {readonly}
+  {disabled}
+  {hidden}
+  {width}
+  {colProps}
+  {labelCol}
+  {wrapperCol}
+  {fieldProps}
+  value={currentIban}
+>
+  {#snippet children({ controlId, disabled: fieldDisabled, readonly: fieldReadonly })}
+    <IbanAccountInput
+      id={controlId}
+      {...(htmlName !== undefined ? { name: htmlName } : {})}
+      value={currentIban}
+      {presets}
+      {...(placeholder !== undefined ? { placeholder } : {})}
+      disabled={fieldDisabled}
+      readonly={fieldReadonly}
+      {...(required !== undefined ? { required } : {})}
+      ariaLabel={label ?? 'ISO 13616 IBAN bank account'}
+      onchange={handleIbanChange}
+    />
+  {/snippet}
+</ProFormFieldShell>

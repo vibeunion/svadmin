@@ -209,3 +209,17 @@ export {
   type AiA2aPeerAgentItem,
   type AiA2aPeerVerdict,
 } from './components/AiA2aAgentCardTrustCard.svelte';
+
+// Horizon-52 Lane 3: pure-Tailwind AiToolReplayDeterminismCard.
+export {
+  default as AiToolReplayDeterminismCard,
+  computeAiToolReplayDeterminismSummary,
+  type AiToolExecutionClass,
+  type AiToolReplayDeterminismCardProps,
+  type AiToolReplayDeterminismSlot,
+  type AiToolReplayDeterminismSummary,
+  type AiToolReplayDeterminismSummaryInput,
+  type AiToolReplayPosture,
+  type AiToolReplayTraceItem,
+  type AiToolReplayVerdict,
+} from './components/AiToolReplayDeterminismCard.svelte';

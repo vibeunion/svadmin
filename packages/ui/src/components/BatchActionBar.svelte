@@ -59,7 +59,7 @@
   }
 </script>
 
-<span class="svadmin-sr-only sr-only" role="status" aria-live="polite" aria-atomic="true">{pending ? busyText : ''}</span>
+<span class="sr-only" role="status" aria-live="polite" aria-atomic="true">{pending ? busyText : ''}</span>
 
 {#if isVisible}
   {#if variant === 'floating'}

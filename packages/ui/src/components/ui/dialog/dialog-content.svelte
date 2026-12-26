@@ -448,7 +448,7 @@
 						{#snippet child({ props: closeProps })}
 							<Button variant="ghost" class={anatomy.classes.close} style={anatomy.styles.close} size="icon-sm" {...closeProps}>
 								<XIcon />
-								<span class="svadmin-sr-only">{componentText(i18n, effectiveLocale, 'common.close', config.localeMessages)}</span>
+								<span class="sr-only">{componentText(i18n, effectiveLocale, 'common.close', config.localeMessages)}</span>
 							</Button>
 						{/snippet}
 					</DialogPrimitive.Close>

@@ -626,7 +626,7 @@
   data-column-virtualized={columnVirtualization ? 'true' : undefined}
   data-cell-navigation={cellNavigation ? 'true' : undefined}
   style={anatomy.styles.root}
-  class={cn('svadmin-virtual-table w-full rounded-md border border-border bg-card shadow-xs overflow-hidden flex flex-col text-xs', anatomy.classes.root, className)}
+  class={cn('svadmin-virtual-table w-full rounded-md max-[26.25rem]:rounded-[var(--radius-sm)] border border-border bg-card shadow-xs overflow-hidden flex flex-col text-xs', anatomy.classes.root, className)}
 >
   <!-- Sticky Header -->
   <div bind:this={headerEl} style={anatomy.styles.header} class={cn('overflow-hidden border-b border-border/80 bg-muted/40 shrink-0', anatomy.classes.header)}>
@@ -673,7 +673,7 @@
     data-testid="virtual-table-viewport"
     data-scroll-start-edge={scrollStartEdge ? 'true' : undefined}
     data-scroll-end-edge={scrollEndEdge ? 'true' : undefined}
-    class={cn('svadmin-virtual-table__viewport svadmin-sticky-scroll-host relative w-full touch-pan-y overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]', anatomy.classes.viewport)}
+    class={cn('svadmin-virtual-table__viewport svadmin-sticky-scroll-host relative w-full max-[26.25rem]:min-h-32 touch-pan-y overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]', anatomy.classes.viewport)}
     style={joinInlineStyles(`height: ${normalizedHeight}px; min-height: 0; flex-shrink: 0; overflow: auto`, anatomy.styles.viewport)}
     onscroll={handleScroll}
     onkeydown={handleKeydown}

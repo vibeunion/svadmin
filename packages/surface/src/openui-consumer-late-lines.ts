@@ -528,5 +528,69 @@ export function summarizeLateEnterpriseWidget(
     };
   }
 
+  if (w.type === 'vault-lease-renewal-card') {
+    const engines = Array.isArray(p['engines']) ? p['engines'] : [];
+    const parts = engines
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['mountPath'] ?? '')} (exp15m ${String(it['expiringUnder15m'] ?? 0)} · failed ${String(it['failedRenewals'] ?? 0)} · ${String(it['posture'] ?? 'renewing-healthy')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'valkey-slot-migration-card') {
+    const shards = Array.isArray(p['shards']) ? p['shards'] : [];
+    const parts = shards
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['shardGroup'] ?? '')} (slots ${String(it['ownedSlots'] ?? 0)} · mig ${String(it['migratingSlots'] ?? 0)} · ${String(it['posture'] ?? 'slots-balanced')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'ceph-osd-scrub-health-card') {
+    const pools = Array.isArray(p['pools']) ? p['pools'] : [];
+    const parts = pools
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['poolName'] ?? '')} (degraded ${String(it['degradedPgs'] ?? 0)} · osd ${String(it['maxOsdFillPct'] ?? 0)}% · ${String(it['posture'] ?? 'active-clean')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'kyverno-admission-policy-card') {
+    const policies = Array.isArray(p['policies']) ? p['policies'] : [];
+    const parts = policies
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['policyName'] ?? '')} (${String(it['mode'] ?? 'Enforce')} · blocked ${String(it['blockedCount'] ?? 0)} · p99 ${String(it['webhookP99Ms'] ?? 0)} ms)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }

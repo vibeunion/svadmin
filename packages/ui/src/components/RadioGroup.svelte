@@ -396,7 +396,7 @@
             tabindex={name ? undefined : !disabled && !option.disabled && option.value === tabValue ? 0 : -1}
             onkeydown={handleKeydown}
             onchange={() => select(option)}
-            class={effectiveType === 'button' ? 'peer sr-only' : 'peer svadmin-sr-only'}
+            class={effectiveType === 'button' ? 'peer sr-only' : 'peer sr-only svadmin-sr-only'}
           />
           {#if effectiveType === 'radio'}
             <span

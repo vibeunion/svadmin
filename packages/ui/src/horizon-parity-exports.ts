@@ -548,3 +548,43 @@ export {
   default as ProFormSshPublicKey,
   type ProFormSshPublicKeyProps,
 } from './components/pro-form/ProFormSshPublicKey.svelte';
+// Horizon-52: SpiffeIdInput, PgConnectionUriInput & IbanAccountInput + ProForm wrappers.
+export {
+  default as SpiffeIdInput,
+  DEFAULT_SPIFFE_ID_PRESETS,
+  parseSpiffeIdSpec,
+  type SpiffeIdInputProps,
+  type SpiffeIdPosture,
+  type SpiffeIdPresetOption,
+  type SpiffeIdValidationResult,
+} from './components/SpiffeIdInput.svelte';
+export {
+  default as PgConnectionUriInput,
+  DEFAULT_PG_CONNECTION_URI_PRESETS,
+  inspectPgConnectionUriSpec,
+  type PgConnectionPosture,
+  type PgConnectionUriInputProps,
+  type PgConnectionUriInspectionResult,
+  type PgConnectionUriPresetOption,
+} from './components/PgConnectionUriInput.svelte';
+export {
+  default as IbanAccountInput,
+  DEFAULT_IBAN_ACCOUNT_PRESETS,
+  validateIbanAccountSpec,
+  type IbanAccountInputProps,
+  type IbanAccountPresetOption,
+  type IbanAccountValidationResult,
+  type IbanValidationPosture,
+} from './components/IbanAccountInput.svelte';
+export {
+  default as ProFormSpiffeId,
+  type ProFormSpiffeIdProps,
+} from './components/pro-form/ProFormSpiffeId.svelte';
+export {
+  default as ProFormPgConnectionUri,
+  type ProFormPgConnectionUriProps,
+} from './components/pro-form/ProFormPgConnectionUri.svelte';
+export {
+  default as ProFormIbanAccount,
+  type ProFormIbanAccountProps,
+} from './components/pro-form/ProFormIbanAccount.svelte';

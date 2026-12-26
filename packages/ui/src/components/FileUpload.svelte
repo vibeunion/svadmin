@@ -703,7 +703,7 @@
       class={cn(
         anatomy.classes.list,
         isPictureTileMode && 'flex flex-wrap items-center gap-3',
-        listType === 'picture-circle' ? 'svadmin-upload--picture-card svadmin-upload--picture-circle [&>li]:rounded-full' : listType === 'picture-card' ? 'svadmin-upload--picture-card [&>li]:rounded-md' : listType === 'picture' || listType === 'picture-list' ? 'svadmin-upload--picture svadmin-upload--picture-list' : '',
+        listType === 'picture-circle' ? 'svadmin-upload--picture-card svadmin-upload--picture-circle [&>li]:overflow-hidden [&>li]:rounded-full' : listType === 'picture-card' ? 'svadmin-upload--picture-card [&>li]:rounded-md' : listType === 'picture' || listType === 'picture-list' ? 'svadmin-upload--picture svadmin-upload--picture-list' : '',
       )}
       style={anatomy.styles.list}
       aria-label={i18n.t('upload.selectedFiles')}

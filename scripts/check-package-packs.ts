@@ -163,7 +163,7 @@ const expectations: PackageExpectation[] = [
       },
       {
         path: 'dist/styles/anatomy/shell-and-panels.css',
-        includes: ['@layer components', '.svadmin-show-sm-inline'],
+        includes: ['@layer components', '.svadmin-sticky-scroll-host'],
         excludes: ['@theme', '@source', '@apply', '@import "tailwindcss"', 'dist/components.css'],
       },
     ],
