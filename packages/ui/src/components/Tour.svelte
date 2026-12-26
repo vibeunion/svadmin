@@ -503,7 +503,7 @@
         type="button"
         tabindex="-1"
         class={cn(
-          'svadmin-tour__dismiss fixed inset-0 z-[calc(var(--svadmin-z-index-popup,1001)+7)] cursor-default border-0 bg-transparent group-data-[targeted=false]/tour:bg-[var(--svadmin-mask,color-mix(in_oklab,CanvasText_45%,transparent))]',
+          'svadmin-tour__dismiss fixed inset-0 z-[calc(var(--svadmin-z-index-popup,1001)+7)] cursor-default border-0 bg-transparent group-data-[targeted=false]/tour:bg-[var(--svadmin-tour-mask-color,var(--svadmin-mask,color-mix(in_oklab,CanvasText_45%,transparent)))]',
           anatomy.classes.mask,
         )}
         style={anatomy.styles.mask}
@@ -565,7 +565,7 @@
     <div
       bind:this={panel}
       class={cn(
-        'svadmin-tour__panel group/tour-panel fixed z-[calc(var(--svadmin-z-index-popup,1001)+10)] grid max-w-[calc(100vw-1.5rem)] gap-[var(--svadmin-space-4)] rounded-[var(--radius-lg)] border border-border bg-card p-[var(--svadmin-space-4)] text-foreground shadow-[var(--shadow-lg,0_16px_44px_color-mix(in_srgb,var(--foreground)_18%,transparent))] group-data-[targeted=false]/tour:start-1/2 group-data-[targeted=false]/tour:top-1/2 group-data-[targeted=false]/tour:w-[min(24rem,calc(100vw-2rem))] group-data-[targeted=false]/tour:-translate-x-1/2 group-data-[targeted=false]/tour:-translate-y-1/2 data-[tour-type=primary]:border-primary data-[tour-type=primary]:bg-primary data-[tour-type=primary]:text-primary-foreground',
+        'svadmin-tour__panel group/tour-panel fixed z-[calc(var(--svadmin-z-index-popup,1001)+10)] grid max-w-[calc(100vw-1.5rem)] gap-[var(--svadmin-space-4)] rounded-[var(--svadmin-tour-radius,var(--radius-lg))] border border-border bg-[var(--svadmin-tour-bg,var(--card))] p-[var(--svadmin-space-4)] text-foreground shadow-[var(--shadow-lg,0_16px_44px_color-mix(in_srgb,var(--foreground)_18%,transparent))] group-data-[targeted=false]/tour:start-1/2 group-data-[targeted=false]/tour:top-1/2 group-data-[targeted=false]/tour:w-[min(24rem,calc(100vw-2rem))] group-data-[targeted=false]/tour:-translate-x-1/2 group-data-[targeted=false]/tour:-translate-y-1/2 data-[tour-type=primary]:border-primary data-[tour-type=primary]:bg-primary data-[tour-type=primary]:text-primary-foreground',
         anatomy.classes.popover,
       )}
       data-slot="tour-popover"

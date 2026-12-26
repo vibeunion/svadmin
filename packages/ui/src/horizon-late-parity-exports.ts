@@ -116,3 +116,42 @@ export {
   default as ProFormPgBouncerPoolConfig,
   type ProFormPgBouncerPoolConfigProps,
 } from './components/pro-form/ProFormPgBouncerPoolConfig.svelte';
+export {
+  default as OpenFeatureTargetingRuleInput,
+  DEFAULT_OPENFEATURE_TARGETING_RULE_PRESETS,
+  inspectOpenFeatureTargetingRuleSpec,
+  type OpenFeatureTargetingInspectResult,
+  type OpenFeatureTargetingPosture,
+  type OpenFeatureTargetingPresetOption,
+  type OpenFeatureTargetingRuleInputProps,
+} from './components/OpenFeatureTargetingRuleInput.svelte';
+export {
+  default as SystemdTimerCalendarInput,
+  DEFAULT_SYSTEMD_TIMER_CALENDAR_PRESETS,
+  parseSystemdTimerCalendarSpec,
+  type SystemdTimerCalendarInputProps,
+  type SystemdTimerCalendarParseResult,
+  type SystemdTimerCalendarPosture,
+  type SystemdTimerCalendarPresetOption,
+} from './components/SystemdTimerCalendarInput.svelte';
+export {
+  default as NginxUpstreamKeepaliveInput,
+  DEFAULT_NGINX_UPSTREAM_KEEPALIVE_PRESETS,
+  inspectNginxUpstreamKeepaliveSpec,
+  type NginxUpstreamKeepaliveInputProps,
+  type NginxUpstreamKeepaliveInspectResult,
+  type NginxUpstreamKeepalivePosture,
+  type NginxUpstreamKeepalivePresetOption,
+} from './components/NginxUpstreamKeepaliveInput.svelte';
+export {
+  default as ProFormOpenFeatureTargetingRule,
+  type ProFormOpenFeatureTargetingRuleProps,
+} from './components/pro-form/ProFormOpenFeatureTargetingRule.svelte';
+export {
+  default as ProFormSystemdTimerCalendar,
+  type ProFormSystemdTimerCalendarProps,
+} from './components/pro-form/ProFormSystemdTimerCalendar.svelte';
+export {
+  default as ProFormNginxUpstreamKeepalive,
+  type ProFormNginxUpstreamKeepaliveProps,
+} from './components/pro-form/ProFormNginxUpstreamKeepalive.svelte';

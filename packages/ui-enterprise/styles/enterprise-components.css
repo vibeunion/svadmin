@@ -1,6 +1,3 @@
 @layer components {
-@media print {
-  body:has([data-svadmin-component="PrintableReportLayout"]) { background: Canvas !important; color: CanvasText !important; margin: 0 !important; padding: 0 !important; } [data-svadmin-component="PrintableReportLayout"] table { page-break-inside: auto; }
-  [data-svadmin-component="PrintableReportLayout"] tr { page-break-inside: avoid; break-inside: avoid; page-break-after: auto; } [data-svadmin-component="PrintableReportLayout"] thead { display: table-header-group; } [data-svadmin-component="PrintableReportLayout"] tfoot { display: table-footer-group; }
-}
+  @media print { body:has([data-svadmin-component="PrintableReportLayout"]) { background: Canvas !important; color: CanvasText !important; margin: 0 !important; padding: 0 !important; } [data-svadmin-component="PrintableReportLayout"] table { page-break-inside: auto; } [data-svadmin-component="PrintableReportLayout"] tr { page-break-inside: avoid; break-inside: avoid; page-break-after: auto; } [data-svadmin-component="PrintableReportLayout"] thead { display: table-header-group; } [data-svadmin-component="PrintableReportLayout"] tfoot { display: table-footer-group; } }
 }

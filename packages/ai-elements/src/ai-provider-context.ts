@@ -58,6 +58,7 @@ export type AIComponentName =
   | 'AiMultiAgentConsensusGuardCard'
   | 'AiToolCallSandboxEgressCard'
   | 'AiMcpSamplingHumanApprovalCard'
+  | 'AiMcpRootUriBoundaryCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

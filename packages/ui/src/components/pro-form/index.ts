@@ -118,3 +118,6 @@ export { default as ProFormSystemdUnitHardening, type ProFormSystemdUnitHardenin
 export { default as ProFormAsyncApiChannelSpec, type ProFormAsyncApiChannelSpecProps } from './ProFormAsyncApiChannelSpec.svelte';
 export { default as ProFormKyvernoClusterPolicy, type ProFormKyvernoClusterPolicyProps } from './ProFormKyvernoClusterPolicy.svelte';
 export { default as ProFormPgBouncerPoolConfig, type ProFormPgBouncerPoolConfigProps } from './ProFormPgBouncerPoolConfig.svelte';
+export { default as ProFormOpenFeatureTargetingRule, type ProFormOpenFeatureTargetingRuleProps } from './ProFormOpenFeatureTargetingRule.svelte';
+export { default as ProFormSystemdTimerCalendar, type ProFormSystemdTimerCalendarProps } from './ProFormSystemdTimerCalendar.svelte';
+export { default as ProFormNginxUpstreamKeepalive, type ProFormNginxUpstreamKeepaliveProps } from './ProFormNginxUpstreamKeepalive.svelte';

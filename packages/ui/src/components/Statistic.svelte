@@ -138,7 +138,7 @@
   {#if title || resolvedTip}
     <div
       class={cn(
-        'svadmin-statistic__title mb-2 flex items-center gap-1 text-sm text-[var(--svadmin-statistic-title-color,var(--muted-foreground))]',
+        'svadmin-statistic__title mb-2 flex items-center gap-1 text-[length:var(--svadmin-statistic-title-font-size,var(--svadmin-text-body))] text-[var(--svadmin-statistic-title-color,var(--muted-foreground))]',
         slotMap.classes.title,
       )}
       style={slotMap.styles.title}

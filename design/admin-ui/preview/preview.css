@@ -1,7 +1,4 @@
 @import "tailwindcss";
 @import "../../../packages/ui/dist/tailwind.css";
 @layer base { html { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 16px; } body { margin: 0; } * { box-sizing: border-box; } }
-@layer components {
-  .kit-root { color: var(--foreground); background: var(--background); } [data-svadmin-table-toolbar] .svadmin-filter-toolbar { width: min(100%, 28rem); }
-  @media (prefers-reduced-motion: reduce) { .kit-root *, .kit-root *::before, .kit-root *::after { animation-duration: .01ms; transition-duration: .01ms; } }
-}
+@layer components { .kit-root { color: var(--foreground); background: var(--background); } [data-svadmin-table-toolbar] .svadmin-filter-toolbar { width: min(100%, 28rem); } @media (prefers-reduced-motion: reduce) { .kit-root *, .kit-root *::before, .kit-root *::after { animation-duration: .01ms; transition-duration: .01ms; } } }
