@@ -57,6 +57,7 @@ export type AIComponentName =
   | 'AiReasoningBudgetSpinCard'
   | 'AiMultiAgentConsensusGuardCard'
   | 'AiToolCallSandboxEgressCard'
+  | 'AiMcpSamplingHumanApprovalCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

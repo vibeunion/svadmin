@@ -601,7 +601,7 @@
       data-form-layout={layout}
       data-label-align={labelAlign}
       style={[formLayoutStyle(labelWidth, labelCol), formAnatomy.styles.body].filter(Boolean).join('; ') || undefined}
-      class={cn('max-w-4xl space-y-6', formAnatomy.classes.body)}
+      class={cn('group/form max-w-4xl space-y-6', formAnatomy.classes.body)}
       novalidate
     >
       {#if submitError}
@@ -651,7 +651,7 @@
       {:else}
         <Card.Root class="border-border/40 shadow-sm">
           <Card.Content class="px-4 pt-5 pb-4 sm:px-6 sm:pt-6 sm:pb-6">
-              <div class={grid ? 'grid grid-cols-24 gap-4' : gridClass} style={grid ? gridRowStyle(rowProps) : undefined} data-svadmin-form-grid data-grid={grid ? 'true' : undefined} data-error-display={errorDisplay} data-columns={effectiveColumns}>
+              <div class={cn(grid ? 'grid grid-cols-24 gap-4' : gridClass, 'group-data-[form-layout=inline]/form:flex group-data-[form-layout=inline]/form:flex-wrap group-data-[form-layout=inline]/form:items-end group-data-[form-layout=inline]/form:gap-[var(--svadmin-space-3)]')} style={grid ? gridRowStyle(rowProps) : undefined} data-svadmin-form-grid data-grid={grid ? 'true' : undefined} data-error-display={errorDisplay} data-columns={effectiveColumns}>
               {#each formFields as field (field.key)}
                 {@const customField = fields?.[field.key]}
                 <div
@@ -660,7 +660,7 @@
                   data-svadmin-field={field.key}
                   data-svadmin-field-type={field.type}
                   style={grid ? (gridColStyle(field.colProps ?? colProps) ?? 'grid-column: span 24 / span 24;') : undefined}
-                  class={cn('relative', !grid && effectiveColumns > 1 && isFullWidthField(field) && 'col-span-full', !grid && spanClass(spanByKey.get(field.key)), !!form.errors[field.key] && 'border-destructive')}
+                  class={cn('relative group-data-[form-layout=inline]/form:flex-[0_1_auto]', !grid && effectiveColumns > 1 && isFullWidthField(field) && 'col-span-full', !grid && spanClass(spanByKey.get(field.key)), !!form.errors[field.key] && 'border-destructive')}
                 >
                   {#if customField}
                     {@render customField({

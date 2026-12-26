@@ -6,7 +6,6 @@
 @import "@svadmin/dock/tailwind.css";
 @import "tw-animate-css";
 @import "./example-layout.css";
-
 @source "./";
 @source "../../packages/editor/src/components";
 @source "../../packages/flow/src/components";

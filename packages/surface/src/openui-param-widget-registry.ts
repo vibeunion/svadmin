@@ -99,6 +99,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'triton-dynamic-batch-queue-card',
   'karpenter-consolidation-drift-card',
   'opa-bundle-decision-latency-card',
+  'typesense-shard-memory-drift-card',
+  'bentoml-adaptive-batch-latency-card',
+  'argo-rollouts-canary-analysis-card',
+  'vault-lease-renewal-drift-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -236,6 +240,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'triton-dynamic-batch-queue-card',
   'karpenter-consolidation-drift-card',
   'opa-bundle-decision-latency-card',
+  'typesense-shard-memory-drift-card',
+  'bentoml-adaptive-batch-latency-card',
+  'argo-rollouts-canary-analysis-card',
+  'vault-lease-renewal-drift-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

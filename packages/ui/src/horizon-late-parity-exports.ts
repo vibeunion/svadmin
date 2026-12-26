@@ -77,3 +77,42 @@ export {
   default as ProFormSystemdUnitHardening,
   type ProFormSystemdUnitHardeningProps,
 } from './components/pro-form/ProFormSystemdUnitHardening.svelte';
+export {
+  default as AsyncApiChannelSpecInput,
+  DEFAULT_ASYNCAPI_CHANNEL_SPEC_PRESETS,
+  parseAsyncApiChannelSpec,
+  type AsyncApiChannelParseResult,
+  type AsyncApiChannelPresetOption,
+  type AsyncApiChannelSpecInputProps,
+  type AsyncApiChannelSpecPosture,
+} from './components/AsyncApiChannelSpecInput.svelte';
+export {
+  default as KyvernoClusterPolicyInput,
+  DEFAULT_KYVERNO_CLUSTER_POLICY_PRESETS,
+  inspectKyvernoClusterPolicySpec,
+  type KyvernoClusterPolicyInputProps,
+  type KyvernoClusterPolicyInspectResult,
+  type KyvernoClusterPolicyPosture,
+  type KyvernoClusterPolicyPresetOption,
+} from './components/KyvernoClusterPolicyInput.svelte';
+export {
+  default as PgBouncerPoolConfigInput,
+  DEFAULT_PGBOUNCER_POOL_CONFIG_PRESETS,
+  inspectPgBouncerPoolConfigSpec,
+  type PgBouncerPoolConfigInputProps,
+  type PgBouncerPoolConfigInspectResult,
+  type PgBouncerPoolConfigPosture,
+  type PgBouncerPoolConfigPresetOption,
+} from './components/PgBouncerPoolConfigInput.svelte';
+export {
+  default as ProFormAsyncApiChannelSpec,
+  type ProFormAsyncApiChannelSpecProps,
+} from './components/pro-form/ProFormAsyncApiChannelSpec.svelte';
+export {
+  default as ProFormKyvernoClusterPolicy,
+  type ProFormKyvernoClusterPolicyProps,
+} from './components/pro-form/ProFormKyvernoClusterPolicy.svelte';
+export {
+  default as ProFormPgBouncerPoolConfig,
+  type ProFormPgBouncerPoolConfigProps,
+} from './components/pro-form/ProFormPgBouncerPoolConfig.svelte';

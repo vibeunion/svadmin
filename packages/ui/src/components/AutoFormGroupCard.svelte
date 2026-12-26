@@ -118,7 +118,7 @@
   {#if !isCollapsible || !collapsed}
     <Card.Content class="px-4 sm:px-6 pb-4 sm:pb-6 pt-0">
       <div
-        class={grid ? 'grid grid-cols-24 gap-4' : gridClassFor(group.columns)}
+        class={cn(grid ? 'grid grid-cols-24 gap-4' : gridClassFor(group.columns), 'group-data-[form-layout=inline]/form:flex group-data-[form-layout=inline]/form:flex-wrap group-data-[form-layout=inline]/form:items-end group-data-[form-layout=inline]/form:gap-[var(--svadmin-space-3)]')}
         style={grid ? gridRowStyle(rowProps) : undefined}
         data-svadmin-form-grid
         data-grid={grid ? 'true' : undefined}
@@ -132,7 +132,7 @@
             data-svadmin-field={field.key}
             data-svadmin-field-type={field.type}
             style={grid ? (gridColStyle(field.colProps ?? colProps) ?? 'grid-column: span 24 / span 24;') : undefined}
-            class={cn('relative', !grid && group.columns > 1 && isFullWidthField(field) && 'col-span-full', !grid && spanClass(spanByKey.get(field.key)), !!errors[field.key] && 'border-destructive')}
+            class={cn('relative group-data-[form-layout=inline]/form:flex-[0_1_auto]', !grid && group.columns > 1 && isFullWidthField(field) && 'col-span-full', !grid && spanClass(spanByKey.get(field.key)), !!errors[field.key] && 'border-destructive')}
           >
             {#if customField}
               {@render customField({
