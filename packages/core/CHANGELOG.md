@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.95.0](https://github.com/vibeunion/svadmin/compare/core-v0.94.0...core-v0.95.0) (2026-12-26)
+
+
+### 🚀 Features
+
+* **ui,core,example:** unify Tailwind v4 single-entry closure, clean-flat layout preset, zero-FOUC storage & default CRUD baseline ([#1069](https://github.com/vibeunion/svadmin/issues/1069)) ([ba2fb2a](https://github.com/vibeunion/svadmin/commit/ba2fb2aecd1e9d001d98f3e2f97cbc3cf1288a52))
+* **ui,core,example:** unify Tailwind v4 single-entry closure, clean-flat layout preset, zero-FOUC storage & default CRUD baseline ([#1070](https://github.com/vibeunion/svadmin/issues/1070)) ([8df30bd](https://github.com/vibeunion/svadmin/commit/8df30bd7e2ee1cc584798f9f5aaa722604e38d12))
+* **ui,surface,ai-elements,mcp:** zero-style UI closure, Pro controls & OpenUI a11y/handoff suite ([#1074](https://github.com/vibeunion/svadmin/issues/1074)) ([7ca13c7](https://github.com/vibeunion/svadmin/commit/7ca13c7e847e321f5b82049d1761623302ccc479))
+
 ## [0.94.0](https://github.com/vibeunion/svadmin/compare/core-v0.93.0...core-v0.94.0) (2026-12-22)
 
 

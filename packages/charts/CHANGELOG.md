@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.11.0](https://github.com/vibeunion/svadmin/compare/charts-v0.10.0...charts-v0.11.0) (2026-12-26)
+
+
+### 🚀 Features
+
+* **charts,ui,surface,ai-elements,mcp:** Horizon-39 8-package Tailwind v4 closure, UI BEM retirement & OpenUI SLO/SBOM/Chaos widgets ([#1077](https://github.com/vibeunion/svadmin/issues/1077)) ([5151b45](https://github.com/vibeunion/svadmin/commit/5151b45f70b1969108ad27bebb426c56ac69a73d))
+* **editor,flow,surface,ai-elements,ui,charts,mcp:** Horizon-38 pure-Tailwind editor/flow BEM retirement, OpenUI gateway/mesh/vector/retention widgets & zero-eval stdlib ([#1073](https://github.com/vibeunion/svadmin/issues/1073)) ([9c018c4](https://github.com/vibeunion/svadmin/commit/9c018c4403b3c9c73e38d50ee84248bd19e9b0fb))
+* **ui,surface,ai-elements,charts,editor,mcp:** Horizon-37 pure-Tailwind Collapse closure, OpenUI 111/123 widgets & 165 zero-eval stdlib ([#1068](https://github.com/vibeunion/svadmin/issues/1068)) ([647c8a5](https://github.com/vibeunion/svadmin/commit/647c8a5907ff92e67866c1341f149332bfcc6d9c))
+
 ## [0.10.0](https://github.com/vibeunion/svadmin/compare/charts-v0.9.0...charts-v0.10.0) (2026-12-24)
 
 

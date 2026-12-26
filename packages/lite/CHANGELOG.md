@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.44.0](https://github.com/vibeunion/svadmin/compare/lite-v0.43.0...lite-v0.44.0) (2026-12-26)
+
+
+### 🚀 Features
+
+* **ui,surface,ai-elements,mcp:** Horizon-45 8/8 UI zero-hex closure, 7/7 anatomy &lt;=700L, ProForm storage/endpoint/slug parity & OpenUI/AI tool-scope governance ([#1085](https://github.com/vibeunion/svadmin/issues/1085)) ([3cfea7d](https://github.com/vibeunion/svadmin/commit/3cfea7d9aedd41b1e5241f9f514631851d7f6113))
+* **ui,surface,ai-elements,mcp:** zero-style UI closure, Pro controls & OpenUI a11y/handoff suite ([#1074](https://github.com/vibeunion/svadmin/issues/1074)) ([7ca13c7](https://github.com/vibeunion/svadmin/commit/7ca13c7e847e321f5b82049d1761623302ccc479))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped from >=0.34.2 <0.95.0 to >=0.34.2 <0.96.0
+
 ## [0.43.0](https://github.com/vibeunion/svadmin/compare/lite-v0.42.0...lite-v0.43.0) (2026-12-24)
 
 

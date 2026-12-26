@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.11.58](https://github.com/vibeunion/svadmin/compare/sanity-v0.11.57...sanity-v0.11.58) (2026-12-26)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.95.0
+
 ## [0.11.57](https://github.com/vibeunion/svadmin/compare/sanity-v0.11.56...sanity-v0.11.57) (2026-12-22)
 
 

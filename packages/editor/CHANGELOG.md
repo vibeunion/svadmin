@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.10.0](https://github.com/vibeunion/svadmin/compare/editor-v0.9.0...editor-v0.10.0) (2026-12-26)
+
+
+### 🚀 Features
+
+* **editor,flow,surface,ai-elements,ui,charts,mcp:** Horizon-38 pure-Tailwind editor/flow BEM retirement, OpenUI gateway/mesh/vector/retention widgets & zero-eval stdlib ([#1073](https://github.com/vibeunion/svadmin/issues/1073)) ([9c018c4](https://github.com/vibeunion/svadmin/commit/9c018c4403b3c9c73e38d50ee84248bd19e9b0fb))
+* **ui,surface,ai-elements,charts,editor,mcp:** Horizon-37 pure-Tailwind Collapse closure, OpenUI 111/123 widgets & 165 zero-eval stdlib ([#1068](https://github.com/vibeunion/svadmin/issues/1068)) ([647c8a5](https://github.com/vibeunion/svadmin/commit/647c8a5907ff92e67866c1341f149332bfcc6d9c))
+* **ui,surface,ai-elements,mcp:** zero-style UI closure, Pro controls & OpenUI a11y/handoff suite ([#1074](https://github.com/vibeunion/svadmin/issues/1074)) ([7ca13c7](https://github.com/vibeunion/svadmin/commit/7ca13c7e847e321f5b82049d1761623302ccc479))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.95.0
+
 ## [0.9.0](https://github.com/vibeunion/svadmin/compare/editor-v0.8.11...editor-v0.9.0) (2026-12-24)
 
 

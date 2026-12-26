@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.27](https://github.com/vibeunion/svadmin/compare/meilisearch-v0.3.26...meilisearch-v0.3.27) (2026-12-26)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.95.0
+
 ## [0.3.26](https://github.com/vibeunion/svadmin/compare/meilisearch-v0.3.25...meilisearch-v0.3.26) (2026-12-22)
 
 
