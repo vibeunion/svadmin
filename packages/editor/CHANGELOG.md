@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.12.0](https://github.com/vibeunion/svadmin/compare/editor-v0.11.0...editor-v0.12.0) (2026-12-26)
+
+
+### 🚀 Features
+
+* **horizon-53:** converge all 10 UI stylesheets &lt;=95L, add K8sQuantity/S3Uri/DID inputs, OpenUI 301-fn stdlib & context integrity card ([#1095](https://github.com/vibeunion/svadmin/issues/1095)) ([34eca7c](https://github.com/vibeunion/svadmin/commit/34eca7c4c6db38594d194fe43cce683b131ecb57))
+* **horizon-58:** base.css 33L, all UI CSS &lt;=17L, AsyncAPI/Kyverno/PgBouncer ProForm, OpenUI 341-fn stdlib & MCP sampling firewall ([#1102](https://github.com/vibeunion/svadmin/issues/1102)) ([ced4653](https://github.com/vibeunion/svadmin/commit/ced4653e0743143d2d91a2194b0688e80be612a2))
+* **ui,ui-enterprise,surface,ai-elements,mcp:** horizon-55 base 295 css 55 graphql redis csp and openui spin breaker parity ([#1097](https://github.com/vibeunion/svadmin/issues/1097)) ([fc5598f](https://github.com/vibeunion/svadmin/commit/fc5598f788917c06bc3f6afdcc18182dd829c12f))
+* **ui,ui-enterprise,surface,ai-elements,mcp:** horizon-56 base 70 css 38 otel cors promql and openui consensus guard parity ([#1099](https://github.com/vibeunion/svadmin/issues/1099)) ([2f66709](https://github.com/vibeunion/svadmin/commit/2f667096cb76ee5dc5d7300e0bce8a24560db224))
+
 ## [0.11.0](https://github.com/vibeunion/svadmin/compare/editor-v0.10.0...editor-v0.11.0) (2026-12-26)
 
 

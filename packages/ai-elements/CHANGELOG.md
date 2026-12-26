@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.36.0](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.35.0...ai-elements-v0.36.0) (2026-12-26)
+
+
+### 🚀 Features
+
+* **horizon-52:** converge 8/8 UI CSS &lt;=120L, SPIFFE/PgURI/IBAN, OpenUI & tool replay ([#1094](https://github.com/vibeunion/svadmin/issues/1094)) ([41ff8fc](https://github.com/vibeunion/svadmin/commit/41ff8fc468118073bbd251b83d43881eb8f051a5))
+* **horizon-53:** converge all 10 UI stylesheets &lt;=95L, add K8sQuantity/S3Uri/DID inputs, OpenUI 301-fn stdlib & context integrity card ([#1095](https://github.com/vibeunion/svadmin/issues/1095)) ([34eca7c](https://github.com/vibeunion/svadmin/commit/34eca7c4c6db38594d194fe43cce683b131ecb57))
+* **horizon-58:** base.css 33L, all UI CSS &lt;=17L, AsyncAPI/Kyverno/PgBouncer ProForm, OpenUI 341-fn stdlib & MCP sampling firewall ([#1102](https://github.com/vibeunion/svadmin/issues/1102)) ([ced4653](https://github.com/vibeunion/svadmin/commit/ced4653e0743143d2d91a2194b0688e80be612a2))
+* **ui,ui-enterprise,surface,ai-elements,mcp:** horizon-54 base 434 css 72 cel kafka pem and openui cfg drift parity ([#1101](https://github.com/vibeunion/svadmin/issues/1101)) ([200391e](https://github.com/vibeunion/svadmin/commit/200391eacddab852f8a4bcf42a369896972e0e95))
+* **ui,ui-enterprise,surface,ai-elements,mcp:** horizon-55 base 295 css 55 graphql redis csp and openui spin breaker parity ([#1097](https://github.com/vibeunion/svadmin/issues/1097)) ([fc5598f](https://github.com/vibeunion/svadmin/commit/fc5598f788917c06bc3f6afdcc18182dd829c12f))
+* **ui,ui-enterprise,surface,ai-elements,mcp:** horizon-56 base 70 css 38 otel cors promql and openui consensus guard parity ([#1099](https://github.com/vibeunion/svadmin/issues/1099)) ([2f66709](https://github.com/vibeunion/svadmin/commit/2f667096cb76ee5dc5d7300e0bce8a24560db224))
+* **ui,ui-enterprise,surface,ai-elements,mcp:** horizon-57 base 48 css 26 cloudevents jsonpatch systemd and openui egress parity ([#1100](https://github.com/vibeunion/svadmin/issues/1100)) ([cdc5851](https://github.com/vibeunion/svadmin/commit/cdc5851a208ae5e69c2af52224fa4b9313d88336))
+
 ## [0.35.0](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.34.0...ai-elements-v0.35.0) (2026-12-26)
 
 

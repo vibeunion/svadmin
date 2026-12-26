@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.78.0](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.77.7...create-svadmin-v0.78.0) (2026-12-26)
+
+
+### 🚀 Features
+
+* **ui,ui-enterprise,surface,ai-elements,mcp:** horizon-55 base 295 css 55 graphql redis csp and openui spin breaker parity ([#1097](https://github.com/vibeunion/svadmin/issues/1097)) ([fc5598f](https://github.com/vibeunion/svadmin/commit/fc5598f788917c06bc3f6afdcc18182dd829c12f))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/mcp bumped to 0.25.0
+    * @svadmin/surface bumped to 0.44.0
+
 ## [0.77.7](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.77.6...create-svadmin-v0.77.7) (2026-12-26)
 
 
