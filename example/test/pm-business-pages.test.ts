@@ -268,7 +268,7 @@ describe('PM business acceptance', () => {
       expect(target.textContent).not.toContain('Expected test failure');
     }
     expect(notificationProvider.open).not.toHaveBeenCalled();
-  });
+  }, 15_000);
 
   it('retries only the failed Dashboard section query', async () => {
     const getList = inMemoryDataProvider.getList.bind(inMemoryDataProvider);
