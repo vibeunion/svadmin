@@ -321,3 +321,15 @@ export {
   type AiMcpToolTrustRecordItem,
   type AiMcpToolTrustVerdict,
 } from './components/AiMcpToolAnnotationTrustCard.svelte';
+export {
+  default as AiMcpResourceSubscriptionFloodCard,
+  computeAiMcpResourceSubscriptionFloodSummary,
+  type AiMcpResourceSubscriptionFloodCardProps,
+  type AiMcpResourceSubscriptionFloodSlot,
+  type AiMcpResourceSubscriptionFloodSummary,
+  type AiMcpResourceSubscriptionFloodSummaryInput,
+  type AiMcpResourceSubscriptionItem,
+  type AiMcpResourceSubscriptionPosture,
+  type AiMcpResourceSubscriptionVerdict,
+  type AiMcpResourceUriClass,
+} from './components/AiMcpResourceSubscriptionFloodCard.svelte';
