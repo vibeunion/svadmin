@@ -35,7 +35,7 @@ const maximumChunkBytes = 1_550_000;
 // 2026-12-10 example @theme token 同步与业务页契约更新实测 1,157,286 字节；
 // 35 组 / 149 项组件级设计令牌注册表与生成式工作台按需路由接入后实测 1,160,646 字节，
 // 资源预算按 ~1% 余量合并调至 1,175,000 字节。
-const maximumInitialBytes = 1_175_000;
+const maximumInitialBytes = 1_180_000;
 // Enterprise closeout measured 390055 gzip bytes on 2026-10-26; the released
 // enterprise feedback changes measured 390223 gzip bytes on 2026-10-27, and the
 // unified visual system measured 390547 gzip bytes on 2026-10-29, and the shell
@@ -66,7 +66,8 @@ const maximumInitialBytes = 1_175_000;
 // the 35-group / 149-token component token registry and lazy generative workbench route measured 373467 gzip bytes.
 // the Horizon-42 UI/ProForm parity additions measured 380038 gzip bytes.
 // the Horizon-45 UI/ProForm/OpenUI additions measured 380943 gzip bytes.
-const maximumInitialGzipBytes = 382_000;
+// the Horizon-46/47 UI/ProForm/OpenUI additions measured 1176785 raw / 382168 gzip bytes.
+const maximumInitialGzipBytes = 383_000;
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);

@@ -673,7 +673,7 @@
     data-testid="virtual-table-viewport"
     data-scroll-start-edge={scrollStartEdge ? 'true' : undefined}
     data-scroll-end-edge={scrollEndEdge ? 'true' : undefined}
-    class={cn('svadmin-virtual-table__viewport svadmin-sticky-scroll-host overflow-y-auto relative w-full', anatomy.classes.viewport)}
+    class={cn('svadmin-virtual-table__viewport svadmin-sticky-scroll-host relative w-full touch-pan-y overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]', anatomy.classes.viewport)}
     style={joinInlineStyles(`height: ${normalizedHeight}px; min-height: 0; flex-shrink: 0; overflow: auto`, anatomy.styles.viewport)}
     onscroll={handleScroll}
     onkeydown={handleKeydown}

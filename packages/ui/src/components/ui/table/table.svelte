@@ -30,11 +30,11 @@
 <div
 	data-slot="table-container"
 	data-table-density={density}
-	class={cn("svadmin-table-container", containerClass)}
+	class={cn("svadmin-table-container relative w-full overflow-x-auto", containerClass)}
 	style={containerStyle}
 	onscroll={oncontainerscroll}
 >
-	<table bind:this={ref} data-slot="table" class={cn("svadmin-table", className)} {...restProps}>
+	<table bind:this={ref} data-slot="table" class={cn("svadmin-table w-full caption-bottom text-sm", className)} {...restProps}>
 		{@render children?.()}
 	</table>
 </div>

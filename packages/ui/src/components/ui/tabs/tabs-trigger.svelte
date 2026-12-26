@@ -89,6 +89,19 @@
 	tabindex={tabindex ?? (isActive ? 0 : -1)}
 	class={cn(
 		"svadmin-tabs-trigger",
+		size === "mini" && "py-0.5 text-[length:var(--svadmin-text-caption)]",
+		size === "small" && "py-1 text-[length:var(--svadmin-text-label)]",
+		size === "large" && "py-2 text-[length:var(--svadmin-text-section)]",
+		tabs?.variant === "capsule" &&
+			"relative rounded-[var(--border-radius-small,2px)] px-3 py-1 data-[state=active]:bg-card data-[state=active]:font-medium data-[state=active]:text-primary data-[state=active]:shadow-none",
+		tabs?.variant === "line" &&
+			"mx-2 rounded-none border-b-0 bg-transparent px-0 py-1 text-[length:var(--svadmin-text-body)] font-normal leading-[1.5715] text-muted-foreground shadow-none data-[state=active]:bg-transparent data-[state=active]:font-medium data-[state=active]:text-primary data-[state=active]:shadow-none",
+		tabs?.variant === "card" &&
+			"relative rounded-t-[var(--border-radius-small,2px)] rounded-b-none border border-border bg-[var(--svadmin-fill-2,var(--muted))] shadow-none not-first:-ms-px data-[state=active]:z-[1] data-[state=active]:-mb-px data-[state=active]:border-b-card data-[state=active]:bg-card data-[state=active]:text-primary",
+		tabs?.variant === "card-gutter" &&
+			"rounded-t-[var(--border-radius-small,2px)] rounded-b-none border border-b-0 border-border bg-[var(--svadmin-fill-2,var(--muted))] px-4 py-1.5 data-[state=active]:-mb-px data-[state=active]:border-b-card data-[state=active]:bg-card data-[state=active]:pb-[7px] data-[state=active]:text-primary data-[state=active]:shadow-none",
+		tabs?.variant === "text" &&
+			"rounded-[var(--border-radius-small,2px)] bg-transparent px-2 py-1 data-[state=active]:bg-transparent data-[state=active]:font-medium data-[state=active]:text-primary data-[state=active]:shadow-none",
 		tabs?.variant === "rounded" &&
 			"h-7 rounded-full bg-transparent px-3 hover:enabled:data-[state=inactive]:bg-[var(--svadmin-fill-2,var(--muted))] hover:enabled:data-[state=inactive]:text-foreground data-[state=active]:bg-[var(--primary-light-1,color-mix(in_srgb,var(--primary)_14%,transparent))] data-[state=active]:font-medium data-[state=active]:text-primary data-[state=active]:shadow-none",
 		tabs?.classNames?.trigger,

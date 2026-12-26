@@ -142,8 +142,9 @@
 	data-size={size}
 	data-switch-type={switchType}
 	data-loading={loading || pendingBeforeChange ? "true" : undefined}
+	data-with-text={checkedText || uncheckedText ? "true" : undefined}
 	disabled={inactive}
-	class={cn("svadmin-switch", (checkedText || uncheckedText) && "svadmin-switch--with-text", slotMap.classes.root, className)}
+	class={cn("svadmin-switch", (checkedText || uncheckedText) && "w-auto min-w-[var(--svadmin-switch-width)] px-0.5", slotMap.classes.root, className)}
 	style={slotMap.styles.root}
 	onclick={toggle}
 	{...restProps}
@@ -160,7 +161,7 @@
 	<span
 		data-slot="switch-thumb"
 		style={slotMap.styles.thumb}
-		class={cn("svadmin-switch-thumb flex items-center justify-center", slotMap.classes.thumb)}
+		class={cn("svadmin-switch-thumb flex items-center justify-center", (checkedText || uncheckedText) && checked && "!start-auto !end-[var(--svadmin-switch-dot-inset)] !transform-none", slotMap.classes.thumb)}
 	>
 		{#if loading || pendingBeforeChange}
 			<Loader2 class="size-2.5 animate-spin text-muted-foreground" aria-hidden="true" />

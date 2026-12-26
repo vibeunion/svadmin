@@ -77,7 +77,7 @@
   {...definedOptions({ "labelStyle": labelStyle })}
   {...definedOptions({ "interactionWidth": interactionWidth })}
   {...definedOptions({ markerStart, markerEnd, style })}
-  class="svadmin-ai-edge-animated"
+  class="stroke-border"
 />
 
 <circle class="svadmin-ai-edge-animated__marker pointer-events-none" fill="var(--primary, currentColor)" r="4">

@@ -11,7 +11,10 @@
 
 <NodeToolbar
   {position}
-  class={cn('svadmin-ai svadmin-ai-toolbar', className)}
+  class={cn(
+    'svadmin-ai flex items-center gap-1 rounded-md border border-border bg-background p-1.5 text-foreground',
+    className,
+  )}
   data-slot="toolbar"
   {...rest}
 >

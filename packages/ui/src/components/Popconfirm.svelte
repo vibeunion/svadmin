@@ -268,7 +268,7 @@
       {/snippet}
     </Popover.Trigger>
     <PopoverContent
-      class={cn("svadmin-popconfirm", slotMap.classes.content)}
+      class={cn("svadmin-popconfirm grid w-max max-w-80 gap-[var(--svadmin-space-4)] p-[var(--svadmin-space-4)]", slotMap.classes.content)}
       style={slotMap.styles.content}
       data-confirm-weight="light"
       data-placement={placement}

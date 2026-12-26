@@ -354,7 +354,7 @@
 		class={cn(
 			"relative",
 			tabStyles.list,
-			(scrollable || overflow === "scroll" || overflow === "dropdown") && "svadmin-tabs-list--scroll",
+			(scrollable || overflow === "scroll" || overflow === "dropdown") && "max-w-full overflow-x-auto [scrollbar-width:thin] data-[orientation=vertical]:max-h-full data-[orientation=vertical]:overflow-x-visible data-[orientation=vertical]:overflow-y-auto [&_.svadmin-tabs-trigger]:shrink-0",
 			justify && "flex-1 [&>*]:flex-1",
 			orientation === "vertical" && "flex-col items-stretch",
 			className,

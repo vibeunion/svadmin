@@ -30,7 +30,9 @@ describe('workflow primitives', () => {
 
   it('provides temporary and animated edge renderers', () => {
     const temporary = render(WorkflowGeometryHost, { props: { kind: 'temporary' } });
-    expect(temporary.container.querySelector('path')?.getAttribute('class')).toContain('svadmin-ai-edge-temporary');
+    const temporaryClass = temporary.container.querySelector('path')?.getAttribute('class') ?? '';
+    expect(temporaryClass).toContain('stroke-ring');
+    expect(temporaryClass).toContain('[stroke-dasharray:5,5]');
     temporary.unmount();
 
     const animated = render(WorkflowGeometryHost, { props: { kind: 'animated' } });

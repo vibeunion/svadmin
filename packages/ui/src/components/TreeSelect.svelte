@@ -640,7 +640,7 @@
           <div
             use:observeContainerInlineWidth={(w) => { treeDisplayWidthPx = w; }}
             data-responsive-tags={maxTagCount === 'responsive' ? 'true' : undefined}
-            class="tree-select-display pointer-events-none relative z-1 flex min-w-0 flex-1 flex-wrap items-center gap-1 [&_[data-slot=badge]]:h-[22px] [&_[data-slot=badge]]:max-h-[22px] [&_[data-slot=badge]]:py-0.5 [&_[data-slot=badge]]:leading-[18px]"
+            class="pointer-events-none relative z-1 flex min-w-0 flex-1 flex-wrap items-center gap-1 [&_[data-slot=badge]]:h-[22px] [&_[data-slot=badge]]:max-h-[22px] [&_[data-slot=badge]]:py-0.5 [&_[data-slot=badge]]:leading-[18px]"
           >
             {#if selectedValues.length === 0}
               <span class="text-muted-foreground">
@@ -702,7 +702,7 @@
             {/if}
           </div>
 
-          <div class="tree-select-display pointer-events-none relative z-1 flex size-4 items-center justify-center shrink-0 ms-1 text-muted-foreground">
+          <div class="pointer-events-none relative z-1 ms-1 flex size-4 shrink-0 items-center justify-center text-muted-foreground">
             {#if loading || searchLoading}
               <Loader2 class="h-3.5 w-3.5 animate-spin opacity-60" aria-hidden="true" />
             {:else}

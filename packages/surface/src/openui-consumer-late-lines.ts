@@ -142,5 +142,135 @@ export function summarizeLateEnterpriseWidget(
     };
   }
 
+  if (w.type === 'kafka-partition-skew-card') {
+    const topics = Array.isArray(p['topics']) ? p['topics'] : [];
+    const parts = topics
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['topicName'] ?? '')} (lag ${String(it['maxPartitionLag'] ?? 0)}/${String(it['medianPartitionLag'] ?? 0)} · URP ${String(it['underReplicatedPartitions'] ?? 0)} · ${String(it['posture'] ?? 'balanced')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'k8s-pdb-eviction-readiness-card') {
+    const budgets = Array.isArray(p['budgets']) ? p['budgets'] : [];
+    const parts = budgets
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['workloadName'] ?? '')} [ns/${String(it['namespace'] ?? '')}] (allow ${String(it['disruptionsAllowed'] ?? 0)} · ${String(it['status'] ?? 'drain-safe')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'oauth-token-scope-audit-card') {
+    const clients = Array.isArray(p['clients']) ? p['clients'] : [];
+    const parts = clients
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['clientName'] ?? '')} (TTL ${String(it['ttlHours'] ?? 0)}h · wildcard ${String(it['wildcardScopeCount'] ?? 0)} · ${String(it['risk'] ?? 'scoped-short-lived')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'finops-commitment-coverage-card') {
+    const cur = typeof p['currency'] === 'string' && p['currency'] ? p['currency'] : '$';
+    const pools = Array.isArray(p['pools']) ? p['pools'] : [];
+    const parts = pools
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['poolLabel'] ?? '')} (${cur}${String(it['committedSpendUsd'] ?? 0)}/${cur}${String(it['totalEligibleSpendUsd'] ?? 0)} · waste ${cur}${String(it['unusedWasteUsd'] ?? 0)} · ${String(it['grade'] ?? 'optimal')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'mtls-spiffe-trust-card') {
+    const workloads = Array.isArray(p['workloads']) ? p['workloads'] : [];
+    const parts = workloads
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['spiffeId'] ?? '')} (TTL ${String(it['svidTtlMinutes'] ?? 0)}m · bundle ${String(it['bundleAgeHours'] ?? 0)}h · ${String(it['posture'] ?? 'verified-strict')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'graphql-query-complexity-card') {
+    const operations = Array.isArray(p['operations']) ? p['operations'] : [];
+    const parts = operations
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['operationName'] ?? '')} (depth ${String(it['queryDepth'] ?? 1)}/${String(it['maxAllowedDepth'] ?? 8)} · cost ${String(it['costPoints'] ?? 0)}/${String(it['costBudget'] ?? 1000)} · ${String(it['posture'] ?? 'within-budget')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'object-storage-lifecycle-card') {
+    const cur = typeof p['currency'] === 'string' && p['currency'] ? p['currency'] : '$';
+    const buckets = Array.isArray(p['buckets']) ? p['buckets'] : [];
+    const parts = buckets
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['bucketName'] ?? '')} (cold ${String(it['coldEligibleTb'] ?? 0)}/${String(it['hotStorageTb'] ?? 0)}TB · save ${cur}${String(it['estimatedMonthlySavingsUsd'] ?? 0)} · ${String(it['posture'] ?? 'optimized')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'tenant-noisy-neighbor-card') {
+    const tenants = Array.isArray(p['tenants']) ? p['tenants'] : [];
+    const parts = tenants
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['tenantKey'] ?? '')} (RPS ${String(it['burstRps'] ?? 0)}/${String(it['quotaRps'] ?? 1)} · CPU ${String(it['cpuSharePct'] ?? 0)}% · ${String(it['posture'] ?? 'fair-share')})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }

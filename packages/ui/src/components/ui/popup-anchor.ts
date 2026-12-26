@@ -1,10 +1,11 @@
-export type PopupAnchorKind = 'popover' | 'dialog' | 'alert-dialog' | 'tooltip' | 'sheet';
+export type PopupAnchorKind = 'popover' | 'dialog' | 'alert-dialog' | 'tooltip' | 'sheet' | 'dropdown-menu';
 
 const TRIGGER_SELECTOR: Record<Exclude<PopupAnchorKind, 'sheet'>, string> = {
   popover: '[data-popover-trigger]',
   dialog: '[data-dialog-trigger], [data-slot="dialog-trigger"]',
   'alert-dialog': '[data-alert-dialog-trigger]',
   tooltip: '[data-tooltip-trigger], [data-slot="tooltip-trigger"]',
+  'dropdown-menu': '[data-slot="dropdown-menu-trigger"]',
 };
 
 function isHtmlElement(value: unknown): value is HTMLElement {

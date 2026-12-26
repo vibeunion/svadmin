@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { useTranslation } from '@svadmin/core/i18n';
   import * as Dialog from '@svadmin/ui/components/ui/dialog/index.js';
   import type { FeatureFlag, FeatureFlagContext, FeatureFlagRegistry } from './useFeatureFlag.svelte.js';
   import {
@@ -25,6 +26,9 @@
     onChange,
     onKillSwitchTriggered,
   }: FeatureFlagStudioProps = $props();
+
+  const i18n = useTranslation();
+  const isZh = $derived(i18n.locale.startsWith('zh'));
 
   // Internal reactive state
   let flagList = $derived(flags.map(cloneFeatureFlag));
@@ -102,9 +106,9 @@
 
   // Simulation result calculation
   const simResult = $derived.by((): { enabled: boolean; reason: string } => {
-    if (!simFlagKey) return { enabled: false, reason: 'No flag selected' };
+    if (!simFlagKey) return { enabled: false, reason: isZh ? '未选择特性开关' : 'No flag selected' };
     const flag = flagList.find((f) => f.key === simFlagKey);
-    if (!flag) return { enabled: false, reason: 'Flag not found' };
+    if (!flag) return { enabled: false, reason: isZh ? '未找到特性开关' : 'Flag not found' };
 
     const ctx: FeatureFlagContext = {
       ...(simUserId.trim() ? { userId: simUserId.trim() } : {}),
@@ -113,17 +117,17 @@
     };
 
     if (flag.killSwitch) {
-      return { enabled: false, reason: 'Kill Switch is ACTIVE (Emergency Disabled)' };
+      return { enabled: false, reason: isZh ? '紧急熔断开关已激活 (Kill Switch)' : 'Kill Switch is ACTIVE (Emergency Disabled)' };
     }
     if (!flag.enabled) {
-      return { enabled: false, reason: 'Flag is globally DISABLED' };
+      return { enabled: false, reason: isZh ? '该特性开关已全局禁用' : 'Flag is globally DISABLED' };
     }
 
     const res = evaluateFeatureFlag(flag, ctx);
     if (res) {
-      return { enabled: true, reason: 'Matched rules or inside rollout percentage' };
+      return { enabled: true, reason: isZh ? '命中白名单规则或处于灰度放量比例内' : 'Matched rules or inside rollout percentage' };
     }
-    return { enabled: false, reason: 'Outside rollout percentage or rule mismatch' };
+    return { enabled: false, reason: isZh ? '未命中灰度比例或条件规则' : 'Outside rollout percentage or rule mismatch' };
   });
 
   function updateFlag(flag: FeatureFlag, updates: Partial<FeatureFlag>): FeatureFlag {
@@ -213,10 +217,10 @@
         <svg class="h-6 w-6 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9" />
         </svg>
-        Feature Flag Studio
+        {isZh ? '特性开关控制台' : 'Feature Flag Studio'}
       </h2>
       <p class="text-xs text-muted-foreground mt-1">
-        Manage feature toggles, percentage rollout, and emergency kill switches.
+        {isZh ? '管理灰度功能开关、百分比放量与紧急熔断开关。' : 'Manage feature toggles, percentage rollout, and emergency kill switches.'}
       </p>
     </div>
     <div class="flex items-center gap-3">
@@ -228,7 +232,7 @@
         <svg class="me-1.5 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
-        New Feature Flag
+        {isZh ? '新建特性开关' : 'New Feature Flag'}
       </button>
     </div>
   </div>
@@ -239,29 +243,29 @@
       <div class="relative w-full max-w-sm">
         <input
           type="text"
-          aria-label="Search feature flags"
-          placeholder="Search by flag key, name or description..."
+          aria-label={isZh ? '搜索特性开关' : 'Search feature flags'}
+          placeholder={isZh ? '按开关 Key、名称或描述搜索...' : 'Search by flag key, name or description...'}
           bind:value={searchQuery}
           data-size="compact" class="svadmin-input"
         />
       </div>
       <select
-        aria-label="Filter by status"
+        aria-label={isZh ? '按状态筛选' : 'Filter by status'}
         bind:value={statusFilter}
-        data-size="compact" class="svadmin-select svadmin-select--inline"
+        data-size="compact" class="svadmin-select w-auto"
       >
-        <option value="ALL">All Status</option>
-        <option value="ENABLED">Enabled</option>
-        <option value="DISABLED">Disabled</option>
-        <option value="KILL_SWITCH">Kill Switch Active</option>
+        <option value="ALL">{isZh ? '全部状态' : 'All Status'}</option>
+        <option value="ENABLED">{isZh ? '已启用' : 'Enabled'}</option>
+        <option value="DISABLED">{isZh ? '已禁用' : 'Disabled'}</option>
+        <option value="KILL_SWITCH">{isZh ? '已触发熔断' : 'Kill Switch Active'}</option>
       </select>
       {#if allTags.length > 0}
         <select
-          aria-label="Filter by tag"
+          aria-label={isZh ? '按标签筛选' : 'Filter by tag'}
           bind:value={selectedTag}
-          data-size="compact" class="svadmin-select svadmin-select--inline"
+          data-size="compact" class="svadmin-select w-auto"
         >
-          <option value="ALL">All Tags</option>
+          <option value="ALL">{isZh ? '全部标签' : 'All Tags'}</option>
           {#each allTags as tag (tag)}
             <option value={tag}>{tag}</option>
           {/each}
@@ -274,7 +278,7 @@
   <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
     {#if filteredFlags.length === 0}
       <div class="col-span-full rounded-lg border border-dashed border-border p-8 text-center text-xs text-muted-foreground">
-        No feature flags matched the current filter.
+        {isZh ? '没有符合当前筛选条件的特性开关。' : 'No feature flags matched the current filter.'}
       </div>
     {:else}
       {#each filteredFlags as flag (flag.key)}
@@ -288,15 +292,15 @@
                   <span class="font-semibold text-sm text-foreground">{flag.name}</span>
                   {#if flag.killSwitch}
                     <span class="inline-flex items-center rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-semibold text-destructive">
-                      KILL SWITCH ACTIVE
+                      {isZh ? '已紧急熔断' : 'KILL SWITCH ACTIVE'}
                     </span>
                   {:else if flag.enabled}
                     <span class="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
-                      ACTIVE
+                      {isZh ? '运行中' : 'ACTIVE'}
                     </span>
                   {:else}
                     <span class="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                      INACTIVE
+                      {isZh ? '未启用' : 'INACTIVE'}
                     </span>
                   {/if}
                 </div>
@@ -311,7 +315,7 @@
                 <button
                   type="button"
                   role="switch"
-                  aria-label={`Enable ${flag.name}`}
+                  aria-label={isZh ? `启用 ${flag.name}` : `Enable ${flag.name}`}
                   aria-checked={flag.enabled && !flag.killSwitch}
                   disabled={flag.killSwitch}
                   class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 {flag.enabled && !flag.killSwitch ? 'bg-primary' : 'bg-muted'}"
@@ -327,11 +331,11 @@
             <!-- Rollout Percentage Slider -->
             <div class="mt-4 border-t border-border/60 pt-3">
               <div class="flex items-center justify-between text-xs">
-                <span class="text-muted-foreground">Gradual Rollout:</span>
+                <span class="text-muted-foreground">{isZh ? '灰度放量比例:' : 'Gradual Rollout:'}</span>
                 <span class="font-mono font-medium text-foreground">{flag.percentage ?? 100}%</span>
               </div>
               <input
-                aria-label={`Rollout percentage for ${flag.name}`}
+                aria-label={isZh ? `${flag.name} 的放量比例` : `Rollout percentage for ${flag.name}`}
                 type="range"
                 min="0"
                 max="100"
@@ -358,7 +362,7 @@
           <!-- Bottom Actions Bar -->
           <div class="mt-4 flex items-center justify-between border-t border-border/60 pt-3 text-xs">
             <span class="text-[10px] text-muted-foreground">
-              Updated: {flag.updatedAt ? new Date(flag.updatedAt).toLocaleTimeString() : 'Never'}
+              {isZh ? '更新于:' : 'Updated:'} {flag.updatedAt ? new Date(flag.updatedAt).toLocaleTimeString() : (isZh ? '从未' : 'Never')}
             </span>
             <div class="flex items-center gap-2">
               <button
@@ -366,7 +370,7 @@
                 class="inline-flex items-center rounded px-2 py-1 text-[11px] font-medium transition-colors {flag.killSwitch ? 'bg-muted text-foreground hover:bg-muted/80' : 'bg-destructive/10 text-destructive hover:bg-destructive/20'}"
                 onclick={() => triggerKillSwitch(flag)}
               >
-                {flag.killSwitch ? 'Revoke Kill Switch' : 'Trigger Kill Switch'}
+                {flag.killSwitch ? (isZh ? '解除紧急熔断' : 'Revoke Kill Switch') : (isZh ? '触发紧急熔断' : 'Trigger Kill Switch')}
               </button>
             </div>
           </div>
@@ -382,24 +386,24 @@
         <svg class="h-4 w-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
-        <h3 class="text-sm font-semibold text-foreground">Feature Flag Evaluation Simulator</h3>
+        <h3 class="text-sm font-semibold text-foreground">{isZh ? '特性开关求值模拟器' : 'Feature Flag Evaluation Simulator'}</h3>
       </div>
       <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-4">
         <div>
-          <label for={`${idPrefix}-target-flag`} class="block text-xs font-medium text-muted-foreground">Target Flag</label>
+          <label for={`${idPrefix}-target-flag`} class="block text-xs font-medium text-muted-foreground">{isZh ? '目标特性开关' : 'Target Flag'}</label>
           <select
             id={`${idPrefix}-target-flag`}
             bind:value={simFlagKey}
             data-size="compact" class="mt-1 svadmin-select"
           >
-            <option value="">Select a flag...</option>
+            <option value="">{isZh ? '请选择特性开关...' : 'Select a flag...'}</option>
             {#each flagList as flag (flag.key)}
               <option value={flag.key}>{flag.name} ({flag.key})</option>
             {/each}
           </select>
         </div>
         <div>
-          <label for={`${idPrefix}-user-id`} class="block text-xs font-medium text-muted-foreground">User ID</label>
+          <label for={`${idPrefix}-user-id`} class="block text-xs font-medium text-muted-foreground">{isZh ? '用户 ID' : 'User ID'}</label>
           <input
             id={`${idPrefix}-user-id`}
             type="text"
@@ -409,7 +413,7 @@
           />
         </div>
         <div>
-          <label for={`${idPrefix}-tenant-id`} class="block text-xs font-medium text-muted-foreground">Tenant ID</label>
+          <label for={`${idPrefix}-tenant-id`} class="block text-xs font-medium text-muted-foreground">{isZh ? '租户 ID' : 'Tenant ID'}</label>
           <input
             id={`${idPrefix}-tenant-id`}
             type="text"
@@ -419,7 +423,7 @@
           />
         </div>
         <div>
-          <label for={`${idPrefix}-role`} class="block text-xs font-medium text-muted-foreground">User Role</label>
+          <label for={`${idPrefix}-role`} class="block text-xs font-medium text-muted-foreground">{isZh ? '用户角色' : 'User Role'}</label>
           <input
             id={`${idPrefix}-role`}
             type="text"
@@ -432,7 +436,7 @@
 
       <div class="mt-4 flex items-center justify-between rounded-md border border-border bg-background p-3">
         <div class="flex items-center gap-3">
-          <span class="text-xs font-medium text-muted-foreground">Simulation Result:</span>
+          <span class="text-xs font-medium text-muted-foreground">{isZh ? '模拟求值结果:' : 'Simulation Result:'}</span>
           {#if simResult.enabled}
             <span class="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">
               ENABLED (TRUE)
@@ -459,13 +463,17 @@
             </svg>
           </div>
           <div>
-            <Dialog.Title>Emergency Kill Switch Confirmation</Dialog.Title>
-            <p class="text-xs text-muted-foreground">This is a high-risk operational action.</p>
+            <Dialog.Title>{isZh ? '紧急熔断开关确认' : 'Emergency Kill Switch Confirmation'}</Dialog.Title>
+            <p class="text-xs text-muted-foreground">{isZh ? '该操作属于高风险线上管控动作。' : 'This is a high-risk operational action.'}</p>
           </div>
         </div>
         <Dialog.Description class="mt-4">
-          Are you sure you want to activate the emergency kill switch for <strong class="text-foreground">{killSwitchTarget.name}</strong> (<code class="text-destructive">{killSwitchTarget.key}</code>)?
-          This disables this feature in the current preview. Save the configuration in your application to apply it.
+          {#if isZh}
+            确定要为 <strong class="text-foreground">{killSwitchTarget.name}</strong> (<code class="text-destructive">{killSwitchTarget.key}</code>) 激活紧急熔断开关吗？这将在当前预览中立即关闭该功能。
+          {:else}
+            Are you sure you want to activate the emergency kill switch for <strong class="text-foreground">{killSwitchTarget.name}</strong> (<code class="text-destructive">{killSwitchTarget.key}</code>)?
+            This disables this feature in the current preview. Save the configuration in your application to apply it.
+          {/if}
         </Dialog.Description>
         <div class="mt-6 flex justify-end gap-3">
           <button
@@ -473,14 +481,14 @@
             class="rounded-md border border-input bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
             onclick={() => (killSwitchTarget = null)}
           >
-            Cancel
+            {isZh ? '取消' : 'Cancel'}
           </button>
           <button
             type="button"
             class="rounded-md bg-destructive px-3.5 py-1.5 text-xs font-medium text-destructive-foreground shadow hover:bg-destructive/90"
             onclick={confirmKillSwitch}
           >
-            Confirm Kill Switch
+            {isZh ? '确认熔断' : 'Confirm Kill Switch'}
           </button>
         </div>
       {/if}
@@ -490,12 +498,12 @@
   <!-- Create Flag Modal -->
   <Dialog.Root bind:open={isEditing}>
     <Dialog.Content closeOnOverlayClick={false}>
-        <Dialog.Title>Create Feature Flag</Dialog.Title>
-        <Dialog.Description>Define a new toggle and set rollout percentage.</Dialog.Description>
+        <Dialog.Title>{isZh ? '新建特性开关' : 'Create Feature Flag'}</Dialog.Title>
+        <Dialog.Description>{isZh ? '定义新的功能开关与灰度放量比例。' : 'Define a new toggle and set rollout percentage.'}</Dialog.Description>
 
         <div class="mt-4 space-y-3">
           <div>
-            <label for={`${idPrefix}-edit-key`} class="block text-xs font-medium text-foreground">Flag Key (Unique)</label>
+            <label for={`${idPrefix}-edit-key`} class="block text-xs font-medium text-foreground">{isZh ? '开关键名 (唯一 Key)' : 'Flag Key (Unique)'}</label>
             <input
               id={`${idPrefix}-edit-key`}
               type="text"
@@ -504,11 +512,11 @@
               data-size="compact" class="mt-1 svadmin-input"
             />
             {#if flagList.some(flag => flag.key === editKey.trim())}
-              <p role="status" class="mt-1 text-xs text-destructive">This flag key already exists.</p>
+              <p role="status" class="mt-1 text-xs text-destructive">{isZh ? '该开关 Key 已存在。' : 'This flag key already exists.'}</p>
             {/if}
           </div>
           <div>
-            <label for={`${idPrefix}-edit-name`} class="block text-xs font-medium text-foreground">Display Name</label>
+            <label for={`${idPrefix}-edit-name`} class="block text-xs font-medium text-foreground">{isZh ? '显示名称' : 'Display Name'}</label>
             <input
               id={`${idPrefix}-edit-name`}
               type="text"
@@ -518,17 +526,17 @@
             />
           </div>
           <div>
-            <label for={`${idPrefix}-edit-description`} class="block text-xs font-medium text-foreground">Description</label>
+            <label for={`${idPrefix}-edit-description`} class="block text-xs font-medium text-foreground">{isZh ? '功能描述' : 'Description'}</label>
             <textarea
               id={`${idPrefix}-edit-description`}
               bind:value={editDescription}
               rows="2"
-              placeholder="Explain the purpose of this flag..."
+              placeholder={isZh ? '说明该特性开关的用途...' : 'Explain the purpose of this flag...'}
               class="mt-1 svadmin-textarea"
             ></textarea>
           </div>
           <div>
-            <label for={`${idPrefix}-edit-percentage`} class="block text-xs font-medium text-foreground">Initial Rollout Percentage (0% - 100%)</label>
+            <label for={`${idPrefix}-edit-percentage`} class="block text-xs font-medium text-foreground">{isZh ? '初始灰度放量比例 (0% - 100%)' : 'Initial Rollout Percentage (0% - 100%)'}</label>
             <input
               id={`${idPrefix}-edit-percentage`}
               type="number"
@@ -539,7 +547,7 @@
             />
           </div>
           <div>
-            <label for={`${idPrefix}-edit-whitelist`} class="block text-xs font-medium text-foreground">User Whitelist (Comma separated User IDs)</label>
+            <label for={`${idPrefix}-edit-whitelist`} class="block text-xs font-medium text-foreground">{isZh ? '用户白名单 (逗号分隔 User ID)' : 'User Whitelist (Comma separated User IDs)'}</label>
             <input
               id={`${idPrefix}-edit-whitelist`}
               type="text"
@@ -547,10 +555,10 @@
               placeholder="user_1, user_2, admin_test"
               data-size="compact" class="mt-1 svadmin-input"
             />
-            <p class="mt-1 text-xs text-muted-foreground">Matching users bypass the rollout percentage. Use 0% for whitelist-only access.</p>
+            <p class="mt-1 text-xs text-muted-foreground">{isZh ? '命中白名单的用户将绕过比例限制；设为 0% 可实现纯白名单放行。' : 'Matching users bypass the rollout percentage. Use 0% for whitelist-only access.'}</p>
           </div>
           <div>
-            <label for={`${idPrefix}-edit-tags`} class="block text-xs font-medium text-foreground">Tags (Comma separated)</label>
+            <label for={`${idPrefix}-edit-tags`} class="block text-xs font-medium text-foreground">{isZh ? '标签 (逗号分隔)' : 'Tags (Comma separated)'}</label>
             <input
               id={`${idPrefix}-edit-tags`}
               type="text"
@@ -567,7 +575,7 @@
             class="rounded-md border border-input bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
             onclick={() => (isEditing = false)}
           >
-            Cancel
+            {isZh ? '取消' : 'Cancel'}
           </button>
           <button
             type="button"
@@ -575,7 +583,7 @@
             disabled={invalidCreate}
             onclick={saveFlag}
           >
-            Save Flag
+            {isZh ? '保存开关' : 'Save Flag'}
           </button>
         </div>
     </Dialog.Content>

@@ -338,13 +338,14 @@
 		id={viewportId}
 		bind:this={viewportRef}
 		data-slot="scroll-area-viewport"
+		data-orientation={orientation}
 		class={cn(
-			"svadmin-scroll-area-viewport svadmin-scroll-area-custom-viewport h-full w-full max-h-[inherit] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+			"h-full w-full max-h-[inherit] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
 			orientation === "horizontal"
-				? "svadmin-scroll-area-horizontal overflow-x-auto overflow-y-hidden"
+				? "overflow-x-auto overflow-y-hidden overscroll-x-contain [-webkit-overflow-scrolling:touch]"
 				: orientation === "both"
-					? "svadmin-scroll-area-both overflow-auto"
-					: "svadmin-scroll-area-vertical overflow-y-auto overflow-x-hidden",
+					? "overflow-auto"
+					: "overflow-y-auto overflow-x-hidden",
 			slotMap.classes.viewport,
 			viewportClass,
 		)}

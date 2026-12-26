@@ -145,7 +145,7 @@
       <div class="flex items-center gap-1">
         <Bookmark class="h-3.5 w-3.5 text-muted-foreground" />
         <select data-size="compact"
-          class="svadmin-select svadmin-select--inline"
+          class="svadmin-select w-auto"
           value={activePresetId ?? ''}
           onchange={(e) => {
             const target = e.currentTarget as HTMLSelectElement;

@@ -141,18 +141,18 @@ const cardRecipeStyles = tv({
 
 const alertRecipeStyles = tv({
   slots: {
-    root: "svadmin-alert",
+    root: "svadmin-alert has-[>svg]:grid-cols-[1rem_minmax(0,1fr)] has-[>svg]:gap-x-3 [&>svg]:col-start-1 [&>svg]:row-span-2 [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-primary [&>:is(.svadmin-alert-title,.svadmin-alert-description,[data-slot=alert-title],[data-slot=alert-description])]:col-start-1 [&>:is(.svadmin-alert-title,.svadmin-alert-description,[data-slot=alert-title],[data-slot=alert-description])]:min-w-0 [&>:is(.svadmin-alert-title,.svadmin-alert-description,[data-slot=alert-title],[data-slot=alert-description])]:[overflow-wrap:anywhere] has-[>svg]:[&>:is(.svadmin-alert-title,.svadmin-alert-description,[data-slot=alert-title],[data-slot=alert-description])]:col-start-2 data-[alert-type=normal]:bg-[var(--svadmin-fill-2,var(--muted))] data-[alert-type=normal]:[&>svg]:text-muted-foreground",
     icon: "svadmin-alert__icon shrink-0",
-    title: "svadmin-alert-title",
-    description: "svadmin-alert-description",
+    title: "svadmin-alert-title col-start-2 min-h-4 overflow-hidden text-ellipsis whitespace-nowrap text-[length:var(--svadmin-text-section)] leading-[1.5] font-medium tracking-normal text-foreground",
+    description: "svadmin-alert-description col-start-2 text-sm leading-[1.5715] text-foreground [&_p]:leading-[1.5715]",
     action: "svadmin-alert__action shrink-0 justify-self-end",
   },
   variants: {
     variant: {
       default: { root: "svadmin-alert--default" },
-      destructive: { root: "svadmin-alert--destructive" },
-      warning: { root: "svadmin-alert--warning" },
-      success: { root: "svadmin-alert--success" },
+      destructive: { root: "svadmin-alert--destructive border-transparent bg-[var(--danger-light-1)] text-foreground [&>svg]:text-destructive [&_[data-slot=alert-description]]:text-muted-foreground" },
+      warning: { root: "svadmin-alert--warning border-transparent bg-[var(--warning-light-1)] text-foreground [&>svg]:text-[var(--warning)]" },
+      success: { root: "svadmin-alert--success border-transparent bg-[var(--success-light-1)] text-foreground [&>svg]:text-[var(--success)]" },
     },
     banner: {
       true: { root: "svadmin-alert--banner rounded-none border-x-0 border-t-0 border-b border-border" },
@@ -165,7 +165,7 @@ const tabsRecipeStyles = tv({
   slots: {
     root: "svadmin-tabs flex gap-2",
     bar: "svadmin-tabs-bar relative flex items-center gap-sv-2",
-    list: "svadmin-tabs-list",
+    list: "svadmin-tabs-list inline-flex h-[var(--svadmin-control-h)] w-fit items-center justify-center gap-1 rounded-lg bg-muted p-[3px] text-muted-foreground data-[orientation=vertical]:h-auto data-[orientation=vertical]:w-fit data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch data-[variant=capsule]:gap-0 data-[variant=capsule]:rounded-[var(--border-radius-small,2px)] data-[variant=capsule]:bg-[var(--svadmin-fill-2,var(--muted))] data-[variant=capsule]:p-[3px] data-[variant=line]:h-auto data-[variant=line]:gap-0 data-[variant=line]:rounded-none data-[variant=line]:border-b data-[variant=line]:border-border data-[variant=line]:bg-transparent data-[variant=line]:p-0 data-[variant=card]:h-auto data-[variant=card]:gap-0 data-[variant=card]:rounded-none data-[variant=card]:border-b data-[variant=card]:border-border data-[variant=card]:bg-transparent data-[variant=card]:p-0 data-[variant=card-gutter]:gap-sv-1 data-[variant=card-gutter]:rounded-none data-[variant=card-gutter]:border-b data-[variant=card-gutter]:border-border data-[variant=card-gutter]:bg-transparent data-[variant=card-gutter]:p-0 data-[variant=text]:gap-sv-2 data-[variant=text]:rounded-none data-[variant=text]:bg-transparent data-[variant=text]:p-0 data-[variant=rounded]:gap-sv-2 data-[variant=rounded]:rounded-full data-[variant=rounded]:bg-transparent data-[variant=rounded]:p-0",
     trigger: "svadmin-tabs-trigger",
     content: "svadmin-tabs-content flex-1 outline-none",
   },
@@ -191,7 +191,7 @@ const tabsRecipeStyles = tv({
 const dialogRecipeStyles = tv({
   slots: {
     overlay: "svadmin-dialog-overlay fixed inset-0 z-[var(--svadmin-z-index-base,1000)] isolate backdrop-blur-none",
-    content: "svadmin-dialog-content fixed top-1/2 left-1/2 flex w-full flex-col gap-0 overflow-hidden rounded-md bg-card p-0 text-foreground outline-none",
+    content: "svadmin-dialog-content fixed top-1/2 left-1/2 flex w-full flex-col gap-0 overflow-hidden rounded-md bg-card p-0 text-foreground outline-none data-[dialog-size=sm]:max-w-[min(400px,calc(100%-2rem))] data-[dialog-size=md]:max-w-[min(520px,calc(100%-2rem))] data-[dialog-size=lg]:max-w-[min(720px,calc(100%-2rem))] data-[draggable=true]:[&_[data-slot=dialog-header]]:cursor-move data-[draggable=true]:[&_[data-slot=dialog-header]]:select-none data-[align-center=false]:not-data-[fullscreen=true]:top-[var(--svadmin-modal-top,100px)] data-[align-center=false]:not-data-[fullscreen=true]:-translate-x-1/2 data-[align-center=false]:not-data-[fullscreen=true]:translate-y-0 data-[fullscreen=true]:top-0 data-[fullscreen=true]:start-0 data-[fullscreen=true]:h-screen data-[fullscreen=true]:max-h-screen data-[fullscreen=true]:w-screen data-[fullscreen=true]:max-w-[100vw] data-[fullscreen=true]:rounded-none data-[fullscreen=true]:transform-none data-[simple=true]:max-w-[min(var(--svadmin-modal-simple-width,464px),calc(100%-2rem))] data-[simple=true]:p-[var(--svadmin-space-5)] data-[simple=true]:[&_.svadmin-dialog-header]:border-0 data-[simple=true]:[&_.svadmin-dialog-header]:px-0 data-[simple=true]:[&_.svadmin-dialog-footer]:border-0 data-[simple=true]:[&_.svadmin-dialog-footer]:px-0",
     loading: "svadmin-dialog-loading absolute inset-0 z-10 flex items-center justify-center bg-background/70",
     fullscreen: "svadmin-dialog-fullscreen absolute top-2 end-10",
     close: "svadmin-dialog-dismiss absolute top-[10px] end-[12px]",

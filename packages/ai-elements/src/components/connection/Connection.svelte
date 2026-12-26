@@ -72,7 +72,7 @@
 {#if coordinates.active}
   <g class={cn('svadmin-ai-connection', className)} data-slot="connection">
     <path
-      class="animated"
+      class="animated [stroke-dasharray:5_5] motion-safe:animate-[svadmin-ai-connection-dash_0.8s_linear_infinite]"
       d={path}
       fill="none"
       stroke="var(--ring, currentColor)"

@@ -11,7 +11,10 @@
 
 <PanelPrimitive
   {position}
-  class={cn('svadmin-ai svadmin-ai-panel', className)}
+  class={cn(
+    'svadmin-ai m-4 flex items-center gap-1 overflow-hidden rounded-lg border border-border bg-card p-1 text-card-foreground',
+    className,
+  )}
   data-slot="panel"
   {...rest}
 >
