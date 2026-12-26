@@ -17,7 +17,7 @@
   <DataState state={resolvedState} {...definedOptions({ title: stateTitle ?? emptyTitle, description: stateDescription ?? emptyDescription, retry, retryLabel, loadingLabel })} class={className} />
 {:else}
 <div class={'overflow-x-auto rounded-lg border border-border bg-card ' + className}>
-  <Table.Root data-svadmin-datatable>
+  <Table.Root data-svadmin-datatable class="[.layout-clean-flat_&]:min-w-0 [.layout-clean-flat_&]:table-fixed [.layout-clean-flat_&]:border-separate [.layout-clean-flat_&]:border-spacing-0 lg:[.layout-clean-flat_&]:min-w-[760px]">
     <Table.Header data-svadmin-table-head><Table.Row><Table.Head>{isZh ? '事件' : 'Event'}</Table.Head><Table.Head>{isZh ? '操作者' : 'Actor'}</Table.Head><Table.Head>{isZh ? '位置' : 'Location'}</Table.Head><Table.Head>{isZh ? '时间' : 'Time'}</Table.Head><Table.Head>{isZh ? '风险' : 'Risk'}</Table.Head></Table.Row></Table.Header>
     <Table.Body>
       {#each events as event (event.id)}

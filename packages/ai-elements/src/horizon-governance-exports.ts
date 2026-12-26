@@ -297,3 +297,15 @@ export {
   type AiMcpSamplingRequestItem,
   type AiMcpSamplingVerdict,
 } from './components/AiMcpSamplingHumanApprovalCard.svelte';
+export {
+  default as AiMcpRootUriBoundaryCard,
+  computeAiMcpRootUriBoundarySummary,
+  type AiMcpResourceScheme,
+  type AiMcpResourceUriAccessItem,
+  type AiMcpRootUriBoundaryCardProps,
+  type AiMcpRootUriBoundaryPosture,
+  type AiMcpRootUriBoundarySlot,
+  type AiMcpRootUriBoundarySummary,
+  type AiMcpRootUriBoundarySummaryInput,
+  type AiMcpRootUriVerdict,
+} from './components/AiMcpRootUriBoundaryCard.svelte';

@@ -433,5 +433,11 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('@TypesenseShardMemoryVerdict').components.some((c) => c.name === 'OpenUITypesenseBentoArgoVaultStdlib')).toBe(true);
     expect(searchCatalog('@MidhingeLocationValue').components.some((c) => c.name === 'OpenUITypesenseBentoArgoVaultStdlib')).toBe(true);
     expect(searchCatalog('AiMcpSamplingHumanApprovalCard').components.some((c) => c.name === 'AiMcpSamplingHumanApprovalCard')).toBe(true);
+    expect(searchCatalog('OpenFeatureTargetingRuleInput').components.some((c) => c.name === 'OpenFeatureSystemdTimerNginxAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('MeilisearchIndexerTaskLagCard').components.some((c) => c.name === 'MeilisearchModalKedaStepcaWidgets')).toBe(true);
+    expect(searchCatalog('StepcaAcmeRenewalDriftCard').components.some((c) => c.name === 'MeilisearchModalKedaStepcaWidgets')).toBe(true);
+    expect(searchCatalog('@MeilisearchTaskLagVerdict').components.some((c) => c.name === 'OpenUIMeilisearchModalKedaStepcaStdlib')).toBe(true);
+    expect(searchCatalog('@OctileSkewnessValue').components.some((c) => c.name === 'OpenUIMeilisearchModalKedaStepcaStdlib')).toBe(true);
+    expect(searchCatalog('AiMcpRootUriBoundaryCard').components.some((c) => c.name === 'AiMcpRootUriBoundaryCard')).toBe(true);
   });
 });

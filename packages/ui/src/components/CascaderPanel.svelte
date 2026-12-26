@@ -600,7 +600,7 @@
       data-cascader-option
       disabled={unavailable}
       class={cn(
-        'flex h-full flex-1 min-w-0 items-center justify-between rounded-none px-3 text-sm text-start transition-colors cursor-pointer',
+        'flex h-full flex-1 min-w-0 items-center justify-between rounded-none px-3 text-sm text-start transition-colors cursor-pointer enabled:hover:bg-[var(--svadmin-cascader-option-hover-bg,var(--muted))]',
         useMultiColumnCheckboxes && 'ps-2',
         isSelectedInPath ? 'text-foreground font-medium' : 'text-foreground',
         unavailable && 'cursor-not-allowed pointer-events-none text-[var(--svadmin-text-4)]',

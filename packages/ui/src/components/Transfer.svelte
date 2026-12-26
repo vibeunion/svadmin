@@ -433,7 +433,7 @@
         header: 'flex items-center justify-between border-b border-border/80 px-3 py-2 bg-[var(--svadmin-fill-1,var(--muted))]',
         search: 'p-2 border-b border-border/40',
         list: 'flex-1 overflow-y-auto p-1 space-y-0.5',
-        item: 'svadmin-transfer-item svadmin-transfer-row flex items-center gap-2 rounded-[2px] px-2.5 py-1.5 text-xs transition-colors select-none data-[drop-position=before]:shadow-[inset_0_2px_0_0_var(--primary)] data-[drop-position=after]:shadow-[inset_0_-2px_0_0_var(--primary)]',
+        item: 'svadmin-transfer-item svadmin-transfer-row flex items-center gap-2 rounded-[2px] px-2.5 py-1.5 text-xs transition-colors select-none data-[selected=true]:bg-[var(--svadmin-transfer-item-selected-bg,color-mix(in_oklch,var(--primary)_10%,transparent))] data-[drop-position=before]:shadow-[inset_0_2px_0_0_var(--primary)] data-[drop-position=after]:shadow-[inset_0_-2px_0_0_var(--primary)]',
         operations: 'flex sm:flex-col gap-1.5 shrink-0 justify-center',
       },
       configClassNames: config.semanticClassNames,

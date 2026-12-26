@@ -333,5 +333,69 @@ export function summarizeH54EnterpriseWidget(
     };
   }
 
+  if (w.type === 'meilisearch-indexer-task-lag-card') {
+    const indexes = Array.isArray(p['indexes']) ? p['indexes'] : [];
+    const parts = indexes
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['indexUid'] ?? '')} (tasks ${String(it['enqueuedTasks'] ?? 0)} · age ${String(it['oldestTaskAgeSec'] ?? 0)}s)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'modal-container-cold-start-card') {
+    const pools = Array.isArray(p['pools']) ? p['pools'] : [];
+    const parts = pools
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['functionPool'] ?? '')} (cold ${String(it['p95ColdStartMs'] ?? 0)}ms · warm ${String(it['warmBufferContainers'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'keda-scaled-object-lag-card') {
+    const scalers = Array.isArray(p['scalers']) ? p['scalers'] : [];
+    const parts = scalers
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['scaledObjectName'] ?? '')} (lag ${String(it['triggerLagMetric'] ?? 0)} · ${String(it['activeReplicas'] ?? 0)}/${String(it['maxReplicaCount'] ?? 1)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'stepca-acme-renewal-drift-card') {
+    const provs = Array.isArray(p['provisioners']) ? p['provisioners'] : [];
+    const parts = provs
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['provisionerName'] ?? '')} (rem ${String(it['minCertRemainingHours'] ?? 0)}h · fail ${String(it['failedAcmeOrders1h'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }
