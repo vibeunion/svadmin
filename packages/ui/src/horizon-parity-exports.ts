@@ -629,3 +629,43 @@ export {
   default as ProFormDidIdentifier,
   type ProFormDidIdentifierProps,
 } from './components/pro-form/ProFormDidIdentifier.svelte';
+// Horizon-54: CEL admission policy expression, Kafka/Redpanda topic-partition URI & RFC 7468 PEM certificate chain controls
+export {
+  default as CelPolicyExpressionInput,
+  DEFAULT_CEL_POLICY_EXPRESSION_PRESETS,
+  parseCelPolicyExpressionSpec,
+  type CelPolicyExpressionInputProps,
+  type CelPolicyExpressionParseResult,
+  type CelPolicyExpressionPosture,
+  type CelPolicyExpressionPresetOption,
+} from './components/CelPolicyExpressionInput.svelte';
+export {
+  default as KafkaTopicPartitionUriInput,
+  DEFAULT_KAFKA_TOPIC_PARTITION_URI_PRESETS,
+  parseKafkaTopicPartitionUriSpec,
+  type KafkaTopicPartitionUriInputProps,
+  type KafkaTopicPartitionUriParseResult,
+  type KafkaTopicPartitionUriPosture,
+  type KafkaTopicPartitionUriPresetOption,
+} from './components/KafkaTopicPartitionUriInput.svelte';
+export {
+  default as PemCertificateChainInput,
+  DEFAULT_PEM_CERTIFICATE_CHAIN_PRESETS,
+  inspectPemCertificateChainSpec,
+  type PemCertificateChainInputProps,
+  type PemCertificateChainInspectResult,
+  type PemCertificateChainPosture,
+  type PemCertificateChainPresetOption,
+} from './components/PemCertificateChainInput.svelte';
+export {
+  default as ProFormCelPolicyExpression,
+  type ProFormCelPolicyExpressionProps,
+} from './components/pro-form/ProFormCelPolicyExpression.svelte';
+export {
+  default as ProFormKafkaTopicPartitionUri,
+  type ProFormKafkaTopicPartitionUriProps,
+} from './components/pro-form/ProFormKafkaTopicPartitionUri.svelte';
+export {
+  default as ProFormPemCertificateChain,
+  type ProFormPemCertificateChainProps,
+} from './components/pro-form/ProFormPemCertificateChain.svelte';

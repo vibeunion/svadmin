@@ -53,6 +53,7 @@ export type AIComponentName =
   | 'AiA2aAgentCardTrustCard'
   | 'AiToolReplayDeterminismCard'
   | 'AiContextWindowIntegrityCard'
+  | 'AiStructuredOutputSchemaDriftCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

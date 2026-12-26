@@ -83,6 +83,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'iceberg-compaction-health-card',
   'ray-cluster-actor-quota-card',
   'trivy-image-vuln-gate-card',
+  'vllm-speculative-decode-card',
+  'envoy-outlier-circuit-card',
+  'cosign-rekor-attestation-card',
+  'openfga-rebac-tuple-lag-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -204,6 +208,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'iceberg-compaction-health-card',
   'ray-cluster-actor-quota-card',
   'trivy-image-vuln-gate-card',
+  'vllm-speculative-decode-card',
+  'envoy-outlier-circuit-card',
+  'cosign-rekor-attestation-card',
+  'openfga-rebac-tuple-lag-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

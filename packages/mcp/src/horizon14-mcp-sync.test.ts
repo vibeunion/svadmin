@@ -403,5 +403,11 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('@K8sQuantityBytes').components.some((c) => c.name === 'OpenUINatsIcebergRayTrivyStdlib')).toBe(true);
     expect(searchCatalog('@QuartileDispersionCoeff').components.some((c) => c.name === 'OpenUINatsIcebergRayTrivyStdlib')).toBe(true);
     expect(searchCatalog('AiContextWindowIntegrityCard').components.some((c) => c.name === 'AiContextWindowIntegrityCard')).toBe(true);
+    expect(searchCatalog('CelPolicyExpressionInput').components.some((c) => c.name === 'CelKafkaPemAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('VllmSpeculativeDecodeCard').components.some((c) => c.name === 'VllmEnvoyCosignOpenfgaWidgets')).toBe(true);
+    expect(searchCatalog('OpenfgaRebacTupleLagCard').components.some((c) => c.name === 'VllmEnvoyCosignOpenfgaWidgets')).toBe(true);
+    expect(searchCatalog('@SpeculativeAcceptVerdict').components.some((c) => c.name === 'OpenUIVllmEnvoyCosignOpenfgaStdlib')).toBe(true);
+    expect(searchCatalog('@TrimmedRangeValue').components.some((c) => c.name === 'OpenUIVllmEnvoyCosignOpenfgaStdlib')).toBe(true);
+    expect(searchCatalog('AiStructuredOutputSchemaDriftCard').components.some((c) => c.name === 'AiStructuredOutputSchemaDriftCard')).toBe(true);
   });
 });
