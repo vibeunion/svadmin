@@ -92,7 +92,7 @@
 </script>
 
 <div class="space-y-6 text-[length:var(--svadmin-text-body)] leading-[var(--svadmin-leading-body)] text-foreground [&_h1]:text-[length:var(--svadmin-text-title)] [&_h1]:font-semibold [&_h1]:leading-[var(--svadmin-leading-tight)] [&_h1]:tracking-normal [&_[data-slot=card]]:rounded-[var(--radius)] [&_[data-slot=card]]:border [&_[data-slot=card]]:border-border [&_[data-slot=card]]:bg-card [&_[data-slot=card]]:shadow-none" data-svadmin-resource-operations={resourceName} data-svadmin-workspace-style={workspaceStyle} data-svadmin-layout-identity={workspaceStyle}>
-  <header class="flex flex-col gap-4 rounded-none border-0 border-b border-border bg-transparent p-0 pb-4 shadow-none sm:flex-row sm:items-start sm:justify-between" data-svadmin-ops-hero>
+  <header class="flex flex-col gap-4 rounded-none border-0 border-b border-border bg-transparent p-0 pb-4 shadow-none sm:flex-row sm:items-start sm:justify-between [.layout-clean-flat_&]:items-stretch" data-svadmin-ops-hero>
     <div class="flex min-w-0 items-start gap-3">
       {#if Icon}<span class="flex size-[var(--svadmin-control-h,2rem)] shrink-0 items-center justify-center rounded-lg border-0 bg-accent text-primary shadow-none"><Icon class="size-4" /></span>{/if}
       <div class="min-w-0"><Badge variant="outline">{eyebrow}</Badge><h1 class="mt-2 text-xl font-semibold text-foreground">{title}</h1><p class="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">{description}</p></div>

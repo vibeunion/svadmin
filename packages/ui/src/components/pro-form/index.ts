@@ -112,3 +112,6 @@ export { default as ProFormCspDirectivePolicy, type ProFormCspDirectivePolicyPro
 export { default as ProFormOtelTraceparent, type ProFormOtelTraceparentProps } from './ProFormOtelTraceparent.svelte';
 export { default as ProFormCorsOriginPolicy, type ProFormCorsOriginPolicyProps } from './ProFormCorsOriginPolicy.svelte';
 export { default as ProFormPromqlAlertExpr, type ProFormPromqlAlertExprProps } from './ProFormPromqlAlertExpr.svelte';
+export { default as ProFormCloudEventsEnvelope, type ProFormCloudEventsEnvelopeProps } from './ProFormCloudEventsEnvelope.svelte';
+export { default as ProFormJsonPatchOperation, type ProFormJsonPatchOperationProps } from './ProFormJsonPatchOperation.svelte';
+export { default as ProFormSystemdUnitHardening, type ProFormSystemdUnitHardeningProps } from './ProFormSystemdUnitHardening.svelte';

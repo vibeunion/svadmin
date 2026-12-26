@@ -19,6 +19,7 @@
   import LayoutTopNav from './LayoutTopNav.svelte';
   import { DEV } from 'esm-env';
   import { useTranslation } from '@svadmin/core/i18n';
+  import { isRtlLocale } from '@svadmin/core/locales/loader';
   import { captureAdminContext, type Identity } from '@svadmin/core';
   import { getPath } from '../router-state.svelte.js';
   import { Skeleton } from './ui/skeleton/index.js';
@@ -28,6 +29,12 @@
   import { cn } from '../utils.js';
   import { attachOverflowTooltips } from '../overflow-tooltip.js';
   import { getUiPreferencesScope, uiPreferences } from '../ui-preferences.svelte.js';
+  import { hasComponentConfig, isRtlDirection, useComponentConfig } from './component-config.js';
+  import {
+    resolveSemanticAnatomy,
+    type SemanticSlotResolver,
+    type SemanticSlotsFor,
+  } from '../semantic-anatomy.js';
   import { resolveFirstMenuHref } from './admin-route-helpers.js';
   import { formatBgImgLength, provideShellVisibility } from './layout-nav-helpers.svelte.js';
   import {
@@ -80,7 +87,26 @@
 
   $effect(() => { if (mobileMenuOpen && !mobileDrawerLoaded) mobileDrawerLoaded = true; });
 
-  let { children, maximized = $bindable(false), class: className = '', ...p }: ExtendedLayoutProps = $props();
+  let {
+    children,
+    maximized = $bindable(false),
+    class: className = '',
+    classNames,
+    styles,
+    style,
+    ...p
+  }: ExtendedLayoutProps & {
+    classNames?: SemanticSlotResolver<SemanticSlotsFor<'AppShell'>> | undefined;
+    styles?: SemanticSlotResolver<SemanticSlotsFor<'AppShell'>> | undefined;
+    style?: string | undefined;
+  } = $props();
+  const componentConfig = useComponentConfig();
+  const componentConfigActive = hasComponentConfig();
+  let layoutRootEl = $state<HTMLElement | null>(null);
+  const isRtl = $derived(
+    isRtlDirection(layoutRootEl, componentConfigActive ? componentConfig.direction : undefined)
+      || isRtlLocale(i18n.locale),
+  );
 
   const resolvedViewportPath = $derived(p.activePath ?? getPath());
   let lastObservedRoutePath = untrack(() => p.activePath ?? getPath());
@@ -211,6 +237,17 @@
 
   let internalCollapsed = $state(untrack(() => p.defaultCollapsed ?? false));
   const collapsed = $derived(p.collapsed !== undefined ? p.collapsed : internalCollapsed);
+  const layoutAnatomy = $derived(
+    resolveSemanticAnatomy({
+      component: 'AppShell',
+      props: { navigation, collapsed, maximized, layout },
+      baseStyles: { root: style },
+      configClassNames: componentConfig.semanticClassNames,
+      configStyles: componentConfig.semanticStyles,
+      classNames,
+      styles,
+    }),
+  );
   function handleSidebarCollapseToggle() {
     const next = !collapsed;
     if (p.collapsed === undefined) internalCollapsed = next;
@@ -236,7 +273,7 @@
 
 {#snippet viewportRegion()}
   {#snippet mainViewport()}
-    <div class="relative flex-1 flex flex-col min-h-0 min-w-0" aria-busy={authRechecking}>
+    <div class={cn('relative flex-1 flex flex-col min-h-0 min-w-0', layoutAnatomy.classes.main)} style={layoutAnatomy.styles.main} aria-busy={authRechecking}>
       <LayoutKeepAliveViewport
         id={mainContentId}
         {keepAlive}
@@ -291,7 +328,8 @@
     data-svadmin-layout-state="loading"
     data-svadmin-navigation-theme={shell.effectiveNavigationTheme}
     aria-busy="true"
-    class={cn('flex h-screen', className)}
+    class={cn('flex h-screen', layoutAnatomy.classes.root, className)}
+    style={layoutAnatomy.styles.root}
     in:fade={{ duration: 150 }}
   >
     <div class="svadmin-layout__desktop-sidebar max-md:hidden bg-sidebar/80 p-4 space-y-4" style:width="{effectiveMenuWidth}px">
@@ -329,7 +367,8 @@
     data-svadmin-layout-mode="bare"
     data-svadmin-layout-state="ready"
     data-svadmin-navigation-theme={shell.effectiveNavigationTheme}
-    class={cn('relative flex min-h-screen flex-col bg-background', className)}
+    class={cn('relative flex min-h-screen flex-col bg-background', layoutAnatomy.classes.root, className)}
+    style={layoutAnatomy.styles.root}
     in:fade={{ duration: 150 }}
   >
     {@render viewportRegion()}
@@ -408,18 +447,20 @@
           onNavigate={(targetPath) => { void adminContext.navigate(targetPath); }}
           onSearchClick={() => { commandOpen = true; }}
           onThemeSettingsClick={() => { themeSettingsLoaded = true; themeSettingsOpen = true; }}
+          {...(classNames ? { classNames } : {})}
+          {...(styles ? { styles } : {})}
         >
           {#snippet children()}
             <Button
               type="button"
-              variant="outline"
-              size="sm"
-              class="md:hidden gap-1.5 px-2.5"
+              variant="ghost"
+              size="icon-sm"
+              class="svadmin-topbar-icon-btn md:hidden"
               aria-label={i18n.t('common.menu')}
               onclick={() => { mobileMenuOpen = true; }}
             >
-              <Menu class="h-5 w-5" />
-              <span class="text-xs">{i18n.t('common.menu')}</span>
+              <Menu class="h-4 w-4" aria-hidden="true" />
+              <span class="sr-only">{i18n.t('common.menu')}</span>
             </Button>
           {/snippet}
           {#snippet rightActions()}
@@ -449,7 +490,7 @@
     {/if}
 
     {#if showSidebar}
-      <div class="svadmin-layout__desktop-sidebar max-md:hidden">
+      <div class="svadmin-layout__desktop-sidebar max-md:hidden md:group-data-[svadmin-navigation=split]/layout:group-data-[svadmin-fix-siderbar=true]/layout:[&_[data-svadmin-sidebar]]:start-16 md:group-data-[svadmin-navigation=split]/layout:group-data-[svadmin-fix-siderbar=false]/layout:[&_[data-svadmin-sidebar]]:start-auto md:group-data-[svadmin-navigation=split]/layout:group-data-[svadmin-fix-siderbar=false]/layout:[&_[data-svadmin-sidebar]]:ms-16">
         <Sidebar {collapsed} {...sidebarProps} showBrand={!isMixWithHeader} offsetTop={isMixWithHeader} onToggle={handleSidebarCollapseToggle} />
       </div>
     {/if}
@@ -458,7 +499,7 @@
       {#await getSheetModule() then Sheet}
         <Sheet.Root
           bind:open={mobileMenuOpen}
-          side="left"
+          side={isRtl ? 'right' : 'left'}
           role="dialog"
           aria-modal="true"
           aria-labelledby={`${layoutScope}-mobile-navigation-title`}
@@ -473,10 +514,11 @@
 
     <div
       data-svadmin-content-expanded={showSidebar && !collapsed ? 'true' : undefined}
+      data-svadmin-content-collapsed={showSidebar && collapsed ? 'true' : undefined}
       class={cn(
         'relative z-[1] flex-1 flex flex-col transition-all duration-300',
         unfixedLayout ? 'min-w-0' : 'overflow-hidden',
-        'md:group-data-[svadmin-fix-siderbar=true]/layout:data-[svadmin-content-expanded=true]:[margin-inline-start:var(--svadmin-custom-menu-width,240px)] md:group-data-[svadmin-fix-siderbar=true]/layout:group-data-[svadmin-navigation=split]/layout:data-[svadmin-content-expanded=true]:[margin-inline-start:calc(var(--svadmin-custom-menu-width,240px)+4rem)]',
+        'md:group-data-[svadmin-fix-siderbar=true]/layout:data-[svadmin-content-expanded=true]:[margin-inline-start:var(--svadmin-custom-menu-width,240px)] md:group-data-[svadmin-fix-siderbar=true]/layout:group-data-[svadmin-navigation=split]/layout:data-[svadmin-content-expanded=true]:[margin-inline-start:calc(var(--svadmin-custom-menu-width,240px)+4rem)] md:group-data-[svadmin-fix-siderbar=true]/layout:group-data-[svadmin-navigation=split]/layout:data-[svadmin-content-collapsed=true]:[margin-inline-start:calc(70px+4rem)] md:group-data-[svadmin-fix-siderbar=false]/layout:data-[svadmin-content-expanded=true]:ms-0 md:group-data-[svadmin-fix-siderbar=false]/layout:data-[svadmin-content-collapsed=true]:ms-0',
       )}
       class:svadmin-sidebar-content-expanded={showSidebar && !collapsed}
       class:sidebar-content-expanded={showSidebar && !collapsed}
@@ -523,7 +565,7 @@
       {@render viewportRegion()}
 
       {#if shell.footerEnabled}
-        <footer data-svadmin-layout-footer class="flex min-h-14 shrink-0 items-center justify-end gap-2 border-t border-border/60 bg-background px-4 pb-[env(safe-area-inset-bottom,0px)] empty:hidden">
+        <footer data-svadmin-layout-footer class={cn('flex min-h-14 shrink-0 items-center justify-end gap-2 border-t border-border/60 bg-background px-4 pb-[env(safe-area-inset-bottom,0px)] empty:hidden', layoutAnatomy.classes.footer)} style={layoutAnatomy.styles.footer}>
           {#if typeof footer === 'function'}
             {@render footer()}
           {:else if footer === true}
@@ -550,6 +592,7 @@
     </div>
   {/snippet}
   <div
+    bind:this={layoutRootEl}
     data-svadmin-layout-scope={layoutScope}
     data-svadmin-layout
     data-svadmin-layout-state="ready"
@@ -562,7 +605,15 @@
     style:--svadmin-sidebar-width={layoutSidebarWidth}
     style:--svadmin-custom-menu-width="{effectiveMenuWidth}px"
     aria-busy="false"
-    class={cn('group/layout relative flex bg-background **:data-[svadmin-sidebar]:data-[sidebar-expanded=true]:md:[--svadmin-sidebar-width:var(--svadmin-custom-menu-width,240px)] **:data-[svadmin-sidebar]:data-[sidebar-expanded=true]:md:w-[var(--svadmin-custom-menu-width,240px)] data-[svadmin-content-width=fluid]:**:data-[svadmin-main]:*:max-w-none data-[svadmin-content-width=wide]:**:data-[svadmin-main]:*:max-w-[92rem]', isMixWithHeader && 'flex-col', unfixedLayout ? 'min-h-screen' : 'h-screen h-dvh', className)}
+    class={cn(
+      'group/layout relative flex bg-background',
+      isMixWithHeader && 'flex-col',
+      unfixedLayout ? 'min-h-screen' : 'h-screen h-dvh',
+      'md:[&_[data-svadmin-sidebar][data-sidebar-expanded=true]]:[--svadmin-sidebar-width:var(--svadmin-custom-menu-width,240px)] md:[&_[data-svadmin-sidebar][data-sidebar-expanded=true]]:w-[var(--svadmin-custom-menu-width,240px)] data-[svadmin-content-width=fluid]:[&_[data-svadmin-main]>div]:max-w-none data-[svadmin-content-width=wide]:[&_[data-svadmin-main]>div]:max-w-[92rem]',
+      layoutAnatomy.classes.root,
+      className,
+    )}
+    style={layoutAnatomy.styles.root}
     in:fade={{ duration: 200, delay: 50 }}
   >
     {#if p.bgLayoutImgList && p.bgLayoutImgList.length > 0}

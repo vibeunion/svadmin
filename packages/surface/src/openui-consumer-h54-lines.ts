@@ -205,5 +205,69 @@ export function summarizeH54EnterpriseWidget(
     };
   }
 
+  if (w.type === 'weaviate-shard-replication-lag-card') {
+    const shards = Array.isArray(p['shards']) ? p['shards'] : [];
+    const parts = shards
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['tenantShard'] ?? '')} (lag ${String(it['replicationLagMs'] ?? 0)}ms · async ${String(it['pendingAsyncObjects'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'triton-dynamic-batch-queue-card') {
+    const instances = Array.isArray(p['instances']) ? p['instances'] : [];
+    const parts = instances
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['modelInstance'] ?? '')} (q99 ${String(it['p99QueueDelayMs'] ?? 0)}ms · fill ${String(it['avgBatchFillPct'] ?? 0)}%)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'karpenter-consolidation-drift-card') {
+    const pools = Array.isArray(p['nodePools']) ? p['nodePools'] : [];
+    const parts = pools
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['nodePoolName'] ?? '')} (drift ${String(it['driftedNodeCount'] ?? 0)} · pdb ${String(it['pdbBlockedEvictions'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'opa-bundle-decision-latency-card') {
+    const bundles = Array.isArray(p['bundles']) ? p['bundles'] : [];
+    const parts = bundles
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['bundleRealm'] ?? '')} (p99 ${String(it['p99EvalMs'] ?? 0)}ms · age ${String(it['bundleAgeSec'] ?? 0)}s)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }

@@ -52,6 +52,7 @@ import NatsIcebergRayTrivySurfaceWidget from './components/NatsIcebergRayTrivySu
 import VllmEnvoyCosignOpenfgaSurfaceWidget from './components/VllmEnvoyCosignOpenfgaSurfaceWidget.svelte';
 import MilvusFlinkLitellmFalcoSurfaceWidget from './components/MilvusFlinkLitellmFalcoSurfaceWidget.svelte';
 import QdrantSglangLinkerdTetragonSurfaceWidget from './components/QdrantSglangLinkerdTetragonSurfaceWidget.svelte';
+import WeaviateTritonKarpenterOpaSurfaceWidget from './components/WeaviateTritonKarpenterOpaSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -94,6 +95,7 @@ import { natsIcebergRayTrivyWidgetDefinitions } from './nats-iceberg-ray-trivy-d
 import { vllmEnvoyCosignOpenfgaWidgetDefinitions } from './vllm-envoy-cosign-openfga-definitions.js';
 import { milvusFlinkLitellmFalcoWidgetDefinitions } from './milvus-flink-litellm-falco-definitions.js';
 import { qdrantSglangLinkerdTetragonWidgetDefinitions } from './qdrant-sglang-linkerd-tetragon-definitions.js';
+import { weaviateTritonKarpenterOpaWidgetDefinitions } from './weaviate-triton-karpenter-opa-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -332,6 +334,9 @@ export function createRichSurfaceCatalog(
   }
   for (const qslt of qdrantSglangLinkerdTetragonWidgetDefinitions) {
     components.set(qslt.type, QdrantSglangLinkerdTetragonSurfaceWidget);
+  }
+  for (const wtko of weaviateTritonKarpenterOpaWidgetDefinitions) {
+    components.set(wtko.type, WeaviateTritonKarpenterOpaSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

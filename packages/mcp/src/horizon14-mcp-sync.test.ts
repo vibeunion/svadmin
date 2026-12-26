@@ -421,5 +421,11 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('@QdrantPayloadDriftVerdict').components.some((c) => c.name === 'OpenUIQdrantSglangLinkerdTetragonStdlib')).toBe(true);
     expect(searchCatalog('@GastwirthLocationValue').components.some((c) => c.name === 'OpenUIQdrantSglangLinkerdTetragonStdlib')).toBe(true);
     expect(searchCatalog('AiMultiAgentConsensusGuardCard').components.some((c) => c.name === 'AiMultiAgentConsensusGuardCard')).toBe(true);
+    expect(searchCatalog('CloudEventsEnvelopeInput').components.some((c) => c.name === 'CloudEventsJsonPatchSystemdAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('WeaviateShardReplicationLagCard').components.some((c) => c.name === 'WeaviateTritonKarpenterOpaWidgets')).toBe(true);
+    expect(searchCatalog('OpaBundleDecisionLatencyCard').components.some((c) => c.name === 'WeaviateTritonKarpenterOpaWidgets')).toBe(true);
+    expect(searchCatalog('@WeaviateShardQuorumVerdict').components.some((c) => c.name === 'OpenUIWeaviateTritonKarpenterOpaStdlib')).toBe(true);
+    expect(searchCatalog('@MoorsOctileKurtosis').components.some((c) => c.name === 'OpenUIWeaviateTritonKarpenterOpaStdlib')).toBe(true);
+    expect(searchCatalog('AiToolCallSandboxEgressCard').components.some((c) => c.name === 'AiToolCallSandboxEgressCard')).toBe(true);
   });
 });

@@ -79,3 +79,5 @@ export * from './milvus-flink-litellm-falco-definitions.js';
 export * from './openui-milvus-flink-litellm-falco-stdlib.js';
 export * from './qdrant-sglang-linkerd-tetragon-definitions.js';
 export * from './openui-qdrant-sglang-linkerd-tetragon-stdlib.js';
+export * from './weaviate-triton-karpenter-opa-definitions.js';
+export * from './openui-weaviate-triton-karpenter-opa-stdlib.js';

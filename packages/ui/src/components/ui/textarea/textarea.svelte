@@ -201,7 +201,7 @@
 		aria-invalid={ariaInvalid}
 		aria-busy={inputState === "loading" ? "true" : undefined}
 		style={joinInlineStyles(!hasWrapper && typeof styleProp === 'string' ? styleProp : undefined, !hasWrapper ? anatomy.styles.root : undefined, anatomy.styles.textarea)}
-		class={cn(uiTextarea().root, hasWrapper && "w-full border-0 shadow-none bg-transparent resize-y", !hasWrapper && anatomy.classes.root, anatomy.classes.textarea, !hasWrapper && className)}
+		class={cn(uiTextarea().root, hasWrapper && "w-full border-0 shadow-none bg-transparent resize-y", allowClear && filled && !effectiveDisabled && "pe-5", effectiveShowWordLimit && "pb-5.5", !hasWrapper && anatomy.classes.root, anatomy.classes.textarea, !hasWrapper && className)}
 		disabled={effectiveDisabled}
 		maxlength={countState.nativeMaxLength}
 		bind:value

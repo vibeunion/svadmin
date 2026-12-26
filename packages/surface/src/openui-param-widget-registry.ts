@@ -95,6 +95,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'sglang-radix-cache-hit-card',
   'linkerd-success-rate-budget-card',
   'tetragon-kprobe-enforcement-card',
+  'weaviate-shard-replication-lag-card',
+  'triton-dynamic-batch-queue-card',
+  'karpenter-consolidation-drift-card',
+  'opa-bundle-decision-latency-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -228,6 +232,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'sglang-radix-cache-hit-card',
   'linkerd-success-rate-budget-card',
   'tetragon-kprobe-enforcement-card',
+  'weaviate-shard-replication-lag-card',
+  'triton-dynamic-batch-queue-card',
+  'karpenter-consolidation-drift-card',
+  'opa-bundle-decision-latency-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(
