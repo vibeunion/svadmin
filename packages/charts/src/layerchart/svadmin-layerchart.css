@@ -1,14 +1,8 @@
-/*
- * SVAdmin LayerChart v2 design-token bindings.
- * Preserves LayerChart's cascade layer order using canonical Tailwind CSS v4 semantic tokens
- * with zero bare `--color-*` input lookups and zero hardcoded color literals.
- */
+/* SVAdmin LayerChart v2 semantic Tailwind CSS v4 design-token bridge. */
 @layer theme, base, components, utilities;
 
 @layer components {
-  .lc-root-container,
-  .lc-tooltip-root,
-  .svadmin-layerchart-container {
+  :is(.lc-root-container, .lc-tooltip-root, .svadmin-layerchart-container) {
     --color-primary: var(--primary, Highlight);
     --color-surface-100: var(--card, Canvas);
     --color-surface-200: var(--muted, color-mix(in oklab, CanvasText 6%, Canvas));
@@ -24,7 +18,6 @@
     --color-chart-8: var(--chart-8, var(--svadmin-chart-8, Highlight));
     --color-chart-9: var(--chart-9, var(--svadmin-chart-9, Highlight));
     --color-chart-10: var(--chart-10, var(--svadmin-chart-10, Highlight));
-
     --lc-grid-stroke: var(--border, color-mix(in oklab, CanvasText 12%, Canvas));
     --lc-axis-stroke: var(--svadmin-fill-4, var(--border, color-mix(in oklab, CanvasText 22%, Canvas)));
     --lc-axis-tick-color: var(--muted-foreground, color-mix(in oklab, CanvasText 68%, Canvas));
@@ -33,10 +26,7 @@
     --lc-tooltip-border: var(--border, color-mix(in oklab, CanvasText 14%, Canvas));
     --lc-tooltip-shadow: var(--svadmin-shadow-popup, 0 4px 10px color-mix(in oklab, CanvasText 10%, transparent));
   }
-
-  :is(.dark, [data-color-scheme="dark"], [data-theme="dark"]) .lc-root-container,
-  :is(.dark, [data-color-scheme="dark"], [data-theme="dark"]) .lc-tooltip-root,
-  :is(.dark, [data-color-scheme="dark"], [data-theme="dark"]) .svadmin-layerchart-container,
+  :is(.dark, [data-color-scheme="dark"], [data-theme="dark"]) :is(.lc-root-container, .lc-tooltip-root, .svadmin-layerchart-container),
   .svadmin-layerchart-container[data-theme="dark"] {
     --color-surface-200: var(--muted, color-mix(in oklab, CanvasText 10%, Canvas));
     --color-surface-300: var(--border, color-mix(in oklab, CanvasText 24%, Canvas));
@@ -46,18 +36,7 @@
     --lc-tooltip-border: var(--border, color-mix(in oklab, CanvasText 24%, Canvas));
     --lc-tooltip-shadow: var(--svadmin-shadow-popup, 0 6px 16px color-mix(in oklab, CanvasText 36%, transparent));
   }
-
-  .svadmin-layerchart-container .lc-axis text {
-    fill: var(--lc-axis-tick-color);
-    font-size: 0.6875rem;
-  }
-
-  .svadmin-layerchart-container .lc-axis line,
-  .svadmin-layerchart-container .lc-axis path {
-    stroke: var(--lc-axis-stroke);
-  }
-
-  .svadmin-layerchart-container .lc-grid line {
-    stroke: var(--lc-grid-stroke);
-  }
+  .svadmin-layerchart-container .lc-axis text { fill: var(--lc-axis-tick-color); font-size: 0.6875rem; }
+  .svadmin-layerchart-container .lc-axis :is(line, path) { stroke: var(--lc-axis-stroke); }
+  .svadmin-layerchart-container .lc-grid line { stroke: var(--lc-grid-stroke); }
 }

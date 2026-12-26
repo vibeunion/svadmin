@@ -620,7 +620,7 @@
 
   <Dialog.Content closeOnOverlayClick={maskClosable} {size} loading={busy} {draggable} {fullscreenable} bind:fullscreen {classNames} styles={slotStyles} class={cn('svadmin-dialog-form flex flex-col overflow-hidden', widthClass, className)} style={widthStyle}>
     {#if resourceName && !children && !quickFields}
-      <div class="svadmin-dialog-form__body flex min-h-0 max-h-full flex-1 flex-col gap-4 overflow-hidden">
+      <div class="flex min-h-0 max-h-full flex-1 flex-col gap-4 overflow-hidden [&>[data-slot=dialog-header]]:shrink-0 [&>[data-slot=dialog-footer]]:shrink-0 [&>:not([data-slot=dialog-header]):not([data-slot=dialog-footer])]:min-h-0 [&>:not([data-slot=dialog-header]):not([data-slot=dialog-footer])]:flex-1 [&>:not([data-slot=dialog-header]):not([data-slot=dialog-footer])]:overflow-x-hidden [&>:not([data-slot=dialog-header]):not([data-slot=dialog-footer])]:overflow-y-auto [&>:not([data-slot=dialog-header]):not([data-slot=dialog-footer])]:px-5 [&>:not([data-slot=dialog-header]):not([data-slot=dialog-footer])]:py-6">
         <Dialog.Header class={anatomy.classes.header} style={anatomy.styles.header}>
           <Dialog.Title>{title}</Dialog.Title>
           {#if description}
@@ -656,7 +656,7 @@
         data-layout={layout}
         data-label-align={labelAlign}
         style={formLayoutStyle(labelWidth, labelCol?.span)}
-        class="svadmin-dialog-form__body flex min-h-0 max-h-full flex-1 flex-col gap-4 overflow-hidden"
+        class="flex min-h-0 max-h-full flex-1 flex-col gap-4 overflow-hidden [&>[data-slot=dialog-header]]:shrink-0 [&>[data-slot=dialog-footer]]:shrink-0 [&>:not([data-slot=dialog-header]):not([data-slot=dialog-footer])]:min-h-0 [&>:not([data-slot=dialog-header]):not([data-slot=dialog-footer])]:flex-1 [&>:not([data-slot=dialog-header]):not([data-slot=dialog-footer])]:overflow-x-hidden [&>:not([data-slot=dialog-header]):not([data-slot=dialog-footer])]:overflow-y-auto [&>:not([data-slot=dialog-header]):not([data-slot=dialog-footer])]:px-5 [&>:not([data-slot=dialog-header]):not([data-slot=dialog-footer])]:py-6"
       >
         <Dialog.Header class={anatomy.classes.header} style={anatomy.styles.header}>
           <Dialog.Title>{title}</Dialog.Title>

@@ -231,7 +231,7 @@ describe('Wave R6-4B ProForm Engine, Filters, StepsForm & Templates', () => {
         secondary: createRawSnippet(() => ({ render: () => '<div data-testid="side-card">Side</div>' })),
       },
     });
-    const sec = shell.container.querySelector('.svadmin-template-page__secondary');
+    const sec = shell.container.querySelector('aside');
     expect(sec).toBeTruthy();
     expect(sec?.className).not.toContain('border');
 

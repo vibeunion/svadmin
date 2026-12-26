@@ -63,3 +63,5 @@ export * from './spiffe-graphql-storage-neighbor-definitions.js';
 export * from './openui-spiffe-graphql-storage-neighbor-stdlib.js';
 export * from './bgp-wasm-pii-readreplica-definitions.js';
 export * from './openui-bgp-wasm-pii-readreplica-stdlib.js';
+export * from './raft-vex-rebalance-kvcache-definitions.js';
+export * from './openui-raft-vex-rebalance-kvcache-stdlib.js';

@@ -59,7 +59,8 @@ describe('cross-package design system', () => {
     expect(css).toContain(
       'var(--svadmin-flow-border, var(--border, color-mix(in oklab, CanvasText 14%, Canvas)))',
     );
-    expect(css).toContain('text-align: start;');
+    expect(css).not.toContain('text-align: start;');
+    expect(read('packages/flow/src/components/FlowCanvas.svelte')).toContain('text-start');
   });
 
   it('keeps AI interaction timing shared and reduced-motion controls stationary', () => {

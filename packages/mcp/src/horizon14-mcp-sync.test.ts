@@ -373,5 +373,11 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('@BgpSessionVerdict').components.some((c) => c.name === 'OpenUIBgpWasmPiiReadreplicaStdlib')).toBe(true);
     expect(searchCatalog('@MeanAbsoluteDeviation').components.some((c) => c.name === 'OpenUIBgpWasmPiiReadreplicaStdlib')).toBe(true);
     expect(searchCatalog('AiPromptInjectionFirewallCard').components.some((c) => c.name === 'AiPromptInjectionFirewallCard')).toBe(true);
+    expect(searchCatalog('HostnameInput').components.some((c) => c.name === 'HostnameEnvVarJsonPathAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('EtcdRaftQuorumCard').components.some((c) => c.name === 'RaftVexRebalanceKvcacheWidgets')).toBe(true);
+    expect(searchCatalog('GpuKvCacheEvictionCard').components.some((c) => c.name === 'RaftVexRebalanceKvcacheWidgets')).toBe(true);
+    expect(searchCatalog('@RaftQuorumVerdict').components.some((c) => c.name === 'OpenUIRaftVexRebalanceKvcacheStdlib')).toBe(true);
+    expect(searchCatalog('@WinsorizedMean').components.some((c) => c.name === 'OpenUIRaftVexRebalanceKvcacheStdlib')).toBe(true);
+    expect(searchCatalog('AiSemanticCacheHitCard').components.some((c) => c.name === 'AiSemanticCacheHitCard')).toBe(true);
   });
 });

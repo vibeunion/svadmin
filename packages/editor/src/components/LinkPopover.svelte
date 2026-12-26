@@ -47,7 +47,7 @@
 </script>
 
 <div
-  class="svadmin-link-popover z-50 flex animate-[svadmin-menu-in_0.15s_ease-out] items-center gap-1.5 rounded-lg border border-[var(--editor-border,var(--border))] bg-popover px-2 py-1.5 shadow-popup motion-reduce:animate-none"
+  class="svadmin-link-popover z-50 flex animate-svadmin-menu-in motion-reduce:animate-none items-center gap-1.5 rounded-lg border border-[var(--editor-border,var(--border))] bg-popover px-2 py-1.5 shadow-popup motion-reduce:animate-none"
 >
   <input
     class={EDITOR_LINK_INPUT_CLASS}

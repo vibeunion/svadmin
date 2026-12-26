@@ -87,7 +87,7 @@ describe('R8-2A: Tokens, ThemeProvider, Scroll-Lock & Overlays', () => {
     expect(tokensCss).toContain('--svadmin-duration-1: 0s;');
 
     const primitivesCss = readUiFile('styles/anatomy.css');
-    expect(primitivesCss).toContain('[dir="rtl"] .svadmin-slider__mark {\n  transform: translateX(50%);\n}');
+    expect(primitivesCss).toContain('[dir="rtl"] .svadmin-slider__mark { transform: translateX(50%); }');
     expect(primitivesCss).toContain('.svadmin-dialog-content[data-align-center="false"]:not([data-fullscreen="true"])');
     expect(primitivesCss).not.toContain('.svadmin-sidebar-content-expanded {\n    margin-left:');
 
