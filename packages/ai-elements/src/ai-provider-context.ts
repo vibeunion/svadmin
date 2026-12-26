@@ -55,6 +55,7 @@ export type AIComponentName =
   | 'AiContextWindowIntegrityCard'
   | 'AiStructuredOutputSchemaDriftCard'
   | 'AiReasoningBudgetSpinCard'
+  | 'AiMultiAgentConsensusGuardCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

@@ -77,3 +77,5 @@ export * from './vllm-envoy-cosign-openfga-definitions.js';
 export * from './openui-vllm-envoy-cosign-openfga-stdlib.js';
 export * from './milvus-flink-litellm-falco-definitions.js';
 export * from './openui-milvus-flink-litellm-falco-stdlib.js';
+export * from './qdrant-sglang-linkerd-tetragon-definitions.js';
+export * from './openui-qdrant-sglang-linkerd-tetragon-stdlib.js';

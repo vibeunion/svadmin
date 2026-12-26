@@ -285,7 +285,7 @@
           </div>
         {/snippet}
       </Popover.Trigger>
-      <Popover.Content class="svadmin-date-picker-panel w-auto p-3" align="start">
+      <Popover.Content class="svadmin-date-picker-panel z-80 w-auto p-3" align="start">
         <div class="flex flex-col gap-3 sm:flex-row" lang={activeLocale}>
           {#if effectiveShortcuts.length > 0}
             <aside class="flex flex-col gap-1 border-e border-border pe-2 min-w-24">

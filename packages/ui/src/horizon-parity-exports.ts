@@ -709,3 +709,4 @@ export {
   default as ProFormCspDirectivePolicy,
   type ProFormCspDirectivePolicyProps,
 } from './components/pro-form/ProFormCspDirectivePolicy.svelte';
+export * from './horizon-late-parity-exports.js';

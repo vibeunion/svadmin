@@ -20,6 +20,7 @@ import { renderVaultRedisCephKyvernoWidgetMarkup } from './codegen-vault-redis-c
 import { renderNatsIcebergRayTrivyWidgetMarkup } from './codegen-nats-iceberg-ray-trivy-widgets.js';
 import { renderVllmEnvoyCosignOpenfgaWidgetMarkup } from './codegen-vllm-envoy-cosign-openfga-widgets.js';
 import { renderMilvusFlinkLitellmFalcoWidgetMarkup } from './codegen-milvus-flink-litellm-falco-widgets.js';
+import { renderQdrantSglangLinkerdTetragonWidgetMarkup } from './codegen-qdrant-sglang-linkerd-tetragon-widgets.js';
 import { renderSlsaDlqQuotaSearchWidgetMarkup } from './codegen-slsa-dlq-quota-widgets.js';
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
 import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
@@ -74,6 +75,7 @@ export function renderExtendedSurfaceWidgetMarkup(
     renderVaultRedisCephKyvernoWidgetMarkup(widget, innerIndent, title) ??
     renderNatsIcebergRayTrivyWidgetMarkup(widget, innerIndent, title) ??
     renderVllmEnvoyCosignOpenfgaWidgetMarkup(widget, innerIndent, title) ??
-    renderMilvusFlinkLitellmFalcoWidgetMarkup(widget, innerIndent, title)
+    renderMilvusFlinkLitellmFalcoWidgetMarkup(widget, innerIndent, title) ??
+    renderQdrantSglangLinkerdTetragonWidgetMarkup(widget, innerIndent, title)
   );
 }
