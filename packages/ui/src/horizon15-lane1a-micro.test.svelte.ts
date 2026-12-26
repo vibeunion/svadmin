@@ -165,10 +165,11 @@ describe('Horizon-15 Lane 1A', () => {
     expect(formattedTextarea.container.querySelector('[data-slot="textarea-word-limit"]')?.textContent?.trim()).toBe('5 / 5');
 
     const css = readSource('./styles/anatomy/inputs-and-dialogs.css');
-    expect(css).toContain('background: var(--svadmin-fill-3, var(--muted));');
     expect(css).toContain('border: 0;');
-    expect(css).toContain('[data-slot="input-addon-before"]');
-    expect(css).toContain('[data-slot="input-addon-after"]');
+    expect(readSource('./recipes.ts')).toContain('var(--svadmin-fill-3,var(--muted))');
+    const inputSource = readSource('./components/ui/input/input.svelte');
+    expect(inputSource).toContain('data-slot="input-addon-before"');
+    expect(inputSource).toContain('data-slot="input-addon-after"');
   });
 
   it('supports Alert semantic default icons and closable dismiss callbacks', async () => {

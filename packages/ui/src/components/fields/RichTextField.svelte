@@ -19,7 +19,7 @@
 {#if !text}
   <span class="text-muted-foreground">—</span>
 {:else}
-  <div class="svadmin-rich-text prose prose-sm max-w-none">
+  <div class="text-foreground prose prose-sm max-w-none">
     <p class="whitespace-pre-wrap text-sm leading-relaxed">
       {showFull ? text : display}
     </p>

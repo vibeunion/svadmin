@@ -50,7 +50,7 @@
     maxItems = 0,
     maxCount,
     itemRender,
-    class: className = 'svadmin-breadcrumbs--spaced',
+    class: className = 'mb-4',
   }: {
     items?: BreadcrumbItem[] | undefined;
     routes?: BreadcrumbItem[] | undefined;
@@ -188,7 +188,7 @@
           {/if}
         {/if}
         <Breadcrumb.Item>
-          <span class="svadmin-breadcrumbs__item svadmin-page-enter [animation-duration:0.2s]">
+          <span class="svadmin-breadcrumbs__item animate-[svadmin-page-enter_200ms_ease-out]">
           {#if crumb.hidden}
             <DropdownMenu.Root>
               <DropdownMenu.Trigger

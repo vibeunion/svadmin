@@ -150,8 +150,7 @@ describe('Horizon-14 h14-2: official flat micro-pixels, palette, sticky shadows,
   it('updates modal/alert/sheet footers, palette tokens, tag rules, checkbox, sticky shadows, icon stroke, steppers and tag geometry', () => {
     const selectionCss = readResolvedCssFile(resolve(uiRoot, 'src/styles/anatomy/selection-and-menus.css'));
     expect(readFileSync(resolve(uiRoot, 'src/components/ui/dialog/dialog-header.svelte'), 'utf8')).toContain('[text-align:var(--svadmin-modal-header-align,start)]');
-    expect(selectionCss).toContain('.svadmin-dialog-footer { display: flex; flex-direction: row; justify-content: flex-end; align-items: center; gap: 8px;');
-    expect(selectionCss).toContain('.svadmin-alert-dialog-footer { display: flex; flex-direction: row; justify-content: flex-end; align-items: center; gap: 8px;');
+    expect(selectionCss).toContain('.svadmin-dialog-footer, .svadmin-alert-dialog-footer { display: flex; flex-direction: row; justify-content: flex-end; align-items: center; gap: 8px;');
     expect(selectionCss).toContain('.svadmin-sheet-footer { display: flex; flex-direction: row; justify-content: flex-end; align-items: center; gap: 8px;');
     expect(selectionCss).toContain('[data-slot="tag"][data-color="magenta"]');
     expect(selectionCss).toContain('[data-slot="tag"][data-color="gray"]');

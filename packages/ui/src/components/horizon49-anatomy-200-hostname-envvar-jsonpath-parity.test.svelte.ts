@@ -42,7 +42,8 @@ describe('Horizon-49 Lane 1: 8/8 UI Core CSS <= 250L, Editor/Flow/LayerChart Con
 
     const editorCss = readFileSync(join(repoRoot, 'packages/editor/src/styles/editor.css'), 'utf8');
     expect(editorCss.split('\n').length).toBeLessThanOrEqual(105);
-    expect(editorCss).toContain('--editor-primary: var(--primary);');
+    expect(editorCss).not.toContain('--editor-primary: var(--primary);');
+    expect(editorCss).not.toContain('--editor-border: var(--border);');
 
     const flowCss = readFileSync(join(repoRoot, 'packages/flow/src/flow.css'), 'utf8');
     expect(flowCss.split('\n').length).toBeLessThanOrEqual(45);

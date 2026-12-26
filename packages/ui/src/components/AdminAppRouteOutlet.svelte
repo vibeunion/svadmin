@@ -84,7 +84,7 @@
 </script>
 
 {#key `${resolved.path}:${renderedRoute}:${renderedResourceName ?? ''}:${renderedParams['id'] ?? ''}:${renderedParams['variant'] ?? ''}:${renderedParams['columns'] ?? ''}`}
-  <div class="svadmin-page-enter" data-svadmin-route-boundary={isolateRouteErrors ? 'true' : undefined}>
+  <div class="animate-[svadmin-page-enter_180ms_ease-out]" data-svadmin-route-boundary={isolateRouteErrors ? 'true' : undefined}>
     {#snippet routeOutlet()}
       {#if isBuiltinAdminRoute(renderedRoute)}
         {#await getBuiltinRoutesModule() then builtinRoutesModule}
