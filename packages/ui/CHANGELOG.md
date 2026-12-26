@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.166.0](https://github.com/vibeunion/svadmin/compare/ui-v0.165.0...ui-v0.166.0) (2026-12-26)
+
+
+### 🚀 Features
+
+* **ui,charts,surface,ai-elements,mcp:** Horizon-47 7/7 anatomy &lt;=500L, HttpHeader/Locale/Urn ProForm parity & OpenUI/AI RAG grounding ([#1086](https://github.com/vibeunion/svadmin/issues/1086)) ([84ba087](https://github.com/vibeunion/svadmin/commit/84ba0870c697909a76e3001b68903293cc1d6b41))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/ai-elements bumped to 0.34.0
+    * @svadmin/charts bumped to 0.12.0
+
 ## [0.165.0](https://github.com/vibeunion/svadmin/compare/ui-v0.164.0...ui-v0.165.0) (2026-12-26)
 
 
