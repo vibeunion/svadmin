@@ -72,12 +72,12 @@
 </script>
 
 <section class="svadmin-surface-editor {editorClasses.default}" aria-label={labels.title}>
-  <div data-part="toolbar">
+  <div data-part="toolbar" class="mb-4 flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h3 data-part="title">{labels.title}</h3>
-      <p data-part="status" role="status" aria-live="polite">{status} · {labels.current} {revision.revision}</p>
+      <h3 data-part="title" class="m-0 text-base font-semibold [overflow-wrap:anywhere]">{labels.title}</h3>
+      <p data-part="status" class="mt-1 mb-0 text-sm text-muted-foreground" role="status" aria-live="polite">{status} · {labels.current} {revision.revision}</p>
     </div>
-    <div data-part="actions">
+    <div data-part="actions" class="flex flex-wrap items-center gap-2">
       <button type="button" class={editorButtonClasses.secondary}
         disabled={streaming || applying || !candidate?.ok} aria-pressed={previewing}
         onclick={() => { selectedPreview = previewing ? '' : candidateKey; }}
@@ -89,7 +89,7 @@
     </div>
   </div>
   {#if candidate && !candidate.ok}
-    <div data-part="error" role="alert">
+    <div data-part="error" role="alert" class="mb-4 rounded border border-destructive p-3 text-destructive [overflow-wrap:anywhere]">
       {labels.invalid}
       <ul>{#each candidate.issues as issue, index (`${issue.code}:${issue.path}:${index}`)}
         <li><code>{issue.code}</code>: {issue.message}</li>
@@ -97,9 +97,9 @@
     </div>
   {/if}
   {#if failureKey !== '' && failureKey === candidateKey}
-    <div data-part="error" role="alert">{labels.failed}</div>
+    <div data-part="error" role="alert" class="mb-4 rounded border border-destructive p-3 text-destructive [overflow-wrap:anywhere]">{labels.failed}</div>
   {/if}
-  <div data-part="viewport" data-preview={previewing}>
+  <div data-part="viewport" class="min-w-0" data-preview={previewing}>
     <SurfaceRenderer spec={visibleSpec} {policy} {catalog} {scopeKey} locale={activeLocale}
       {...(dataProvider === undefined ? {} : { dataProvider })} />
   </div>

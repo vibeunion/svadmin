@@ -153,3 +153,17 @@ export {
   type AiRagGroundingPosture,
   type AiRagGroundingSemanticSlot,
 } from './components/AiRagCitationGroundingCard.svelte';
+
+// Horizon-48 Lane 3: pure-Tailwind AiPromptInjectionFirewallCard.
+export {
+  default as AiPromptInjectionFirewallCard,
+  computeAiPromptInjectionSummary,
+  type AiPromptAttackVector,
+  type AiPromptFirewallPosture,
+  type AiPromptFirewallSemanticSlot,
+  type AiPromptInjectionFirewallCardProps,
+  type AiPromptInjectionSummary,
+  type AiPromptInjectionSummaryInput,
+  type AiPromptInspectionSegment,
+  type AiPromptSegmentVerdict,
+} from './components/AiPromptInjectionFirewallCard.svelte';

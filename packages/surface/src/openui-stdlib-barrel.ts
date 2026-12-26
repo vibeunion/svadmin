@@ -35,6 +35,7 @@ import { BUILTIN_COST_ZT_SUNSET_CDC_STDLIB_FUNCTIONS } from './openui-cost-zt-su
 import { BUILTIN_EGRESS_LOCK_CARBON_STDLIB_FUNCTIONS } from './openui-egress-lock-carbon-stdlib.js';
 import { BUILTIN_PARTITION_PDB_COMMITMENT_STDLIB_FUNCTIONS } from './openui-partition-pdb-oauth-commitment-stdlib.js';
 import { BUILTIN_SPIFFE_GRAPHQL_STORAGE_NEIGHBOR_STDLIB_FUNCTIONS } from './openui-spiffe-graphql-storage-neighbor-stdlib.js';
+import { BUILTIN_BGP_WASM_PII_READREPLICA_STDLIB_FUNCTIONS } from './openui-bgp-wasm-pii-readreplica-stdlib.js';
 
 export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] = [
   ...BUILTIN_ANALYTICS_FUNCTIONS,
@@ -69,4 +70,5 @@ export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] 
   ...BUILTIN_EGRESS_LOCK_CARBON_STDLIB_FUNCTIONS,
   ...BUILTIN_PARTITION_PDB_COMMITMENT_STDLIB_FUNCTIONS,
   ...BUILTIN_SPIFFE_GRAPHQL_STORAGE_NEIGHBOR_STDLIB_FUNCTIONS,
+  ...BUILTIN_BGP_WASM_PII_READREPLICA_STDLIB_FUNCTIONS,
 ];

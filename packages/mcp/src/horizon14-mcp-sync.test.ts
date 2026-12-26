@@ -365,5 +365,13 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('@SpiffeTrustVerdict').components.some((c) => c.name === 'OpenUISpiffeGraphqlStorageNeighborStdlib')).toBe(true);
     expect(searchCatalog('@JainsFairnessIndex').components.some((c) => c.name === 'OpenUISpiffeGraphqlStorageNeighborStdlib')).toBe(true);
     expect(searchCatalog('AiRagCitationGroundingCard').components.some((c) => c.name === 'AiRagCitationGroundingCard')).toBe(true);
+    expect(searchCatalog('MimeTypeInput').components.some((c) => c.name === 'MimeHashDigestCurrencyAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('ProFormHashDigest').components.some((c) => c.name === 'MimeHashDigestCurrencyAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('ProFormCurrencyCode').components.some((c) => c.name === 'MimeHashDigestCurrencyAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('BgpRouteHealthCard').components.some((c) => c.name === 'BgpWasmPiiReadreplicaWidgets')).toBe(true);
+    expect(searchCatalog('ReadReplicaRoutingCard').components.some((c) => c.name === 'BgpWasmPiiReadreplicaWidgets')).toBe(true);
+    expect(searchCatalog('@BgpSessionVerdict').components.some((c) => c.name === 'OpenUIBgpWasmPiiReadreplicaStdlib')).toBe(true);
+    expect(searchCatalog('@MeanAbsoluteDeviation').components.some((c) => c.name === 'OpenUIBgpWasmPiiReadreplicaStdlib')).toBe(true);
+    expect(searchCatalog('AiPromptInjectionFirewallCard').components.some((c) => c.name === 'AiPromptInjectionFirewallCard')).toBe(true);
   });
 });

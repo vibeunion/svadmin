@@ -36,6 +36,7 @@ import { costZtSunsetCdcWidgetDefinitions } from './cost-zt-sunset-cdc-definitio
 import { egressFlagLockCarbonWidgetDefinitions } from './egress-flag-lock-carbon-definitions.js';
 import { partitionPdbOauthCommitmentWidgetDefinitions } from './partition-pdb-oauth-commitment-definitions.js';
 import { spiffeGraphqlStorageNeighborWidgetDefinitions } from './spiffe-graphql-storage-neighbor-definitions.js';
+import { bgpWasmPiiReadreplicaWidgetDefinitions } from './bgp-wasm-pii-readreplica-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -365,6 +366,7 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...egressFlagLockCarbonWidgetDefinitions,
     ...partitionPdbOauthCommitmentWidgetDefinitions,
     ...spiffeGraphqlStorageNeighborWidgetDefinitions,
+    ...bgpWasmPiiReadreplicaWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {

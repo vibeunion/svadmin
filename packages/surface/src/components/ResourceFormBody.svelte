@@ -73,7 +73,7 @@
       <p role="status" data-workflow-status={p.status}>{labels[p.status]}</p>
       <strong>{p.actionLabel}</strong>
       <details><summary>{labels.args}</summary><pre class="max-h-64 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere]">{JSON.stringify(p.args, null, 2)}</pre></details>
-      <div data-part="actions">
+      <div data-part="actions" class="mt-2 flex flex-wrap items-center gap-2">
         {#if p.status === 'pending' && p.approval === 'confirm'}
           <button class={editorButtonClasses.secondary} disabled={formState.busy || !scope.enabled} onclick={() => controller.confirm()}>{labels.confirm}</button>
         {/if}
