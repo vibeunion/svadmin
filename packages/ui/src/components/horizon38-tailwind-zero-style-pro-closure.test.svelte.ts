@@ -114,7 +114,12 @@ describe('Horizon-38 Lane 1: 100% Non-Engine Zero-<style> @svadmin/ui Closure, E
     );
     expect(aiComponentsCss.split('\n').length).toBeLessThanOrEqual(275);
     expect(aiComponentsCss).not.toMatch(HEX_OR_RGB_RE);
-    expect(aiComponentsCss).toContain('var(--svadmin-motion-fast, 150ms)');
+    expect(aiComponentsCss).toContain('@keyframes svadmin-ai-connection-dash');
+    const connectionSrc = readFileSync(
+      resolve(REPO_ROOT, 'packages/ai-elements/src/components/connection/Connection.svelte'),
+      'utf8',
+    );
+    expect(connectionSrc).toContain('motion-safe:animate-[svadmin-ai-connection-dash_0.8s_linear_infinite]');
   });
 
   it('exports ProList at root and renders TableDropdown, ProFormOtp, ProFormTags, and ProFormTransfer with full interactive behavior', async () => {

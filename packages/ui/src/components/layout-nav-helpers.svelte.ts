@@ -182,7 +182,7 @@ export function isHorizontalScrollableTarget(target: EventTarget | null): boolea
   if (!(target instanceof Element)) return false;
   return Boolean(
     target.closest(
-      '[data-slot="table-container"], [data-slot="data-table-shell-viewport"], .svadmin-table-container, .svadmin-scroll-area-horizontal, .svadmin-grouped-table, .svadmin-top-navigation, [role="tablist"], input, textarea, select, [data-slot="slider"]',
+      '[data-slot="table-container"], [data-slot="data-table-shell-viewport"], .svadmin-table-container, [data-slot="scroll-area-viewport"][data-orientation="horizontal"], .svadmin-grouped-table, .svadmin-top-navigation, [role="tablist"], input, textarea, select, [data-slot="slider"]',
     ),
   );
 }

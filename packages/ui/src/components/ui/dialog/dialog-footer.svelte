@@ -18,7 +18,7 @@
 <div
 	bind:this={ref}
 	data-slot="dialog-footer"
-	class={cn("svadmin-dialog-footer shrink-0", className)}
+	class={cn("svadmin-dialog-footer m-0 flex shrink-0 flex-row items-center justify-end gap-2 rounded-none border-t border-border bg-transparent px-5 py-4", className)}
 	{...restProps}
 >
 	{@render children?.()}

@@ -8,7 +8,7 @@
 
 <ol
   data-slot="breadcrumb-list"
-  class={cn("svadmin-breadcrumb-list", className)}
+  class={cn("svadmin-breadcrumb-list flex flex-wrap items-center gap-0 text-[length:var(--svadmin-text-body)] leading-6 break-words text-muted-foreground", className)}
   {...restProps}
 >
   {@render children?.()}

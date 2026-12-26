@@ -290,3 +290,96 @@ export {
 } from './components/pro-form/ProFormSlug.svelte';
 export { default as ProFormNumber } from './components/pro-form/ProFormDigit.svelte';
 export { default as ProFormUpload } from './components/pro-form/ProFormUploadButton.svelte';
+
+// Horizon-46 Enterprise UI & ProForm parity exports (PortRangeInput, TimezoneInput, RegexPatternInput, ProFormPortRange, ProFormTimezone, ProFormRegex & root ProFormOtp/Pin/Tags/TagInput/Transfer parity)
+export {
+  default as PortRangeInput,
+  DEFAULT_PORT_RANGE_PRESETS,
+  parsePortRangeSpec,
+  type ParsePortRangeOptions,
+  type PortRangeInputProps,
+  type PortRangePresetOption,
+  type PortRangeTier,
+  type PortRangeValidationResult,
+  type PortTransportProtocol,
+} from './components/PortRangeInput.svelte';
+export {
+  default as TimezoneInput,
+  DEFAULT_IANA_TIMEZONE_PRESETS,
+  validateIanaTimezone,
+  type TimezoneInputProps,
+  type TimezonePresetOption,
+  type TimezoneValidationResult,
+} from './components/TimezoneInput.svelte';
+export {
+  default as RegexPatternInput,
+  DEFAULT_REGEX_PATTERN_PRESETS,
+  analyzeRegexPatternSafety,
+  type RegexPatternInputProps,
+  type RegexPatternPresetOption,
+  type RegexSafetyAnalysisResult,
+  type RegexSafetyPosture,
+} from './components/RegexPatternInput.svelte';
+export {
+  default as ProFormPortRange,
+  type ProFormPortRangeProps,
+} from './components/pro-form/ProFormPortRange.svelte';
+export {
+  default as ProFormTimezone,
+  type ProFormTimezoneProps,
+} from './components/pro-form/ProFormTimezone.svelte';
+export {
+  default as ProFormRegex,
+  type ProFormRegexProps,
+} from './components/pro-form/ProFormRegex.svelte';
+export {
+  default as ProFormOtp,
+  default as ProFormPin,
+} from './components/pro-form/ProFormOtp.svelte';
+export {
+  default as ProFormTags,
+  default as ProFormTagInput,
+} from './components/pro-form/ProFormTags.svelte';
+export { default as ProFormTransfer } from './components/pro-form/ProFormTransfer.svelte';
+export {
+  default as HttpHeaderInput,
+  DEFAULT_HTTP_HEADER_PRESETS,
+  isSensitiveHttpHeaderName,
+  validateHttpHeadersList,
+  validateHttpHeadersMap,
+  type HttpHeaderEntry,
+  type HttpHeaderInputProps,
+  type HttpHeaderPresetOption,
+  type HttpHeaderSecurityPosture,
+  type HttpHeaderValidationResult,
+} from './components/HttpHeaderInput.svelte';
+export {
+  default as LocaleCodeInput,
+  DEFAULT_BCP47_LOCALE_PRESETS,
+  validateBcp47LocaleTag,
+  type LocaleCodeInputProps,
+  type LocaleCodePresetOption,
+  type LocaleValidationResult,
+  type LocaleWritingDirection,
+} from './components/LocaleCodeInput.svelte';
+export {
+  default as UrnResourceInput,
+  DEFAULT_URN_RESOURCE_PRESETS,
+  parseUrnResourceIdentifier,
+  type UrnBlastRadiusTier,
+  type UrnResourceInputProps,
+  type UrnResourcePresetOption,
+  type UrnResourceValidationResult,
+} from './components/UrnResourceInput.svelte';
+export {
+  default as ProFormHttpHeaders,
+  type ProFormHttpHeadersProps,
+} from './components/pro-form/ProFormHttpHeaders.svelte';
+export {
+  default as ProFormLocaleCode,
+  type ProFormLocaleCodeProps,
+} from './components/pro-form/ProFormLocaleCode.svelte';
+export {
+  default as ProFormUrnResource,
+  type ProFormUrnResourceProps,
+} from './components/pro-form/ProFormUrnResource.svelte';

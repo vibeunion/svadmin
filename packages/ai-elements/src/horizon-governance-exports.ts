@@ -126,3 +126,30 @@ export {
   type AiToolPermissionSummaryInput,
   type AiToolResourceDomain,
 } from './components/AiToolPermissionScopeCard.svelte';
+
+// Horizon-46 Lane 3: pure-Tailwind AiEvalRegressionGateCard.
+export {
+  default as AiEvalRegressionGateCard,
+  computeAiEvalRegressionSummary,
+  type AiEvalBenchmarkSuite,
+  type AiEvalDimension,
+  type AiEvalRegressionGateCardProps,
+  type AiEvalRegressionSemanticSlot,
+  type AiEvalRegressionSummary,
+  type AiEvalRegressionSummaryInput,
+  type AiEvalReleasePosture,
+  type AiEvalSuiteVerdict,
+} from './components/AiEvalRegressionGateCard.svelte';
+
+// Horizon-47 Lane 3: pure-Tailwind AiRagCitationGroundingCard.
+export {
+  default as AiRagCitationGroundingCard,
+  computeAiRagCitationGroundingSummary,
+  type AiRagCitationGroundingCardProps,
+  type AiRagCitationGroundingSummary,
+  type AiRagCitationGroundingSummaryInput,
+  type AiRagClaimAttribution,
+  type AiRagEntailmentVerdict,
+  type AiRagGroundingPosture,
+  type AiRagGroundingSemanticSlot,
+} from './components/AiRagCitationGroundingCard.svelte';

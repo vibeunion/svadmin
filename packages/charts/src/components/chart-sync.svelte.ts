@@ -215,6 +215,42 @@ export function getChartSyncGroup(syncId: string | undefined): ChartSyncGroupCon
   }
 }
 
+export function publishSyncBrush(
+  group: ChartSyncGroupController | null,
+  sourceId: string,
+  range: readonly [number, number] | null,
+  labels?: readonly string[],
+): void {
+  if (!group) return;
+  if (range === null) {
+    group.publishBrush({ sourceId, range: null, startLabel: null, endLabel: null });
+    return;
+  }
+  const [first, second] = range;
+  const lo = Math.min(first, second);
+  const hi = Math.max(first, second);
+  group.publishBrush({
+    sourceId,
+    range: [lo, hi],
+    startLabel: labels?.[lo] ?? null,
+    endLabel: labels?.[hi] ?? null,
+  });
+}
+
+export function resolveSyncedBrushRange(
+  group: ChartSyncGroupController | null,
+  sourceId: string,
+  length: number,
+): [number, number] | null {
+  if (!group || length < 2) return null;
+  const brush = group.current.brush;
+  if (!brush?.range || brush.sourceId === sourceId) return null;
+  const maxIndex = length - 1;
+  const lo = Math.max(0, Math.min(maxIndex, Math.round(Math.min(brush.range[0], brush.range[1]))));
+  const hi = Math.max(0, Math.min(maxIndex, Math.round(Math.max(brush.range[0], brush.range[1]))));
+  return hi > lo ? [lo, hi] : null;
+}
+
 export interface GappedPlotPoint {
   readonly x: number;
   readonly y: number;

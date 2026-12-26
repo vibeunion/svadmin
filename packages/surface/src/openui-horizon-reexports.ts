@@ -1,5 +1,5 @@
 /**
- * Consolidated Horizon-20..45 OpenUI widget definition & zero-eval stdlib re-exports,
+ * Consolidated Horizon-20..46 OpenUI widget definition & zero-eval stdlib re-exports,
  * keeping `packages/surface/src/openui.ts` modular and comfortably below 800 lines.
  */
 
@@ -57,3 +57,7 @@ export * from './cost-zt-sunset-cdc-definitions.js';
 export * from './openui-cost-zt-sunset-cdc-stdlib.js';
 export * from './egress-flag-lock-carbon-definitions.js';
 export * from './openui-egress-lock-carbon-stdlib.js';
+export * from './partition-pdb-oauth-commitment-definitions.js';
+export * from './openui-partition-pdb-oauth-commitment-stdlib.js';
+export * from './spiffe-graphql-storage-neighbor-definitions.js';
+export * from './openui-spiffe-graphql-storage-neighbor-stdlib.js';

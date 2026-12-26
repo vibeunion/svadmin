@@ -13,7 +13,7 @@ describe('ApiPlayground Component', () => {
 
     const root = container.querySelector('[data-svadmin-component="ApiPlayground"]');
     expect(root).toBeTruthy();
-    expect(container.textContent).toContain('API 快捷调试工作台');
+    expect(container.textContent).toContain('API Request Playground');
     expect(container.textContent).toContain('curl -X GET "/api/v1/orders"');
   });
 
@@ -33,7 +33,7 @@ describe('ApiPlayground Component', () => {
     });
 
     const sendBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('发送请求')
+      b.textContent?.includes('Send Request')
     );
     expect(sendBtn).toBeTruthy();
     if (sendBtn) {

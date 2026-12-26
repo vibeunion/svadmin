@@ -491,7 +491,7 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
     evidence: [
       { file: 'packages/ui/src/styles/component-tokens.css', contains: '--svadmin-table-header-bg' },
       { file: 'packages/ui/src/styles/anatomy.css', contains: './anatomy/shell-and-panels.css' },
-      { file: 'packages/ui/src/styles/anatomy/shell-and-panels.css', contains: '.svadmin-toast-item' },
+      { file: 'packages/ui/src/components/Toast.svelte', contains: 'svadmin-toast-item' },
       { file: 'packages/ui/src/components/QueryFilter.svelte', contains: 'actionsLayout' },
       { file: 'packages/ui/src/components/FileUpload.svelte', contains: 'picture-circle' },
       { file: 'packages/ui/src/components/NotificationHost.svelte', contains: 'data-svadmin-notification-progress' },

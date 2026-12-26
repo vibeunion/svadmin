@@ -9,6 +9,11 @@
     type ChartBrushContextValue,
   } from '../components/chart-config.js';
   import { clampBrushRange, type ChartDir } from '../components/chart-core-helpers.js';
+  import {
+    getChartSyncGroup,
+    publishSyncBrush,
+    resolveSyncedBrushRange,
+  } from '../components/chart-sync.svelte.js';
   import ChartStatusState from '../components/ChartStatusState.svelte';
   import ChartExportToolbar from '../components/ChartExportToolbar.svelte';
   import ChartDataTable from '../components/ChartDataTable.svelte';
@@ -39,8 +44,10 @@
     exportFilename?: string | undefined;
     showDataTable?: boolean | undefined;
     showBrush?: boolean | undefined;
+    brush?: boolean | undefined;
     brushRange?: [number, number] | null | undefined;
     onBrushChange?: ((range: [number, number] | null) => void) | undefined;
+    syncId?: string | undefined;
     data?: Record<string, unknown>[] | undefined;
     columns?: LayerChartColumn[] | undefined;
     dir?: ChartDir | undefined;
@@ -54,7 +61,14 @@
     locale?: string | undefined;
     class?: string | undefined;
     style?: string | undefined;
-    children?: Snippet<[{ chartId: string; gradientId: string; clipId: string; isDark: boolean; visibleData: Record<string, unknown>[] }]>;
+    children?: Snippet<[{
+      chartId: string;
+      gradientId: string;
+      clipId: string;
+      isDark: boolean;
+      visibleData: Record<string, unknown>[];
+      setBrushRange: (next: [number, number] | null) => void;
+    }]>;
   }
 
   const uid = $props.id();
@@ -71,8 +85,10 @@
     exportFilename = 'layer-chart',
     showDataTable = false,
     showBrush = false,
+    brush = false,
     brushRange: brushRangeProp,
     onBrushChange,
+    syncId,
     data = [],
     columns,
     dir,
@@ -97,13 +113,15 @@
   const chartId = $derived(sanitizeChartCssKey(id ?? `svadmin-lc-${uid}`));
   const gradientId = $derived(`${chartId}-gradient`);
   const clipId = $derived(`${chartId}-clip`);
+  const syncGroup = $derived(getChartSyncGroup(syncId));
   let detectedDark = $state(detectDarkScheme());
   const isDark = $derived(
     theme ? theme === 'dark' : colorScheme ? colorScheme === 'dark' : detectedDark,
   );
 
+  const syncedBrushRange = $derived(resolveSyncedBrushRange(syncGroup, chartId, data.length));
   const activeBrushRange = $derived<[number, number] | null>(
-    brushRangeProp !== undefined ? brushRangeProp : internalBrushRange,
+    brushRangeProp !== undefined ? brushRangeProp : (internalBrushRange ?? syncedBrushRange),
   );
   const visibleData = $derived.by(() => {
     if (!activeBrushRange || data.length === 0) return data;
@@ -115,6 +133,7 @@
     const normalized = next && data.length > 0 ? clampBrushRange(next, data.length) : next;
     internalBrushRange = normalized;
     onBrushChange?.(normalized);
+    publishSyncBrush(syncGroup, chartId, normalized, brushLabels);
   }
 
   $effect(() => {
@@ -214,12 +233,14 @@
 <div
   bind:this={containerEl}
   class={cn(
-    'svadmin-layerchart-container lc-root-container flex flex-col gap-2',
+    'svadmin-layerchart-container lc-root-container relative flex w-full min-w-0 flex-col gap-2 text-card-foreground',
     bordered && 'rounded-lg border border-border bg-card p-4 shadow-xs',
     className,
   )}
   data-svadmin-component="LayerChartContainer"
   data-chart={chartId}
+  data-sync-id={syncId || undefined}
+  data-brush={brush ? 'true' : undefined}
   data-color-scheme={isDark ? 'dark' : 'light'}
   data-theme={isDark ? 'dark' : 'light'}
   data-chart-dir={dir}
@@ -268,8 +289,8 @@
   {:else if tableOpen && tableRows.length > 0}
     <ChartDataTable caption={title} columns={tableColumns} rows={tableRows} {locale} visible={true} />
   {:else}
-    {@render children?.({ chartId, gradientId, clipId, isDark, visibleData })}
-    {#if showBrush && data.length > 2 && innerSliderCount === 0}
+    {@render children?.({ chartId, gradientId, clipId, isDark, visibleData, setBrushRange: updateBrushRange })}
+    {#if (showBrush || brush) && data.length > 2 && innerSliderCount === 0}
       <ChartDataZoomSlider
         totalCount={data.length}
         range={activeBrushRange ?? [0, data.length - 1]}

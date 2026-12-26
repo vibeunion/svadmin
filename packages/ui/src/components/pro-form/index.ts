@@ -76,3 +76,12 @@ export { default as ProFormEndpoint, type ProFormEndpointProps } from './ProForm
 export { default as ProFormSlug, type ProFormSlugProps } from './ProFormSlug.svelte';
 export { default as ProFormNumber } from './ProFormDigit.svelte';
 export { default as ProFormUpload } from './ProFormUploadButton.svelte';
+export { default as ProFormPortRange, type ProFormPortRangeProps } from './ProFormPortRange.svelte';
+export { default as ProFormTimezone, type ProFormTimezoneProps } from './ProFormTimezone.svelte';
+export { default as ProFormRegex, type ProFormRegexProps } from './ProFormRegex.svelte';
+export { default as ProFormOtp, default as ProFormPin } from './ProFormOtp.svelte';
+export { default as ProFormTags, default as ProFormTagInput } from './ProFormTags.svelte';
+export { default as ProFormTransfer } from './ProFormTransfer.svelte';
+export { default as ProFormHttpHeaders, type ProFormHttpHeadersProps } from './ProFormHttpHeaders.svelte';
+export { default as ProFormLocaleCode, type ProFormLocaleCodeProps } from './ProFormLocaleCode.svelte';
+export { default as ProFormUrnResource, type ProFormUrnResourceProps } from './ProFormUrnResource.svelte';

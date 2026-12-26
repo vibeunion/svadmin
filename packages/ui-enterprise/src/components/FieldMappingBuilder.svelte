@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useTranslation } from '@svadmin/core/i18n';
   import { ArrowRight, Sparkles, AlertCircle, CheckCircle2, RotateCcw, Link2, Eye, EyeOff } from '@lucide/svelte';
   import { cn } from '../utils.js';
 
@@ -55,6 +56,8 @@
 
   let internalRules = $state<FieldMappingRule[]>([]);
   let showPreview = $state(false);
+  const i18n = useTranslation();
+  const isZh = $derived(i18n.locale.startsWith('zh'));
 
   // 辅助函数：标准化字段名称以进行模糊智能识别
   function normalizeKey(str: string): string {
@@ -207,9 +210,11 @@
         <Link2 class="h-5 w-5" />
       </div>
       <div>
-        <h3 class="text-sm font-semibold tracking-tight">字段映射与转换规则</h3>
+        <h3 class="text-sm font-semibold tracking-tight">
+          {isZh ? '字段映射与转换规则' : 'Field Mapping & Transforms'}
+        </h3>
         <p class="text-xs text-muted-foreground">
-          将导入文件或三方源字段映射至本系统目标数据模型
+          {isZh ? '将导入文件或三方源字段映射至本系统目标数据模型' : 'Map source fields from imported files or integrations to target schema'}
         </p>
       </div>
     </div>
@@ -225,10 +230,18 @@
       >
         {#if stats.isValid}
           <CheckCircle2 class="h-3.5 w-3.5" />
-          <span>必填字段均已映射 ({stats.mappedCount}/{stats.totalTargets})</span>
+          <span>
+            {isZh
+              ? `必填字段均已映射 (${stats.mappedCount}/${stats.totalTargets})`
+              : `All required mapped (${stats.mappedCount}/${stats.totalTargets})`}
+          </span>
         {:else}
           <AlertCircle class="h-3.5 w-3.5" />
-          <span>尚有 {stats.missingRequired} 个必填项未映射</span>
+          <span>
+            {isZh
+              ? `尚有 ${stats.missingRequired} 个必填项未映射`
+              : `${stats.missingRequired} required field(s) unmapped`}
+          </span>
         {/if}
       </div>
 
@@ -240,10 +253,10 @@
         >
           {#if showPreview}
             <EyeOff class="h-3.5 w-3.5" />
-            <span>隐藏推演</span>
+            <span>{isZh ? '隐藏推演' : 'Hide Preview'}</span>
           {:else}
             <Eye class="h-3.5 w-3.5" />
-            <span>实时推演</span>
+            <span>{isZh ? '实时推演' : 'Live Preview'}</span>
           {/if}
         </button>
       {/if}
@@ -255,7 +268,7 @@
         onclick={handleAutoMatch}
       >
         <Sparkles class="h-3.5 w-3.5" />
-        <span>智能自动匹配</span>
+        <span>{isZh ? '智能自动匹配' : 'Auto Match'}</span>
       </button>
 
       <button
@@ -263,10 +276,10 @@
         disabled={disabled}
         class="flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1 text-xs text-muted-foreground hover:bg-muted disabled:opacity-50"
         onclick={handleResetAll}
-        title="清空全部映射"
+        title={isZh ? '清空全部映射' : 'Clear all mappings'}
       >
         <RotateCcw class="h-3.5 w-3.5" />
-        <span>重置</span>
+        <span>{isZh ? '重置' : 'Reset'}</span>
       </button>
     </div>
   </div>
@@ -274,10 +287,10 @@
   <!-- 映射主列表 -->
   <div class="divide-y divide-border/40">
     <div class="grid grid-cols-12 gap-3 bg-muted/40 px-4 py-2 text-xs font-medium text-muted-foreground">
-      <div class="col-span-4">目标模型字段 (Target Schema)</div>
-      <div class="col-span-1 text-center">关联</div>
-      <div class="col-span-4">导入数据源字段 (Source Field)</div>
-      <div class="col-span-3">清洗与转换 (Transform)</div>
+      <div class="col-span-4">{isZh ? '目标模型字段' : 'Target Schema'}</div>
+      <div class="col-span-1 text-center">{isZh ? '关联' : 'Link'}</div>
+      <div class="col-span-4">{isZh ? '导入数据源字段' : 'Source Field'}</div>
+      <div class="col-span-3">{isZh ? '清洗与转换' : 'Transform'}</div>
     </div>
 
     {#each targetFields as target (target.name)}
@@ -296,7 +309,9 @@
             <span class="font-medium text-foreground">{target.label}</span>
             <code class="rounded bg-muted px-1 py-0.5 text-[11px] text-muted-foreground">{target.name}</code>
             {#if target.required}
-              <span class="rounded bg-destructive/10 px-1 py-0.2 text-[10px] font-semibold text-destructive">必填</span>
+              <span class="rounded bg-destructive/10 px-1 py-0.2 text-[10px] font-semibold text-destructive">
+                {isZh ? '必填' : 'Required'}
+              </span>
             {/if}
           </div>
           {#if target.description}
@@ -319,7 +334,7 @@
               isMissingRequired ? 'border-warning ring-1 ring-warning/30' : ''
             )}
           >
-            <option value="">-- 未映射 (使用空值或回退值) --</option>
+            <option value="">{isZh ? '-- 未映射 (使用空值或回退值) --' : '-- Unmapped (Empty or Fallback) --'}</option>
             {#each sourceFields as source (source.name)}
               <option value={source.name}>
                 {source.label ? `${source.label} (${source.name})` : source.name}
@@ -334,21 +349,21 @@
             disabled={disabled}
             value={rule?.transform ?? 'direct'}
             onchange={(e) => updateRule(target.name, { transform: e.currentTarget.value as TransformType })}
-            class="svadmin-select svadmin-select--inline h-9 w-28 text-xs"
+            class="svadmin-select h-9 w-28 text-xs"
           >
-            <option value="direct">直接映射</option>
-            <option value="trim">去除前后空格</option>
-            <option value="uppercase">全大写</option>
-            <option value="lowercase">全小写</option>
-            <option value="number">转为数值</option>
-            <option value="fallback">固定回退值</option>
+            <option value="direct">{isZh ? '直接映射' : 'Direct'}</option>
+            <option value="trim">{isZh ? '去除前后空格' : 'Trim'}</option>
+            <option value="uppercase">{isZh ? '全大写' : 'Uppercase'}</option>
+            <option value="lowercase">{isZh ? '全小写' : 'Lowercase'}</option>
+            <option value="number">{isZh ? '转为数值' : 'To Number'}</option>
+            <option value="fallback">{isZh ? '固定回退值' : 'Fixed Fallback'}</option>
           </select>
 
           {#if rule?.transform === 'fallback' || !rule?.sourceField}
             <input
               type="text"
               disabled={disabled}
-              placeholder="默认回退值"
+              placeholder={isZh ? '默认回退值' : 'Default fallback'}
               value={rule?.fallbackValue ?? ''}
               oninput={(e) => updateRule(target.name, { fallbackValue: e.currentTarget.value })}
               class="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
@@ -363,8 +378,12 @@
   {#if showPreview && transformedSamples.length > 0}
     <div class="border-t border-border/80 bg-muted/20 p-4">
       <div class="mb-2 flex items-center justify-between">
-        <span class="text-xs font-semibold text-foreground">目标数据样本推演结果 (前 3 条)</span>
-        <span class="text-[11px] text-muted-foreground">根据当前映射及清洗规则实时计算</span>
+        <span class="text-xs font-semibold text-foreground">
+          {isZh ? '目标数据样本推演结果 (前 3 条)' : 'Sample Transform Preview (First 3 Rows)'}
+        </span>
+        <span class="text-[11px] text-muted-foreground">
+          {isZh ? '根据当前映射及清洗规则实时计算' : 'Computed in real time from active mapping rules'}
+        </span>
       </div>
       <div class="overflow-x-auto rounded-lg border border-border/60 bg-background">
         <table class="w-full text-start text-xs">

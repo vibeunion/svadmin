@@ -47,15 +47,6 @@
     --lc-tooltip-shadow: var(--svadmin-shadow-popup, 0 6px 16px color-mix(in oklab, CanvasText 36%, transparent));
   }
 
-  .svadmin-layerchart-container {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    min-width: 0;
-    color: var(--card-foreground, CanvasText);
-  }
-
   .svadmin-layerchart-container .lc-axis text {
     fill: var(--lc-axis-tick-color);
     font-size: 0.6875rem;

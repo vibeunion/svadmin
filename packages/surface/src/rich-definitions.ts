@@ -34,6 +34,8 @@ import { indexShadowDriftDrWidgetDefinitions } from './index-shadow-drift-dr-def
 import { slsaDlqQuotaSearchWidgetDefinitions } from './slsa-dlq-quota-search-definitions.js';
 import { costZtSunsetCdcWidgetDefinitions } from './cost-zt-sunset-cdc-definitions.js';
 import { egressFlagLockCarbonWidgetDefinitions } from './egress-flag-lock-carbon-definitions.js';
+import { partitionPdbOauthCommitmentWidgetDefinitions } from './partition-pdb-oauth-commitment-definitions.js';
+import { spiffeGraphqlStorageNeighborWidgetDefinitions } from './spiffe-graphql-storage-neighbor-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -361,6 +363,8 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...slsaDlqQuotaSearchWidgetDefinitions,
     ...costZtSunsetCdcWidgetDefinitions,
     ...egressFlagLockCarbonWidgetDefinitions,
+    ...partitionPdbOauthCommitmentWidgetDefinitions,
+    ...spiffeGraphqlStorageNeighborWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {

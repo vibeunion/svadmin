@@ -191,7 +191,10 @@ def declaration(tokens: list[tuple[str, str]], name: str, *, recipe: bool = Fals
                 value = obj(depth + 1)
             else:
                 kind, value = take()
-                require(kind == 'string', name, '只支持字符串 token；表达式需显式适配')
+                if kind == 'id' and value in ('true', 'false'):
+                    value = value == 'true'
+                else:
+                    require(kind == 'string', name, '只支持字符串 token；表达式需显式适配')
             result[key] = value
             require(pos < len(tokens), name, '声明未闭合')
             if tokens[pos] == ('sym', '}'):
@@ -353,16 +356,22 @@ def validate_sources(contract: dict, root: Path) -> None:
                 f'[--svadmin-status-color:var({mappings["colors"][name]})]',
                 f'colors.{name}', '状态 recipe 绑定漂移')
     badge = css_rule(css, ':is([data-slot="badge"], .svadmin-badge).svadmin-badge', within=('@layer components',))
-    card = css_rule(css, '.svadmin-card', within=('@layer components',))
+    card_recipe = declaration(recipes, 'cardRecipeStyles', recipe=True)
+    card_root = set(binding(card_recipe, 'slots', 'root').split())
+    spacing_classes = {'gap-1': '0.25rem', 'gap-3': '0.75rem', 'gap-4': '1rem', 'gap-5': '1.25rem'}
+    font_size_classes = {'text-xs': '0.75rem', 'text-sm': '0.875rem'}
+    card_gaps = {spacing_classes[token] for token in card_root & spacing_classes.keys()}
+    card_font_sizes = {font_size_classes[token] for token in card_root & font_size_classes.keys()}
     require(badge.get('gap') == mappings['spacing']['xs'], 'spacing.xs', '契约与源码尺度不一致')
-    require(card.get('gap') == mappings['spacing']['md'], 'spacing.md', '契约与源码尺度不一致')
+    require(card_gaps == {mappings['spacing']['md']}, 'spacing.md', '契约与源码尺度不一致')
     classes = binding(surface, 'slots', 'state').split()
     bindings = [item for item in classes if item.startswith('[--svadmin-metric-state-padding:')]
     require(bindings == [f'[--svadmin-metric-state-padding:{mappings["spacing"]["lg"]}]'],
             'spacing.lg', '契约与源码尺度不一致')
-    for size, origin in (('compact', badge), ('body', card)):
-        require(origin.get('font-size') == mappings['fontSizes'][size],
-                f'fontSizes.{size}', '契约与源码字号不一致')
+    require(badge.get('font-size') == mappings['fontSizes']['compact'],
+            'fontSizes.compact', '契约与源码字号不一致')
+    require(card_font_sizes == {mappings['fontSizes']['body']},
+            'fontSizes.body', '契约与源码字号不一致')
     exported = tokenize(_source(root, source['componentIndexPath']))
     for name, item in contract['components'].items():
         prefix = [('id', 'export'), ('sym', '{'), ('id', 'default'), ('id', 'as'),

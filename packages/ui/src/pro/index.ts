@@ -403,5 +403,63 @@ export {
   type SlugValidationOptions,
   type SlugValidationResult,
 } from '../components/SlugInput.svelte';
+export {
+  default as PortRangeInput,
+  DEFAULT_PORT_RANGE_PRESETS,
+  parsePortRangeSpec,
+  type ParsePortRangeOptions,
+  type PortRangeInputProps,
+  type PortRangePresetOption,
+  type PortRangeTier,
+  type PortRangeValidationResult,
+  type PortTransportProtocol,
+} from '../components/PortRangeInput.svelte';
+export {
+  default as TimezoneInput,
+  DEFAULT_IANA_TIMEZONE_PRESETS,
+  validateIanaTimezone,
+  type TimezoneInputProps,
+  type TimezonePresetOption,
+  type TimezoneValidationResult,
+} from '../components/TimezoneInput.svelte';
+export {
+  default as RegexPatternInput,
+  DEFAULT_REGEX_PATTERN_PRESETS,
+  analyzeRegexPatternSafety,
+  type RegexPatternInputProps,
+  type RegexPatternPresetOption,
+  type RegexSafetyAnalysisResult,
+  type RegexSafetyPosture,
+} from '../components/RegexPatternInput.svelte';
+export {
+  default as HttpHeaderInput,
+  DEFAULT_HTTP_HEADER_PRESETS,
+  isSensitiveHttpHeaderName,
+  validateHttpHeadersList,
+  validateHttpHeadersMap,
+  type HttpHeaderEntry,
+  type HttpHeaderInputProps,
+  type HttpHeaderPresetOption,
+  type HttpHeaderSecurityPosture,
+  type HttpHeaderValidationResult,
+} from '../components/HttpHeaderInput.svelte';
+export {
+  default as LocaleCodeInput,
+  DEFAULT_BCP47_LOCALE_PRESETS,
+  validateBcp47LocaleTag,
+  type LocaleCodeInputProps,
+  type LocaleCodePresetOption,
+  type LocaleValidationResult,
+  type LocaleWritingDirection,
+} from '../components/LocaleCodeInput.svelte';
+export {
+  default as UrnResourceInput,
+  DEFAULT_URN_RESOURCE_PRESETS,
+  parseUrnResourceIdentifier,
+  type UrnBlastRadiusTier,
+  type UrnResourceInputProps,
+  type UrnResourcePresetOption,
+  type UrnResourceValidationResult,
+} from '../components/UrnResourceInput.svelte';
 export * from '../semantic-anatomy.js';
 export * from '../virtual-window.js';
