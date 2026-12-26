@@ -85,7 +85,7 @@
   )}
 >
   <!-- Screen-Only Actions Toolbar -->
-  <div class="no-print mb-6 flex items-center justify-between border-b border-border/70 pb-4 print:hidden">
+  <div class="mb-6 flex items-center justify-between border-b border-border/70 pb-4 print:hidden">
     <div class="flex items-center gap-2">
       <FileText class="h-5 w-5 text-primary" />
       <span class="text-sm font-semibold text-foreground">
@@ -178,7 +178,7 @@
 
     <!-- Signature and Seal Section -->
     {#if signatures.length > 0 || showStampArea}
-      <section class="page-break-avoid relative z-10 mt-8 border-t border-border/80 pt-6 print:break-inside-avoid">
+      <section class="relative z-10 mt-8 border-t border-border/80 pt-6 print:break-inside-avoid">
         <div class="flex items-end justify-between gap-6">
           <!-- Signatures Columns -->
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-6 flex-1">

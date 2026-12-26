@@ -468,7 +468,7 @@
           </aside>
         {/if}
 
-        <form onsubmit={handleSubmit} class="space-y-4" data-svadmin-login-form>
+        <form onsubmit={handleSubmit} class="space-y-4 [&_button]:scroll-my-2 [&_input]:scroll-my-2" data-svadmin-login-form>
           {#if resolvedError}
             <Alert.Root variant="destructive" data-svadmin-login-error aria-live="assertive">
               <AlertCircle class="h-4 w-4" />

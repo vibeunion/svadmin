@@ -411,9 +411,7 @@
   {#if visible}
     <div
       dir={isRtl ? 'rtl' : 'ltr'}
-      class="fixed bottom-0 end-4 z-[9999] w-[560px] max-w-[95vw] rounded-t-md border border-b-0 bg-card shadow-[var(--shadow-overlay)] text-[0.8125rem] overflow-hidden"
-      class:svadmin-devtools--collapsed-width={collapsed}
-      class:svadmin-devtools--collapsed-min-width={collapsed}
+      class="fixed bottom-0 end-4 z-[9999] {collapsed ? 'w-auto min-w-[200px]' : 'w-[560px]'} max-w-[95vw] rounded-t-md border border-b-0 bg-card shadow-[var(--shadow-overlay)] text-[0.8125rem] overflow-hidden"
       transition:fly={{ y: 400, duration: 300 }}
     >
       <div class="flex items-center justify-between px-3 py-2 bg-muted border-b">

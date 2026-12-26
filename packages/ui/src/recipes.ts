@@ -322,11 +322,11 @@ const productToolbarRecipeStyles = tv({
 
 const productWorkspaceRecipeStyles = tv({
   slots: {
-    root: "flex min-w-0 flex-col gap-4",
+    root: "flex min-w-0 flex-col gap-sv-4",
     summary: "min-w-0",
-    columns: "grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,var(--workspace-secondary-width,22rem))]",
+    columns: "grid min-w-0 grid-cols-1 items-start gap-sv-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,var(--workspace-secondary-width,22rem))]",
     primary: "min-w-0 lg:order-1",
-    secondary: "flex min-w-0 flex-col gap-4 lg:order-2",
+    secondary: "flex min-w-0 flex-col gap-sv-4 lg:order-2",
   },
   variants: { hasSecondary: { true: {}, false: { columns: "lg:grid-cols-1" } } },
   defaultVariants: { hasSecondary: false },
@@ -468,7 +468,7 @@ const timelineRecipeStyles = tv({
 
 const treeRecipeStyles = tv({
   slots: {
-    root: "svadmin-tree m-0 list-none p-0 text-foreground",
+    root: "svadmin-tree m-0 list-none p-0 text-foreground [&_.svadmin-tree]:ms-[22px]",
     row: "svadmin-tree__row relative",
     indent: "svadmin-tree__indent",
     switcher: "svadmin-tree__switcher shrink-0",

@@ -20,8 +20,8 @@
 
 <div
   class={showAside
-    ? 'svadmin-auth-shell--split grid min-h-screen bg-muted/20 lg:grid-cols-[minmax(18rem,0.72fr)_minmax(0,1.28fr)]'
-    : 'flex min-h-screen flex-col justify-center bg-muted/20'}
+    ? 'svadmin-auth-shell--split grid min-h-screen bg-muted/20 [overflow-wrap:anywhere] lg:grid-cols-[minmax(18rem,0.72fr)_minmax(0,1.28fr)]'
+    : 'flex min-h-screen flex-col justify-center bg-muted/20 [overflow-wrap:anywhere]'}
   data-svadmin-auth-page
 >
   {#if showAside}
