@@ -1,8 +1,5 @@
 @layer theme, base, components, utilities;
 @custom-variant dark (&:where(.dark, .dark *, [data-color-scheme="dark"], [data-color-scheme="dark"] *));
-@source "./components";
-@source "./recipes.js";
-@source not "./components/**/*.test.*";
-@source not "./components/**/*.spec.*";
+@source "./components"; @source "./recipes.js"; @source not "./components/**/*.test.*"; @source not "./components/**/*.spec.*";
 @import "./styles.css";
 @import "./styles/editor.css";

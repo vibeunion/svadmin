@@ -397,5 +397,69 @@ export function summarizeH54EnterpriseWidget(
     };
   }
 
+  if (w.type === 'dapr-actor-placement-skew-card') {
+    const actors = Array.isArray(p['actors']) ? p['actors'] : [];
+    const parts = actors
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['actorType'] ?? '')} (skew ${String(it['vnodeSkewPct'] ?? 0)}% · q ${String(it['turnQueueDepth'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'lancedb-ivf-pq-recall-drift-card') {
+    const tables = Array.isArray(p['tables']) ? p['tables'] : [];
+    const parts = tables
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['datasetTable'] ?? '')} (recall ${String(it['recallAt10Pct'] ?? 0)}% · frags ${String(it['unindexedFragments'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'redpanda-rack-partition-skew-card') {
+    const topics = Array.isArray(p['topics']) ? p['topics'] : [];
+    const parts = topics
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['clusterTopic'] ?? '')} (skew ${String(it['leaderSkewPct'] ?? 0)}% · rack ${String(it['rackViolations'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'coredns-upstream-servfail-card') {
+    const zones = Array.isArray(p['zones']) ? p['zones'] : [];
+    const parts = zones
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['zoneForwarder'] ?? '')} (servfail ${String(it['servfailRatePct'] ?? 0)}% · hit ${String(it['cacheHitPct'] ?? 0)}%)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }

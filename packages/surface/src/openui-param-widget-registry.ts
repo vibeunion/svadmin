@@ -107,6 +107,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'modal-container-cold-start-card',
   'keda-scaled-object-lag-card',
   'stepca-acme-renewal-drift-card',
+  'dapr-actor-placement-skew-card',
+  'lancedb-ivf-pq-recall-drift-card',
+  'redpanda-rack-partition-skew-card',
+  'coredns-upstream-servfail-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -252,6 +256,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'modal-container-cold-start-card',
   'keda-scaled-object-lag-card',
   'stepca-acme-renewal-drift-card',
+  'dapr-actor-placement-skew-card',
+  'lancedb-ivf-pq-recall-drift-card',
+  'redpanda-rack-partition-skew-card',
+  'coredns-upstream-servfail-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

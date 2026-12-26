@@ -138,7 +138,7 @@
       </div>
     </div>
     {#if actions || extra}
-      <div class={cn('svadmin-page-header__actions', slotMap.classes.extra)} style={slotMap.styles.extra}>
+      <div class={cn('svadmin-page-header__actions flex min-w-0 max-w-full flex-wrap items-center gap-[var(--svadmin-page-header-gap,0.5rem)]', slotMap.classes.extra)} style={slotMap.styles.extra}>
         {#if extra}
           {@render extra()}
         {/if}

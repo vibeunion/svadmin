@@ -47,6 +47,7 @@ import { BUILTIN_QDRANT_SGLANG_LINKERD_TETRAGON_STDLIB_FUNCTIONS } from './openu
 import { BUILTIN_WEAVIATE_TRITON_KARPENTER_OPA_STDLIB_FUNCTIONS } from './openui-weaviate-triton-karpenter-opa-stdlib.js';
 import { BUILTIN_TYPESENSE_BENTOML_ARGO_VAULT_STDLIB_FUNCTIONS } from './openui-typesense-bentoml-argo-vault-stdlib.js';
 import { BUILTIN_MEILISEARCH_MODAL_KEDA_STEPCA_STDLIB_FUNCTIONS } from './openui-meilisearch-modal-keda-stepca-stdlib.js';
+import { BUILTIN_DAPR_LANCEDB_REDPANDA_COREDNS_STDLIB_FUNCTIONS } from './openui-dapr-lancedb-redpanda-coredns-stdlib.js';
 
 export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] = [
   ...BUILTIN_ANALYTICS_FUNCTIONS,
@@ -93,4 +94,5 @@ export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] 
   ...BUILTIN_WEAVIATE_TRITON_KARPENTER_OPA_STDLIB_FUNCTIONS,
   ...BUILTIN_TYPESENSE_BENTOML_ARGO_VAULT_STDLIB_FUNCTIONS,
   ...BUILTIN_MEILISEARCH_MODAL_KEDA_STEPCA_STDLIB_FUNCTIONS,
+  ...BUILTIN_DAPR_LANCEDB_REDPANDA_COREDNS_STDLIB_FUNCTIONS,
 ];

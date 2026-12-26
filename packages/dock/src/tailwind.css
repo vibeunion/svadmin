@@ -1,7 +1,3 @@
 @layer theme, base, components, utilities;
 @custom-variant dark (&:where(.dark, .dark *, [data-color-scheme="dark"], [data-color-scheme="dark"] *));
-
-@source "./components";
-@source not "./components/**/*.test.*";
-@source not "./components/**/*.spec.*";
-@source not "./components/**/*.test-*";
+@source "./components"; @source not "./components/**/*.test.*"; @source not "./components/**/*.spec.*"; @source not "./components/**/*.test-*";

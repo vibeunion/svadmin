@@ -121,3 +121,6 @@ export { default as ProFormPgBouncerPoolConfig, type ProFormPgBouncerPoolConfigP
 export { default as ProFormOpenFeatureTargetingRule, type ProFormOpenFeatureTargetingRuleProps } from './ProFormOpenFeatureTargetingRule.svelte';
 export { default as ProFormSystemdTimerCalendar, type ProFormSystemdTimerCalendarProps } from './ProFormSystemdTimerCalendar.svelte';
 export { default as ProFormNginxUpstreamKeepalive, type ProFormNginxUpstreamKeepaliveProps } from './ProFormNginxUpstreamKeepalive.svelte';
+export { default as ProFormGatewayApiHttpRoute, type ProFormGatewayApiHttpRouteProps } from './ProFormGatewayApiHttpRoute.svelte';
+export { default as ProFormWireGuardPeerEndpoint, type ProFormWireGuardPeerEndpointProps } from './ProFormWireGuardPeerEndpoint.svelte';
+export { default as ProFormOpenApiWebhookCallback, type ProFormOpenApiWebhookCallbackProps } from './ProFormOpenApiWebhookCallback.svelte';
