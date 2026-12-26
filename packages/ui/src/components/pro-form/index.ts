@@ -124,3 +124,6 @@ export { default as ProFormNginxUpstreamKeepalive, type ProFormNginxUpstreamKeep
 export { default as ProFormGatewayApiHttpRoute, type ProFormGatewayApiHttpRouteProps } from './ProFormGatewayApiHttpRoute.svelte';
 export { default as ProFormWireGuardPeerEndpoint, type ProFormWireGuardPeerEndpointProps } from './ProFormWireGuardPeerEndpoint.svelte';
 export { default as ProFormOpenApiWebhookCallback, type ProFormOpenApiWebhookCallbackProps } from './ProFormOpenApiWebhookCallback.svelte';
+export { default as ProFormOAuth2PkceClientGrant, type ProFormOAuth2PkceClientGrantProps } from './ProFormOAuth2PkceClientGrant.svelte';
+export { default as ProFormKubernetesPodDisruptionBudget, type ProFormKubernetesPodDisruptionBudgetProps } from './ProFormKubernetesPodDisruptionBudget.svelte';
+export { default as ProFormClickHouseMergeTreeOrder, type ProFormClickHouseMergeTreeOrderProps } from './ProFormClickHouseMergeTreeOrder.svelte';

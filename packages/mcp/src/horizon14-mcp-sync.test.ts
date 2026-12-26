@@ -445,5 +445,11 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('@DaprActorSkewVerdict').components.some((c) => c.name === 'OpenUIDaprLancedbRedpandaCorednsStdlib')).toBe(true);
     expect(searchCatalog('@DecileTailRatioValue').components.some((c) => c.name === 'OpenUIDaprLancedbRedpandaCorednsStdlib')).toBe(true);
     expect(searchCatalog('AiMcpToolAnnotationTrustCard').components.some((c) => c.name === 'AiMcpToolAnnotationTrustCard')).toBe(true);
+    expect(searchCatalog('OAuth2PkceClientGrantInput').components.some((c) => c.name === 'OAuth2PkceK8sPdbClickHouseAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('ClickhouseMergePartsBacklogCard').components.some((c) => c.name === 'ClickhouseVitessCockroachRayWidgets')).toBe(true);
+    expect(searchCatalog('RayClusterAutoscalerPendingCard').components.some((c) => c.name === 'ClickhouseVitessCockroachRayWidgets')).toBe(true);
+    expect(searchCatalog('@ClickhousePartsBacklogVerdict').components.some((c) => c.name === 'OpenUIClickhouseVitessCockroachRayStdlib')).toBe(true);
+    expect(searchCatalog('@TrimmedMidhingeValue').components.some((c) => c.name === 'OpenUIClickhouseVitessCockroachRayStdlib')).toBe(true);
+    expect(searchCatalog('AiMcpResourceSubscriptionFloodCard').components.some((c) => c.name === 'AiMcpResourceSubscriptionFloodCard')).toBe(true);
   });
 });

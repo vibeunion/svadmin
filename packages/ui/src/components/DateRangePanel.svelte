@@ -522,7 +522,7 @@
               {/each}
             </div>
           {:else if picker === 'week'}
-            <div class="svadmin-date-picker__weekdays svadmin-date-picker__weekdays--week">
+            <div class="svadmin-date-picker__weekdays svadmin-date-picker__weekdays--week grid grid-cols-[2rem_repeat(7,minmax(0,1fr))] rounded-[var(--border-radius-small,2px)] [&>span]:flex [&>span]:h-8 [&>span]:items-center [&>span]:justify-center [&>span]:text-center [&>span]:text-[length:var(--svadmin-text-body)] [&>span]:leading-none [&>span]:font-medium [&>span]:text-muted-foreground">
               <span>{copy.week}</span>
               {#each weekdays as weekday, idx (idx)}
                 <span>{weekday}</span>
@@ -534,7 +534,7 @@
                 {@const rangeState = isDateInRange(week.weekKey, previewStart, previewEnd)}
                 {@const weekSelected = rangeState.isStart || rangeState.isEnd}
                 <div
-                  class="svadmin-date-picker__week-row"
+                  class="svadmin-date-picker__week-row group/week grid grid-cols-[2rem_repeat(7,minmax(0,1fr))] rounded-[var(--border-radius-small,2px)] hover:bg-[var(--svadmin-fill-2,var(--muted))]"
                   class:is-in-range={rangeState.inRange}
                   class:is-selected={weekSelected}
                   data-week={week.weekKey}
@@ -542,7 +542,7 @@
                   <button
                     type="button"
                     disabled={weekDisabled}
-                    class="svadmin-date-picker__cell svadmin-date-picker__week-num"
+                    class="svadmin-date-picker__cell svadmin-date-picker__week-num inline-flex min-h-8 cursor-pointer items-center justify-center rounded-[var(--border-radius-small,2px)] border-0 bg-transparent font-[inherit] text-[length:var(--svadmin-text-caption,0.75rem)] font-medium text-muted-foreground disabled:cursor-not-allowed disabled:text-[var(--svadmin-text-4)] disabled:opacity-100"
                     onclick={() => handleDayClick(week.weekKey, weekDisabled)}
                   >{week.weekNumber}</button>
                   {#each week.days as day (day.iso)}

@@ -1,4 +1,2 @@
-@layer theme, base, components, utilities;
-@custom-variant dark (&:where(.dark, .dark *, [data-color-scheme="dark"], [data-color-scheme="dark"] *));
-@source "./components"; @source "./echarts"; @source "./layerchart"; @source not "./**/*.test.*"; @source not "./**/*.spec.*";
+@layer theme, base, components, utilities; @custom-variant dark (&:where(.dark, .dark *, [data-color-scheme="dark"], [data-color-scheme="dark"] *)); @source "./components"; @source "./echarts"; @source "./layerchart"; @source not "./**/*.test.*"; @source not "./**/*.spec.*";
 @import "./layerchart/svadmin-layerchart.css";

@@ -349,16 +349,16 @@
               </div>
             </div>
             {#if viewMode === 'day'}
-              <div class="svadmin-date-picker__weekdays">
+              <div class="svadmin-date-picker__weekdays grid grid-cols-7 [&>span]:flex [&>span]:h-8 [&>span]:items-center [&>span]:justify-center [&>span]:text-center [&>span]:text-[length:var(--svadmin-text-body)] [&>span]:leading-none [&>span]:font-medium [&>span]:text-muted-foreground">
                 {#each weekdays as weekday, idx (idx)}<span>{weekday}</span>{/each}
               </div>
-              <div class="svadmin-date-picker__days">
+              <div class="svadmin-date-picker__days grid grid-cols-7">
                 {#each days as day (day.iso)}
                   <button
                     type="button"
                     disabled={day.disabled}
                     aria-pressed={draftDate === day.iso}
-                    class="svadmin-date-picker__cell svadmin-date-picker__day"
+                    class="svadmin-date-picker__cell svadmin-date-picker__day relative inline-flex min-h-8 cursor-pointer items-center justify-center rounded-none border-0 bg-transparent pt-0.5 pb-1.5 font-[inherit] text-[length:var(--svadmin-text-body)] font-medium text-foreground focus-visible:[outline:var(--svadmin-focus-width)_solid_var(--ring)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] disabled:cursor-not-allowed disabled:bg-[var(--svadmin-fill-1,var(--background))] disabled:text-[var(--svadmin-text-4)] disabled:opacity-100 [&>span]:inline-grid [&>span]:h-[24px] [&>span]:min-w-[24px] [&>span]:place-items-center [&>span]:rounded-full [&>span]:leading-none disabled:[&>span]:bg-transparent disabled:[&>span]:text-[var(--svadmin-text-4)] hover:not(:disabled):not(.is-selected):[&>span]:bg-[var(--svadmin-fill-3,var(--border))] hover:not(:disabled):not(.is-selected):[&>span]:text-foreground [&.is-outside>span]:text-[var(--svadmin-text-4)] [&.is-selected>span]:bg-[var(--svadmin-date-picker-cell-active-bg,var(--primary))] [&.is-selected>span]:text-primary-foreground [&.is-today]:after:absolute [&.is-today]:after:start-1/2 [&.is-today]:after:-bottom-0.5 [&.is-today]:after:-ms-0.5 [&.is-today]:after:h-[4px] [&.is-today]:after:w-[4px] [&.is-today]:after:rounded-full [&.is-today]:after:bg-primary [&.is-today]:after:content-['']"
                     class:is-outside={day.outside}
                     class:is-today={day.today}
                     class:is-selected={draftDate === day.iso}
@@ -372,7 +372,7 @@
                   <button
                     type="button"
                     disabled={m.disabled}
-                    class="svadmin-date-picker__cell h-12"
+                    class="svadmin-date-picker__cell inline-flex h-12 min-h-8 cursor-pointer items-center justify-center rounded-[var(--border-radius-small,2px)] border-0 bg-transparent font-[inherit] text-[length:var(--svadmin-text-body)] font-medium text-foreground hover:not(:disabled):bg-[var(--svadmin-fill-3,var(--border))] disabled:cursor-not-allowed disabled:text-[var(--svadmin-text-4)] disabled:opacity-100 [&.is-selected]:bg-primary [&.is-selected]:text-primary-foreground"
                     class:is-selected={m.selected}
                     onclick={() => { viewMonth = new Date(viewMonth.getFullYear(), m.month, 1); viewMode = 'day'; }}
                   >{m.label}</button>
@@ -384,7 +384,7 @@
                   <button
                     type="button"
                     disabled={y.disabled}
-                    class="svadmin-date-picker__cell h-11"
+                    class="svadmin-date-picker__cell inline-flex h-11 min-h-8 cursor-pointer items-center justify-center rounded-[var(--border-radius-small,2px)] border-0 bg-transparent font-[inherit] text-[length:var(--svadmin-text-body)] font-medium text-foreground hover:not(:disabled):bg-[var(--svadmin-fill-3,var(--border))] disabled:cursor-not-allowed disabled:text-[var(--svadmin-text-4)] disabled:opacity-100 [&.is-selected]:bg-primary [&.is-selected]:text-primary-foreground"
                     class:is-selected={y.selected}
                     onclick={() => { viewMonth = new Date(y.year, viewMonth.getMonth(), 1); viewMode = 'month'; }}
                   >{y.year}</button>
