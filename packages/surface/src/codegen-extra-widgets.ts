@@ -22,6 +22,7 @@ import { renderVllmEnvoyCosignOpenfgaWidgetMarkup } from './codegen-vllm-envoy-c
 import { renderMilvusFlinkLitellmFalcoWidgetMarkup } from './codegen-milvus-flink-litellm-falco-widgets.js';
 import { renderQdrantSglangLinkerdTetragonWidgetMarkup } from './codegen-qdrant-sglang-linkerd-tetragon-widgets.js';
 import { renderWeaviateTritonKarpenterOpaWidgetMarkup } from './codegen-weaviate-triton-karpenter-opa-widgets.js';
+import { renderTypesenseBentoArgoVaultWidgetMarkup } from './codegen-typesense-bentoml-argo-vault-widgets.js';
 import { renderSlsaDlqQuotaSearchWidgetMarkup } from './codegen-slsa-dlq-quota-widgets.js';
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
 import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
@@ -78,6 +79,7 @@ export function renderExtendedSurfaceWidgetMarkup(
     renderVllmEnvoyCosignOpenfgaWidgetMarkup(widget, innerIndent, title) ??
     renderMilvusFlinkLitellmFalcoWidgetMarkup(widget, innerIndent, title) ??
     renderQdrantSglangLinkerdTetragonWidgetMarkup(widget, innerIndent, title) ??
-    renderWeaviateTritonKarpenterOpaWidgetMarkup(widget, innerIndent, title)
+    renderWeaviateTritonKarpenterOpaWidgetMarkup(widget, innerIndent, title) ??
+    renderTypesenseBentoArgoVaultWidgetMarkup(widget, innerIndent, title)
   );
 }

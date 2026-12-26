@@ -115,3 +115,6 @@ export { default as ProFormPromqlAlertExpr, type ProFormPromqlAlertExprProps } f
 export { default as ProFormCloudEventsEnvelope, type ProFormCloudEventsEnvelopeProps } from './ProFormCloudEventsEnvelope.svelte';
 export { default as ProFormJsonPatchOperation, type ProFormJsonPatchOperationProps } from './ProFormJsonPatchOperation.svelte';
 export { default as ProFormSystemdUnitHardening, type ProFormSystemdUnitHardeningProps } from './ProFormSystemdUnitHardening.svelte';
+export { default as ProFormAsyncApiChannelSpec, type ProFormAsyncApiChannelSpecProps } from './ProFormAsyncApiChannelSpec.svelte';
+export { default as ProFormKyvernoClusterPolicy, type ProFormKyvernoClusterPolicyProps } from './ProFormKyvernoClusterPolicy.svelte';
+export { default as ProFormPgBouncerPoolConfig, type ProFormPgBouncerPoolConfigProps } from './ProFormPgBouncerPoolConfig.svelte';

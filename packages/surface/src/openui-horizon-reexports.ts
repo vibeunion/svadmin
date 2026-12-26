@@ -81,3 +81,5 @@ export * from './qdrant-sglang-linkerd-tetragon-definitions.js';
 export * from './openui-qdrant-sglang-linkerd-tetragon-stdlib.js';
 export * from './weaviate-triton-karpenter-opa-definitions.js';
 export * from './openui-weaviate-triton-karpenter-opa-stdlib.js';
+export * from './typesense-bentoml-argo-vault-definitions.js';
+export * from './openui-typesense-bentoml-argo-vault-stdlib.js';

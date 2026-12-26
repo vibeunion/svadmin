@@ -269,5 +269,69 @@ export function summarizeH54EnterpriseWidget(
     };
   }
 
+  if (w.type === 'typesense-shard-memory-drift-card') {
+    const shards = Array.isArray(p['shards']) ? p['shards'] : [];
+    const parts = shards
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['collectionShard'] ?? '')} (ram ${String(it['ramUsedPct'] ?? 0)}% · queue ${String(it['queuedWriteBatches'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'bentoml-adaptive-batch-latency-card') {
+    const runners = Array.isArray(p['runners']) ? p['runners'] : [];
+    const parts = runners
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['runnerService'] ?? '')} (wait ${String(it['p99BatchWaitMs'] ?? 0)}ms · batch ${String(it['effectiveBatchSize'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'argo-rollouts-canary-analysis-card') {
+    const rollouts = Array.isArray(p['rollouts']) ? p['rollouts'] : [];
+    const parts = rollouts
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['rolloutName'] ?? '')} (weight ${String(it['canaryWeightPct'] ?? 0)}% · failed ${String(it['failedAnalysisRuns'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'vault-lease-renewal-drift-card') {
+    const mounts = Array.isArray(p['mounts']) ? p['mounts'] : [];
+    const parts = mounts
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['secretEngineMount'] ?? '')} (ttl ${String(it['remainingTtlSec'] ?? 0)}s · rev ${String(it['pendingRevocations'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }

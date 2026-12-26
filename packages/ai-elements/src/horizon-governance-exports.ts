@@ -285,3 +285,15 @@ export {
   type AiToolCallSandboxEgressSummary,
   type AiToolCallSandboxEgressSummaryInput,
 } from './components/AiToolCallSandboxEgressCard.svelte';
+export {
+  default as AiMcpSamplingHumanApprovalCard,
+  computeAiMcpSamplingHumanApprovalSummary,
+  type AiMcpSamplingContextScope,
+  type AiMcpSamplingHumanApprovalCardProps,
+  type AiMcpSamplingHumanApprovalSlot,
+  type AiMcpSamplingHumanApprovalSummary,
+  type AiMcpSamplingHumanApprovalSummaryInput,
+  type AiMcpSamplingPosture,
+  type AiMcpSamplingRequestItem,
+  type AiMcpSamplingVerdict,
+} from './components/AiMcpSamplingHumanApprovalCard.svelte';

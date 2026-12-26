@@ -427,5 +427,11 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('@WeaviateShardQuorumVerdict').components.some((c) => c.name === 'OpenUIWeaviateTritonKarpenterOpaStdlib')).toBe(true);
     expect(searchCatalog('@MoorsOctileKurtosis').components.some((c) => c.name === 'OpenUIWeaviateTritonKarpenterOpaStdlib')).toBe(true);
     expect(searchCatalog('AiToolCallSandboxEgressCard').components.some((c) => c.name === 'AiToolCallSandboxEgressCard')).toBe(true);
+    expect(searchCatalog('AsyncApiChannelSpecInput').components.some((c) => c.name === 'AsyncApiKyvernoPgBouncerAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('TypesenseShardMemoryDriftCard').components.some((c) => c.name === 'TypesenseBentoMlArgoRolloutsVaultWidgets')).toBe(true);
+    expect(searchCatalog('VaultLeaseRenewalDriftCard').components.some((c) => c.name === 'TypesenseBentoMlArgoRolloutsVaultWidgets')).toBe(true);
+    expect(searchCatalog('@TypesenseShardMemoryVerdict').components.some((c) => c.name === 'OpenUITypesenseBentoArgoVaultStdlib')).toBe(true);
+    expect(searchCatalog('@MidhingeLocationValue').components.some((c) => c.name === 'OpenUITypesenseBentoArgoVaultStdlib')).toBe(true);
+    expect(searchCatalog('AiMcpSamplingHumanApprovalCard').components.some((c) => c.name === 'AiMcpSamplingHumanApprovalCard')).toBe(true);
   });
 });

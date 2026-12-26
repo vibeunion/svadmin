@@ -26,7 +26,7 @@
 
 <article
   aria-label={title}
-  class={cn('svadmin-evidence-card min-w-0', className)}
+  class={cn('svadmin-evidence-card min-w-0 [.layout-clean-flat_&]:relative [.layout-clean-flat_&]:border [.layout-clean-flat_&]:border-[var(--svadmin-border,var(--border))] [.layout-clean-flat_&]:bg-[var(--svadmin-surface,var(--card))] [.layout-clean-flat_&]:py-4 [.layout-clean-flat_&]:pe-4 [.layout-clean-flat_&]:ps-5 [.layout-clean-flat_&]:before:absolute [.layout-clean-flat_&]:before:inset-y-0 [.layout-clean-flat_&]:before:start-0 [.layout-clean-flat_&]:before:w-1 [.layout-clean-flat_&]:before:bg-[var(--svadmin-accent-color,var(--primary))] [.layout-clean-flat_&]:before:content-[\'\'] data-[accent=info]:[--svadmin-accent-color:var(--info)] data-[accent=success]:[--svadmin-accent-color:var(--success)] data-[accent=warning]:[--svadmin-accent-color:var(--warning)] data-[accent=danger]:[--svadmin-accent-color:var(--destructive)] data-[accent=neutral]:[--svadmin-accent-color:var(--muted-foreground)]', className)}
   data-svadmin-evidence-card
   data-accent={statusTone}
 >

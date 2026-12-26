@@ -33,7 +33,7 @@
   }: Props = $props();
 </script>
 
-<section aria-label={title} class={cn('svadmin-audit-section', className)} data-svadmin-audit-section data-accent={accent} data-state={state}>
+<section aria-label={title} class={cn('svadmin-audit-section min-w-0 [.layout-clean-flat_&]:relative [.layout-clean-flat_&]:border-y [.layout-clean-flat_&]:border-[var(--svadmin-border,var(--border))] [.layout-clean-flat_&]:bg-[var(--svadmin-surface,var(--card))] [.layout-clean-flat_&]:before:absolute [.layout-clean-flat_&]:before:inset-y-0 [.layout-clean-flat_&]:before:start-0 [.layout-clean-flat_&]:before:w-1 [.layout-clean-flat_&]:before:bg-[var(--svadmin-accent-color,var(--primary))] [.layout-clean-flat_&]:before:content-[\'\'] data-[accent=info]:[--svadmin-accent-color:var(--info)] data-[accent=success]:[--svadmin-accent-color:var(--success)] data-[accent=warning]:[--svadmin-accent-color:var(--warning)] data-[accent=danger]:[--svadmin-accent-color:var(--destructive)] data-[accent=neutral]:[--svadmin-accent-color:var(--muted-foreground)]', className)} data-svadmin-audit-section data-accent={accent} data-state={state}>
   <header class="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 border-b border-[var(--svadmin-border,var(--border))] px-5 py-4">
     <div class="min-w-0 flex-[1_1_11rem] break-words">
       {#if eyebrow}<p class="svadmin-audit-section__eyebrow m-0 mb-1 text-[length:var(--svadmin-text-caption)] font-semibold tracking-normal text-muted-foreground">{eyebrow}</p>{/if}

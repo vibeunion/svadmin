@@ -1,11 +1,9 @@
 /* `@svadmin/ui-enterprise/tailwind.css` — Tailwind v4 CSS-first stylesheet entry. */
 @layer theme, base, components, utilities;
 @custom-variant dark (&:where(.dark, .dark *, [data-color-scheme="dark"], [data-color-scheme="dark"] *));
-
 @source "./components";
 @source not "./components/**/*.test.*";
 @source not "./components/**/*.test-*";
 @source not "./components/**/*.spec.*";
 @source not "./components/**/*.spec-*";
-
 @import "../styles/enterprise-components.css";

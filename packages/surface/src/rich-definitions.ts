@@ -46,6 +46,7 @@ import { vllmEnvoyCosignOpenfgaWidgetDefinitions } from './vllm-envoy-cosign-ope
 import { milvusFlinkLitellmFalcoWidgetDefinitions } from './milvus-flink-litellm-falco-definitions.js';
 import { qdrantSglangLinkerdTetragonWidgetDefinitions } from './qdrant-sglang-linkerd-tetragon-definitions.js';
 import { weaviateTritonKarpenterOpaWidgetDefinitions } from './weaviate-triton-karpenter-opa-definitions.js';
+import { typesenseBentoArgoVaultWidgetDefinitions } from './typesense-bentoml-argo-vault-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -385,6 +386,7 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...milvusFlinkLitellmFalcoWidgetDefinitions,
     ...qdrantSglangLinkerdTetragonWidgetDefinitions,
     ...weaviateTritonKarpenterOpaWidgetDefinitions,
+    ...typesenseBentoArgoVaultWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {

@@ -53,6 +53,7 @@ import VllmEnvoyCosignOpenfgaSurfaceWidget from './components/VllmEnvoyCosignOpe
 import MilvusFlinkLitellmFalcoSurfaceWidget from './components/MilvusFlinkLitellmFalcoSurfaceWidget.svelte';
 import QdrantSglangLinkerdTetragonSurfaceWidget from './components/QdrantSglangLinkerdTetragonSurfaceWidget.svelte';
 import WeaviateTritonKarpenterOpaSurfaceWidget from './components/WeaviateTritonKarpenterOpaSurfaceWidget.svelte';
+import TypesenseBentoArgoVaultSurfaceWidget from './components/TypesenseBentoArgoVaultSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -96,6 +97,7 @@ import { vllmEnvoyCosignOpenfgaWidgetDefinitions } from './vllm-envoy-cosign-ope
 import { milvusFlinkLitellmFalcoWidgetDefinitions } from './milvus-flink-litellm-falco-definitions.js';
 import { qdrantSglangLinkerdTetragonWidgetDefinitions } from './qdrant-sglang-linkerd-tetragon-definitions.js';
 import { weaviateTritonKarpenterOpaWidgetDefinitions } from './weaviate-triton-karpenter-opa-definitions.js';
+import { typesenseBentoArgoVaultWidgetDefinitions } from './typesense-bentoml-argo-vault-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -337,6 +339,9 @@ export function createRichSurfaceCatalog(
   }
   for (const wtko of weaviateTritonKarpenterOpaWidgetDefinitions) {
     components.set(wtko.type, WeaviateTritonKarpenterOpaSurfaceWidget);
+  }
+  for (const tbav of typesenseBentoArgoVaultWidgetDefinitions) {
+    components.set(tbav.type, TypesenseBentoArgoVaultSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

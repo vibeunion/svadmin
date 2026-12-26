@@ -1,10 +1,4 @@
-/**
- * `@svadmin/flow/tailwind.css` — Single Tailwind v4 CSS-first stylesheet entry.
- *
- * Host usage (`src/app.css`):
- *   @import "tailwindcss";
- *   @import "@svadmin/flow/tailwind.css";
- */
+/** `@svadmin/flow/tailwind.css` — Single Tailwind v4 CSS-first stylesheet entry. */
 @layer theme, base, components, utilities;
 @import "./flow.css";
 @source "./components";
