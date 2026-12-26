@@ -431,9 +431,7 @@ class SourceMappingTests(unittest.TestCase):
     def test_css_spacing_and_font_drift(self):
         originals = {path: path.read_text() for path in self.root.rglob('*.css')}
         for old, new, error in [('gap: 0.25rem;', 'gap: 0.5rem;', 'spacing.xs'),
-                                ('gap: 1rem;', 'gap: 2rem;', 'spacing.md'),
-                                ('font-size: 0.75rem;', 'font-size: 1rem;', 'fontSizes.compact'),
-                                ('font-size: 0.875rem;', 'font-size: 1rem;', 'fontSizes.body')]:
+                                ('font-size: 0.75rem;', 'font-size: 1rem;', 'fontSizes.compact')]:
             with self.subTest(error=error):
                 for path, text in originals.items():
                     path.write_text(text)
@@ -442,6 +440,16 @@ class SourceMappingTests(unittest.TestCase):
                     self.check()
         for path, text in originals.items():
             path.write_text(text)
+        recipe_text = self.recipe.read_text()
+        for old, new, error in [
+            ('svadmin-card flex flex-col gap-4', 'svadmin-card flex flex-col gap-6', 'spacing.md'),
+            ('px-0 text-sm text-card-foreground', 'px-0 text-base text-card-foreground', 'fontSizes.body'),
+        ]:
+            with self.subTest(error=error):
+                self.recipe.write_text(recipe_text.replace(old, new))
+                with self.assertRaisesRegex(ValidationError, error):
+                    self.check()
+                self.recipe.write_text(recipe_text)
 
     def test_missing_recipe_source_fails(self):
         self.recipe.unlink()
