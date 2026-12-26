@@ -254,7 +254,7 @@
 			onblur={handleBlur}
 			onselect={handleSelect}
 		/>
-		<span class="svadmin-file-input__visual pointer-events-none flex size-full items-center gap-3 overflow-hidden rounded-sm border border-border bg-card py-1 ps-1 pe-3 text-muted-foreground shadow-[var(--shadow-control)] transition-colors" aria-hidden="true">
+		<span class="svadmin-file-input__visual pointer-events-none flex size-full items-center gap-3 overflow-hidden rounded-sm border border-border bg-card py-1 ps-1 pe-3 text-muted-foreground shadow-[var(--shadow-control)] transition-colors in-data-[disabled=true]:opacity-100 in-data-[disabled=true]:bg-[var(--svadmin-fill-2,var(--muted))] in-data-[disabled=true]:text-[var(--svadmin-text-4)]" aria-hidden="true">
 			<span class="svadmin-file-input__button inline-flex h-7 shrink-0 items-center rounded-md border border-border/60 bg-muted px-2.5 text-xs whitespace-nowrap text-foreground">{i18n.t("common.chooseFile")}</span>
 			<span class="svadmin-file-input__name truncate">{selectedFileLabel}</span>
 		</span>

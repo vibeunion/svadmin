@@ -1,19 +1,9 @@
-/**
- * `@svadmin/editor/tailwind.css` — Single Tailwind v4 CSS-first stylesheet entry.
- *
- * Host usage (`src/app.css`):
- *   @import "tailwindcss";
- *   @import "@svadmin/editor/tailwind.css";
- */
+/** `@svadmin/editor/tailwind.css` — Single Tailwind v4 CSS-first stylesheet entry. */
 @layer theme, base, components, utilities;
 @import "./styles/editor.css";
 @source "./components";
 @custom-variant dark (&:where(.dark, .dark *, [data-color-scheme="dark"], [data-color-scheme="dark"] *));
-
 @theme {
   --animate-svadmin-menu-in: svadmin-menu-in var(--svadmin-motion-fast, 150ms) var(--svadmin-motion-easing, ease-out);
-  @keyframes svadmin-menu-in {
-    from { opacity: 0; transform: translateY(-4px) scale(0.98); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
-  }
+  @keyframes svadmin-menu-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 }

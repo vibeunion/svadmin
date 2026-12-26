@@ -54,6 +54,7 @@ export type AIComponentName =
   | 'AiToolReplayDeterminismCard'
   | 'AiContextWindowIntegrityCard'
   | 'AiStructuredOutputSchemaDriftCard'
+  | 'AiReasoningBudgetSpinCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

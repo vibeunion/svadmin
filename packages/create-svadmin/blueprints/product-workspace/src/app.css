@@ -1,13 +1,3 @@
 @import "tailwindcss";
 @import "@svadmin/ui/tailwind.css";
-
-@layer base {
-  html { letter-spacing: 0; }
-  body {
-    margin: 0;
-    background: var(--svadmin-bg-layout, var(--background));
-    color: var(--foreground);
-  }
-  [data-svadmin-skip-link] { transform: translateY(calc(-100% - 1rem)); }
-  [data-svadmin-skip-link]:focus { transform: translateY(0); }
-}
+@layer base { body { margin: 0; background: var(--svadmin-bg-layout, var(--background)); color: var(--foreground); } }

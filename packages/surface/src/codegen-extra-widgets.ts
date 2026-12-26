@@ -19,6 +19,7 @@ import { renderCiliumPgbouncerOtelArgocdWidgetMarkup } from './codegen-cilium-pg
 import { renderVaultRedisCephKyvernoWidgetMarkup } from './codegen-vault-redis-ceph-kyverno-widgets.js';
 import { renderNatsIcebergRayTrivyWidgetMarkup } from './codegen-nats-iceberg-ray-trivy-widgets.js';
 import { renderVllmEnvoyCosignOpenfgaWidgetMarkup } from './codegen-vllm-envoy-cosign-openfga-widgets.js';
+import { renderMilvusFlinkLitellmFalcoWidgetMarkup } from './codegen-milvus-flink-litellm-falco-widgets.js';
 import { renderSlsaDlqQuotaSearchWidgetMarkup } from './codegen-slsa-dlq-quota-widgets.js';
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
 import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
@@ -72,6 +73,7 @@ export function renderExtendedSurfaceWidgetMarkup(
     renderCiliumPgbouncerOtelArgocdWidgetMarkup(widget, innerIndent, title) ??
     renderVaultRedisCephKyvernoWidgetMarkup(widget, innerIndent, title) ??
     renderNatsIcebergRayTrivyWidgetMarkup(widget, innerIndent, title) ??
-    renderVllmEnvoyCosignOpenfgaWidgetMarkup(widget, innerIndent, title)
+    renderVllmEnvoyCosignOpenfgaWidgetMarkup(widget, innerIndent, title) ??
+    renderMilvusFlinkLitellmFalcoWidgetMarkup(widget, innerIndent, title)
   );
 }

@@ -409,5 +409,11 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('@SpeculativeAcceptVerdict').components.some((c) => c.name === 'OpenUIVllmEnvoyCosignOpenfgaStdlib')).toBe(true);
     expect(searchCatalog('@TrimmedRangeValue').components.some((c) => c.name === 'OpenUIVllmEnvoyCosignOpenfgaStdlib')).toBe(true);
     expect(searchCatalog('AiStructuredOutputSchemaDriftCard').components.some((c) => c.name === 'AiStructuredOutputSchemaDriftCard')).toBe(true);
+    expect(searchCatalog('GraphqlSelectionSetInput').components.some((c) => c.name === 'GraphqlRedisCspAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('MilvusHnswSegmentHealthCard').components.some((c) => c.name === 'MilvusFlinkLitellmFalcoWidgets')).toBe(true);
+    expect(searchCatalog('FalcoRuntimeSyscallDriftCard').components.some((c) => c.name === 'MilvusFlinkLitellmFalcoWidgets')).toBe(true);
+    expect(searchCatalog('@VectorSegmentBacklogVerdict').components.some((c) => c.name === 'OpenUIMilvusFlinkLitellmFalcoStdlib')).toBe(true);
+    expect(searchCatalog('@InterdecileRangeValue').components.some((c) => c.name === 'OpenUIMilvusFlinkLitellmFalcoStdlib')).toBe(true);
+    expect(searchCatalog('AiReasoningBudgetSpinCard').components.some((c) => c.name === 'AiReasoningBudgetSpinCard')).toBe(true);
   });
 });

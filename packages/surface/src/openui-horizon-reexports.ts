@@ -75,3 +75,5 @@ export * from './nats-iceberg-ray-trivy-definitions.js';
 export * from './openui-nats-iceberg-ray-trivy-stdlib.js';
 export * from './vllm-envoy-cosign-openfga-definitions.js';
 export * from './openui-vllm-envoy-cosign-openfga-stdlib.js';
+export * from './milvus-flink-litellm-falco-definitions.js';
+export * from './openui-milvus-flink-litellm-falco-stdlib.js';
