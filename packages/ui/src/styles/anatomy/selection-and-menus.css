@@ -21,10 +21,7 @@
 .svadmin-text[data-type="success"] { color: var(--success); }
 .svadmin-text[data-type="warning"] { color: var(--warning); }
 .svadmin-text[data-type="danger"] { color: var(--destructive); }
-.svadmin-sr-only {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
-}
+.svadmin-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .svadmin-result__icon { margin-bottom: 16px; }
 .svadmin-result__title { margin: 0; color: var(--foreground); font-size: 14px; font-weight: 500; line-height: 1.5715; }
 .svadmin-popconfirm { display: grid; gap: var(--svadmin-space-4); width: max-content; max-width: 20rem; padding: var(--svadmin-space-4); }
@@ -41,11 +38,7 @@
 .svadmin-textarea[data-input-state="selected"] { border-color: var(--ring); }
 .svadmin-textarea[data-input-state="success"] { border-color: var(--success, var(--primary)); }
 .svadmin-textarea[aria-invalid="true"],
-.svadmin-textarea[data-input-state="error"] {
-  border-color: transparent;
-  background-color: var(--danger-light-1, var(--svadmin-danger-light-1));
-  box-shadow: none;
-}
+.svadmin-textarea[data-input-state="error"] { border-color: transparent; background-color: var(--danger-light-1, var(--svadmin-danger-light-1)); box-shadow: none; }
 .svadmin-textarea[aria-invalid="true"]:hover,
 .svadmin-textarea[data-input-state="error"]:hover { border-color: transparent; background: var(--danger-light-2); }
 .svadmin-textarea[aria-invalid="true"]:focus-visible,
@@ -53,35 +46,13 @@
 .svadmin-textarea[data-input-state="warning"] { border-color: transparent; background: var(--warning-light-1); box-shadow: none; }
 .svadmin-textarea[data-input-state="warning"]:hover { border-color: transparent; background: var(--warning-light-2); }
 .svadmin-textarea[data-input-state="warning"]:focus-visible { border-color: var(--warning); background: var(--card); box-shadow: none; }
-.svadmin-textarea[data-input-state="loading"] {
-  cursor: progress;
-  background-image: linear-gradient(90deg, transparent, color-mix(in srgb, var(--primary) 18%, transparent), transparent);
-  background-size: 40% 100%;
-  background-repeat: no-repeat;
-  animation: svadmin-input-loading 1.1s linear infinite;
-}
+.svadmin-textarea[data-input-state="loading"] { cursor: progress; background-image: linear-gradient(90deg, transparent, color-mix(in srgb, var(--primary) 18%, transparent), transparent); background-size: 40% 100%; background-repeat: no-repeat; animation: svadmin-input-loading 1.1s linear infinite; }
 .svadmin-textarea:disabled,
-.svadmin-textarea[data-input-state="disabled"] {
-  cursor: not-allowed;
-  opacity: 1;
-  color: var(--svadmin-text-4);
-  background: var(--svadmin-fill-2, var(--muted));
-}
+.svadmin-textarea[data-input-state="disabled"] { cursor: not-allowed; opacity: 1; color: var(--svadmin-text-4); background: var(--svadmin-fill-2, var(--muted)); }
 .svadmin-textarea:not(:disabled):read-only { background: var(--svadmin-fill-1); border-color: var(--border); color: var(--foreground); cursor: default; }
-.svadmin-skeleton {
-  border-radius: var(--border-radius-small, var(--radius-sm, 2px));
-  background: var(--muted);
-  animation: svadmin-skeleton-pulse 1.5s ease-in-out infinite;
-}
+.svadmin-skeleton { border-radius: var(--border-radius-small, var(--radius-sm, 2px)); background: var(--muted); animation: svadmin-skeleton-pulse 1.5s ease-in-out infinite; }
 .svadmin-skeleton[data-animation="false"] { animation: none; }
-.svadmin-progress {
-  position: relative;
-  width: 100%;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--svadmin-fill-3, var(--border));
-}
+.svadmin-progress { position: relative; width: 100%; height: 4px; overflow: hidden; border-radius: 999px; background: var(--svadmin-fill-3, var(--border)); }
 .svadmin-breadcrumb-page { color: var(--foreground); font-weight: 500; }
 .svadmin-dialog-header { text-align: var(--svadmin-modal-header-align, start); }
 .svadmin-dialog-footer {
@@ -115,28 +86,7 @@
   padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--border);
 }
-.svadmin-select {
-  width: 100%;
-  height: var(--svadmin-control-h);
-  border: 1px solid var(--svadmin-select-border-color, var(--svadmin-input-border-color, transparent));
-  border-radius: var(--svadmin-select-radius, var(--radius-sm));
-  padding-block: 0.25rem;
-  padding-inline-start: 0.75rem;
-  padding-inline-end: 2rem;
-  background-color: var(--svadmin-select-bg, var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted))));
-  color: var(--foreground);
-  font: inherit;
-  font-size: var(--svadmin-text-body, 0.875rem);
-  line-height: 1.25;
-  outline: none;
-  appearance: none;
-  -webkit-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234E5969' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.625rem center;
-  background-size: 1rem 1rem;
-  transition: border-color var(--svadmin-duration-1) var(--svadmin-easing-standard), background-color var(--svadmin-duration-1) var(--svadmin-easing-standard), box-shadow var(--svadmin-duration-1) var(--svadmin-easing-standard);
-}
+.svadmin-select { width: 100%; height: var(--svadmin-control-h); border: 1px solid var(--svadmin-select-border-color, var(--svadmin-input-border-color, transparent)); border-radius: var(--svadmin-select-radius, var(--radius-sm)); padding-block: 0.25rem; padding-inline-start: 0.75rem; padding-inline-end: 2rem; background-color: var(--svadmin-select-bg, var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted)))); color: var(--foreground); font: inherit; font-size: var(--svadmin-text-body, 0.875rem); line-height: 1.25; outline: none; appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234E5969' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.625rem center; background-size: 1rem 1rem; transition: border-color var(--svadmin-duration-1) var(--svadmin-easing-standard), background-color var(--svadmin-duration-1) var(--svadmin-easing-standard), box-shadow var(--svadmin-duration-1) var(--svadmin-easing-standard); }
 .svadmin-select:not(:disabled):hover { background-color: var(--svadmin-input-hover-bg, var(--svadmin-fill-3, var(--border))); }
 .svadmin-select:focus,
 .svadmin-select:focus-visible { background-color: var(--svadmin-input-active-bg, var(--card)); border-color: var(--svadmin-input-active-border-color, var(--ring)); }

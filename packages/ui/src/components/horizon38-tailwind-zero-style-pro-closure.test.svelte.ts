@@ -83,9 +83,15 @@ describe('Horizon-38 Lane 1: 100% Non-Engine Zero-<style> @svadmin/ui Closure, E
     expect(enterpriseCss.split('\n').length).toBeLessThanOrEqual(65);
     expect(enterpriseCss).not.toContain('svadmin-kanban__');
     expect(enterpriseCss).not.toContain('svadmin-gantt__');
-    expect(enterpriseCss).toContain('.svadmin-gantt');
-    expect(enterpriseCss).toContain('.svadmin-kanban');
+    expect(enterpriseCss).not.toContain('.svadmin-gantt');
+    expect(enterpriseCss).not.toContain('.svadmin-kanban');
     expect(enterpriseCss).toContain('PrintableReportLayout');
+    for (const [relPath, hook] of [
+      ['packages/ui-enterprise/src/components/GanttChart.svelte', 'svadmin-gantt'],
+      ['packages/ui-enterprise/src/components/KanbanBoard.svelte', 'svadmin-kanban'],
+    ] as const) {
+      expect(readFileSync(resolve(REPO_ROOT, relPath), 'utf8')).toContain(hook);
+    }
 
     expect(existsSync(resolve(REPO_ROOT, 'packages/flow/src/tailwind.css'))).toBe(true);
     expect(existsSync(resolve(REPO_ROOT, 'packages/editor/src/tailwind.css'))).toBe(true);

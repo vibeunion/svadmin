@@ -12,6 +12,7 @@ import { renderFinopsOncallDqModelWidgetMarkup } from './codegen-finops-oncall-d
 import { renderIndexShadowDriftDrWidgetMarkup } from './codegen-index-shadow-drift-widgets.js';
 import { renderPartitionPdbOauthCommitmentWidgetMarkup } from './codegen-partition-pdb-oauth-commitment-widgets.js';
 import { renderSpiffeGraphqlStorageNeighborWidgetMarkup } from './codegen-spiffe-graphql-storage-neighbor-widgets.js';
+import { renderBgpWasmPiiReadreplicaWidgetMarkup } from './codegen-bgp-wasm-pii-readreplica-widgets.js';
 import { renderSlsaDlqQuotaSearchWidgetMarkup } from './codegen-slsa-dlq-quota-widgets.js';
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
 import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
@@ -58,6 +59,7 @@ export function renderExtendedSurfaceWidgetMarkup(
     renderCostZtSunsetCdcWidgetMarkup(widget, innerIndent, title) ??
     renderEgressFlagLockCarbonWidgetMarkup(widget, innerIndent, title) ??
     renderPartitionPdbOauthCommitmentWidgetMarkup(widget, innerIndent, title) ??
-    renderSpiffeGraphqlStorageNeighborWidgetMarkup(widget, innerIndent, title)
+    renderSpiffeGraphqlStorageNeighborWidgetMarkup(widget, innerIndent, title) ??
+    renderBgpWasmPiiReadreplicaWidgetMarkup(widget, innerIndent, title)
   );
 }

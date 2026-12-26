@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Button } from '@svadmin/ui/components/ui/button/index.js';
   import { Badge } from '@svadmin/ui/components/ui/badge/index.js';
-  import { Plus, GripVertical, RotateCw, ArrowUp, ArrowDown } from '@lucide/svelte';
+  import { Plus, GripVertical, RotateCw, ArrowUp, ArrowDown, Search, X } from '@lucide/svelte';
   import { cn } from '../utils.js';
   import { useTranslation } from '@svadmin/core/i18n';
   import { snapshotPlainData } from '@svadmin/core/schema';
@@ -22,12 +22,14 @@
     id: string;
     title: string;
     colorBadge?: string;
+    wipLimit?: number | undefined;
   }
 
   interface Props {
     columns: KanbanColumn[];
     cards?: KanbanCard[];
     allowAddCard?: boolean;
+    searchable?: boolean | undefined;
     oncardmove?: ((cardId: string, targetColumnId: string, targetIndex: number) => KanbanCard | undefined | Promise<KanbanCard | undefined>) | undefined;
     canMoveCard?: (card: KanbanCard, targetColumnId: string) => boolean;
     oncardmoveerror?: ((error: unknown) => void) | undefined;
@@ -45,6 +47,7 @@
     columns = [],
     cards = $bindable([]),
     allowAddCard = true,
+    searchable = true,
     oncardmove,
     canMoveCard,
     oncardmoveerror,
@@ -65,8 +68,10 @@
   let moveError = $state<string | null>(null);
   let failedMove = $state<{ cardId: string; targetColumnId: string; targetIndex: number } | null>(null);
   let adding = $state(false);
+  let searchQuery = $state('');
   let mounted = true;
   const i18n = useTranslation();
+  const isZh = $derived(i18n.locale?.startsWith('zh') ?? false);
   const invalidData = $derived.by(() => {
     if (!Array.isArray(columns) || !Array.isArray(cards)) return 'kanban.invalidData';
     if (columns.length > 200 || cards.length > 1000) return 'kanban.limit';
@@ -90,6 +95,17 @@
   const currentOperation = $derived(operation?.scope === scope);
   const busy = $derived(currentOperation && (movingCardId !== null || adding));
   const visibleCards = $derived(currentOperation && operation?.preview ? operation.preview : cards);
+  const normalizedSearch = $derived(searchQuery.trim().toLowerCase());
+  const filteredCards = $derived.by(() => {
+    if (!normalizedSearch) return visibleCards;
+    return visibleCards.filter((card) => {
+      if (card.title.toLowerCase().includes(normalizedSearch)) return true;
+      if (card.description?.toLowerCase().includes(normalizedSearch)) return true;
+      if (card.assignee?.name.toLowerCase().includes(normalizedSearch)) return true;
+      if (card.tags?.some((tag) => tag.toLowerCase().includes(normalizedSearch))) return true;
+      return false;
+    });
+  });
 
   function validText(value: unknown): value is string {
     return typeof value === 'string' && value.trim().length > 0 && value.length <= 1000;
@@ -246,7 +262,34 @@
 
 {#if moveError}<div role="alert"><span>{moveError}</span>{#if failedMove}<Button type="button" variant="ghost" size="sm" disabled={busy} onclick={retryFailedMove}>{i18n.t('common.retry')}</Button>{/if}</div>{/if}
 <div role="region" aria-label={ariaLabel ?? i18n.t('kanban.label')} aria-busy={loading || busy}
-  class={cn('svadmin-kanban flex gap-4 overflow-x-auto pb-4 text-xs select-none', className)}>
+  class={cn('svadmin-kanban flex flex-col gap-[var(--svadmin-space-4)] text-xs text-foreground leading-[var(--svadmin-leading-body)] select-none [&_.svadmin-badge]:rounded-[2px] [&_.svadmin-badge]:text-[length:var(--svadmin-text-caption)] [&_.svadmin-badge]:font-medium [&_.svadmin-badge]:tracking-normal [&_.svadmin-badge]:normal-case', className)}>
+  {#if searchable && !loading && !displayError && columns.length > 0}
+    <div class="flex items-center gap-2">
+      <div class="relative flex-1 max-w-xs">
+        <Search class="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <input
+          type="search"
+          data-kanban-search
+          aria-label={isZh ? '搜索看板卡片' : 'Search board cards'}
+          placeholder={isZh ? '搜索标题、标签或负责人…' : 'Filter cards by title, tag, or assignee…'}
+          bind:value={searchQuery}
+          class="h-8 w-full rounded-md border border-input bg-background ps-8 pe-7 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        />
+        {#if searchQuery}
+          <button
+            type="button"
+            data-kanban-search-clear
+            aria-label={isZh ? '清除搜索' : 'Clear search'}
+            class="absolute end-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
+            onclick={() => { searchQuery = ''; }}
+          >
+            <X class="h-3 w-3" aria-hidden="true" />
+          </button>
+        {/if}
+      </div>
+    </div>
+  {/if}
+  <div class="flex gap-4 overflow-x-auto pb-4">
   {#if loading}
     <div role="status">{i18n.t('common.loading')}</div>
   {:else if displayError}
@@ -258,7 +301,10 @@
     <div role="status">{i18n.t('common.noData')}</div>
   {:else}
   {#each columns as col (col.id)}
-    {@const colCards = visibleCards.filter((c) => c.columnId === col.id)}
+    {@const totalColCards = visibleCards.filter((c) => c.columnId === col.id)}
+    {@const colCards = filteredCards.filter((c) => c.columnId === col.id)}
+    {@const hasWipLimit = typeof col.wipLimit === 'number' && Number.isFinite(col.wipLimit) && col.wipLimit > 0}
+    {@const wipExceeded = hasWipLimit && totalColCards.length > (col.wipLimit ?? 0)}
     <div
       role="region"
       aria-label={col.title}
@@ -270,9 +316,25 @@
       <div class="flex items-center justify-between p-3 border-b border-border/50">
         <div class="flex items-center gap-2 font-semibold text-foreground">
           <span>{col.title}</span>
-          <span class="svadmin-kanban__count flex h-5 min-w-5 items-center justify-center rounded-[2px] bg-card px-1 text-[length:var(--svadmin-text-caption)] font-medium font-mono text-muted-foreground">
-            {colCards.length}
-          </span>
+          {#if hasWipLimit}
+            <span
+              data-kanban-wip={col.id}
+              data-kanban-wip-exceeded={wipExceeded ? 'true' : 'false'}
+              class={cn(
+                'svadmin-kanban__count inline-flex h-5 min-w-5 items-center justify-center rounded-[2px] border bg-card px-1.5 font-mono text-[length:var(--svadmin-text-caption)] font-medium text-muted-foreground tabular-nums',
+                wipExceeded
+                  ? 'border-destructive/40 bg-destructive/15 text-destructive font-bold'
+                  : 'border-border/50 bg-muted text-muted-foreground',
+              )}
+              title={isZh ? `在制品上限: ${col.wipLimit}` : `WIP limit: ${col.wipLimit}`}
+            >
+              {totalColCards.length}/{col.wipLimit}
+            </span>
+          {:else}
+            <span class="svadmin-kanban__count flex h-5 w-5 min-w-5 items-center justify-center rounded-[2px] bg-card font-mono text-[length:var(--svadmin-text-caption)] font-medium text-muted-foreground">
+              {totalColCards.length}
+            </span>
+          {/if}
         </div>
 
         {#if allowAddCard && oncardadd}
@@ -400,4 +462,5 @@
     </div>
   {/each}
   {/if}
+  </div>
 </div>

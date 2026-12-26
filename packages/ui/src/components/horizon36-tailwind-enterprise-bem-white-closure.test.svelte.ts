@@ -19,9 +19,15 @@ describe('Horizon-36 Lane 1: Enterprise .svadmin-approval-* BEM CSS Retirement (
     expect(enterpriseCss).not.toMatch(HEX_OR_RGB_RE);
     expect(enterpriseCss).not.toContain('svadmin-approval-card');
     expect(enterpriseCss).not.toContain('svadmin-approval-center');
-    expect(enterpriseCss).toContain('.svadmin-gantt');
-    expect(enterpriseCss).toContain('.svadmin-kanban');
+    expect(enterpriseCss).not.toContain('.svadmin-gantt');
+    expect(enterpriseCss).not.toContain('.svadmin-kanban');
     expect(enterpriseCss).toContain('PrintableReportLayout');
+    for (const [relPath, hook] of [
+      ['packages/ui-enterprise/src/components/GanttChart.svelte', 'svadmin-gantt'],
+      ['packages/ui-enterprise/src/components/KanbanBoard.svelte', 'svadmin-kanban'],
+    ] as const) {
+      expect(readFileSync(resolve(REPO_ROOT, relPath), 'utf8')).toContain(hook);
+    }
 
     for (const relPath of [
       'packages/ui-enterprise/src/components/ApprovalActionCard.svelte',

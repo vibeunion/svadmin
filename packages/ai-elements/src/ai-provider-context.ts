@@ -47,6 +47,7 @@ export type AIComponentName =
   | 'AiToolPermissionScopeCard'
   | 'AiEvalRegressionGateCard'
   | 'AiRagCitationGroundingCard'
+  | 'AiPromptInjectionFirewallCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

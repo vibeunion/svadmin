@@ -81,5 +81,5 @@
 />
 
 <circle class="svadmin-ai-edge-animated__marker pointer-events-none" fill="var(--primary, currentColor)" r="4">
-  <animateMotion dur="2s" path={path} repeatCount="indefinite" />
+  <animateMotion class="motion-reduce:hidden" dur="2s" path={path} repeatCount="indefinite" />
 </circle>

@@ -59,6 +59,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'graphql-query-complexity-card',
   'object-storage-lifecycle-card',
   'tenant-noisy-neighbor-card',
+  'bgp-route-health-card',
+  'wasm-plugin-sandbox-card',
+  'pii-column-classification-card',
+  'read-replica-routing-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -156,6 +160,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'graphql-query-complexity-card',
   'object-storage-lifecycle-card',
   'tenant-noisy-neighbor-card',
+  'bgp-route-health-card',
+  'wasm-plugin-sandbox-card',
+  'pii-column-classification-card',
+  'read-replica-routing-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(
