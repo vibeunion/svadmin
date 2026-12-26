@@ -55,6 +55,7 @@ import QdrantSglangLinkerdTetragonSurfaceWidget from './components/QdrantSglangL
 import WeaviateTritonKarpenterOpaSurfaceWidget from './components/WeaviateTritonKarpenterOpaSurfaceWidget.svelte';
 import TypesenseBentoArgoVaultSurfaceWidget from './components/TypesenseBentoArgoVaultSurfaceWidget.svelte';
 import MeilisearchModalKedaStepcaSurfaceWidget from './components/MeilisearchModalKedaStepcaSurfaceWidget.svelte';
+import DaprLancedbRedpandaCorednsSurfaceWidget from './components/DaprLancedbRedpandaCorednsSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -100,6 +101,7 @@ import { qdrantSglangLinkerdTetragonWidgetDefinitions } from './qdrant-sglang-li
 import { weaviateTritonKarpenterOpaWidgetDefinitions } from './weaviate-triton-karpenter-opa-definitions.js';
 import { typesenseBentoArgoVaultWidgetDefinitions } from './typesense-bentoml-argo-vault-definitions.js';
 import { meilisearchModalKedaStepcaWidgetDefinitions } from './meilisearch-modal-keda-stepca-definitions.js';
+import { daprLancedbRedpandaCorednsWidgetDefinitions } from './dapr-lancedb-redpanda-coredns-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -347,6 +349,9 @@ export function createRichSurfaceCatalog(
   }
   for (const mmks of meilisearchModalKedaStepcaWidgetDefinitions) {
     components.set(mmks.type, MeilisearchModalKedaStepcaSurfaceWidget);
+  }
+  for (const dlrc of daprLancedbRedpandaCorednsWidgetDefinitions) {
+    components.set(dlrc.type, DaprLancedbRedpandaCorednsSurfaceWidget);
   }
 
   return defineSurfaceCatalog({
