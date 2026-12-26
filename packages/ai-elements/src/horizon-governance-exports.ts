@@ -309,3 +309,15 @@ export {
   type AiMcpRootUriBoundarySummaryInput,
   type AiMcpRootUriVerdict,
 } from './components/AiMcpRootUriBoundaryCard.svelte';
+export {
+  default as AiMcpToolAnnotationTrustCard,
+  computeAiMcpToolAnnotationTrustSummary,
+  type AiMcpClaimedAnnotationProfile,
+  type AiMcpToolAnnotationTrustCardProps,
+  type AiMcpToolAnnotationTrustPosture,
+  type AiMcpToolAnnotationTrustSlot,
+  type AiMcpToolAnnotationTrustSummary,
+  type AiMcpToolAnnotationTrustSummaryInput,
+  type AiMcpToolTrustRecordItem,
+  type AiMcpToolTrustVerdict,
+} from './components/AiMcpToolAnnotationTrustCard.svelte';

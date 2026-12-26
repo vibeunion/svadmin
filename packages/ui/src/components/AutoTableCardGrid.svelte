@@ -79,7 +79,7 @@
           {@const disabledTip = rowDisabledTooltip(entry.row.original)}
           <div
             data-svadmin-table-card={String(entry.id)}
-            class="rounded-md border border-border bg-card p-4 shadow-xs transition-colors {selected ? 'ring-2 ring-primary bg-primary/5' : ''}"
+            class="rounded-md border border-border bg-card p-4 shadow-xs transition-colors [.layout-clean-flat_&]:w-full [.layout-clean-flat_&]:max-w-full [.layout-clean-flat_&]:min-w-0 {selected ? 'ring-2 ring-primary bg-primary/5' : ''}"
           >
             <div class="mb-3 flex items-center justify-between gap-2">
               <div class="flex items-center gap-2">

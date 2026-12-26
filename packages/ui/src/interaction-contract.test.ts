@@ -15,6 +15,7 @@ const appCss = [
   .map((file) => readResolvedCssFile(resolve(uiRoot, file)))
   .join('\n');
 const modalForm = readFileSync(resolve(uiRoot, 'src/components/ModalForm.svelte'), 'utf8');
+const fieldRenderer = readFileSync(resolve(uiRoot, 'src/components/FieldRenderer.svelte'), 'utf8');
 const toastHost = readFileSync(resolve(uiRoot, 'src/components/Toast.svelte'), 'utf8');
 const autoTable = [
   readFileSync(resolve(uiRoot, 'src/components/AutoTable.svelte'), 'utf8'),
@@ -36,7 +37,9 @@ describe('interaction contract', () => {
     expect(appCss).toContain(
       '.svadmin-dialog-content[data-dialog-size="lg"] { max-width: min(720px, calc(100% - 2rem)); }',
     );
-    expect(appCss).toContain('margin-top: 4px;');
+    expect(fieldRenderer).toContain(
+      'data-svadmin-field-description class="mt-1 text-xs leading-[1.667] text-muted-foreground"',
+    );
   });
 
   it('keeps form dialogs from closing on the mask and gives message a normal type', () => {

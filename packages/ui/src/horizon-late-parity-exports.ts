@@ -155,3 +155,42 @@ export {
   default as ProFormNginxUpstreamKeepalive,
   type ProFormNginxUpstreamKeepaliveProps,
 } from './components/pro-form/ProFormNginxUpstreamKeepalive.svelte';
+export {
+  DEFAULT_GATEWAY_API_HTTPROUTE_PRESETS,
+  default as GatewayApiHttpRouteInput,
+  inspectGatewayApiHttpRouteSpec,
+  type GatewayApiHttpRouteInputProps,
+  type GatewayApiHttpRouteInspectResult,
+  type GatewayApiHttpRoutePosture,
+  type GatewayApiHttpRoutePresetOption,
+} from './components/GatewayApiHttpRouteInput.svelte';
+export {
+  DEFAULT_WIREGUARD_PEER_ENDPOINT_PRESETS,
+  default as WireGuardPeerEndpointInput,
+  inspectWireGuardPeerEndpointSpec,
+  type WireGuardPeerEndpointInputProps,
+  type WireGuardPeerInspectResult,
+  type WireGuardPeerPosture,
+  type WireGuardPeerPresetOption,
+} from './components/WireGuardPeerEndpointInput.svelte';
+export {
+  DEFAULT_OPENAPI_WEBHOOK_CALLBACK_PRESETS,
+  default as OpenApiWebhookCallbackInput,
+  inspectOpenApiWebhookCallbackSpec,
+  type OpenApiWebhookCallbackInputProps,
+  type OpenApiWebhookCallbackPosture,
+  type OpenApiWebhookInspectResult,
+  type OpenApiWebhookPresetOption,
+} from './components/OpenApiWebhookCallbackInput.svelte';
+export {
+  default as ProFormGatewayApiHttpRoute,
+  type ProFormGatewayApiHttpRouteProps,
+} from './components/pro-form/ProFormGatewayApiHttpRoute.svelte';
+export {
+  default as ProFormWireGuardPeerEndpoint,
+  type ProFormWireGuardPeerEndpointProps,
+} from './components/pro-form/ProFormWireGuardPeerEndpoint.svelte';
+export {
+  default as ProFormOpenApiWebhookCallback,
+  type ProFormOpenApiWebhookCallbackProps,
+} from './components/pro-form/ProFormOpenApiWebhookCallback.svelte';

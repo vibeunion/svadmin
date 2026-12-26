@@ -110,7 +110,7 @@
   data-width={width}
   data-scroll-owner={scrollOwner}
 >
-  <header class={cn('svadmin-app-shell__topbar', slotMap.classes.header)} style={slotMap.styles.header} data-slot="app-shell-topbar">
+  <header class={cn('svadmin-app-shell__topbar [grid-area:topbar] flex min-h-[var(--svadmin-shell-topbar-h)] min-w-0 items-center gap-[var(--svadmin-space-2)] sm:gap-[var(--svadmin-space-3)] border-b border-border bg-card pt-[env(safe-area-inset-top,0px)] ps-[max(var(--svadmin-shell-gutter),env(safe-area-inset-left,0px))] pe-[max(var(--svadmin-shell-gutter),env(safe-area-inset-right,0px))]', slotMap.classes.header)} style={slotMap.styles.header} data-slot="app-shell-topbar">
     {#if sidebar}
       <button
         type="button"
