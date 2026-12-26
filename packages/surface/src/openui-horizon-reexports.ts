@@ -71,3 +71,5 @@ export * from './cilium-pgbouncer-otel-argocd-definitions.js';
 export * from './openui-cilium-pgbouncer-otel-argocd-stdlib.js';
 export * from './vault-redis-ceph-kyverno-definitions.js';
 export * from './openui-vault-redis-ceph-kyverno-stdlib.js';
+export * from './nats-iceberg-ray-trivy-definitions.js';
+export * from './openui-nats-iceberg-ray-trivy-stdlib.js';

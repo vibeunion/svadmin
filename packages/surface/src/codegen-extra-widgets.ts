@@ -17,6 +17,7 @@ import { renderRaftVexRebalanceKvcacheWidgetMarkup } from './codegen-raft-vex-re
 import { renderEbpfJwksClickhouseTemporalWidgetMarkup } from './codegen-ebpf-jwks-clickhouse-temporal-widgets.js';
 import { renderCiliumPgbouncerOtelArgocdWidgetMarkup } from './codegen-cilium-pgbouncer-otel-argocd-widgets.js';
 import { renderVaultRedisCephKyvernoWidgetMarkup } from './codegen-vault-redis-ceph-kyverno-widgets.js';
+import { renderNatsIcebergRayTrivyWidgetMarkup } from './codegen-nats-iceberg-ray-trivy-widgets.js';
 import { renderSlsaDlqQuotaSearchWidgetMarkup } from './codegen-slsa-dlq-quota-widgets.js';
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
 import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
@@ -68,6 +69,7 @@ export function renderExtendedSurfaceWidgetMarkup(
     renderRaftVexRebalanceKvcacheWidgetMarkup(widget, innerIndent, title) ??
     renderEbpfJwksClickhouseTemporalWidgetMarkup(widget, innerIndent, title) ??
     renderCiliumPgbouncerOtelArgocdWidgetMarkup(widget, innerIndent, title) ??
-    renderVaultRedisCephKyvernoWidgetMarkup(widget, innerIndent, title)
+    renderVaultRedisCephKyvernoWidgetMarkup(widget, innerIndent, title) ??
+    renderNatsIcebergRayTrivyWidgetMarkup(widget, innerIndent, title)
   );
 }

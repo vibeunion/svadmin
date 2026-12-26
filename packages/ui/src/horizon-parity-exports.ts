@@ -588,3 +588,44 @@ export {
   default as ProFormIbanAccount,
   type ProFormIbanAccountProps,
 } from './components/pro-form/ProFormIbanAccount.svelte';
+// Horizon-53: K8sResourceQuantityInput, S3ObjectUriInput & DidIdentifierInput + ProForm wrappers.
+export {
+  default as K8sResourceQuantityInput,
+  DEFAULT_K8S_RESOURCE_QUANTITY_PRESETS,
+  parseK8sResourceQuantitySpec,
+  type K8sResourceQuantityInputProps,
+  type K8sResourceQuantityKind,
+  type K8sResourceQuantityParseResult,
+  type K8sResourceQuantityPosture,
+  type K8sResourceQuantityPresetOption,
+} from './components/K8sResourceQuantityInput.svelte';
+export {
+  default as S3ObjectUriInput,
+  DEFAULT_S3_OBJECT_URI_PRESETS,
+  parseS3ObjectUriSpec,
+  type S3ObjectUriInputProps,
+  type S3ObjectUriParseResult,
+  type S3ObjectUriPosture,
+  type S3ObjectUriPresetOption,
+} from './components/S3ObjectUriInput.svelte';
+export {
+  default as DidIdentifierInput,
+  DEFAULT_DID_IDENTIFIER_PRESETS,
+  parseDidIdentifierSpec,
+  type DidIdentifierInputProps,
+  type DidIdentifierParseResult,
+  type DidIdentifierPosture,
+  type DidIdentifierPresetOption,
+} from './components/DidIdentifierInput.svelte';
+export {
+  default as ProFormK8sResourceQuantity,
+  type ProFormK8sResourceQuantityProps,
+} from './components/pro-form/ProFormK8sResourceQuantity.svelte';
+export {
+  default as ProFormS3ObjectUri,
+  type ProFormS3ObjectUriProps,
+} from './components/pro-form/ProFormS3ObjectUri.svelte';
+export {
+  default as ProFormDidIdentifier,
+  type ProFormDidIdentifierProps,
+} from './components/pro-form/ProFormDidIdentifier.svelte';

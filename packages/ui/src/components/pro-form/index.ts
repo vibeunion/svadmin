@@ -100,3 +100,6 @@ export { default as ProFormSshPublicKey, type ProFormSshPublicKeyProps } from '.
 export { default as ProFormSpiffeId, type ProFormSpiffeIdProps } from './ProFormSpiffeId.svelte';
 export { default as ProFormPgConnectionUri, type ProFormPgConnectionUriProps } from './ProFormPgConnectionUri.svelte';
 export { default as ProFormIbanAccount, type ProFormIbanAccountProps } from './ProFormIbanAccount.svelte';
+export { default as ProFormK8sResourceQuantity, type ProFormK8sResourceQuantityProps } from './ProFormK8sResourceQuantity.svelte';
+export { default as ProFormS3ObjectUri, type ProFormS3ObjectUriProps } from './ProFormS3ObjectUri.svelte';
+export { default as ProFormDidIdentifier, type ProFormDidIdentifierProps } from './ProFormDidIdentifier.svelte';

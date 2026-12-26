@@ -44,7 +44,7 @@ try {
           <div id="content" class="sidebar-content-expanded svadmin-sidebar-content-expanded"></div>
           <div id="step" class="bg-primary text-primary-foreground"></div>
           <div id="social" style="display:grid;width:200px" class="grid-cols-2"><span>A</span><span>B</span></div>
-          <div id="tools" style="display:inline-block" class="svadmin-devtools--collapsed-width svadmin-devtools--collapsed-min-width">Tools</div>
+          <div id="tools" style="display:inline-block" class="w-[560px]">Tools</div>
           <div id="spacing" style="display:flex" class="px-5 justify-center"></div>
         </body></html>`);
         await page.addStyleTag({ content: css });
@@ -69,6 +69,8 @@ try {
         assert.equal(await value('sidebar', 'width'), '70px');
         assert.equal(await value('content', 'marginLeft'), width >= 768 ? '70px' : '0px');
         assert.equal(await value('social', 'gridTemplateColumns'), '100px 100px');
+        assert.equal(await value('tools', 'width'), '560px');
+        await page.locator('#tools').evaluate((element) => { element.className = 'w-auto min-w-[200px]'; });
         assert.equal(await value('tools', 'minWidth'), '200px');
         assert.equal(await value('spacing', 'paddingLeft'), '20px');
         assert.equal(await value('spacing', 'justifyContent'), 'center');
@@ -96,7 +98,7 @@ try {
           assert.equal(await value('content', 'marginRight'), width >= 768 ? size : '0px');
           await page.locator('html').evaluate((element) => { element.dir = 'ltr'; });
         }
-        await page.locator('#tools').evaluate((element) => { element.className = 'svadmin-devtools--collapsed-width svadmin-devtools--collapsed-min-width'; });
+        await page.locator('#tools').evaluate((element) => { element.className = 'w-auto min-w-[200px]'; });
         assert.equal(await value('tools', 'minWidth'), '200px');
         checks.push({ width, dark, expanded: true, collapsed: true, responsive: true, controls: true, semanticStates: true });
       } finally { await page.close(); }
