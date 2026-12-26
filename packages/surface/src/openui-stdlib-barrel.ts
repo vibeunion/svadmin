@@ -49,6 +49,7 @@ import { BUILTIN_TYPESENSE_BENTOML_ARGO_VAULT_STDLIB_FUNCTIONS } from './openui-
 import { BUILTIN_MEILISEARCH_MODAL_KEDA_STEPCA_STDLIB_FUNCTIONS } from './openui-meilisearch-modal-keda-stepca-stdlib.js';
 import { BUILTIN_DAPR_LANCEDB_REDPANDA_COREDNS_STDLIB_FUNCTIONS } from './openui-dapr-lancedb-redpanda-coredns-stdlib.js';
 import { BUILTIN_CLICKHOUSE_VITESS_COCKROACH_RAY_STDLIB_FUNCTIONS } from './openui-clickhouse-vitess-cockroach-ray-stdlib.js';
+import { BUILTIN_TIKV_PULSAR_DRAGONFLY_SLURM_STDLIB_FUNCTIONS } from './openui-tikv-pulsar-dragonfly-slurm-stdlib.js';
 
 export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] = [
   ...BUILTIN_ANALYTICS_FUNCTIONS,
@@ -97,4 +98,5 @@ export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] 
   ...BUILTIN_MEILISEARCH_MODAL_KEDA_STEPCA_STDLIB_FUNCTIONS,
   ...BUILTIN_DAPR_LANCEDB_REDPANDA_COREDNS_STDLIB_FUNCTIONS,
   ...BUILTIN_CLICKHOUSE_VITESS_COCKROACH_RAY_STDLIB_FUNCTIONS,
+  ...BUILTIN_TIKV_PULSAR_DRAGONFLY_SLURM_STDLIB_FUNCTIONS,
 ];

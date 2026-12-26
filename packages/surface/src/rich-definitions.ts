@@ -50,6 +50,7 @@ import { typesenseBentoArgoVaultWidgetDefinitions } from './typesense-bentoml-ar
 import { meilisearchModalKedaStepcaWidgetDefinitions } from './meilisearch-modal-keda-stepca-definitions.js';
 import { daprLancedbRedpandaCorednsWidgetDefinitions } from './dapr-lancedb-redpanda-coredns-definitions.js';
 import { clickhouseVitessCockroachRayWidgetDefinitions } from './clickhouse-vitess-cockroach-ray-definitions.js';
+import { tikvPulsarDragonflySlurmWidgetDefinitions } from './tikv-pulsar-dragonfly-slurm-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -393,6 +394,7 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...meilisearchModalKedaStepcaWidgetDefinitions,
     ...daprLancedbRedpandaCorednsWidgetDefinitions,
     ...clickhouseVitessCockroachRayWidgetDefinitions,
+    ...tikvPulsarDragonflySlurmWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {

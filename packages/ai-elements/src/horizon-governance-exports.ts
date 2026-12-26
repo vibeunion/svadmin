@@ -333,3 +333,17 @@ export {
   type AiMcpResourceSubscriptionVerdict,
   type AiMcpResourceUriClass,
 } from './components/AiMcpResourceSubscriptionFloodCard.svelte';
+export {
+  default as AiMcpElicitationFormPrivacyCard,
+  computeAiMcpElicitationFormPrivacySummary,
+  hasCredentialHarvestingField,
+  type AiMcpElicitationFieldRisk,
+  type AiMcpElicitationFormPrivacyCardProps,
+  type AiMcpElicitationFormPrivacySlot,
+  type AiMcpElicitationFormPrivacySummary,
+  type AiMcpElicitationFormPrivacySummaryInput,
+  type AiMcpElicitationMode,
+  type AiMcpElicitationPrivacyPosture,
+  type AiMcpElicitationRequestItem,
+  type AiMcpElicitationVerdict,
+} from './components/AiMcpElicitationFormPrivacyCard.svelte';

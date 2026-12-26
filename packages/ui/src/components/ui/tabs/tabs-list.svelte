@@ -378,7 +378,7 @@
 		{@render children?.()}
 		{#if variant === "line" && inkBarStyle.visible}
 			<span
-				class="svadmin-tabs-ink-bar"
+				class={cn("svadmin-tabs-ink-bar pointer-events-none absolute z-1 rounded-[var(--border-radius-small,2px)] bg-[var(--svadmin-tabs-ink-bar-color,var(--primary))] transition-[transform,width,height,opacity] duration-[var(--svadmin-duration-2,200ms)] ease-[var(--svadmin-easing-standard,ease)] motion-reduce:transition-none", orientation === "vertical" && "top-0 -end-px w-0.5")}
 				data-svadmin-tabs-ink-bar
 				aria-hidden="true"
 				style={orientation === "vertical"

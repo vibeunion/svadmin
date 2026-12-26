@@ -571,7 +571,7 @@
     data-editable-virtual={virtualWindow.enabled ? 'true' : undefined}
     style={virtualWindow.enabled ? `max-height:${virtualViewportHeight}px;overflow-y:auto;` : undefined}
     onscroll={(e) => { if (virtualWindow.enabled) virtualScrollTop = (e.currentTarget as HTMLElement).scrollTop; }}
-    class="svadmin-sticky-scroll-host overflow-x-auto rounded-lg border border-border/60"
+    class="svadmin-sticky-scroll-host overflow-x-auto rounded-lg border border-border/60 data-[scroll-start-edge=true]:[&_:is([data-fixed=left],[data-sticky-edge=left])]:shadow-[6px_0_10px_-6px_color-mix(in_srgb,var(--foreground)_14%,transparent)] data-[scroll-end-edge=true]:[&_:is([data-fixed=right],[data-sticky-edge=right])]:shadow-[-6px_0_10px_-6px_color-mix(in_srgb,var(--foreground)_14%,transparent)]"
   >
     <table class="w-full text-start border-collapse">
       <thead class="bg-muted/40 font-semibold text-muted-foreground border-b border-border/60">

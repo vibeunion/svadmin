@@ -271,7 +271,7 @@
 <header
   data-svadmin-topbar
   class={cn(
-    `${fixedHeader ? 'sticky top-0' : 'static'} z-30 flex h-[var(--svadmin-shell-topbar-h)] min-h-[var(--svadmin-shell-topbar-h)] w-full shrink-0 items-center justify-between gap-2 border-b border-border bg-card py-0 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] md:ps-[max(1.5rem,env(safe-area-inset-left,0px))] md:pe-[max(1.5rem,env(safe-area-inset-right,0px))] [&_.svadmin-breadcrumbs]:mb-0`,
+    `${fixedHeader ? 'sticky top-0' : 'static'} [[data-svadmin-fixed-header=false]_&]:static z-30 flex h-[var(--svadmin-shell-topbar-h)] min-h-[var(--svadmin-shell-topbar-h)] w-full shrink-0 items-center justify-between gap-2 border-b border-border bg-card py-0 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] md:ps-[max(1.5rem,env(safe-area-inset-left,0px))] md:pe-[max(1.5rem,env(safe-area-inset-right,0px))] [&_.svadmin-breadcrumbs]:mb-0`,
     headerAnatomy.classes.header,
     className,
   )}
@@ -287,7 +287,7 @@
             type="button"
             variant="ghost"
             size="icon-sm"
-            class="svadmin-topbar-icon-btn"
+            class="svadmin-topbar-icon-btn size-[var(--svadmin-control-h,2rem)] rounded-full border border-transparent bg-[var(--svadmin-fill-1,var(--muted))] text-muted-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-foreground"
             data-svadmin-app-list-trigger
             aria-label={resolvedAppListTitle}
             title={resolvedAppListTitle}
@@ -363,7 +363,7 @@
     {/if}
 
     {#if siteUrl}
-      <TooltipButton tooltip={i18n.t('common.goToSite') || 'Site'} href={siteUrl} target="_blank" rel="noopener noreferrer" class="svadmin-topbar-icon-btn rounded-full flex items-center justify-center">
+      <TooltipButton tooltip={i18n.t('common.goToSite') || 'Site'} href={siteUrl} target="_blank" rel="noopener noreferrer" class="svadmin-topbar-icon-btn size-[var(--svadmin-control-h,2rem)] rounded-full border border-transparent bg-[var(--svadmin-fill-1,var(--muted))] text-muted-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-foreground flex items-center justify-center">
         <MonitorUp class="h-4 w-4 text-muted-foreground transition-colors hover:text-foreground" />
       </TooltipButton>
     {/if}
@@ -382,7 +382,7 @@
       <DropdownMenu.Root>
         <DropdownMenu.Trigger>
           {#snippet child({ props })}
-            <Button variant="ghost" size="icon-sm" class="svadmin-topbar-icon-btn" aria-label={i18n.t('common.switchLanguage')} title={i18n.t('common.switchLanguage')} {...props}>
+            <Button variant="ghost" size="icon-sm" class="svadmin-topbar-icon-btn size-[var(--svadmin-control-h,2rem)] rounded-full border border-transparent bg-[var(--svadmin-fill-1,var(--muted))] text-muted-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-foreground" aria-label={i18n.t('common.switchLanguage')} title={i18n.t('common.switchLanguage')} {...props}>
               <Globe class="h-4 w-4" aria-hidden="true" />
             </Button>
           {/snippet}
@@ -403,7 +403,7 @@
       {#if NotificationCenterComp}
         <NotificationCenterComp
           bind:open={notificationCenterOpen}
-          class="svadmin-topbar-icon-btn"
+          class="svadmin-topbar-icon-btn size-[var(--svadmin-control-h,2rem)] rounded-full border border-transparent bg-[var(--svadmin-fill-1,var(--muted))] text-muted-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-foreground"
           {...definedOptions({
             items: notificationItems,
             unreadCount: notificationUnreadCount,
@@ -424,7 +424,7 @@
           <Button
             variant="ghost"
             size="icon-sm"
-            class="svadmin-topbar-icon-btn"
+            class="svadmin-topbar-icon-btn size-[var(--svadmin-control-h,2rem)] rounded-full border border-transparent bg-[var(--svadmin-fill-1,var(--muted))] text-muted-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-foreground"
             aria-label={fallbackNotificationAria}
             onmouseenter={preloadNotificationCenter}
             onfocus={preloadNotificationCenter}
@@ -447,7 +447,7 @@
       </span>
     {/if}
     {#if showLock}
-      <TooltipButton tooltip={i18n.t('common.lockScreen')} onclick={() => onlock?.()} class="svadmin-topbar-icon-btn rounded-full">
+      <TooltipButton tooltip={i18n.t('common.lockScreen')} onclick={() => onlock?.()} class="svadmin-topbar-icon-btn size-[var(--svadmin-control-h,2rem)] rounded-full border border-transparent bg-[var(--svadmin-fill-1,var(--muted))] text-muted-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-foreground">
         <Lock class="h-4 w-4" />
       </TooltipButton>
     {/if}
@@ -456,7 +456,7 @@
       {#if CustomThemeToggle}
         <CustomThemeToggle />
       {:else}
-        <TooltipButton tooltip={i18n.t('common.toggleTheme')} onclick={() => toggleTheme()} class="svadmin-topbar-icon-btn rounded-full">
+        <TooltipButton tooltip={i18n.t('common.toggleTheme')} onclick={() => toggleTheme()} class="svadmin-topbar-icon-btn size-[var(--svadmin-control-h,2rem)] rounded-full border border-transparent bg-[var(--svadmin-fill-1,var(--muted))] text-muted-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-foreground">
           {#if getResolvedTheme() === 'dark'}
             <Moon class="h-4 w-4 transition-all" />
           {:else}
@@ -470,7 +470,7 @@
       <Button
         variant="ghost"
         size="icon-sm"
-        class="svadmin-topbar-icon-btn"
+        class="svadmin-topbar-icon-btn size-[var(--svadmin-control-h,2rem)] rounded-full border border-transparent bg-[var(--svadmin-fill-1,var(--muted))] text-muted-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-foreground"
         aria-label={themeSettingsTriggerLabel}
         title={themeSettingsTriggerLabel}
         onclick={openThemeSettings}

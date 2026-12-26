@@ -89,3 +89,5 @@ export * from './dapr-lancedb-redpanda-coredns-definitions.js';
 export * from './openui-dapr-lancedb-redpanda-coredns-stdlib.js';
 export * from './clickhouse-vitess-cockroach-ray-definitions.js';
 export * from './openui-clickhouse-vitess-cockroach-ray-stdlib.js';
+export * from './tikv-pulsar-dragonfly-slurm-definitions.js';
+export * from './openui-tikv-pulsar-dragonfly-slurm-stdlib.js';

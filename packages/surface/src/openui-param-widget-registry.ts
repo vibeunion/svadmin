@@ -115,6 +115,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'vitess-vreplication-lag-card',
   'cockroachdb-range-lease-skew-card',
   'ray-cluster-autoscaler-pending-card',
+  'tikv-region-split-hotspot-card',
+  'pulsar-topic-backlog-quota-card',
+  'dragonfly-memory-tiering-drift-card',
+  'slurm-gpu-partition-preemption-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -268,6 +272,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'vitess-vreplication-lag-card',
   'cockroachdb-range-lease-skew-card',
   'ray-cluster-autoscaler-pending-card',
+  'tikv-region-split-hotspot-card',
+  'pulsar-topic-backlog-quota-card',
+  'dragonfly-memory-tiering-drift-card',
+  'slurm-gpu-partition-preemption-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

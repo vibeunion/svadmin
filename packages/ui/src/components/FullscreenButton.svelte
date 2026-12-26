@@ -71,7 +71,7 @@
 <button
   type="button"
   class={cn(
-    'inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+    'svadmin-topbar-icon-btn inline-flex size-[var(--svadmin-control-h,2rem)] rounded-full border border-transparent bg-[var(--svadmin-fill-1,var(--muted))] text-muted-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-foreground items-center justify-center focus:outline-none focus-visible:ring-1 focus-visible:ring-ring',
     className
   )}
   onclick={toggleFullscreen}

@@ -102,7 +102,7 @@
 
 <AlertDialogPortal {...portalProps}>
 	<AlertDialogPrimitive.Overlay
-		class={cn("svadmin-alert-dialog-overlay", slotMap.classes.overlay)}
+		class={cn("svadmin-alert-dialog-overlay fixed inset-0 z-[var(--svadmin-z-index-base,1000)] isolate backdrop-blur-none bg-[var(--svadmin-mask,color-mix(in_srgb,var(--foreground)_60%,transparent))] animate-[svadmin-overlay-enter_var(--svadmin-duration-2,150ms)_var(--svadmin-easing-standard,ease)]", slotMap.classes.overlay)}
 		style={slotMap.styles.overlay}
 	/>
 	<AlertDialogPrimitive.Content
@@ -120,7 +120,7 @@
 			userOnEscapeKeydown?.(event);
 		}}
 		class={cn(
-			"svadmin-alert-dialog-content fixed top-1/2 left-1/2 z-[var(--svadmin-z-index-popup,calc(var(--svadmin-z-index-base,1000)+1))] grid w-full max-w-lg -translate-x-1/2 -translate-y-1/2 gap-0 rounded-md border border-border bg-card p-0 text-foreground shadow-[var(--svadmin-shadow-overlay)]",
+			"svadmin-alert-dialog-content fixed top-1/2 left-1/2 z-[var(--svadmin-z-index-popup,calc(var(--svadmin-z-index-base,1000)+1))] grid w-full max-w-lg -translate-x-1/2 -translate-y-1/2 gap-0 rounded-md border border-border bg-card p-0 text-foreground shadow-[var(--svadmin-shadow-overlay)] animate-[svadmin-dialog-enter_var(--svadmin-duration-2,150ms)_var(--svadmin-easing-standard,ease)] data-[state=closed]:scale-95 data-[state=closed]:opacity-0",
 			slotMap.classes.content,
 			className,
 		)}
