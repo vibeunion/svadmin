@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.12.0](https://github.com/vibeunion/svadmin/compare/flow-v0.11.0...flow-v0.12.0) (2026-12-26)
+
+
+### 🚀 Features
+
+* **horizon-52:** converge 8/8 UI CSS &lt;=120L, SPIFFE/PgURI/IBAN, OpenUI & tool replay ([#1094](https://github.com/vibeunion/svadmin/issues/1094)) ([41ff8fc](https://github.com/vibeunion/svadmin/commit/41ff8fc468118073bbd251b83d43881eb8f051a5))
+* **horizon-58:** base.css 33L, all UI CSS &lt;=17L, AsyncAPI/Kyverno/PgBouncer ProForm, OpenUI 341-fn stdlib & MCP sampling firewall ([#1102](https://github.com/vibeunion/svadmin/issues/1102)) ([ced4653](https://github.com/vibeunion/svadmin/commit/ced4653e0743143d2d91a2194b0688e80be612a2))
+* **ui,ui-enterprise,surface,ai-elements,mcp:** horizon-54 base 434 css 72 cel kafka pem and openui cfg drift parity ([#1101](https://github.com/vibeunion/svadmin/issues/1101)) ([200391e](https://github.com/vibeunion/svadmin/commit/200391eacddab852f8a4bcf42a369896972e0e95))
+* **ui,ui-enterprise,surface,ai-elements,mcp:** horizon-56 base 70 css 38 otel cors promql and openui consensus guard parity ([#1099](https://github.com/vibeunion/svadmin/issues/1099)) ([2f66709](https://github.com/vibeunion/svadmin/commit/2f667096cb76ee5dc5d7300e0bce8a24560db224))
+
 ## [0.11.0](https://github.com/vibeunion/svadmin/compare/flow-v0.10.0...flow-v0.11.0) (2026-12-26)
 
 
