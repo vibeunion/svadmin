@@ -1,4 +1,4 @@
-import { readdir, rm } from 'node:fs/promises';
+import { readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { basename, join, relative, resolve } from 'node:path';
 
 export function isGeneratedTestArtifact(path: string): boolean {
@@ -30,6 +30,21 @@ export async function cleanDist(directory: string): Promise<string[]> {
   }
 
   await visit(directory);
+
+  const distTailwindPath = join(directory, 'tailwind.css');
+  try {
+    const tailwindCss = await readFile(distTailwindPath, 'utf8');
+    const normalized = tailwindCss.replace(
+      /(@source\s+["']\.[^"']+)\.ts(["']\s*;)/gu,
+      '$1.js$2',
+    );
+    if (normalized !== tailwindCss) {
+      await writeFile(distTailwindPath, normalized, 'utf8');
+    }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+  }
+
   return removed.sort();
 }
 
