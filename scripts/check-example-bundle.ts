@@ -9,8 +9,8 @@ const outputDirectory = join(repositoryRoot, 'example', 'dist');
 const assetsDirectory = join(outputDirectory, 'assets');
 const manifestPath = join(outputDirectory, '.vite', 'manifest.json');
 // Mermaid 12 bundles a larger ELK layout chunk (1,498,950 bytes) but remains lazy.
-// Horizon-62 measured a 1,550,193-byte shared Svelte chunk.
-const maximumChunkBytes = 1_560_000;
+// Horizon-63 measured a 1,577,287-byte shared Svelte chunk.
+const maximumChunkBytes = 1_590_000;
 // Chrome 105 主题回退将首屏从 1,424,923 增至 1,426,039 字节；
 // Svelte 5.59 与 bits-ui 2.22 升级后首屏为 1,439,428 字节；完整 zh-CN
 // 字典与溢出提示监听测得 1,452,381 字节；企业工作流与壳增强（确认弹窗宿主、

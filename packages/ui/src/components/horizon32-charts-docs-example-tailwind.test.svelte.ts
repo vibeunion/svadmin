@@ -129,7 +129,7 @@ describe('Horizon-32 pure-Tailwind v4 closure across @svadmin/charts (LiquidChar
     const aiCss = readFileSync(join(REPO_ROOT, 'packages/ai-elements/src/ai.css'), 'utf8');
     expect(aiCss).toContain('@layer components');
     expect(aiCss).not.toMatch(HARDCODED_COLOR_RE);
-    expect(aiCss).toContain('color-mix(in srgb, currentColor 8%, transparent)');
+    expect(aiCss).toContain('color-mix(in srgb, var(--primary, currentColor) 12%, transparent)');
 
     const docsCustomCss = readFileSync(join(REPO_ROOT, 'docs/src/styles/custom.css'), 'utf8');
     expect(docsCustomCss).toContain('@source "../components";');
