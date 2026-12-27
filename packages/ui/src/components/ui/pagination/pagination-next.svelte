@@ -27,7 +27,7 @@
   type="button"
   aria-label={resolvedLabel}
   data-slot="pagination-next"
-  class={cn('svadmin-pagination-item svadmin-pagination-control gap-1', className)}
+  class={cn('svadmin-pagination-item touch-manipulation [-webkit-tap-highlight-color:transparent] svadmin-pagination-control gap-1 text-xs hover:enabled:border-transparent hover:enabled:bg-[var(--svadmin-fill-1,var(--muted))] hover:enabled:text-primary disabled:cursor-not-allowed disabled:bg-transparent disabled:text-[var(--svadmin-text-4)] focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-[color-mix(in_oklch,var(--ring)_48%,transparent)] focus-visible:outline-offset-[var(--svadmin-focus-offset)]', className)}
   {...restProps}
 >
   {#if children}

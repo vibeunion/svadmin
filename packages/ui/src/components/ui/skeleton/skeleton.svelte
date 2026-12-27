@@ -123,7 +123,7 @@
 		data-animation={isAnimated}
 		data-size={resolvedSize}
 		class={cn(
-			"w-full",
+			"w-full animate-none bg-transparent",
 			imageConfig && textConfig ? "flex items-start gap-4" : "space-y-3",
 			slotMap.classes.root,
 			className
