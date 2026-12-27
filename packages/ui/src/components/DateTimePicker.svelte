@@ -22,6 +22,7 @@
     type DatePickerDisabledTimeResult,
   } from './date-picker-utils.js';
   import type { DatePreset } from './DatePicker.svelte';
+  import { datePickerRecipe } from '../recipes.js';
   import { cn } from '../utils.js';
 
   type NativeProps = Omit<ComponentProps<typeof DateTimeInput>, 'mode' | 'value' | 'onchange'>;
@@ -83,6 +84,7 @@
     ...restProps
   }: DateTimePickerProps = $props();
 
+  const dpRecipe = datePickerRecipe();
   const i18n = useTranslation();
   const config = useComponentConfig();
   const provided = hasComponentConfig();
@@ -251,7 +253,7 @@
         {#snippet child({ props })}
           <div
             {...props}
-            class="svadmin-date-picker__trigger"
+            class={dpRecipe.trigger}
             data-size={resolvedSize !== 'default' ? resolvedSize : undefined}
             data-variant={resolvedVariant}
             data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
