@@ -52,6 +52,10 @@ import { daprLancedbRedpandaCorednsWidgetDefinitions } from './dapr-lancedb-redp
 import { clickhouseVitessCockroachRayWidgetDefinitions } from './clickhouse-vitess-cockroach-ray-definitions.js';
 import { tikvPulsarDragonflySlurmWidgetDefinitions } from './tikv-pulsar-dragonfly-slurm-definitions.js';
 import { cephPinotHarborOpenbaoWidgetDefinitions } from './ceph-pinot-harbor-openbao-definitions.js';
+import { etcdNatsCiliumTemporalWidgetDefinitions } from './etcd-nats-cilium-temporal-definitions.js';
+import { argoCdVitessLinkerdRayWidgetDefinitions } from './argocd-vitess-linkerd-ray-definitions.js';
+import { certmanagerIcebergEnvoyKedaWidgetDefinitions } from './certmanager-iceberg-envoy-keda-definitions.js';
+import { esoFlinkCnpgCrossplaneWidgetDefinitions } from './eso-flink-cnpg-crossplane-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -397,6 +401,10 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...clickhouseVitessCockroachRayWidgetDefinitions,
     ...tikvPulsarDragonflySlurmWidgetDefinitions,
     ...cephPinotHarborOpenbaoWidgetDefinitions,
+    ...etcdNatsCiliumTemporalWidgetDefinitions,
+    ...argoCdVitessLinkerdRayWidgetDefinitions,
+    ...certmanagerIcebergEnvoyKedaWidgetDefinitions,
+    ...esoFlinkCnpgCrossplaneWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {

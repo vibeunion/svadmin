@@ -59,6 +59,10 @@ import DaprLancedbRedpandaCorednsSurfaceWidget from './components/DaprLancedbRed
 import ClickhouseVitessCockroachRaySurfaceWidget from './components/ClickhouseVitessCockroachRaySurfaceWidget.svelte';
 import TikvPulsarDragonflySlurmSurfaceWidget from './components/TikvPulsarDragonflySlurmSurfaceWidget.svelte';
 import CephPinotHarborOpenbaoSurfaceWidget from './components/CephPinotHarborOpenbaoSurfaceWidget.svelte';
+import EtcdNatsCiliumTemporalSurfaceWidget from './components/EtcdNatsCiliumTemporalSurfaceWidget.svelte';
+import ArgoCdVitessLinkerdRaySurfaceWidget from './components/ArgoCdVitessLinkerdRaySurfaceWidget.svelte';
+import CertmanagerIcebergEnvoyKedaSurfaceWidget from './components/CertmanagerIcebergEnvoyKedaSurfaceWidget.svelte';
+import EsoFlinkCnpgCrossplaneSurfaceWidget from './components/EsoFlinkCnpgCrossplaneSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -108,6 +112,10 @@ import { daprLancedbRedpandaCorednsWidgetDefinitions } from './dapr-lancedb-redp
 import { clickhouseVitessCockroachRayWidgetDefinitions } from './clickhouse-vitess-cockroach-ray-definitions.js';
 import { tikvPulsarDragonflySlurmWidgetDefinitions } from './tikv-pulsar-dragonfly-slurm-definitions.js';
 import { cephPinotHarborOpenbaoWidgetDefinitions } from './ceph-pinot-harbor-openbao-definitions.js';
+import { etcdNatsCiliumTemporalWidgetDefinitions } from './etcd-nats-cilium-temporal-definitions.js';
+import { argoCdVitessLinkerdRayWidgetDefinitions } from './argocd-vitess-linkerd-ray-definitions.js';
+import { certmanagerIcebergEnvoyKedaWidgetDefinitions } from './certmanager-iceberg-envoy-keda-definitions.js';
+import { esoFlinkCnpgCrossplaneWidgetDefinitions } from './eso-flink-cnpg-crossplane-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -367,6 +375,18 @@ export function createRichSurfaceCatalog(
   }
   for (const cpho of cephPinotHarborOpenbaoWidgetDefinitions) {
     components.set(cpho.type, CephPinotHarborOpenbaoSurfaceWidget);
+  }
+  for (const enct of etcdNatsCiliumTemporalWidgetDefinitions) {
+    components.set(enct.type, EtcdNatsCiliumTemporalSurfaceWidget);
+  }
+  for (const avlr of argoCdVitessLinkerdRayWidgetDefinitions) {
+    components.set(avlr.type, ArgoCdVitessLinkerdRaySurfaceWidget);
+  }
+  for (const ciek of certmanagerIcebergEnvoyKedaWidgetDefinitions) {
+    components.set(ciek.type, CertmanagerIcebergEnvoyKedaSurfaceWidget);
+  }
+  for (const efcc of esoFlinkCnpgCrossplaneWidgetDefinitions) {
+    components.set(efcc.type, EsoFlinkCnpgCrossplaneSurfaceWidget);
   }
 
   return defineSurfaceCatalog({
