@@ -8,6 +8,7 @@
   import { hasComponentConfig, resolveSizeToken, useComponentConfig, type ControlVariant } from './component-config.js';
   import { useOptionalDeclarativeFormContext } from './form-context.svelte.js';
   import { normalizeTimeRange, parseTimeString } from './time-picker-utils.js';
+  import { datePickerRecipe } from '../recipes.js';
   import { cn } from '../utils.js';
 
   export interface TimeRangeValue {
@@ -69,6 +70,7 @@
     onChange,
   }: Props = $props();
 
+  const dpRecipe = datePickerRecipe();
   const i18n = useTranslation();
   const config = useComponentConfig();
   const provided = hasComponentConfig();
@@ -233,7 +235,7 @@
             data-disabled={disabled ? 'true' : undefined}
             data-svadmin-component="TimeRangePicker"
             class={cn(
-              'svadmin-date-picker__trigger',
+              dpRecipe.trigger,
               open && resolvedVariant !== 'borderless' && resolvedVariant !== 'underlined' && 'border-[var(--ring)] bg-card',
             )}
           >
