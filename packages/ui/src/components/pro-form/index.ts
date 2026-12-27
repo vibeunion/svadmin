@@ -127,3 +127,6 @@ export { default as ProFormOpenApiWebhookCallback, type ProFormOpenApiWebhookCal
 export { default as ProFormOAuth2PkceClientGrant, type ProFormOAuth2PkceClientGrantProps } from './ProFormOAuth2PkceClientGrant.svelte';
 export { default as ProFormKubernetesPodDisruptionBudget, type ProFormKubernetesPodDisruptionBudgetProps } from './ProFormKubernetesPodDisruptionBudget.svelte';
 export { default as ProFormClickHouseMergeTreeOrder, type ProFormClickHouseMergeTreeOrderProps } from './ProFormClickHouseMergeTreeOrder.svelte';
+export { default as ProFormWebAuthnPasskeyRelyingParty, type ProFormWebAuthnPasskeyRelyingPartyProps } from './ProFormWebAuthnPasskeyRelyingParty.svelte';
+export { default as ProFormKubernetesNetworkPolicyEgress, type ProFormKubernetesNetworkPolicyEgressProps } from './ProFormKubernetesNetworkPolicyEgress.svelte';
+export { default as ProFormPostgresLogicalReplicationSlot, type ProFormPostgresLogicalReplicationSlotProps } from './ProFormPostgresLogicalReplicationSlot.svelte';

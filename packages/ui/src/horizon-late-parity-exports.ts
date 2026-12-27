@@ -233,3 +233,42 @@ export {
   default as ProFormClickHouseMergeTreeOrder,
   type ProFormClickHouseMergeTreeOrderProps,
 } from './components/pro-form/ProFormClickHouseMergeTreeOrder.svelte';
+export {
+  DEFAULT_WEBAUTHN_PASSKEY_RP_PRESETS,
+  default as WebAuthnPasskeyRelyingPartyInput,
+  inspectWebAuthnPasskeyRelyingPartySpec,
+  type WebAuthnPasskeyRelyingPartyInputProps,
+  type WebAuthnPasskeyRpInspectResult,
+  type WebAuthnPasskeyRpPosture,
+  type WebAuthnPasskeyRpPresetOption,
+} from './components/WebAuthnPasskeyRelyingPartyInput.svelte';
+export {
+  DEFAULT_KUBERNETES_NETPOL_EGRESS_PRESETS,
+  default as KubernetesNetworkPolicyEgressInput,
+  inspectKubernetesNetworkPolicyEgressSpec,
+  type KubernetesNetpolEgressInspectResult,
+  type KubernetesNetpolEgressPosture,
+  type KubernetesNetpolEgressPresetOption,
+  type KubernetesNetworkPolicyEgressInputProps,
+} from './components/KubernetesNetworkPolicyEgressInput.svelte';
+export {
+  DEFAULT_POSTGRES_LOGICAL_SLOT_PRESETS,
+  default as PostgresLogicalReplicationSlotInput,
+  inspectPostgresLogicalReplicationSlotSpec,
+  type PostgresLogicalReplicationSlotInputProps,
+  type PostgresLogicalSlotInspectResult,
+  type PostgresLogicalSlotPosture,
+  type PostgresLogicalSlotPresetOption,
+} from './components/PostgresLogicalReplicationSlotInput.svelte';
+export {
+  default as ProFormWebAuthnPasskeyRelyingParty,
+  type ProFormWebAuthnPasskeyRelyingPartyProps,
+} from './components/pro-form/ProFormWebAuthnPasskeyRelyingParty.svelte';
+export {
+  default as ProFormKubernetesNetworkPolicyEgress,
+  type ProFormKubernetesNetworkPolicyEgressProps,
+} from './components/pro-form/ProFormKubernetesNetworkPolicyEgress.svelte';
+export {
+  default as ProFormPostgresLogicalReplicationSlot,
+  type ProFormPostgresLogicalReplicationSlotProps,
+} from './components/pro-form/ProFormPostgresLogicalReplicationSlot.svelte';

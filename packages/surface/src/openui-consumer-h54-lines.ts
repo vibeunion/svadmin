@@ -525,5 +525,69 @@ export function summarizeH54EnterpriseWidget(
     };
   }
 
+  if (w.type === 'tikv-region-split-hotspot-card') {
+    const regions = Array.isArray(p['regions']) ? p['regions'] : [];
+    const parts = regions
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['storeRegionRange'] ?? '')} (${String(it['hotPeerQps'] ?? 0)}qps · apply ${String(it['raftApplyLagMs'] ?? 0)}ms)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'pulsar-topic-backlog-quota-card') {
+    const topics = Array.isArray(p['topics']) ? p['topics'] : [];
+    const parts = topics
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['topicSubscription'] ?? '')} (quota ${String(it['backlogQuotaUsedPct'] ?? 0)}% · unacked ${String(it['oldestUnackedSec'] ?? 0)}s)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'dragonfly-memory-tiering-drift-card') {
+    const shards = Array.isArray(p['shards']) ? p['shards'] : [];
+    const parts = shards
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['shardThread'] ?? '')} (ram ${String(it['ramUsedPct'] ?? 0)}% · ssd ${String(it['ssdTierReadP99Ms'] ?? 0)}ms)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'slurm-gpu-partition-preemption-card') {
+    const partitions = Array.isArray(p['partitions']) ? p['partitions'] : [];
+    const parts = partitions
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['partitionQos'] ?? '')} (queued ${String(it['queuedGpuCount'] ?? 0)} · drain ${String(it['drainedNodes'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }

@@ -83,7 +83,7 @@
           type="button"
           variant="ghost"
           size="icon-sm"
-          class="svadmin-topbar-icon-btn"
+          class="svadmin-topbar-icon-btn size-[var(--svadmin-control-h,2rem)] rounded-full border border-transparent bg-[var(--svadmin-fill-1,var(--muted))] text-muted-foreground transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-foreground"
           data-svadmin-app-list-trigger
           aria-label={resolvedTitle}
           title={resolvedTitle}

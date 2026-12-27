@@ -57,6 +57,7 @@ import TypesenseBentoArgoVaultSurfaceWidget from './components/TypesenseBentoArg
 import MeilisearchModalKedaStepcaSurfaceWidget from './components/MeilisearchModalKedaStepcaSurfaceWidget.svelte';
 import DaprLancedbRedpandaCorednsSurfaceWidget from './components/DaprLancedbRedpandaCorednsSurfaceWidget.svelte';
 import ClickhouseVitessCockroachRaySurfaceWidget from './components/ClickhouseVitessCockroachRaySurfaceWidget.svelte';
+import TikvPulsarDragonflySlurmSurfaceWidget from './components/TikvPulsarDragonflySlurmSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -104,6 +105,7 @@ import { typesenseBentoArgoVaultWidgetDefinitions } from './typesense-bentoml-ar
 import { meilisearchModalKedaStepcaWidgetDefinitions } from './meilisearch-modal-keda-stepca-definitions.js';
 import { daprLancedbRedpandaCorednsWidgetDefinitions } from './dapr-lancedb-redpanda-coredns-definitions.js';
 import { clickhouseVitessCockroachRayWidgetDefinitions } from './clickhouse-vitess-cockroach-ray-definitions.js';
+import { tikvPulsarDragonflySlurmWidgetDefinitions } from './tikv-pulsar-dragonfly-slurm-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -357,6 +359,9 @@ export function createRichSurfaceCatalog(
   }
   for (const cvcr of clickhouseVitessCockroachRayWidgetDefinitions) {
     components.set(cvcr.type, ClickhouseVitessCockroachRaySurfaceWidget);
+  }
+  for (const tpds of tikvPulsarDragonflySlurmWidgetDefinitions) {
+    components.set(tpds.type, TikvPulsarDragonflySlurmSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

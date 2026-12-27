@@ -121,7 +121,8 @@ describe('R4-1A CSS tokens, dark-mode inheritance & visual contracts', () => {
     expect(primitivesCss).toContain('var(--svadmin-duration-1) var(--svadmin-easing-standard)');
     expect(primitivesCss).toContain('.svadmin-input:not([data-input-type="file"]):not(:disabled):read-only');
     expect(primitivesCss).toContain('background: var(--svadmin-fill-1);');
-    expect(primitivesCss).toContain('z-index: var(--svadmin-z-index-base, 1000);');
+    expect(readComponent('ui/dialog/dialog-overlay.svelte')).toContain('z-[var(--svadmin-z-index-base,1000)]');
+    expect(readComponent('ui/alert-dialog/alert-dialog-overlay.svelte')).toContain('z-[var(--svadmin-z-index-base,1000)]');
 
     // Line tabs must not be trapped inside .layout-clean-flat
     const rootAst = postcss.parse(legacyCss);

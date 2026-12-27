@@ -451,5 +451,11 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('@ClickhousePartsBacklogVerdict').components.some((c) => c.name === 'OpenUIClickhouseVitessCockroachRayStdlib')).toBe(true);
     expect(searchCatalog('@TrimmedMidhingeValue').components.some((c) => c.name === 'OpenUIClickhouseVitessCockroachRayStdlib')).toBe(true);
     expect(searchCatalog('AiMcpResourceSubscriptionFloodCard').components.some((c) => c.name === 'AiMcpResourceSubscriptionFloodCard')).toBe(true);
+    expect(searchCatalog('WebAuthnPasskeyRelyingPartyInput').components.some((c) => c.name === 'WebAuthnK8sNetpolPostgresSlotAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('TikvRegionSplitHotspotCard').components.some((c) => c.name === 'TikvPulsarDragonflySlurmWidgets')).toBe(true);
+    expect(searchCatalog('SlurmGpuPartitionPreemptionCard').components.some((c) => c.name === 'TikvPulsarDragonflySlurmWidgets')).toBe(true);
+    expect(searchCatalog('@TikvRegionHotspotVerdict').components.some((c) => c.name === 'OpenUITikvPulsarDragonflySlurmStdlib')).toBe(true);
+    expect(searchCatalog('@WinsorizedMidrangeValue').components.some((c) => c.name === 'OpenUITikvPulsarDragonflySlurmStdlib')).toBe(true);
+    expect(searchCatalog('AiMcpElicitationFormPrivacyCard').components.some((c) => c.name === 'AiMcpElicitationFormPrivacyCard')).toBe(true);
   });
 });
