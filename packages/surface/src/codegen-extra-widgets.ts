@@ -27,6 +27,7 @@ import { renderMeilisearchModalKedaStepcaWidgetMarkup } from './codegen-meilisea
 import { renderDaprLancedbRedpandaCorednsWidgetMarkup } from './codegen-dapr-lancedb-redpanda-coredns-widgets.js';
 import { renderClickhouseVitessCockroachRayWidgetMarkup } from './codegen-clickhouse-vitess-cockroach-ray-widgets.js';
 import { renderTikvPulsarDragonflySlurmWidgetMarkup } from './codegen-tikv-pulsar-dragonfly-slurm-widgets.js';
+import { renderCephPinotHarborOpenbaoWidgetMarkup } from './codegen-ceph-pinot-harbor-openbao-widgets.js';
 import { renderSlsaDlqQuotaSearchWidgetMarkup } from './codegen-slsa-dlq-quota-widgets.js';
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
 import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
@@ -88,6 +89,7 @@ export function renderExtendedSurfaceWidgetMarkup(
     renderMeilisearchModalKedaStepcaWidgetMarkup(widget, innerIndent, title) ??
     renderDaprLancedbRedpandaCorednsWidgetMarkup(widget, innerIndent, title) ??
     renderClickhouseVitessCockroachRayWidgetMarkup(widget, innerIndent, title) ??
-    renderTikvPulsarDragonflySlurmWidgetMarkup(widget, innerIndent, title)
+    renderTikvPulsarDragonflySlurmWidgetMarkup(widget, innerIndent, title) ??
+    renderCephPinotHarborOpenbaoWidgetMarkup(widget, innerIndent, title)
   );
 }

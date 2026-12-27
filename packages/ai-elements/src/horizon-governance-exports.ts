@@ -347,3 +347,17 @@ export {
   type AiMcpElicitationRequestItem,
   type AiMcpElicitationVerdict,
 } from './components/AiMcpElicitationFormPrivacyCard.svelte';
+export {
+  default as AiMcpPromptInjectionTemplateGuardCard,
+  computeAiMcpPromptInjectionTemplateGuardSummary,
+  hasPromptInjectionSignature,
+  type AiMcpPromptInjectionTemplateGuardCardProps,
+  type AiMcpPromptInjectionTemplateGuardSlot,
+  type AiMcpPromptInjectionTemplateGuardSummary,
+  type AiMcpPromptInjectionTemplateGuardSummaryInput,
+  type AiMcpPromptTemplateGuardPosture,
+  type AiMcpPromptTemplateMessageItem,
+  type AiMcpPromptTemplateMessageRole,
+  type AiMcpPromptTemplateThreatVector,
+  type AiMcpPromptTemplateVerdict,
+} from './components/AiMcpPromptInjectionTemplateGuardCard.svelte';

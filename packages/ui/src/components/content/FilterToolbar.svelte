@@ -65,8 +65,8 @@
 <div class={cn('svadmin-filter-toolbar min-w-0', className)} data-svadmin-filter-toolbar data-advanced-open={advanced && advancedOpen ? 'true' : 'false'}>
   <div class="flex min-w-0 flex-col gap-sv-2 sm:flex-row sm:flex-wrap sm:items-center">
     {#if showSearch}
-      <div class="svadmin-filter-toolbar__search">
-        <Search class="svadmin-filter-toolbar__search-icon" aria-hidden="true" />
+      <div class="svadmin-filter-toolbar__search relative min-w-0 sm:flex-[1_1_var(--svadmin-chrome-basis)]">
+        <Search class="svadmin-filter-toolbar__search-icon pointer-events-none absolute top-1/2 start-[var(--svadmin-space-3)] size-[var(--svadmin-filter-search-icon-size,1rem)] -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         <Input
           bind:value={query}
           bind:ref={searchInput}
@@ -79,7 +79,7 @@
           <Button
             variant="ghost"
             size="icon-xs"
-            class="svadmin-filter-toolbar__clear"
+            class="svadmin-filter-toolbar__clear absolute inset-y-0 end-[var(--svadmin-space-1)] my-auto"
             aria-label={resolvedClearLabel}
             title={resolvedClearLabel}
             onclick={clearSearch}

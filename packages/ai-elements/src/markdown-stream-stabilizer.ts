@@ -10,6 +10,10 @@ export interface StreamingMarkdownStabilizeOptions {
   /** Ignore currency-style dollar amounts when detecting inline math. Defaults to true. */
   readonly protectCurrency?: boolean;
 }
+const MATH_BLOCK_CLASSES =
+  'svadmin-math-block my-2 block overflow-x-auto border-s-2 border-primary bg-muted px-3 py-2 font-serif text-foreground';
+const MATH_INLINE_CLASSES = 'svadmin-math-inline font-serif text-foreground';
+
 function escapeHtmlText(text: string): string {
   return text
     .replaceAll('&', '&amp;')
@@ -138,7 +142,7 @@ function stabilizeDisplayMath(
       const closeIdx = chunk.indexOf('\\]', i + 2);
       if (closeIdx < 0) {
         const pending = chunk.slice(i + 2).trim();
-        const html = `<div class="svadmin-math-block" data-math-pending="true">${escapeHtmlText(pending)}</div>`;
+        const html = `<div class="${MATH_BLOCK_CLASSES}" data-math-pending="true">${escapeHtmlText(pending)}</div>`;
         const token = `\u0000MATHBLOCK${placeholderSeq}\u0000`;
         placeholders.set(token, html);
         out += token;
@@ -152,7 +156,7 @@ function stabilizeDisplayMath(
       const closeIdx = chunk.indexOf('$$', i + 2);
       if (closeIdx < 0) {
         const pending = chunk.slice(i + 2).trim();
-        const html = `<div class="svadmin-math-block" data-math-pending="true">${escapeHtmlText(pending)}</div>`;
+        const html = `<div class="${MATH_BLOCK_CLASSES}" data-math-pending="true">${escapeHtmlText(pending)}</div>`;
         const token = `\u0000MATHBLOCK${placeholderSeq}\u0000`;
         placeholders.set(token, html);
         out += token;
@@ -253,7 +257,7 @@ function stabilizeInlineMathInLine(line: string, protectCurrency: boolean): stri
       i += 1;
       continue;
     }
-    out += `<span class="svadmin-math-inline" data-math-pending="true">${escapeHtmlText(pending)}</span>`;
+    out += `<span class="${MATH_INLINE_CLASSES}" data-math-pending="true">${escapeHtmlText(pending)}</span>`;
     i = line.length;
   }
   return out;

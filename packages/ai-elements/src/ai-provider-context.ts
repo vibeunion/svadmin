@@ -62,6 +62,7 @@ export type AIComponentName =
   | 'AiMcpToolAnnotationTrustCard'
   | 'AiMcpResourceSubscriptionFloodCard'
   | 'AiMcpElicitationFormPrivacyCard'
+  | 'AiMcpPromptInjectionTemplateGuardCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

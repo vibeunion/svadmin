@@ -457,5 +457,11 @@ describe('Horizon-13/14 MCP catalog synchronization (h14-10)', () => {
     expect(searchCatalog('@TikvRegionHotspotVerdict').components.some((c) => c.name === 'OpenUITikvPulsarDragonflySlurmStdlib')).toBe(true);
     expect(searchCatalog('@WinsorizedMidrangeValue').components.some((c) => c.name === 'OpenUITikvPulsarDragonflySlurmStdlib')).toBe(true);
     expect(searchCatalog('AiMcpElicitationFormPrivacyCard').components.some((c) => c.name === 'AiMcpElicitationFormPrivacyCard')).toBe(true);
+    expect(searchCatalog('SigstoreCosignVerificationPolicyInput').components.some((c) => c.name === 'SigstoreEnvoyS3ObjectLockAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('CephPlacementGroupScrubCard').components.some((c) => c.name === 'CephPinotHarborOpenbaoWidgets')).toBe(true);
+    expect(searchCatalog('OpenbaoPkiCertRotationCard').components.some((c) => c.name === 'CephPinotHarborOpenbaoWidgets')).toBe(true);
+    expect(searchCatalog('@PinotRealtimeLagVerdict').components.some((c) => c.name === 'OpenUICephPinotHarborOpenbaoStdlib')).toBe(true);
+    expect(searchCatalog('@TrimeanStatisticValue').components.some((c) => c.name === 'OpenUICephPinotHarborOpenbaoStdlib')).toBe(true);
+    expect(searchCatalog('AiMcpPromptInjectionTemplateGuardCard').components.some((c) => c.name === 'AiMcpPromptInjectionTemplateGuardCard')).toBe(true);
   });
 });

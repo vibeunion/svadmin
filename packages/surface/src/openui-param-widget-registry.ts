@@ -119,6 +119,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'pulsar-topic-backlog-quota-card',
   'dragonfly-memory-tiering-drift-card',
   'slurm-gpu-partition-preemption-card',
+  'ceph-placement-group-scrub-card',
+  'pinot-realtime-ingestion-lag-card',
+  'harbor-artifact-vulnerability-gate-card',
+  'openbao-pki-cert-rotation-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -276,6 +280,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'pulsar-topic-backlog-quota-card',
   'dragonfly-memory-tiering-drift-card',
   'slurm-gpu-partition-preemption-card',
+  'ceph-placement-group-scrub-card',
+  'pinot-realtime-ingestion-lag-card',
+  'harbor-artifact-vulnerability-gate-card',
+  'openbao-pki-cert-rotation-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

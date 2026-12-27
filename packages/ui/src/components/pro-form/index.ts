@@ -130,3 +130,6 @@ export { default as ProFormClickHouseMergeTreeOrder, type ProFormClickHouseMerge
 export { default as ProFormWebAuthnPasskeyRelyingParty, type ProFormWebAuthnPasskeyRelyingPartyProps } from './ProFormWebAuthnPasskeyRelyingParty.svelte';
 export { default as ProFormKubernetesNetworkPolicyEgress, type ProFormKubernetesNetworkPolicyEgressProps } from './ProFormKubernetesNetworkPolicyEgress.svelte';
 export { default as ProFormPostgresLogicalReplicationSlot, type ProFormPostgresLogicalReplicationSlotProps } from './ProFormPostgresLogicalReplicationSlot.svelte';
+export { default as ProFormSigstoreCosignVerificationPolicy, type ProFormSigstoreCosignVerificationPolicyProps } from './ProFormSigstoreCosignVerificationPolicy.svelte';
+export { default as ProFormEnvoyCircuitBreakerOutlier, type ProFormEnvoyCircuitBreakerOutlierProps } from './ProFormEnvoyCircuitBreakerOutlier.svelte';
+export { default as ProFormS3ObjectLockLifecycleRule, type ProFormS3ObjectLockLifecycleRuleProps } from './ProFormS3ObjectLockLifecycleRule.svelte';
