@@ -60,7 +60,7 @@
 
 <section
   class={cn(
-    'svadmin-data-panel grid min-w-0 grid-cols-[minmax(0,1fr)] content-start overflow-hidden rounded-lg border border-border bg-card text-card-foreground',
+    'svadmin-data-panel grid min-w-0 grid-cols-[minmax(0,1fr)] content-start overflow-hidden rounded-lg border border-border bg-card text-card-foreground [--svadmin-panel-padding:var(--svadmin-space-5)] data-[padding=compact]:[--svadmin-panel-padding:var(--svadmin-space-4)] data-[padding=none]:[--svadmin-panel-padding:0px]',
     className,
   )}
   data-svadmin-data-panel
