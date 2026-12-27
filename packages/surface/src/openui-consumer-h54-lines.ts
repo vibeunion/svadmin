@@ -5,6 +5,7 @@
 
 import { escapeNotificationHtml } from './openui-enterprise-channels.js';
 import type { SummarizedWidgetChannelLine } from './openui-consumer-extra-lines.js';
+import { summarizeH65EnterpriseWidget } from './openui-consumer-h65-lines.js';
 import type { SurfaceWidget } from './types.js';
 
 export function summarizeH54EnterpriseWidget(
@@ -589,6 +590,7 @@ export function summarizeH54EnterpriseWidget(
     };
   }
 
+
   if (w.type === 'ceph-placement-group-scrub-card') {
     const pools = Array.isArray(p['pools']) ? p['pools'] : [];
     const parts = pools
@@ -653,5 +655,69 @@ export function summarizeH54EnterpriseWidget(
     };
   }
 
-  return null;
+  if (w.type === 'etcd-raft-mvcc-compaction-card') {
+    const members = Array.isArray(p['members']) ? p['members'] : [];
+    const parts = members
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['clusterMember'] ?? '')} (quota ${String(it['dbQuotaUsedPct'] ?? 0)}% · wal ${String(it['walFsyncP99Ms'] ?? 0)}ms)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'nats-jetstream-consumer-ack-card') {
+    const consumers = Array.isArray(p['consumers']) ? p['consumers'] : [];
+    const parts = consumers
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['streamConsumer'] ?? '')} (pending ${String(it['ackPendingCount'] ?? 0)} · redeliv ${String(it['redeliveredCount'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'cilium-bpf-conntrack-pressure-card') {
+    const nodes = Array.isArray(p['nodes']) ? p['nodes'] : [];
+    const parts = nodes
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['nodeDatapath'] ?? '')} (ct ${String(it['ctMapPressurePct'] ?? 0)}% · natDrop ${String(it['natCollisionDropsPerSec'] ?? 0)}/s)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'temporal-workflow-task-backlog-card') {
+    const queues = Array.isArray(p['queues']) ? p['queues'] : [];
+    const parts = queues
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['namespaceTaskQueue'] ?? '')} (s2s ${String(it['scheduleToStartP95Ms'] ?? 0)}ms · deadlock ${String(it['deadlockedWorkflowTasks'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  return summarizeH65EnterpriseWidget(w, title);
 }
