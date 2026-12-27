@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/vibeunion/svadmin/compare/dock-v0.4.0...dock-v0.5.0) (2026-12-27)
+
+
+### 🚀 Features
+
+* **horizon-60:** base.css 11L, UI CSS &lt;=11L, GatewayAPI/WG/Webhook, OpenUI 357-fn & MCP trust ([#1104](https://github.com/vibeunion/svadmin/issues/1104)) ([e0b8168](https://github.com/vibeunion/svadmin/commit/e0b8168156d4d35e7acbd2267a7e12e93c5f7f08))
+
 ## [0.4.0](https://github.com/vibeunion/svadmin/compare/dock-v0.3.1...dock-v0.4.0) (2026-12-24)
 
 
