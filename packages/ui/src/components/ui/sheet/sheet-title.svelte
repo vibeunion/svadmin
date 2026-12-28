@@ -15,7 +15,7 @@
 <h3
 	bind:this={ref}
 	data-slot="sheet-title"
-	class={cn("svadmin-sheet-title", className)}
+	class={cn("svadmin-sheet-title text-[length:var(--svadmin-text-section)] leading-[1.5] font-medium text-foreground", className)}
 	{...restProps}
 >
 	{@render children?.()}

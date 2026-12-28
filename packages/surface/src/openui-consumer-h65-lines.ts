@@ -269,5 +269,69 @@ export function summarizeH65EnterpriseWidget(
     };
   }
 
+  if (w.type === 'debezium-cdc-wal-backlog-drift-card') {
+    const connectors = Array.isArray(p['connectors']) ? p['connectors'] : [];
+    const parts = connectors
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['connectorSlotTopic'] ?? '')} (wal ${String(it['retainedWalGib'] ?? 0)}GiB · lag ${String(it['replicationLagSec'] ?? 0)}s)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'velero-csi-backup-restore-rpo-card') {
+    const schedules = Array.isArray(p['schedules']) ? p['schedules'] : [];
+    const parts = schedules
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['clusterScheduleBsl'] ?? '')} (age ${String(it['lastSuccessAgeMinutes'] ?? 0)}m · upload ${String(it['pendingDataUploadGib'] ?? 0)}GiB)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'loki-ingester-stream-cardinality-card') {
+    const tenants = Array.isArray(p['tenants']) ? p['tenants'] : [];
+    const parts = tenants
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['tenantNamespaceStream'] ?? '')} (streams ${String(it['activeStreamsCount'] ?? 0)} · mem ${String(it['ingesterMemoryUsedPct'] ?? 0)}%)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'airflow-dag-scheduler-sla-zombie-card') {
+    const dags = Array.isArray(p['dags']) ? p['dags'] : [];
+    const parts = dags
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['dagBundlePoolQueue'] ?? '')} (zombies ${String(it['zombieTasksCount'] ?? 0)} · loop ${String(it['schedulerLoopLagSec'] ?? 0)}s)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }

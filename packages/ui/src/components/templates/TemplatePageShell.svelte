@@ -83,7 +83,7 @@
   {pageId}
   {width}
   {watermark}
-  class={cn('svadmin-template-page', ghost === false && 'rounded-lg border border-border bg-card p-4', className)}
+  class={cn('svadmin-template-page in-data-[svadmin-surface-style=carded]:gap-[var(--svadmin-space-4)]', ghost === false && 'rounded-lg border border-border bg-card p-4', className)}
 >
   <ContentPageHeader
     {title}
