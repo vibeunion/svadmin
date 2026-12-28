@@ -144,7 +144,7 @@
 	data-loading={loading || pendingBeforeChange ? "true" : undefined}
 	data-with-text={checkedText || uncheckedText ? "true" : undefined}
 	disabled={inactive}
-	class={cn("svadmin-switch touch-manipulation [-webkit-tap-highlight-color:transparent] data-[switch-type=line]:h-1.5 data-[switch-type=line]:overflow-visible data-[switch-type=line]:data-[size=small]:h-1", (checkedText || uncheckedText) && "w-auto min-w-[var(--svadmin-switch-width)] px-0.5", slotMap.classes.root, className)}
+	class={cn("svadmin-switch touch-manipulation [-webkit-tap-highlight-color:transparent] [@media(pointer:coarse)]:[--svadmin-switch-hit-area:0.75rem] data-[state=checked]:bg-primary not-data-[state=checked]:not-disabled:not-data-[loading=true]:hover:bg-[var(--svadmin-fill-3,var(--border))] data-[state=checked]:not-disabled:not-data-[loading=true]:hover:bg-[var(--primary-5,color-mix(in_srgb,var(--primary)_88%,white))] data-[switch-type=line]:h-1.5 data-[switch-type=line]:overflow-visible data-[switch-type=line]:data-[size=small]:h-1", (checkedText || uncheckedText) && "w-auto min-w-[var(--svadmin-switch-width)] px-0.5", slotMap.classes.root, className)}
 	style={slotMap.styles.root}
 	onclick={toggle}
 	{...restProps}

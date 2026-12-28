@@ -26,5 +26,9 @@ describe('Horizon-64..67 MCP design-system catalog synchronization', () => {
     expect(searchCatalog('IstioAmbientHboneWaypointDriftCard').components.some((c) => c.name === 'IstioTrinoLonghornKeycloakWidgets')).toBe(true);
     expect(searchCatalog('@GastwirthWeightedLocationValue').components.some((c) => c.name === 'OpenUIIstioTrinoLonghornKeycloakStdlib')).toBe(true);
     expect(searchCatalog('AiMcpToolRegistryRugpullGuardCard').components.some((c) => c.name === 'AiMcpToolRegistryRugpullGuardCard')).toBe(true);
+    expect(searchCatalog('DebeziumCdcOutboxSlotPolicyInput').components.some((c) => c.name === 'DebeziumVeleroLokiAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('DebeziumCdcWalBacklogDriftCard').components.some((c) => c.name === 'DebeziumVeleroLokiAirflowWidgets')).toBe(true);
+    expect(searchCatalog('@QuartileCoefficientDispersionValue').components.some((c) => c.name === 'OpenUIDebeziumVeleroLokiAirflowStdlib')).toBe(true);
+    expect(searchCatalog('AiMcpAsyncTaskLifecycleQuotaGuardCard').components.some((c) => c.name === 'AiMcpAsyncTaskLifecycleQuotaGuardCard')).toBe(true);
   });
 });

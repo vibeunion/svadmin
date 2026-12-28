@@ -113,7 +113,7 @@
 <svelte:element
   this={`h${effectiveLevel}`}
   class={cn(
-    'svadmin-title m-0 leading-[1.35] text-foreground [&_.svadmin-title__text]:text-inherit [&_.svadmin-title__text]:[font-size:inherit] [&_.svadmin-title__text]:[font-weight:inherit] [&_.svadmin-title__text]:[line-height:inherit]',
+    'svadmin-title m-0 leading-[1.35] text-foreground data-[level=4]:text-[length:var(--svadmin-text-body)] data-[level=5]:text-[length:var(--font-size-body-2,var(--svadmin-text-label))] data-[level=6]:text-[length:var(--font-size-body-1,var(--svadmin-text-caption))] [&_.svadmin-title__text]:text-inherit [&_.svadmin-title__text]:[font-size:inherit] [&_.svadmin-title__text]:[font-weight:inherit] [&_.svadmin-title__text]:[line-height:inherit]',
     bold ? 'font-bold' : 'font-medium',
     levelSizeClass,
     slotMap.classes.root,

@@ -116,8 +116,8 @@ describe('R4-1A CSS tokens, dark-mode inheritance & visual contracts', () => {
     const primitivesCss = `${readStyle('base.css')}\n${readStyle('anatomy.css')}`;
     const legacyCss = primitivesCss;
 
-    expect(primitivesCss).toContain('.svadmin-title[data-level="5"]');
-    expect(primitivesCss).toContain('.svadmin-title[data-level="6"]');
+    expect(readComponent('Typography.svelte')).toContain('data-[level=5]:text-[length:var(--font-size-body-2,var(--svadmin-text-label))]');
+    expect(readComponent('Typography.svelte')).toContain('data-[level=6]:text-[length:var(--font-size-body-1,var(--svadmin-text-caption))]');
     expect(primitivesCss).toContain('var(--svadmin-duration-1) var(--svadmin-easing-standard)');
     expect(primitivesCss).toContain('.svadmin-input:not([data-input-type="file"]):not(:disabled):read-only');
     expect(primitivesCss).toContain('background: var(--svadmin-fill-1);');

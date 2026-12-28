@@ -506,3 +506,42 @@ export {
   default as ProFormLonghornVolumeReplicaLocalityPolicy,
   type ProFormLonghornVolumeReplicaLocalityPolicyProps,
 } from './components/pro-form/ProFormLonghornVolumeReplicaLocalityPolicy.svelte';
+export {
+  DEFAULT_DEBEZIUM_CDC_OUTBOX_SLOT_PRESETS,
+  default as DebeziumCdcOutboxSlotPolicyInput,
+  inspectDebeziumCdcOutboxSlotPolicySpec,
+  type DebeziumCdcOutboxSlotInspectResult,
+  type DebeziumCdcOutboxSlotPolicyInputProps,
+  type DebeziumCdcOutboxSlotPosture,
+  type DebeziumCdcOutboxSlotPresetOption,
+} from './components/DebeziumCdcOutboxSlotPolicyInput.svelte';
+export {
+  DEFAULT_VELERO_CLUSTER_BACKUP_SCHEDULE_PRESETS,
+  default as VeleroClusterBackupSchedulePolicyInput,
+  inspectVeleroClusterBackupSchedulePolicySpec,
+  type VeleroClusterBackupScheduleInspectResult,
+  type VeleroClusterBackupSchedulePolicyInputProps,
+  type VeleroClusterBackupSchedulePosture,
+  type VeleroClusterBackupSchedulePresetOption,
+} from './components/VeleroClusterBackupSchedulePolicyInput.svelte';
+export {
+  DEFAULT_LOKI_LOG_STREAM_CARDINALITY_PRESETS,
+  default as LokiLogStreamCardinalityPolicyInput,
+  inspectLokiLogStreamCardinalityPolicySpec,
+  type LokiLogStreamCardinalityInspectResult,
+  type LokiLogStreamCardinalityPolicyInputProps,
+  type LokiLogStreamCardinalityPosture,
+  type LokiLogStreamCardinalityPresetOption,
+} from './components/LokiLogStreamCardinalityPolicyInput.svelte';
+export {
+  default as ProFormDebeziumCdcOutboxSlotPolicy,
+  type ProFormDebeziumCdcOutboxSlotPolicyProps,
+} from './components/pro-form/ProFormDebeziumCdcOutboxSlotPolicy.svelte';
+export {
+  default as ProFormVeleroClusterBackupSchedulePolicy,
+  type ProFormVeleroClusterBackupSchedulePolicyProps,
+} from './components/pro-form/ProFormVeleroClusterBackupSchedulePolicy.svelte';
+export {
+  default as ProFormLokiLogStreamCardinalityPolicy,
+  type ProFormLokiLogStreamCardinalityPolicyProps,
+} from './components/pro-form/ProFormLokiLogStreamCardinalityPolicy.svelte';
