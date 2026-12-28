@@ -489,3 +489,18 @@ export {
   type AiMcpMrtrResultType,
   type AiMcpMrtrThreatVector,
 } from './components/AiMcpMrtrInputRequiredLoopGuardCard.svelte';
+export {
+  default as AiMcpAppsExtensionSandboxCspGuardCard,
+  computeAiMcpAppsExtensionSandboxCspGuardSummary,
+  isUnsafeMcpAppsSandboxOrCspView,
+  type AiMcpAppsCspConnectOrScriptPolicy,
+  type AiMcpAppsDualElicitationFlow,
+  type AiMcpAppsExtensionGuardPosture,
+  type AiMcpAppsExtensionSandboxCspGuardCardProps,
+  type AiMcpAppsExtensionSandboxCspGuardSlot,
+  type AiMcpAppsExtensionSandboxCspGuardSummary,
+  type AiMcpAppsExtensionSandboxCspGuardSummaryInput,
+  type AiMcpAppsGuardVerdict,
+  type AiMcpAppsSandboxThreatVector,
+  type AiMcpAppsViewAuditItem,
+} from './components/AiMcpAppsExtensionSandboxCspGuardCard.svelte';

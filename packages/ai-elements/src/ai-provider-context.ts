@@ -72,6 +72,7 @@ export type AIComponentName =
   | 'AiMcpDualEraProtocolDiscoveryGuardCard'
   | 'AiMcpStatelessIssuerStateHandleGuardCard'
   | 'AiMcpMrtrInputRequiredLoopGuardCard'
+  | 'AiMcpAppsExtensionSandboxCspGuardCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

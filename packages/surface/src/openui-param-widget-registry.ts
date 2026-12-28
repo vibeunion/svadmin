@@ -159,6 +159,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'temporal-history-shard-sticky-card',
   'openbao-kms-autounseal-lease-card',
   'duckdb-motherduck-spill-memory-card',
+  'karpenter-nodepool-disruption-budget-card',
+  'thanos-compactor-block-downsample-card',
+  'openfga-zanzibar-tuple-check-latency-card',
+  'deltalake-liquid-clustering-vacuum-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -356,6 +360,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'temporal-history-shard-sticky-card',
   'openbao-kms-autounseal-lease-card',
   'duckdb-motherduck-spill-memory-card',
+  'karpenter-nodepool-disruption-budget-card',
+  'thanos-compactor-block-downsample-card',
+  'openfga-zanzibar-tuple-check-latency-card',
+  'deltalake-liquid-clustering-vacuum-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

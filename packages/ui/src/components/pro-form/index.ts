@@ -160,3 +160,6 @@ export { default as ProFormHarborOciArtifactImmutabilityPolicy, type ProFormHarb
 export { default as ProFormTikvRaftstoreRegionSplitPolicy, type ProFormTikvRaftstoreRegionSplitPolicyProps } from './ProFormTikvRaftstoreRegionSplitPolicy.svelte';
 export { default as ProFormTemporalWorkflowShardHistoryPolicy, type ProFormTemporalWorkflowShardHistoryPolicyProps } from './ProFormTemporalWorkflowShardHistoryPolicy.svelte';
 export { default as ProFormOpenbaoTransitLeaseSealPolicy, type ProFormOpenbaoTransitLeaseSealPolicyProps } from './ProFormOpenbaoTransitLeaseSealPolicy.svelte';
+export { default as ProFormKarpenterNodepoolConsolidationPolicy, type ProFormKarpenterNodepoolConsolidationPolicyProps } from './ProFormKarpenterNodepoolConsolidationPolicy.svelte';
+export { default as ProFormThanosCompactorDownsamplingRetentionPolicy, type ProFormThanosCompactorDownsamplingRetentionPolicyProps } from './ProFormThanosCompactorDownsamplingRetentionPolicy.svelte';
+export { default as ProFormOpenfgaTupleAuthorizationModelPolicy, type ProFormOpenfgaTupleAuthorizationModelPolicyProps } from './ProFormOpenfgaTupleAuthorizationModelPolicy.svelte';

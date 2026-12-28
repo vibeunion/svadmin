@@ -26,7 +26,9 @@ describe('Round 5 (P0): Neutral outline buttons and filled .svadmin-select CSS',
     const primitivesCss = legacyCss;
 
     expect(legacyCss).toContain('border-color: var(--svadmin-border-strong, var(--border));');
-    expect(legacyCss).toContain('.layout-clean-flat .svadmin-select');
+    const recipeSrc = readFileSync(resolve(import.meta.dirname, '../recipes.ts'), 'utf8');
+    const selectRecipeLine = recipeSrc.split('\n').find((line) => line.includes('svadmin-select ')) ?? '';
+    expect(selectRecipeLine).toContain('[.layout-clean-flat[data-theme=default]_&]:bg-card');
     expect(primitivesCss).toContain(
       'background-color: var(--svadmin-select-bg, var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted))));',
     );

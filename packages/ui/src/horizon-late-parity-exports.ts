@@ -662,3 +662,42 @@ export {
   default as ProFormOpenbaoTransitLeaseSealPolicy,
   type ProFormOpenbaoTransitLeaseSealPolicyProps,
 } from './components/pro-form/ProFormOpenbaoTransitLeaseSealPolicy.svelte';
+export {
+  DEFAULT_KARPENTER_NODEPOOL_CONSOLIDATION_PRESETS,
+  default as KarpenterNodepoolConsolidationPolicyInput,
+  inspectKarpenterNodepoolConsolidationPolicySpec,
+  type KarpenterNodepoolConsolidationInspectResult,
+  type KarpenterNodepoolConsolidationPolicyInputProps,
+  type KarpenterNodepoolConsolidationPosture,
+  type KarpenterNodepoolConsolidationPresetOption,
+} from './components/KarpenterNodepoolConsolidationPolicyInput.svelte';
+export {
+  DEFAULT_THANOS_COMPACTOR_DOWNSAMPLING_RETENTION_PRESETS,
+  default as ThanosCompactorDownsamplingRetentionPolicyInput,
+  inspectThanosCompactorDownsamplingRetentionPolicySpec,
+  type ThanosCompactorDownsamplingRetentionInspectResult,
+  type ThanosCompactorDownsamplingRetentionPolicyInputProps,
+  type ThanosCompactorDownsamplingRetentionPosture,
+  type ThanosCompactorDownsamplingRetentionPresetOption,
+} from './components/ThanosCompactorDownsamplingRetentionPolicyInput.svelte';
+export {
+  DEFAULT_OPENFGA_TUPLE_AUTHORIZATION_MODEL_PRESETS,
+  default as OpenfgaTupleAuthorizationModelPolicyInput,
+  inspectOpenfgaTupleAuthorizationModelPolicySpec,
+  type OpenfgaTupleAuthorizationModelInspectResult,
+  type OpenfgaTupleAuthorizationModelPolicyInputProps,
+  type OpenfgaTupleAuthorizationModelPosture,
+  type OpenfgaTupleAuthorizationModelPresetOption,
+} from './components/OpenfgaTupleAuthorizationModelPolicyInput.svelte';
+export {
+  default as ProFormKarpenterNodepoolConsolidationPolicy,
+  type ProFormKarpenterNodepoolConsolidationPolicyProps,
+} from './components/pro-form/ProFormKarpenterNodepoolConsolidationPolicy.svelte';
+export {
+  default as ProFormThanosCompactorDownsamplingRetentionPolicy,
+  type ProFormThanosCompactorDownsamplingRetentionPolicyProps,
+} from './components/pro-form/ProFormThanosCompactorDownsamplingRetentionPolicy.svelte';
+export {
+  default as ProFormOpenfgaTupleAuthorizationModelPolicy,
+  type ProFormOpenfgaTupleAuthorizationModelPolicyProps,
+} from './components/pro-form/ProFormOpenfgaTupleAuthorizationModelPolicy.svelte';

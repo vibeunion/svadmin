@@ -593,7 +593,7 @@
           class={cn(
             'tree-select-control',
             'svadmin-tree-select-trigger',
-            'group/trigger relative isolate min-w-0 flex min-h-8 w-full items-center justify-between rounded-[2px] border px-2.5 py-1 text-sm placeholder:text-muted-foreground focus-within:border-[var(--ring)] focus-within:bg-card disabled:cursor-not-allowed text-start transition-colors',
+            'group/trigger relative isolate min-w-0 flex min-h-8 w-full items-center justify-between rounded-[2px] border px-2.5 py-1 text-sm placeholder:text-muted-foreground focus-within:border-[var(--ring)] focus-within:bg-card disabled:cursor-not-allowed text-start transition-colors [&_svg.lucide]:stroke-[length:var(--svadmin-icon-stroke-width,1.6)]',
             variant === 'outlined'
               ? 'border-input bg-card'
               : variant === 'borderless'

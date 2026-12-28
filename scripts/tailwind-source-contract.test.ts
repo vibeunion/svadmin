@@ -120,24 +120,29 @@ describe('@svadmin/ui Tailwind v4 CSS-first stylesheet contract', () => {
     expect(css).toContain('--svadmin-shadow-control: 0 1px 2px rgb(15 23 42 / 0.04), 0 0 0 1px rgb(15 23 42 / 0.02);');
     expect(css).not.toContain('inset 0 1px 0 rgb(255 255 255 / 0.2)');
     expect(css).not.toContain('0 2px 5px color-mix(in oklch, var(--primary) 40%, transparent)');
-    expect(css).toContain(
-      'transition: background-color var(--svadmin-motion-fast) var(--svadmin-motion-easing), color var(--svadmin-motion-fast) var(--svadmin-motion-easing);',
-    );
+    const sidebarItemSrc = readRepositoryFile('packages/ui/src/components/SidebarItem.svelte');
+    expect(sidebarItemSrc).toContain('[.layout-clean-flat[data-theme=default]_&]:min-h-10');
+    expect(sidebarItemSrc).toContain('transition-colors');
     expect(css).not.toContain('.layout-default[data-theme="stripe"]');
   });
 
   it('keeps auth and table shells free of nested-card chrome', () => {
     const css = readUiAppCss();
-    expect(css).toContain('.layout-clean-flat [data-svadmin-demo-credentials]');
     expect(css).not.toContain('border-radius: 1rem');
     expect(css).not.toContain('border-radius: 0.875rem');
     expect(css).not.toContain('text-transform: uppercase');
+    const loginPageSrc = readRepositoryFile('packages/ui/src/components/LoginPage.svelte');
+    expect(loginPageSrc).toContain('data-svadmin-demo-credentials');
+    expect(loginPageSrc).toContain('[.layout-clean-flat_&]:border-b');
+    expect(readRepositoryFile('packages/ui/src/components/templates/LoginTemplate.svelte')).toContain(
+      'data-svadmin-demo-credentials',
+    );
     const authShell = readRepositoryFile('packages/ui/src/components/AuthPageShell.svelte');
     expect(authShell).toContain('[.layout-clean-flat_&]:mb-8');
     expect(authShell).toContain('data-svadmin-auth-card');
-    const toolbar = css.slice(css.indexOf('.layout-clean-flat[data-theme="default"] [data-svadmin-table-toolbar]'));
-    expect(toolbar.startsWith('.layout-clean-flat[data-theme="default"] [data-svadmin-table-toolbar]')).toBe(true);
-    expect(toolbar.slice(0, 280)).toContain('box-shadow: none;');
-    expect(toolbar.slice(0, 280)).not.toContain('var(--svadmin-surface-shadow)');
+    const recipesSrc = readRepositoryFile('packages/ui/src/recipes.ts');
+    expect(recipesSrc).toContain('productToolbarRecipeStyles');
+    expect(recipesSrc).toContain('[.layout-clean-flat[data-theme=default]_&]:border-border');
+    expect(recipesSrc).toContain('[.layout-clean-flat_&]:shadow-none');
   });
 });

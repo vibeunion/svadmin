@@ -42,5 +42,9 @@ describe('Horizon-64..67 MCP design-system catalog synchronization', () => {
     expect(searchCatalog('TikvRaftstoreCoprocessorSplitCard').components.some((c) => c.name === 'TikvTemporalOpenbaoDuckdbWidgets')).toBe(true);
     expect(searchCatalog('@RousseeuwCrouxQnScaleValue').components.some((c) => c.name === 'OpenUITikvTemporalOpenbaoDuckdbStdlib')).toBe(true);
     expect(searchCatalog('AiMcpMrtrInputRequiredLoopGuardCard').components.some((c) => c.name === 'AiMcpMrtrInputRequiredLoopGuardCard')).toBe(true);
+    expect(searchCatalog('KarpenterNodepoolConsolidationPolicyInput').components.some((c) => c.name === 'KarpenterThanosOpenfgaAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('KarpenterNodepoolDisruptionBudgetCard').components.some((c) => c.name === 'KarpenterThanosOpenfgaDeltalakeWidgets')).toBe(true);
+    expect(searchCatalog('@HarrellDavisQuantileMedianValue').components.some((c) => c.name === 'OpenUIKarpenterThanosOpenfgaDeltalakeStdlib')).toBe(true);
+    expect(searchCatalog('AiMcpAppsExtensionSandboxCspGuardCard').components.some((c) => c.name === 'AiMcpAppsExtensionSandboxCspGuardCard')).toBe(true);
   });
 });

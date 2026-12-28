@@ -40,7 +40,9 @@ describe('Remaining visual style contract', () => {
     expect(focus).toContain('outline: var(--svadmin-focus-width)');
     expect(focus).toContain('outline-offset: var(--svadmin-focus-offset)');
     const inputFocus = rule('[data-slot="input"]:focus-visible');
-    expect(inputFocus).toContain('[data-slot="select"]:focus-visible');
+    const recipesSrc = readSource('recipes.ts');
+    expect(recipesSrc).toContain('focus-visible:border-[var(--svadmin-input-active-border-color,var(--ring))]');
+    expect(recipesSrc).toContain('focus-visible:border-ring');
     expect(inputFocus).toContain('border-color: var(--ring)');
     expect(inputFocus).toContain('outline: none');
     const checkboxSrc = readSource('components/ui/checkbox/checkbox.svelte');
@@ -114,9 +116,12 @@ describe('Remaining visual style contract', () => {
     expect(css).not.toContain('color-mix(in oklch, var(--primary) 80%');
     expect(recipesSrc).toContain('bg-[var(--primary-light-1)]');
     expect(recipesSrc).toContain('px-[15px] py-2');
-    expect(css).toContain('padding: 24px 20px;');
+    expect(recipesSrc).toContain('[&>:not(form):not([data-slot=dialog-header]):not([data-slot=dialog-footer]):not(.svadmin-dialog-dismiss)]:px-5');
+    expect(recipesSrc).toContain('[&>:not(form):not([data-slot=dialog-header]):not([data-slot=dialog-footer]):not(.svadmin-dialog-dismiss)]:py-6');
     expect(readSource('components/ui/sheet/sheet-header.svelte')).toContain('min-h-12');
-    expect(css).toContain('min-height: var(--svadmin-shell-topbar-h);');
+    expect(readSource('components/Header.svelte')).toContain(
+      'h-[var(--svadmin-shell-topbar-h)] min-h-[var(--svadmin-shell-topbar-h)]',
+    );
     expect(readSource('components/AutoTableDesktopView.svelte')).toContain(
       'data-[table-size=large]:[&_[data-slot=table-cell]]:h-12 data-[table-size=large]:[&_[data-slot=table-cell]]:px-4 data-[table-size=large]:[&_[data-slot=table-cell]]:py-3',
     );
@@ -126,7 +131,7 @@ describe('Remaining visual style contract', () => {
     expect(recipesSrc).toContain('placeholder:text-muted-foreground');
     expect(css).toContain('--svadmin-leading-body: 1.5715;');
     expect(css).toContain('--svadmin-shadow-popup: 0 4px 10px rgb(0 0 0 / 0.1);');
-    expect(css).toContain('padding: 9px 16px;');
+    expect(readSource('components/ui/table/table-head.svelte')).toContain('px-4 py-[9px]');
     expect(readSource('components/Link.svelte')).toContain('px-1 py-px');
     expect(readSource('components/ui/card/card-header.svelte')).toContain('min-h-[46px]');
     expect(recipesSrc).toContain('gap-2');
@@ -166,20 +171,21 @@ describe('Remaining visual style contract', () => {
     expect(css).toContain('border-radius: var(--border-radius-small, 2px);');
     const checkboxSrc = readSource('components/ui/checkbox/checkbox.svelte');
     expect(checkboxSrc).toContain('enabled:not-data-[state=checked]:not-data-[state=indeterminate]:not-data-[checked]:hover:border-primary');
-    expect(rule('.svadmin-sheet-content > :not(.svadmin-sheet-header):not(.svadmin-sheet-footer)')).toContain(
-      'padding: var(--svadmin-space-3) var(--svadmin-space-4)',
-    );
+    expect(readSource('recipes.ts')).toContain('[&>:not(.svadmin-sheet-header):not(.svadmin-sheet-footer)]:px-[var(--svadmin-space-4)]');
+    expect(readSource('recipes.ts')).toContain('[&>:not(.svadmin-sheet-header):not(.svadmin-sheet-footer)]:py-[var(--svadmin-space-3)]');
     expect(css).toContain('--color-tooltip-bg: #1D2129;');
     expect(css).toContain('--svadmin-shadow-notification: 0 4px 12px rgb(0 0 0 / 0.15);');
     const linkSrc = readSource('components/Link.svelte');
     expect(linkSrc).toContain('aria-disabled:text-[var(--primary-light-3)]');
     expect(linkSrc).toContain('data-[status=warning]:aria-disabled:text-[var(--warning-light-2,var(--warning-2))]');
     expect(rule('.svadmin-switch')).toContain('--svadmin-switch-dot: 16px');
-    expect(rule('.svadmin-switch-thumb')).toContain('box-shadow: none');
+    const switchSrc = readSource('components/ui/switch/switch.svelte');
+    expect(switchSrc).toContain('svadmin-switch-thumb');
+    expect(switchSrc).toContain('shadow-none');
     expect(rule('.svadmin-switch[aria-invalid="true"]')).toContain('outline: var(--svadmin-focus-width)');
-    expect(rule('.svadmin-input-wrapper {')).toContain('height: var(--svadmin-control-h)');
-    expect(rule('.svadmin-input-wrapper {')).toContain('padding: 0 12px');
     const recipesSrc = readSource('recipes.ts');
+    expect(recipesSrc).toContain('svadmin-input-wrapper group/input-wrap inline-flex h-[var(--svadmin-control-h)]');
+    expect(recipesSrc).toContain('px-3 text-sm text-foreground');
     expect(recipesSrc).toContain('data-[size=mini]:h-[var(--svadmin-control-h-mini)]');
     expect(recipesSrc).toContain('data-[size=mini]:px-2');
     expect(recipesSrc).toContain('data-[size=lg]:h-[var(--svadmin-control-h-lg)]');
@@ -194,10 +200,9 @@ describe('Remaining visual style contract', () => {
     const textareaSrc = readSource('components/ui/textarea/textarea.svelte');
     expect(textareaSrc).toContain('svadmin-textarea-word-limit absolute bottom-1.5 end-2.5 select-none text-xs leading-[1.5715] text-muted-foreground');
     expect(textareaSrc).toContain('data-[limit-state=error]:text-destructive');
-    const inputFocusWithin = rule('.svadmin-input-wrapper:focus-within');
-    expect(inputFocusWithin).toContain('border-color: var(--ring)');
-    expect(inputFocusWithin).toContain('outline: none');
-    expect(inputFocusWithin).not.toContain('box-shadow: 0 0 0 2px');
+    expect(recipesSrc).toContain('focus-within:border-ring');
+    expect(recipesSrc).toContain('focus-within:outline-none');
+    expect(recipesSrc).not.toContain('focus-within:shadow-[0_0_0_2px');
     const sliderSrc = readSource('components/Slider.svelte');
     expect(sliderSrc).toContain('data-slot="slider-marks"');
     expect(sliderSrc).toContain('h-5 w-full');

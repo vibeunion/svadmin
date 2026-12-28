@@ -100,12 +100,12 @@ describe('R7-2A: Styles, Tokens, ConfigProvider, PopupPortal & Primitives', () =
     expect(primitivesCss).toContain('margin-inline-start: 252px;');
     expect(readUiFile('components/BackTop.svelte')).toContain('z-[var(--svadmin-z-index-base,30)]');
 
+    expect(recipeSrc).toContain('data-[variant=outlined]:border-border');
+    expect(recipeSrc).toContain('data-[variant=outlined]:bg-card');
+    expect(recipeSrc).toContain('data-[variant=outlined]:aria-invalid:border-destructive');
     const legacyCss = readUiFile('styles/anatomy.css');
-    expect(legacyCss).toContain(
-      '[data-variant="outlined"]:not(:disabled, [aria-disabled="true"], [data-disabled="true"], [aria-invalid="true"], [data-invalid="true"], [data-input-state="error"], [data-input-state="warning"], [data-status="error"], [data-status="warning"], :has([aria-invalid="true"]))',
-    );
     expect(legacyCss).toContain('var(--warning-light-1)');
-    expect(legacyCss).toContain('border-color: var(--warning);');
+    expect(recipeSrc).toContain('data-[status=warning]:focus-visible:border-[var(--warning)]');
     expect(legacyCss).toContain('[data-svadmin-split-rail]');
     expect(legacyCss).toContain('.svadmin-top-navigation');
     expect(legacyCss).toContain("[data-svadmin-navigation-theme='system']");
