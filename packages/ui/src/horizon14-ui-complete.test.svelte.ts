@@ -150,13 +150,13 @@ describe('Horizon-14 h14-2: official flat micro-pixels, palette, sticky shadows,
   it('updates modal/alert/sheet footers, palette tokens, tag rules, checkbox, sticky shadows, icon stroke, steppers and tag geometry', () => {
     const selectionCss = readResolvedCssFile(resolve(uiRoot, 'src/styles/anatomy/selection-and-menus.css'));
     const dialogHeaderSrc = readFileSync(resolve(uiRoot, 'src/components/ui/dialog/dialog-header.svelte'), 'utf8');
+    const dialogFooterSrc = readFileSync(resolve(uiRoot, 'src/components/ui/dialog/dialog-footer.svelte'), 'utf8');
+    const alertFooterSrc = readFileSync(resolve(uiRoot, 'src/components/ui/alert-dialog/alert-dialog-footer.svelte'), 'utf8');
+    const sheetFooterSrc = readFileSync(resolve(uiRoot, 'src/components/ui/sheet/sheet-footer.svelte'), 'utf8');
     expect(dialogHeaderSrc).toContain('[text-align:var(--svadmin-modal-header-align,start)]');
-    expect(selectionCss).toContain(
-      '.svadmin-dialog-footer, .svadmin-alert-dialog-footer { display: flex; flex-direction: row; justify-content: flex-end; align-items: center; gap: 8px;',
-    );
-    expect(selectionCss).toContain(
-      '.svadmin-sheet-footer { display: flex; flex-direction: row; justify-content: flex-end; align-items: center; gap: 8px;',
-    );
+    expect(dialogFooterSrc).toContain('svadmin-dialog-footer m-0 flex shrink-0 flex-row items-center justify-end gap-2');
+    expect(alertFooterSrc).toContain('svadmin-alert-dialog-footer flex flex-row items-center justify-end gap-2');
+    expect(sheetFooterSrc).toContain('svadmin-sheet-footer mt-auto flex shrink-0 flex-row items-center justify-end gap-2');
     expect(selectionCss).toContain('[data-slot="tag"][data-color="magenta"]');
     expect(selectionCss).toContain('[data-slot="tag"][data-color="gray"]');
     expect(selectionCss).toContain('color-mix(in srgb, var(--color-magenta-6) 20%, transparent)');

@@ -9,8 +9,8 @@ const outputDirectory = join(repositoryRoot, 'example', 'dist');
 const assetsDirectory = join(outputDirectory, 'assets');
 const manifestPath = join(outputDirectory, '.vite', 'manifest.json');
 // Mermaid 12 bundles a larger ELK layout chunk (1,498,950 bytes) but remains lazy.
-// Horizon-67 measured a 1,687,794-byte shared Svelte chunk; Horizon-69 measured 1,741,898 bytes.
-const maximumChunkBytes = 1_750_000;
+// Horizon-67 measured a 1,687,794-byte shared Svelte chunk; Horizon-69 measured 1,741,898 bytes; Horizon-70 measured 1,769,574 bytes.
+const maximumChunkBytes = 1_780_000;
 // Chrome 105 主题回退将首屏从 1,424,923 增至 1,426,039 字节；
 // Svelte 5.59 与 bits-ui 2.22 升级后首屏为 1,439,428 字节；完整 zh-CN
 // 字典与溢出提示监听测得 1,452,381 字节；企业工作流与壳增强（确认弹窗宿主、
@@ -36,8 +36,8 @@ const maximumChunkBytes = 1_750_000;
 // 2026-12-10 example @theme token 同步与业务页契约更新实测 1,157,286 字节；
 // 35 组 / 149 项组件级设计令牌注册表与生成式工作台按需路由接入后实测 1,160,646 字节，
 // Horizon-67 7 张解剖样式表收敛入 recipes.ts 后首屏实测 1,194,838 字节，按 ~1% 余量调至 1,205,000 字节。
-// Horizon-69 measured 1,208,307 initial bytes.
-const maximumInitialBytes = 1_215_000;
+// Horizon-69 measured 1,208,307 initial bytes; Horizon-70 measured 1,226,481 bytes.
+const maximumInitialBytes = 1_235_000;
 // Enterprise closeout measured 390055 gzip bytes on 2026-10-26; the released
 // enterprise feedback changes measured 390223 gzip bytes on 2026-10-27, and the
 // unified visual system measured 390547 gzip bytes on 2026-10-29, and the shell

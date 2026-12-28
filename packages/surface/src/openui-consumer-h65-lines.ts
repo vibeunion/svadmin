@@ -333,5 +333,69 @@ export function summarizeH65EnterpriseWidget(
     };
   }
 
+  if (w.type === 'rabbitmq-quorum-queue-raft-dlx-card') {
+    const queues = Array.isArray(p['queues']) ? p['queues'] : [];
+    const parts = queues
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['vhostQueueLeader'] ?? '')} (unacked ${String(it['unackedMessagesCount'] ?? 0)} · raft ${String(it['raftCommitLatencyMs'] ?? 0)}ms)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'scylladb-shard-compaction-tombstone-card') {
+    const shards = Array.isArray(p['shards']) ? p['shards'] : [];
+    const parts = shards
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['nodeShardKeyspaceTable'] ?? '')} (tombP99 ${String(it['tombstonesPerReadP99'] ?? 0)} · reactor ${String(it['reactorUtilizationPct'] ?? 0)}%)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'fluentbit-buffer-backpressure-drop-card') {
+    const pipelines = Array.isArray(p['pipelines']) ? p['pipelines'] : [];
+    const parts = pipelines
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['daemonsetInputOutputRoute'] ?? '')} (chunks ${String(it['fsChunksBacklogCount'] ?? 0)} · memBuf ${String(it['memBufUsedPct'] ?? 0)}%)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'dagster-asset-materialization-sensor-card') {
+    const assets = Array.isArray(p['assets']) ? p['assets'] : [];
+    const parts = assets
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['codeLocationAssetSensor'] ?? '')} (lag ${String(it['freshnessLagMinutes'] ?? 0)}m · tick ${String(it['sensorTickDurationSec'] ?? 0)}s)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }

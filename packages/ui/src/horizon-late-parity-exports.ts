@@ -545,3 +545,42 @@ export {
   default as ProFormLokiLogStreamCardinalityPolicy,
   type ProFormLokiLogStreamCardinalityPolicyProps,
 } from './components/pro-form/ProFormLokiLogStreamCardinalityPolicy.svelte';
+export {
+  DEFAULT_RABBITMQ_QUORUM_QUEUE_DELIVERY_PRESETS,
+  default as RabbitmqQuorumQueueDeliveryPolicyInput,
+  inspectRabbitmqQuorumQueueDeliveryPolicySpec,
+  type RabbitmqQuorumQueueDeliveryInspectResult,
+  type RabbitmqQuorumQueueDeliveryPolicyInputProps,
+  type RabbitmqQuorumQueueDeliveryPosture,
+  type RabbitmqQuorumQueueDeliveryPresetOption,
+} from './components/RabbitmqQuorumQueueDeliveryPolicyInput.svelte';
+export {
+  DEFAULT_SCYLLADB_SHARD_COMPACTION_TOMBSTONE_PRESETS,
+  default as ScylladbShardCompactionTombstonePolicyInput,
+  inspectScylladbShardCompactionTombstonePolicySpec,
+  type ScylladbShardCompactionTombstoneInspectResult,
+  type ScylladbShardCompactionTombstonePolicyInputProps,
+  type ScylladbShardCompactionTombstonePosture,
+  type ScylladbShardCompactionTombstonePresetOption,
+} from './components/ScylladbShardCompactionTombstonePolicyInput.svelte';
+export {
+  DEFAULT_FLUENT_BIT_BUFFER_BACKPRESSURE_PRESETS,
+  default as FluentBitBufferBackpressurePolicyInput,
+  inspectFluentBitBufferBackpressurePolicySpec,
+  type FluentBitBufferBackpressureInspectResult,
+  type FluentBitBufferBackpressurePolicyInputProps,
+  type FluentBitBufferBackpressurePosture,
+  type FluentBitBufferBackpressurePresetOption,
+} from './components/FluentBitBufferBackpressurePolicyInput.svelte';
+export {
+  default as ProFormRabbitmqQuorumQueueDeliveryPolicy,
+  type ProFormRabbitmqQuorumQueueDeliveryPolicyProps,
+} from './components/pro-form/ProFormRabbitmqQuorumQueueDeliveryPolicy.svelte';
+export {
+  default as ProFormScylladbShardCompactionTombstonePolicy,
+  type ProFormScylladbShardCompactionTombstonePolicyProps,
+} from './components/pro-form/ProFormScylladbShardCompactionTombstonePolicy.svelte';
+export {
+  default as ProFormFluentBitBufferBackpressurePolicy,
+  type ProFormFluentBitBufferBackpressurePolicyProps,
+} from './components/pro-form/ProFormFluentBitBufferBackpressurePolicy.svelte';

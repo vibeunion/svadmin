@@ -8,7 +8,7 @@
   import { getPath } from '../router-state.svelte.js';
   import { hasActiveMenuDescendant, resolveActiveParentKeys, resolveSidebarItemPath, transformSidebarMenuItems } from './admin-route-helpers.js';
   import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
-  import { useComponentConfig } from './component-config.js';
+  import { hasComponentConfig, isRtlDirection, useComponentConfig } from './component-config.js';
   import { cn } from '../utils.js';
   import { evaluateSyncAccess, type SyncAccessRequirement } from './custom-route-access.js';
   import { useTranslation } from '@svadmin/core/i18n';
@@ -108,6 +108,11 @@
     classNames?: SemanticSlotResolver<SemanticSlotsFor<'Sidebar'>> | undefined; styles?: SemanticSlotResolver<SemanticSlotsFor<'Sidebar'>> | undefined; style?: string; class?: string;
   } = $props();
   const config = useComponentConfig();
+  const configActive = hasComponentConfig();
+  let asideEl = $state<HTMLElement | null>(null);
+  const isRtl = $derived(
+    isRtlDirection(asideEl, configActive ? config.direction : undefined) || isRtlLocale(i18n.locale),
+  );
   const slotMap = $derived(resolveSemanticAnatomy({ component: 'Sidebar', props: { collapsed, searchable, accordion, loading, resizable, siderMenuType }, baseStyles: { root: ['background-color: var(--sidebar)', style].filter(Boolean).join('; ') }, configClassNames: config.semanticClassNames, configStyles: config.semanticStyles, classNames, styles }));
   const adminContext = captureAdminContext();
   const effectiveTenantId = $derived(
@@ -324,7 +329,7 @@
     event.preventDefault();
     const startX = event.clientX;
     const startWidth = menuWidth ?? prefs.menuWidth;
-    const rtl = isRtlLocale(i18n.locale);
+    const rtl = isRtl;
     const onMove = (moveEvent: PointerEvent) => {
       const rawDelta = moveEvent.clientX - startX;
       const delta = rtl ? -rawDelta : rawDelta;
@@ -361,9 +366,10 @@
 
 <aside
   data-svadmin-sidebar
+  bind:this={asideEl}
   data-sidebar-expanded={!collapsed ? 'true' : undefined}
   aria-label={i18n.t('common.mainNavigation')}
-  class={cn(offsetTop ? "fixed top-[var(--svadmin-shell-topbar-h)] bottom-0" : "fixed inset-y-0", "start-0 z-30 flex flex-col border-e border-border/40 transition-all duration-300 in-[:is(.svadmin-compact-density,[data-svadmin-density=compact])]:text-[length:var(--svadmin-text-label)]", slotMap.classes.root, className)}
+  class={cn(offsetTop ? "fixed top-[var(--svadmin-shell-topbar-h)] bottom-0" : "fixed inset-y-0", "start-0 z-30 flex flex-col border-e border-border/40 transition-all duration-300 in-data-[svadmin-fix-siderbar=false]:relative in-data-[svadmin-fix-siderbar=false]:inset-y-auto in-[:is(.svadmin-compact-density,[data-svadmin-density=compact])]:text-[length:var(--svadmin-text-label)]", slotMap.classes.root, className)}
   style={slotMap.styles.root}
   class:svadmin-sidebar-expanded={!collapsed}
   class:svadmin-sidebar-collapsed={collapsed}
@@ -517,7 +523,7 @@
                   </a>
                 {/snippet}
               </Tooltip.Trigger>
-              <Tooltip.Content side="right">
+              <Tooltip.Content side={isRtl ? 'left' : 'right'}>
                 {item.label}
               </Tooltip.Content>
             </Tooltip.Root>
@@ -645,7 +651,7 @@
                 {@render collapsedButtonRender({ collapsed, toggle: onToggle })}
               {:else}
                 <TooltipButton tooltip={i18n.t('common.toggleSidebar')} aria-label={i18n.t('common.toggleSidebar')} variant="secondary" size="icon-sm" onclick={onToggle} data-svadmin-sidebar-collapse-btn class="svadmin-sidebar-collapse-btn h-6 w-6 rounded-[2px] p-0 text-sidebar-foreground/70 hover:text-sidebar-foreground">
-                  <ChevronLeft class="h-3.5 w-3.5" />
+                  <ChevronLeft class="h-3.5 w-3.5 rtl:rotate-180" />
                 </TooltipButton>
               {/if}
             {/if}
@@ -668,7 +674,7 @@
                 </Button>
               {/snippet}
             </Tooltip.Trigger>
-            <Tooltip.Content side="right">{i18n.t('common.toggleTheme')}</Tooltip.Content>
+            <Tooltip.Content side={isRtl ? 'left' : 'right'}>{i18n.t('common.toggleTheme')}</Tooltip.Content>
           </Tooltip.Root>
         {/if}
         {#if collapsedButtonRender !== false}
@@ -679,11 +685,11 @@
               <Tooltip.Trigger>
                 {#snippet child({ props }: { props: Record<string, unknown> })}
                   <Button {...props} aria-label={i18n.t('common.toggleSidebar')} variant="secondary" size="icon-xs" onclick={onToggle} data-svadmin-sidebar-collapse-btn class="svadmin-sidebar-collapse-btn h-6 w-6 rounded-[2px] p-0 text-sidebar-foreground/70 hover:text-sidebar-foreground">
-                    <ChevronRight class="h-3.5 w-3.5" />
+                    <ChevronRight class="h-3.5 w-3.5 rtl:rotate-180" />
                   </Button>
                 {/snippet}
               </Tooltip.Trigger>
-              <Tooltip.Content side="right">{i18n.t('common.toggleSidebar')}</Tooltip.Content>
+              <Tooltip.Content side={isRtl ? 'left' : 'right'}>{i18n.t('common.toggleSidebar')}</Tooltip.Content>
             </Tooltip.Root>
           {/if}
         {/if}
@@ -696,7 +702,7 @@
                 </Button>
               {/snippet}
             </Tooltip.Trigger>
-            <Tooltip.Content side="right">{i18n.t('common.logout')}</Tooltip.Content>
+            <Tooltip.Content side={isRtl ? 'left' : 'right'}>{i18n.t('common.logout')}</Tooltip.Content>
           </Tooltip.Root>
         {/if}
       </div>
@@ -721,7 +727,7 @@
             {@render collapsedButtonRender({ collapsed, toggle: onToggle })}
           {:else}
             <TooltipButton tooltip={i18n.t('common.toggleSidebar')} aria-label={i18n.t('common.toggleSidebar')} variant="ghost" size="icon-sm" onclick={onToggle} class="h-8 w-8 rounded-md text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground">
-              <ChevronLeft class="h-3.5 w-3.5" />
+              <ChevronLeft class="h-3.5 w-3.5 rtl:rotate-180" />
             </TooltipButton>
           {/if}
         {/if}
@@ -745,10 +751,12 @@
       onpointerdown={startSidebarResize}
       onkeydown={(e) => {
         const currentWidth = menuWidth ?? prefs.menuWidth;
-        if (e.key === 'ArrowRight') {
+        const growKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+        const shrinkKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
+        if (e.key === growKey) {
           e.preventDefault();
           updateUiPreferences({ menuWidth: Math.min(320, currentWidth + 8) });
-        } else if (e.key === 'ArrowLeft') {
+        } else if (e.key === shrinkKey) {
           e.preventDefault();
           updateUiPreferences({ menuWidth: Math.max(180, currentWidth - 8) });
         }

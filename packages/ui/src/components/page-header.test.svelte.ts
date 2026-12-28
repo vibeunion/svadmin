@@ -61,7 +61,8 @@ describe('PageHeader', () => {
       showBreadcrumbs: false,
     });
 
-    expect(container.querySelector('h1')?.className).toBe('svadmin-page-header__title');
+    expect(container.querySelector('h1')?.classList.contains('svadmin-page-header__title')).toBe(true);
+    expect(container.querySelector('h1')?.className).toContain('min-w-0');
     expect(screen.getByRole('heading', { level: 1 }).textContent?.trim()).toBe('Comfortable View');
   });
 

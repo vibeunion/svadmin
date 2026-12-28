@@ -332,7 +332,7 @@
     style={layoutAnatomy.styles.root}
     in:fade={{ duration: 150 }}
   >
-    <div class="svadmin-layout__desktop-sidebar max-md:hidden bg-sidebar/80 p-4 space-y-4" style:width="{effectiveMenuWidth}px">
+    <div class="svadmin-layout__desktop-sidebar max-md:[display:none] md:block bg-sidebar/80 p-4 space-y-4" style:width="{effectiveMenuWidth}px">
       <Skeleton class="h-8 w-32" />
       <div class="space-y-2 mt-6">
         {#each Array(5) as _, _i (_i)}
@@ -490,7 +490,7 @@
     {/if}
 
     {#if showSidebar}
-      <div class="svadmin-layout__desktop-sidebar max-md:hidden md:group-data-[svadmin-navigation=split]/layout:group-data-[svadmin-fix-siderbar=true]/layout:[&_[data-svadmin-sidebar]]:start-16 md:group-data-[svadmin-navigation=split]/layout:group-data-[svadmin-fix-siderbar=false]/layout:[&_[data-svadmin-sidebar]]:start-auto md:group-data-[svadmin-navigation=split]/layout:group-data-[svadmin-fix-siderbar=false]/layout:[&_[data-svadmin-sidebar]]:ms-16">
+      <div class="svadmin-layout__desktop-sidebar max-md:[display:none] md:block md:group-data-[svadmin-navigation=split]/layout:group-data-[svadmin-fix-siderbar=true]/layout:[&_[data-svadmin-sidebar]]:start-16 md:group-data-[svadmin-navigation=split]/layout:group-data-[svadmin-fix-siderbar=false]/layout:[&_[data-svadmin-sidebar]]:start-auto md:group-data-[svadmin-navigation=split]/layout:group-data-[svadmin-fix-siderbar=false]/layout:[&_[data-svadmin-sidebar]]:ms-16">
         <Sidebar {collapsed} {...sidebarProps} showBrand={!isMixWithHeader} offsetTop={isMixWithHeader} onToggle={handleSidebarCollapseToggle} />
       </div>
     {/if}
@@ -518,7 +518,7 @@
       class={cn(
         'relative z-[1] flex-1 flex flex-col transition-all duration-300',
         unfixedLayout ? 'min-w-0' : 'overflow-hidden',
-        'md:group-data-[svadmin-fix-siderbar=true]/layout:data-[svadmin-content-expanded=true]:[margin-inline-start:var(--svadmin-custom-menu-width,240px)] md:group-data-[svadmin-fix-siderbar=true]/layout:group-data-[svadmin-navigation=split]/layout:data-[svadmin-content-expanded=true]:[margin-inline-start:calc(var(--svadmin-custom-menu-width,240px)+4rem)] md:group-data-[svadmin-fix-siderbar=true]/layout:group-data-[svadmin-navigation=split]/layout:data-[svadmin-content-collapsed=true]:[margin-inline-start:calc(70px+4rem)] md:group-data-[svadmin-fix-siderbar=false]/layout:data-[svadmin-content-expanded=true]:ms-0 md:group-data-[svadmin-fix-siderbar=false]/layout:data-[svadmin-content-collapsed=true]:ms-0',
+        'group-data-[svadmin-fix-siderbar=false]/layout:ms-0 group-data-[svadmin-fix-siderbar=false]/layout:me-0 md:group-data-[svadmin-fix-siderbar=true]/layout:data-[svadmin-content-expanded=true]:[margin-inline-start:var(--svadmin-custom-menu-width,240px)] md:group-data-[svadmin-fix-siderbar=true]/layout:group-data-[svadmin-navigation=split]/layout:data-[svadmin-content-expanded=true]:[margin-inline-start:calc(var(--svadmin-custom-menu-width,240px)+4rem)] md:group-data-[svadmin-fix-siderbar=true]/layout:group-data-[svadmin-navigation=split]/layout:data-[svadmin-content-collapsed=true]:[margin-inline-start:calc(70px+4rem)] md:group-data-[svadmin-fix-siderbar=false]/layout:data-[svadmin-content-expanded=true]:ms-0 md:group-data-[svadmin-fix-siderbar=false]/layout:data-[svadmin-content-collapsed=true]:ms-0',
       )}
       class:svadmin-sidebar-content-expanded={showSidebar && !collapsed}
       class:sidebar-content-expanded={showSidebar && !collapsed}
@@ -609,7 +609,7 @@
       'group/layout relative flex bg-background',
       isMixWithHeader && 'flex-col',
       unfixedLayout ? 'min-h-screen' : 'h-screen h-dvh',
-      'md:[&_[data-svadmin-sidebar][data-sidebar-expanded=true]]:[--svadmin-sidebar-width:var(--svadmin-custom-menu-width,240px)] md:[&_[data-svadmin-sidebar][data-sidebar-expanded=true]]:w-[var(--svadmin-custom-menu-width,240px)] data-[svadmin-content-width=fluid]:[&_[data-svadmin-main]>div]:max-w-none data-[svadmin-content-width=wide]:[&_[data-svadmin-main]>div]:max-w-[92rem]',
+      'data-[svadmin-fixed-header=false]:h-auto data-[svadmin-fixed-header=false]:min-h-screen data-[svadmin-fixed-header=false]:min-h-dvh data-[svadmin-fix-siderbar=false]:h-auto data-[svadmin-fix-siderbar=false]:min-h-screen data-[svadmin-fix-siderbar=false]:min-h-dvh [.layout-clean-flat_&]:[&_[data-svadmin-main]>div]:min-w-0 [.layout-clean-flat_&]:[&_[data-svadmin-main]_section]:min-w-0 [.layout-clean-flat_&]:[&_[data-svadmin-main]_[data-slot=card-content]]:min-w-0 md:[&_[data-svadmin-sidebar][data-sidebar-expanded=true]]:[--svadmin-sidebar-width:var(--svadmin-custom-menu-width,240px)] md:[&_[data-svadmin-sidebar][data-sidebar-expanded=true]]:w-[var(--svadmin-custom-menu-width,240px)] data-[svadmin-content-width=fluid]:[&_[data-svadmin-main]>div]:max-w-none data-[svadmin-content-width=wide]:[&_[data-svadmin-main]>div]:max-w-[92rem]',
       layoutAnatomy.classes.root,
       className,
     )}

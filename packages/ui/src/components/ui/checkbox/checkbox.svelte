@@ -111,7 +111,7 @@
 		bind:ref
 		data-slot="checkbox"
 		data-size={normalizedSize}
-		class={cn("svadmin-checkbox", !childrenProp && slotMap.classes.root, !childrenProp && className)}
+		class={cn("svadmin-checkbox data-[state=checked]:border-transparent data-[state=checked]:bg-primary data-[state=indeterminate]:border-transparent data-[state=indeterminate]:bg-primary data-[checked]:border-transparent data-[checked]:bg-primary disabled:data-[state=checked]:border-transparent disabled:data-[state=checked]:bg-[var(--primary-3,var(--svadmin-fill-3))] disabled:data-[state=checked]:text-primary-foreground disabled:data-[state=indeterminate]:border-transparent disabled:data-[state=indeterminate]:bg-[var(--primary-3,var(--svadmin-fill-3))] disabled:data-[state=indeterminate]:text-primary-foreground disabled:data-[checked]:border-transparent disabled:data-[checked]:bg-[var(--primary-3,var(--svadmin-fill-3))] disabled:data-[checked]:text-primary-foreground", !childrenProp && slotMap.classes.root, !childrenProp && className)}
 		style={!childrenProp ? slotMap.styles.root : undefined}
 		checked={effectiveChecked}
 		bind:indeterminate

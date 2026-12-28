@@ -147,6 +147,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'velero-csi-backup-restore-rpo-card',
   'loki-ingester-stream-cardinality-card',
   'airflow-dag-scheduler-sla-zombie-card',
+  'rabbitmq-quorum-queue-raft-dlx-card',
+  'scylladb-shard-compaction-tombstone-card',
+  'fluentbit-buffer-backpressure-drop-card',
+  'dagster-asset-materialization-sensor-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -332,6 +336,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'velero-csi-backup-restore-rpo-card',
   'loki-ingester-stream-cardinality-card',
   'airflow-dag-scheduler-sla-zombie-card',
+  'rabbitmq-quorum-queue-raft-dlx-card',
+  'scylladb-shard-compaction-tombstone-card',
+  'fluentbit-buffer-backpressure-drop-card',
+  'dagster-asset-materialization-sensor-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

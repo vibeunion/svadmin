@@ -41,7 +41,7 @@
         <span class="text-base font-semibold text-foreground">{brand}</span>
       </div>
       <section
-        class="min-w-0 rounded-lg border border-border bg-card p-5 shadow-sm sm:p-7 [&_form]:min-w-0"
+        class="min-w-0 rounded-lg border border-border bg-card p-5 shadow-sm sm:p-7 max-sm:[.layout-clean-flat_&]:p-5 [&_form]:min-w-0 [.layout-clean-flat_&_form]:grid [.layout-clean-flat_&_form]:gap-6 [.layout-clean-flat_&_form>div]:grid [.layout-clean-flat_&_form>div]:gap-2 [.layout-clean-flat_&_form>div>div:first-child:not(.svadmin-password-input):not([data-svadmin-password-input])]:flex [.layout-clean-flat_&_form>div>div:first-child:not(.svadmin-password-input):not([data-svadmin-password-input])]:items-center [.layout-clean-flat_&_form>div>div:first-child:not(.svadmin-password-input):not([data-svadmin-password-input])]:justify-between [.layout-clean-flat_&_form>div>div:first-child:not(.svadmin-password-input):not([data-svadmin-password-input])]:gap-3 [.layout-clean-flat_&_form_label]:text-sm [.layout-clean-flat_&_form_label]:font-semibold [.layout-clean-flat_&_form_label]:text-foreground [.layout-clean-flat_&_form_input]:min-h-11 [.layout-clean-flat_&_form_input]:w-full [.layout-clean-flat_&_form_input]:rounded-lg [.layout-clean-flat_&_form_input]:border [.layout-clean-flat_&_form_input]:border-border [.layout-clean-flat_&_form_input]:bg-card [.layout-clean-flat_&_form_input]:px-3 [.layout-clean-flat_&_form_input]:py-2 [.layout-clean-flat_&_form_input]:text-sm [.layout-clean-flat_&_form_input:focus-visible]:border-ring [.layout-clean-flat_&_form_input:focus-visible]:outline-[length:var(--svadmin-focus-width)] [.layout-clean-flat_&_form_input:focus-visible]:outline-offset-[var(--svadmin-focus-offset)] [.layout-clean-flat_&_form_input:focus-visible]:outline-ring [.layout-clean-flat_&_form>button[type=submit]]:min-h-11 [.layout-clean-flat_&_form>button[type=submit]]:w-full [.layout-clean-flat_&_form>button[type=submit]]:rounded-lg [.layout-clean-flat_&_form>button[type=submit]]:text-sm [.layout-clean-flat_&_form>button[type=submit]]:font-semibold"
         data-svadmin-auth-card
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
@@ -52,7 +52,7 @@
         </header>
         {@render children()}
       </section>
-      {#if footer}<div class="text-center" data-svadmin-auth-footer>{@render footer()}</div>{/if}
+      {#if footer}<div class="text-center [.layout-clean-flat_&]:border-t [.layout-clean-flat_&]:border-border [.layout-clean-flat_&]:pt-6" data-svadmin-auth-footer>{@render footer()}</div>{/if}
     </div>
   </main>
 </div>

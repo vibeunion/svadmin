@@ -34,6 +34,7 @@ import { renderCertmanagerIcebergEnvoyKedaWidgetMarkup } from './codegen-certman
 import { renderEsoFlinkCnpgCrossplaneWidgetMarkup } from './codegen-eso-flink-cnpg-crossplane-widgets.js';
 import { renderIstioTrinoLonghornKeycloakWidgetMarkup } from './codegen-istio-trino-longhorn-keycloak-widgets.js';
 import { renderDebeziumVeleroLokiAirflowWidgetMarkup } from './codegen-debezium-velero-loki-airflow-widgets.js';
+import { renderRabbitmqScylladbFluentbitDagsterWidgetMarkup } from './codegen-rabbitmq-scylladb-fluentbit-dagster-widgets.js';
 import { renderSlsaDlqQuotaSearchWidgetMarkup } from './codegen-slsa-dlq-quota-widgets.js';
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
 import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
@@ -102,6 +103,7 @@ export function renderExtendedSurfaceWidgetMarkup(
     renderCertmanagerIcebergEnvoyKedaWidgetMarkup(widget, innerIndent, title) ??
     renderEsoFlinkCnpgCrossplaneWidgetMarkup(widget, innerIndent, title) ??
     renderIstioTrinoLonghornKeycloakWidgetMarkup(widget, innerIndent, title) ??
-    renderDebeziumVeleroLokiAirflowWidgetMarkup(widget, innerIndent, title)
+    renderDebeziumVeleroLokiAirflowWidgetMarkup(widget, innerIndent, title) ??
+    renderRabbitmqScylladbFluentbitDagsterWidgetMarkup(widget, innerIndent, title)
   );
 }

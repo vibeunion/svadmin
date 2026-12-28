@@ -233,21 +233,21 @@
     {/if}
 
     {#if loginHint || defaultIdentifier || defaultPassword}
-      <aside data-svadmin-demo-credentials class="mb-5 rounded-md border border-border bg-muted/35 p-3">
+      <aside data-svadmin-demo-credentials class="mb-5 rounded-md border border-border bg-muted/35 p-3 [.layout-clean-flat_&]:mb-6 [.layout-clean-flat_&]:grid [.layout-clean-flat_&]:gap-2 [.layout-clean-flat_&]:rounded-none [.layout-clean-flat_&]:border-0 [.layout-clean-flat_&]:border-b [.layout-clean-flat_&]:border-border [.layout-clean-flat_&]:bg-transparent [.layout-clean-flat_&]:px-0 [.layout-clean-flat_&]:pt-0 [.layout-clean-flat_&]:pb-4 [.layout-clean-flat_&]:shadow-none">
         {#if loginHint}
           <p class="text-sm font-medium text-foreground">{loginHint}</p>
         {/if}
-        <dl class="mt-3 grid gap-2 sm:grid-cols-2">
+        <dl class="mt-3 grid gap-2 sm:grid-cols-2 [.layout-clean-flat_&]:gap-x-4 [.layout-clean-flat_&]:gap-y-3 max-sm:[.layout-clean-flat_&]:grid-cols-1">
           {#if defaultIdentifier}
-            <div class="rounded-md border border-border bg-background px-3 py-2">
-              <dt class="text-xs font-medium text-muted-foreground">{i18n.t('auth.usernameOrEmail')}</dt>
-              <dd class="mt-1 truncate font-mono text-sm text-foreground">{defaultIdentifier}</dd>
+            <div class="rounded-md border border-border bg-background px-3 py-2 [.layout-clean-flat_&]:min-w-0 [.layout-clean-flat_&]:rounded-none [.layout-clean-flat_&]:border-0 [.layout-clean-flat_&]:bg-transparent [.layout-clean-flat_&]:p-0 [.layout-clean-flat_&]:shadow-none">
+              <dt class="text-xs font-medium text-muted-foreground [.layout-clean-flat_&]:leading-[1.35] [.layout-clean-flat_&]:tracking-normal [.layout-clean-flat_&]:normal-case">{i18n.t('auth.usernameOrEmail')}</dt>
+              <dd class="mt-1 truncate font-mono text-sm text-foreground [.layout-clean-flat_&]:mt-1.5 [.layout-clean-flat_&]:font-semibold [.layout-clean-flat_&]:[overflow-wrap:anywhere]">{defaultIdentifier}</dd>
             </div>
           {/if}
           {#if defaultPassword}
-            <div class="rounded-md border border-border bg-background px-3 py-2">
-              <dt class="text-xs font-medium text-muted-foreground">{i18n.t('auth.password')}</dt>
-              <dd class="mt-1 font-mono text-sm text-foreground">{defaultPassword}</dd>
+            <div class="rounded-md border border-border bg-background px-3 py-2 [.layout-clean-flat_&]:min-w-0 [.layout-clean-flat_&]:rounded-none [.layout-clean-flat_&]:border-0 [.layout-clean-flat_&]:bg-transparent [.layout-clean-flat_&]:p-0 [.layout-clean-flat_&]:shadow-none">
+              <dt class="text-xs font-medium text-muted-foreground [.layout-clean-flat_&]:leading-[1.35] [.layout-clean-flat_&]:tracking-normal [.layout-clean-flat_&]:normal-case">{i18n.t('auth.password')}</dt>
+              <dd class="mt-1 font-mono text-sm text-foreground [.layout-clean-flat_&]:mt-1.5 [.layout-clean-flat_&]:font-semibold [.layout-clean-flat_&]:[overflow-wrap:anywhere]">{defaultPassword}</dd>
             </div>
           {/if}
         </dl>

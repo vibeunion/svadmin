@@ -115,7 +115,7 @@
       {/if}
       <div class="min-w-0">
         <div class="flex min-w-0 flex-wrap items-center gap-sv-2">
-          <h1 class={cn('svadmin-page-header__title', slotMap.classes.title)} style={slotMap.styles.title}>
+          <h1 class={cn('svadmin-page-header__title min-w-0 text-[length:var(--svadmin-text-title)] leading-[1.4] font-semibold text-foreground [overflow-wrap:anywhere]', slotMap.classes.title)} style={slotMap.styles.title}>
             {#if typeof title === 'function'}
               {@render title()}
             {:else}
@@ -129,11 +129,11 @@
           {/if}
         </div>
         {#if typeof effectiveDescription === 'function'}
-          <div class={cn('svadmin-page-header__description', slotMap.classes.subtitle)} style={slotMap.styles.subtitle}>
+          <div class={cn('svadmin-page-header__description text-[length:var(--svadmin-text-body)] leading-[var(--svadmin-leading-body)] text-muted-foreground [overflow-wrap:anywhere]', slotMap.classes.subtitle)} style={slotMap.styles.subtitle}>
             {@render effectiveDescription()}
           </div>
         {:else if effectiveDescription}
-          <p class={cn('svadmin-page-header__description', slotMap.classes.subtitle)} style={slotMap.styles.subtitle}>{effectiveDescription}</p>
+          <p class={cn('svadmin-page-header__description text-[length:var(--svadmin-text-body)] leading-[var(--svadmin-leading-body)] text-muted-foreground [overflow-wrap:anywhere]', slotMap.classes.subtitle)} style={slotMap.styles.subtitle}>{effectiveDescription}</p>
         {/if}
       </div>
     </div>

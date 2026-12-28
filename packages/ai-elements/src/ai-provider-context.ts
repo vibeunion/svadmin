@@ -69,6 +69,7 @@ export type AIComponentName =
   | 'AiMcpOauthResourceAudienceGuardCard'
   | 'AiMcpToolRegistryRugpullGuardCard'
   | 'AiMcpAsyncTaskLifecycleQuotaGuardCard'
+  | 'AiMcpDualEraProtocolDiscoveryGuardCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

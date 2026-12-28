@@ -65,6 +65,7 @@ import CertmanagerIcebergEnvoyKedaSurfaceWidget from './components/CertmanagerIc
 import EsoFlinkCnpgCrossplaneSurfaceWidget from './components/EsoFlinkCnpgCrossplaneSurfaceWidget.svelte';
 import IstioTrinoLonghornKeycloakSurfaceWidget from './components/IstioTrinoLonghornKeycloakSurfaceWidget.svelte';
 import DebeziumVeleroLokiAirflowSurfaceWidget from './components/DebeziumVeleroLokiAirflowSurfaceWidget.svelte';
+import RabbitmqScylladbFluentbitDagsterSurfaceWidget from './components/RabbitmqScylladbFluentbitDagsterSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -120,6 +121,7 @@ import { certmanagerIcebergEnvoyKedaWidgetDefinitions } from './certmanager-iceb
 import { esoFlinkCnpgCrossplaneWidgetDefinitions } from './eso-flink-cnpg-crossplane-definitions.js';
 import { istioTrinoLonghornKeycloakWidgetDefinitions } from './istio-trino-longhorn-keycloak-definitions.js';
 import { debeziumVeleroLokiAirflowWidgetDefinitions } from './debezium-velero-loki-airflow-definitions.js';
+import { rabbitmqScylladbFluentbitDagsterWidgetDefinitions } from './rabbitmq-scylladb-fluentbit-dagster-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -397,6 +399,9 @@ export function createRichSurfaceCatalog(
   }
   for (const dvla of debeziumVeleroLokiAirflowWidgetDefinitions) {
     components.set(dvla.type, DebeziumVeleroLokiAirflowSurfaceWidget);
+  }
+  for (const rsfd of rabbitmqScylladbFluentbitDagsterWidgetDefinitions) {
+    components.set(rsfd.type, RabbitmqScylladbFluentbitDagsterSurfaceWidget);
   }
 
   return defineSurfaceCatalog({
