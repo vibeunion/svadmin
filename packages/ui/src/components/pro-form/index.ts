@@ -145,3 +145,6 @@ export { default as ProFormEnvoyAiGatewayTokenRateLimit, type ProFormEnvoyAiGate
 export { default as ProFormExternalSecretsClusterStorePolicy, type ProFormExternalSecretsClusterStorePolicyProps } from './ProFormExternalSecretsClusterStorePolicy.svelte';
 export { default as ProFormFlinkCheckpointStatePolicy, type ProFormFlinkCheckpointStatePolicyProps } from './ProFormFlinkCheckpointStatePolicy.svelte';
 export { default as ProFormCnpgClusterWalQuorumPolicy, type ProFormCnpgClusterWalQuorumPolicyProps } from './ProFormCnpgClusterWalQuorumPolicy.svelte';
+export { default as ProFormIstioAmbientWaypointAuthzPolicy, type ProFormIstioAmbientWaypointAuthzPolicyProps } from './ProFormIstioAmbientWaypointAuthzPolicy.svelte';
+export { default as ProFormTrinoResourceGroupQueryPolicy, type ProFormTrinoResourceGroupQueryPolicyProps } from './ProFormTrinoResourceGroupQueryPolicy.svelte';
+export { default as ProFormLonghornVolumeReplicaLocalityPolicy, type ProFormLonghornVolumeReplicaLocalityPolicyProps } from './ProFormLonghornVolumeReplicaLocalityPolicy.svelte';

@@ -48,7 +48,7 @@ describe('ThemeSettingsDrawer enhancements', () => {
     expect(uiPreferences.sidebarAccordion).toBe(true);
 
     // Copy Config button
-    const copyBtn = document.body.querySelector<HTMLButtonElement>('button[class*="w-full"]');
+    const copyBtn = document.body.querySelector<HTMLButtonElement>('button.w-full');
     if (!copyBtn) throw new Error('Expected copy config button');
     await fireEvent.click(copyBtn);
     await waitFor(() => {

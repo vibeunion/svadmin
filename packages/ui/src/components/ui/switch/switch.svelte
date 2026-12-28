@@ -144,7 +144,7 @@
 	data-loading={loading || pendingBeforeChange ? "true" : undefined}
 	data-with-text={checkedText || uncheckedText ? "true" : undefined}
 	disabled={inactive}
-	class={cn("svadmin-switch touch-manipulation [-webkit-tap-highlight-color:transparent]", (checkedText || uncheckedText) && "w-auto min-w-[var(--svadmin-switch-width)] px-0.5", slotMap.classes.root, className)}
+	class={cn("svadmin-switch touch-manipulation [-webkit-tap-highlight-color:transparent] data-[switch-type=line]:h-1.5 data-[switch-type=line]:overflow-visible data-[switch-type=line]:data-[size=small]:h-1", (checkedText || uncheckedText) && "w-auto min-w-[var(--svadmin-switch-width)] px-0.5", slotMap.classes.root, className)}
 	style={slotMap.styles.root}
 	onclick={toggle}
 	{...restProps}
@@ -161,7 +161,7 @@
 	<span
 		data-slot="switch-thumb"
 		style={slotMap.styles.thumb}
-		class={cn("svadmin-switch-thumb flex items-center justify-center", (checkedText || uncheckedText) && checked && "!start-auto !end-[var(--svadmin-switch-dot-inset)] !transform-none", slotMap.classes.thumb)}
+		class={cn("svadmin-switch-thumb flex items-center justify-center in-data-[switch-type=line]:top-1/2 in-data-[switch-type=line]:mt-[calc(var(--svadmin-switch-dot)/-2)] in-data-[switch-type=line]:shadow-[var(--svadmin-shadow-control)]", (checkedText || uncheckedText) && checked && "!start-auto !end-[var(--svadmin-switch-dot-inset)] !transform-none", slotMap.classes.thumb)}
 	>
 		{#if loading || pendingBeforeChange}
 			<Loader2 class="size-2.5 animate-spin text-muted-foreground" aria-hidden="true" />

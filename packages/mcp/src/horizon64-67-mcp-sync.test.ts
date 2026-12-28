@@ -22,5 +22,9 @@ describe('Horizon-64..67 MCP design-system catalog synchronization', () => {
     expect(searchCatalog('FlinkRocksdbSavepointBarrierCard').components.some((c) => c.name === 'EsoFlinkCnpgCrossplaneWidgets')).toBe(true);
     expect(searchCatalog('@MoorsOctileKurtosisExcessValue').components.some((c) => c.name === 'OpenUIEsoFlinkCnpgCrossplaneStdlib')).toBe(true);
     expect(searchCatalog('AiMcpOauthResourceAudienceGuardCard').components.some((c) => c.name === 'AiMcpOauthResourceAudienceGuardCard')).toBe(true);
+    expect(searchCatalog('IstioAmbientWaypointAuthzPolicyInput').components.some((c) => c.name === 'IstioTrinoLonghornAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('IstioAmbientHboneWaypointDriftCard').components.some((c) => c.name === 'IstioTrinoLonghornKeycloakWidgets')).toBe(true);
+    expect(searchCatalog('@GastwirthWeightedLocationValue').components.some((c) => c.name === 'OpenUIIstioTrinoLonghornKeycloakStdlib')).toBe(true);
+    expect(searchCatalog('AiMcpToolRegistryRugpullGuardCard').components.some((c) => c.name === 'AiMcpToolRegistryRugpullGuardCard')).toBe(true);
   });
 });

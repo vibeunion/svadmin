@@ -467,3 +467,42 @@ export {
   default as ProFormCnpgClusterWalQuorumPolicy,
   type ProFormCnpgClusterWalQuorumPolicyProps,
 } from './components/pro-form/ProFormCnpgClusterWalQuorumPolicy.svelte';
+export {
+  DEFAULT_ISTIO_AMBIENT_WAYPOINT_AUTHZ_PRESETS,
+  default as IstioAmbientWaypointAuthzPolicyInput,
+  inspectIstioAmbientWaypointAuthzPolicySpec,
+  type IstioAmbientWaypointAuthzInspectResult,
+  type IstioAmbientWaypointAuthzPolicyInputProps,
+  type IstioAmbientWaypointAuthzPosture,
+  type IstioAmbientWaypointAuthzPresetOption,
+} from './components/IstioAmbientWaypointAuthzPolicyInput.svelte';
+export {
+  DEFAULT_TRINO_RESOURCE_GROUP_QUERY_PRESETS,
+  default as TrinoResourceGroupQueryPolicyInput,
+  inspectTrinoResourceGroupQueryPolicySpec,
+  type TrinoResourceGroupQueryInspectResult,
+  type TrinoResourceGroupQueryPolicyInputProps,
+  type TrinoResourceGroupQueryPosture,
+  type TrinoResourceGroupQueryPresetOption,
+} from './components/TrinoResourceGroupQueryPolicyInput.svelte';
+export {
+  DEFAULT_LONGHORN_VOLUME_REPLICA_LOCALITY_PRESETS,
+  default as LonghornVolumeReplicaLocalityPolicyInput,
+  inspectLonghornVolumeReplicaLocalityPolicySpec,
+  type LonghornVolumeReplicaLocalityInspectResult,
+  type LonghornVolumeReplicaLocalityPolicyInputProps,
+  type LonghornVolumeReplicaLocalityPosture,
+  type LonghornVolumeReplicaLocalityPresetOption,
+} from './components/LonghornVolumeReplicaLocalityPolicyInput.svelte';
+export {
+  default as ProFormIstioAmbientWaypointAuthzPolicy,
+  type ProFormIstioAmbientWaypointAuthzPolicyProps,
+} from './components/pro-form/ProFormIstioAmbientWaypointAuthzPolicy.svelte';
+export {
+  default as ProFormTrinoResourceGroupQueryPolicy,
+  type ProFormTrinoResourceGroupQueryPolicyProps,
+} from './components/pro-form/ProFormTrinoResourceGroupQueryPolicy.svelte';
+export {
+  default as ProFormLonghornVolumeReplicaLocalityPolicy,
+  type ProFormLonghornVolumeReplicaLocalityPolicyProps,
+} from './components/pro-form/ProFormLonghornVolumeReplicaLocalityPolicy.svelte';

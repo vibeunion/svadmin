@@ -144,15 +144,25 @@ test('workspace has an explicit one-column default and optional responsive aside
 
 for (const status of ['success', 'warning', 'danger', 'info', 'neutral']) {
   test(`status ${status} keeps a readable fallback and semantic tint`, () => {
-    const values = requires(productStatusRecipe({ status }).root, [
-      'background',
+    const className = productStatusRecipe({ status }).root;
+    const values = requires(className, [
+      'background-color',
       'color',
       'border-color',
       '--svadmin-status-color',
     ]);
     const token = status === 'danger' ? 'destructive' : status === 'neutral' ? 'muted-foreground' : status;
     assert.equal(values.get('--svadmin-status-color'), `var(--${token})`);
-    assert.match(css, /\.svadmin-product-status\[data-slot="badge"\]\s*\{[^}]*color:\s*var\(--foreground\)/u);
+    const classes = className.split(/\s+/u);
+    const hasForegroundFallback = rules.some((entry) => {
+      if (!classes.some((name) => entry.classes.has(name))) return false;
+      let matched = false;
+      entry.rule.walkDecls('color', (decl) => {
+        if (decl.value === 'var(--foreground)') matched = true;
+      });
+      return matched;
+    });
+    assert.ok(hasForegroundFallback, `${className}: missing var(--foreground) fallback`);
   });
 }
 

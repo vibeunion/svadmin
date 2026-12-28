@@ -57,8 +57,9 @@ describe('Horizon-12 P0 & P2 (h12-1, h12-2, h12-9, h12-10): Official flat visual
     expect(fullResolvedCss).toContain('.svadmin-table-head { height: var(--svadmin-table-head-h); padding: 9px 16px; background: var(--svadmin-fill-2, var(--muted));');
     expect(fullResolvedCss).toContain('background: var(--svadmin-table-header-bg, var(--svadmin-fill-2, var(--muted)));');
     expect(fullResolvedCss).toContain('background: var(--color-bg-3, var(--muted));');
-    expect(fullResolvedCss).toContain('height: 28px; padding: 2px 16px; font-size: 12px;');
-    expect(fullResolvedCss).toContain('height: 34px; padding: 5px 16px;');
+    const autoTableDesktopSrc = readFileSync(resolve(uiRoot, 'src/components/AutoTableDesktopView.svelte'), 'utf8');
+    expect(autoTableDesktopSrc).toContain('data-[table-size=mini]:[&_[data-slot=table-cell]]:h-7 data-[table-size=mini]:[&_[data-slot=table-cell]]:px-4 data-[table-size=mini]:[&_[data-slot=table-cell]]:py-0.5 data-[table-size=mini]:[&_[data-slot=table-cell]]:text-xs');
+    expect(autoTableDesktopSrc).toContain('data-[table-size=small]:[&_[data-slot=table-cell]]:h-8.5 data-[table-size=small]:[&_[data-slot=table-cell]]:px-4 data-[table-size=small]:[&_[data-slot=table-cell]]:py-[0.3125rem]');
   });
 
   it('renders Tag borderless by default, Tabs default line (40px) + capsule 1x14px dividers, and Modal 520px/464px/100px/overshoot', () => {
@@ -84,9 +85,13 @@ describe('Horizon-12 P0 & P2 (h12-1, h12-2, h12-9, h12-10): Official flat visual
 
     // Capsule 1px x 14px fill-3 divider + 40px (2.5rem) line tabs + Modal 520px / 464px / top: 100px / overshoot
     expect(fullResolvedCss).toContain('min-height: var(--svadmin-tabs-item-height, 2.5rem);');
-    expect(fullResolvedCss).toContain('width: 1px; height: 14px; background: var(--svadmin-fill-3, var(--border));');
+    const tabsTriggerSrc = readFileSync(resolve(uiRoot, 'src/components/ui/tabs/tabs-trigger.svelte'), 'utf8');
+    expect(tabsTriggerSrc).toContain('[[data-state=inactive]+&[data-state=inactive]]:before:h-3.5');
+    expect(tabsTriggerSrc).toContain('[[data-state=inactive]+&[data-state=inactive]]:before:w-px');
+    expect(tabsTriggerSrc).toContain('[[data-state=inactive]+&[data-state=inactive]]:before:bg-[var(--svadmin-fill-3,var(--border))]');
     expect(fullResolvedCss).toContain('max-width: min(var(--svadmin-modal-width, 520px), calc(100% - 2rem));');
-    expect(fullResolvedCss).toContain('max-width: min(var(--svadmin-modal-simple-width, 464px), calc(100% - 2rem));');
+    const recipesSrc = readFileSync(resolve(uiRoot, 'src/recipes.ts'), 'utf8');
+    expect(recipesSrc).toContain('data-[simple=true]:max-w-[min(var(--svadmin-modal-simple-width,464px),calc(100%-2rem))]');
     expect(fullResolvedCss).toContain('top: var(--svadmin-modal-top, 100px);');
     expect(readFileSync(resolve(uiRoot, 'src/components/ui/dialog/dialog-header.svelte'), 'utf8')).toContain('[text-align:var(--svadmin-modal-header-align,start)]');
     expect(fullResolvedCss).toContain('box-shadow: var(--svadmin-modal-shadow, none);');

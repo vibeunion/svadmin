@@ -363,7 +363,7 @@
   data-svadmin-sidebar
   data-sidebar-expanded={!collapsed ? 'true' : undefined}
   aria-label={i18n.t('common.mainNavigation')}
-  class={cn(offsetTop ? "fixed top-[var(--svadmin-shell-topbar-h)] bottom-0" : "fixed inset-y-0", "start-0 z-30 flex flex-col border-e border-border/40 transition-all duration-300", slotMap.classes.root, className)}
+  class={cn(offsetTop ? "fixed top-[var(--svadmin-shell-topbar-h)] bottom-0" : "fixed inset-y-0", "start-0 z-30 flex flex-col border-e border-border/40 transition-all duration-300 in-[:is(.svadmin-compact-density,[data-svadmin-density=compact])]:text-[length:var(--svadmin-text-label)]", slotMap.classes.root, className)}
   style={slotMap.styles.root}
   class:svadmin-sidebar-expanded={!collapsed}
   class:svadmin-sidebar-collapsed={collapsed}

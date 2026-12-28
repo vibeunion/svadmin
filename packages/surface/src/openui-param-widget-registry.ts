@@ -139,6 +139,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'flink-rocksdb-savepoint-barrier-card',
   'cnpg-wal-archive-quorum-card',
   'crossplane-composition-drift-card',
+  'istio-ambient-hbone-waypoint-drift-card',
+  'trino-worker-memory-spill-skew-card',
+  'longhorn-volume-replica-rebuild-card',
+  'keycloak-realm-token-session-storm-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -316,6 +320,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'flink-rocksdb-savepoint-barrier-card',
   'cnpg-wal-archive-quorum-card',
   'crossplane-composition-drift-card',
+  'istio-ambient-hbone-waypoint-drift-card',
+  'trino-worker-memory-spill-skew-card',
+  'longhorn-volume-replica-rebuild-card',
+  'keycloak-realm-token-session-storm-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

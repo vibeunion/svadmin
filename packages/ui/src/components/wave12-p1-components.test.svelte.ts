@@ -195,7 +195,7 @@ describe('Wave 12 P1 composable Pro components, primitives & design lab', () => 
 
     formatSelect.value = 'tailwind';
     await fireEvent.change(formatSelect);
-    const copyBtn = document.body.querySelector<HTMLButtonElement>('button[class*="w-full"]');
+    const copyBtn = document.body.querySelector<HTMLButtonElement>('button.w-full');
     if (!copyBtn) throw new Error('Expected copy config button');
     await fireEvent.click(copyBtn);
     await waitFor(() => {
