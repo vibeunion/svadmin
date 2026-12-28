@@ -477,7 +477,7 @@
               {:else if titleMeta?.valueType || titleMeta?.valueEnum}
                 <FieldDisplay type={titleMeta.valueType ?? 'select'} value={displayItem.title} options={metaOptions(titleMeta)} valueEnum={titleMeta.valueEnum} />
               {:else}
-                <p class="svadmin-item-list__title m-0 font-medium text-foreground">{displayItem.title}</p>
+                <p class="svadmin-item-list__title m-0 text-[length:var(--svadmin-text-section)] font-medium text-foreground">{displayItem.title}</p>
               {/if}
               {#if subMeta?.render}
                 {@render subMeta.render({ item: displayItem, record: displayItem.meta ?? {} })}

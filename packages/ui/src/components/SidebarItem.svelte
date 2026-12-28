@@ -122,6 +122,8 @@
 
   const isTopLevel = $derived(depth === 0);
   const indentPx = $derived(isTopLevel ? 10 : 10 + depth * 16);
+  const menuBase = "sidebar-menu-item relative cursor-pointer [-webkit-tap-highlight-color:transparent] [.layout-clean-flat_&]:shadow-none [.layout-clean-flat_&:hover]:bg-[color-mix(in_oklch,var(--sidebar-accent)_72%,transparent)] [.layout-clean-flat_&:hover]:text-sidebar-foreground";
+  const menuActiveBase = "sidebar-menu-item-active relative [.layout-clean-flat_&]:bg-sidebar-accent [.layout-clean-flat_&]:text-sidebar-primary [.layout-clean-flat_&]:font-semibold [.layout-clean-flat_&]:shadow-none [.layout-clean-flat[data-theme=default]_&]:before:w-0 [.layout-clean-flat[data-theme=default]_&]:before:content-none";
 </script>
 
 {#snippet flyoutMenuList(nodes: readonly MenuItem[], flyoutDepth: number)}
@@ -200,7 +202,7 @@
       <Collapsible.Root open={effectiveOpen} onOpenChange={handleCollapsibleOpenChange}>
         <Collapsible.Trigger
           title={label}
-          class="svadmin-collapsible-trigger sidebar-menu-item flex w-full items-center justify-between rounded-md py-[7px] text-[13px] font-medium transition-colors duration-150
+          class="svadmin-collapsible-trigger {menuBase} flex w-full items-center justify-between rounded-md py-[7px] text-[13px] font-medium transition-colors duration-150
           {childActive
             ? 'text-sidebar-foreground'
             : 'text-sidebar-foreground/70 hover:text-sidebar-foreground'}"
@@ -237,7 +239,7 @@
     <Collapsible.Root bind:open={isOpen}>
       <Collapsible.Trigger
         title={label}
-        class="svadmin-collapsible-trigger sidebar-menu-item flex w-full items-center justify-between rounded-md py-[6px] text-[13px] font-normal transition-colors duration-150
+        class="svadmin-collapsible-trigger {menuBase} flex w-full items-center justify-between rounded-md py-[6px] text-[13px] font-normal transition-colors duration-150
         {childActive
           ? 'text-primary font-medium'
           : 'text-sidebar-foreground/65 hover:text-sidebar-foreground'}"
@@ -279,9 +281,9 @@
       aria-label={label}
       aria-haspopup="menu"
       aria-expanded={flyoutOpen}
-      class="sidebar-menu-item flex w-full items-center justify-center rounded-md px-2 py-[7px] transition-colors duration-150
+      class="{menuBase} flex w-full items-center justify-center rounded-md px-2 py-[7px] transition-colors duration-150
       {active || childActive
-        ? 'sidebar-menu-item-active bg-sidebar-accent text-primary'
+        ? `${menuActiveBase} bg-sidebar-accent text-primary`
         : 'text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground'}"
       onclick={() => {
         if (item.href && !isExternal) {
@@ -322,9 +324,9 @@
           target={isExternal ? '_blank' : undefined}
           rel={isExternal ? 'noopener noreferrer' : undefined}
           onclick={(e) => handleNavigationClick(e, item.href, isExternal)}
-          class="sidebar-menu-item flex items-center justify-center rounded-md px-2 py-[7px] transition-colors duration-150
+          class="{menuBase} flex items-center justify-center rounded-md px-2 py-[7px] transition-colors duration-150
           {active
-            ? 'sidebar-menu-item-active bg-sidebar-accent text-primary'
+            ? `${menuActiveBase} bg-sidebar-accent text-primary`
             : 'text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground'}"
         >
           {#if menuItemRender}
@@ -347,9 +349,9 @@
       rel={isExternal ? 'noopener noreferrer' : undefined}
       title={label}
       onclick={(e) => handleNavigationClick(e, item.href, isExternal)}
-      class="sidebar-menu-item flex items-center gap-2.5 rounded-md py-[7px] text-[13px] font-medium transition-colors duration-150
+      class="{menuBase} flex items-center gap-2.5 rounded-md py-[7px] text-[13px] font-medium transition-colors duration-150
       {active
-        ? 'sidebar-menu-item-active text-primary bg-sidebar-accent'
+        ? `${menuActiveBase} text-primary bg-sidebar-accent`
         : 'text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/50'}"
       style="padding-inline-start: {indentPx}px; padding-inline-end: 10px"
     >
@@ -375,9 +377,9 @@
       rel={isExternal ? 'noopener noreferrer' : undefined}
       title={label}
       onclick={(e) => handleNavigationClick(e, item.href, isExternal)}
-      class="sidebar-menu-item flex items-center gap-2.5 rounded-md py-[6px] text-[13px] font-normal transition-colors duration-150
+      class="{menuBase} flex items-center gap-2.5 rounded-md py-[6px] text-[13px] font-normal transition-colors duration-150
       {active
-        ? 'sidebar-menu-item-active text-primary font-medium'
+        ? `${menuActiveBase} text-primary font-medium`
         : 'text-sidebar-foreground/65 hover:text-sidebar-foreground'}"
       style="padding-inline-start: {indentPx}px; padding-inline-end: 10px"
     >

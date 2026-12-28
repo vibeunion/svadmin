@@ -12,6 +12,6 @@
 <DialogPrimitive.Title
 	bind:ref
 	data-slot="dialog-title"
-	class={cn("svadmin-dialog-title", className)}
+	class={cn("svadmin-dialog-title text-[length:var(--svadmin-text-section)] leading-[1.5] font-medium text-foreground", className)}
 	{...restProps}
 />

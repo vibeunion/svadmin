@@ -150,8 +150,8 @@ describe('visual parity, component tokens, illustrations, and Form useWatch', ()
     }
     expect(css).toContain('color-mix(in srgb, var(--primary) 24%, var(--svadmin-menu-dark-bg))');
     expect(css).toContain('[data-svadmin-surface-style="carded"]');
-    expect(css).toContain(
-      '[dir="rtl"] .svadmin-auto-table__desktop[data-scroll-start="true"] [data-sticky-edge="left"]',
+    expect(readFileSync(join(currentDir, 'AutoTableDesktopView.svelte'), 'utf8')).toContain(
+      'rtl:data-[scroll-start=true]:[&_[data-sticky-edge=left]]:shadow-',
     );
 
     const mediumGroupView = render(ConfigProvider, {

@@ -103,3 +103,5 @@ export * from './eso-flink-cnpg-crossplane-definitions.js';
 export * from './openui-eso-flink-cnpg-crossplane-stdlib.js';
 export * from './istio-trino-longhorn-keycloak-definitions.js';
 export * from './openui-istio-trino-longhorn-keycloak-stdlib.js';
+export * from './debezium-velero-loki-airflow-definitions.js';
+export * from './openui-debezium-velero-loki-airflow-stdlib.js';

@@ -430,3 +430,17 @@ export {
   type AiMcpToolRegistryVerdict,
   type AiMcpToolSchemaPinState,
 } from './components/AiMcpToolRegistryRugpullGuardCard.svelte';
+export {
+  default as AiMcpAsyncTaskLifecycleQuotaGuardCard,
+  computeAiMcpAsyncTaskLifecycleQuotaGuardSummary,
+  isRunawayOrHijackedMcpTask,
+  type AiMcpAsyncTaskAuditItem,
+  type AiMcpAsyncTaskLifecycleQuotaGuardCardProps,
+  type AiMcpAsyncTaskLifecycleQuotaGuardSlot,
+  type AiMcpAsyncTaskLifecycleQuotaGuardSummary,
+  type AiMcpAsyncTaskLifecycleQuotaGuardSummaryInput,
+  type AiMcpAsyncTaskPosture,
+  type AiMcpAsyncTaskStatus,
+  type AiMcpAsyncTaskThreatVector,
+  type AiMcpAsyncTaskVerdict,
+} from './components/AiMcpAsyncTaskLifecycleQuotaGuardCard.svelte';

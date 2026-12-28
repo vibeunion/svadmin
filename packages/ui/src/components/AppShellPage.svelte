@@ -101,7 +101,7 @@
 >{resolvedSkipLabel}</a>
 
 <div
-  class={cn('svadmin-app-shell data-[scroll-owner=main]:h-dvh data-[scroll-owner=main]:overflow-hidden data-[width=narrow]:[--svadmin-shell-max:48rem] data-[width=wide]:[--svadmin-shell-max:92rem] data-[width=full]:[--svadmin-shell-max:none] data-[collapsed=true]:[--svadmin-shell-sidebar-w:var(--svadmin-shell-sidebar-w-collapsed)]', slotMap.classes.root, className)}
+  class={cn('svadmin-app-shell data-[sidebar=true]:grid-cols-[var(--svadmin-shell-sidebar-w)_minmax(0,1fr)] data-[sidebar=true]:[grid-template-areas:"topbar_topbar"_"sidebar_main"_"sidebar_footer"] data-[scroll-owner=main]:h-dvh data-[scroll-owner=main]:overflow-hidden data-[width=narrow]:[--svadmin-shell-max:48rem] data-[width=wide]:[--svadmin-shell-max:92rem] data-[width=full]:[--svadmin-shell-max:none] data-[collapsed=true]:[--svadmin-shell-sidebar-w:var(--svadmin-shell-sidebar-w-collapsed)]', slotMap.classes.root, className)}
   style={slotMap.styles.root}
   data-sidebar={sidebar ? 'true' : undefined}
   data-aside={aside ? 'true' : undefined}
@@ -140,7 +140,7 @@
   {#if sidebar}
     <nav
       id={sidebarId}
-      class={cn('svadmin-app-shell__sidebar', slotMap.classes.sidebar)}
+      class={cn('svadmin-app-shell__sidebar data-[sidebar-footer=true]:overflow-clip', slotMap.classes.sidebar)}
       style={slotMap.styles.sidebar}
       aria-label={resolvedLabel}
       data-slot="app-shell-sidebar"
@@ -178,7 +178,7 @@
     style={slotMap.styles.main}
     tabindex="-1"
   >
-    <div class="svadmin-app-shell__body" data-slot="app-shell-body">
+    <div class="svadmin-app-shell__body mx-auto grid w-full min-w-0 max-w-[var(--svadmin-shell-max)] grid-cols-[minmax(0,1fr)] items-start gap-[var(--svadmin-section-gap)] pt-[var(--svadmin-shell-gutter)] pb-[max(var(--svadmin-shell-gutter),env(safe-area-inset-bottom,0px))] ps-[max(var(--svadmin-shell-gutter),env(safe-area-inset-left,0px))] pe-[max(var(--svadmin-shell-gutter),env(safe-area-inset-right,0px))] in-data-[aside=true]:grid-cols-[minmax(0,1fr)_minmax(0,var(--svadmin-shell-aside-w))]" data-slot="app-shell-body">
       <div class="svadmin-app-shell__content grid min-w-0 gap-[var(--svadmin-section-gap)]" data-slot="app-shell-content">
         {@render children()}
       </div>

@@ -148,3 +148,6 @@ export { default as ProFormCnpgClusterWalQuorumPolicy, type ProFormCnpgClusterWa
 export { default as ProFormIstioAmbientWaypointAuthzPolicy, type ProFormIstioAmbientWaypointAuthzPolicyProps } from './ProFormIstioAmbientWaypointAuthzPolicy.svelte';
 export { default as ProFormTrinoResourceGroupQueryPolicy, type ProFormTrinoResourceGroupQueryPolicyProps } from './ProFormTrinoResourceGroupQueryPolicy.svelte';
 export { default as ProFormLonghornVolumeReplicaLocalityPolicy, type ProFormLonghornVolumeReplicaLocalityPolicyProps } from './ProFormLonghornVolumeReplicaLocalityPolicy.svelte';
+export { default as ProFormDebeziumCdcOutboxSlotPolicy, type ProFormDebeziumCdcOutboxSlotPolicyProps } from './ProFormDebeziumCdcOutboxSlotPolicy.svelte';
+export { default as ProFormVeleroClusterBackupSchedulePolicy, type ProFormVeleroClusterBackupSchedulePolicyProps } from './ProFormVeleroClusterBackupSchedulePolicy.svelte';
+export { default as ProFormLokiLogStreamCardinalityPolicy, type ProFormLokiLogStreamCardinalityPolicyProps } from './ProFormLokiLogStreamCardinalityPolicy.svelte';
