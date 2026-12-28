@@ -359,7 +359,9 @@ const productSettingsRowRecipeStyles = tv({
 });
 
 const productStatusRecipeStyles = tv({
-  slots: { root: "svadmin-product-status" },
+  slots: {
+    root: "svadmin-product-status [&[data-slot=badge]]:whitespace-nowrap [&[data-slot=badge]]:border-[var(--svadmin-status-color,var(--muted-foreground))] [&[data-slot=badge]]:bg-muted [&[data-slot=badge]]:text-foreground supports-[color:color-mix(in_oklab,black,white)]:[&[data-slot=badge]]:border-[color-mix(in_oklab,var(--svadmin-status-color,var(--muted-foreground))_25%,var(--card))] supports-[color:color-mix(in_oklab,black,white)]:[&[data-slot=badge]]:bg-[color-mix(in_oklab,var(--svadmin-status-color,var(--muted-foreground))_10%,var(--card))] supports-[color:color-mix(in_oklab,black,white)]:[&[data-slot=badge]]:text-[color-mix(in_oklab,var(--svadmin-status-color,var(--muted-foreground))_35%,var(--foreground))]",
+  },
   variants: {
     status: {
       success: { root: "[--svadmin-status-color:var(--success)]" },
