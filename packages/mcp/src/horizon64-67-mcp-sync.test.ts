@@ -30,5 +30,9 @@ describe('Horizon-64..67 MCP design-system catalog synchronization', () => {
     expect(searchCatalog('DebeziumCdcWalBacklogDriftCard').components.some((c) => c.name === 'DebeziumVeleroLokiAirflowWidgets')).toBe(true);
     expect(searchCatalog('@QuartileCoefficientDispersionValue').components.some((c) => c.name === 'OpenUIDebeziumVeleroLokiAirflowStdlib')).toBe(true);
     expect(searchCatalog('AiMcpAsyncTaskLifecycleQuotaGuardCard').components.some((c) => c.name === 'AiMcpAsyncTaskLifecycleQuotaGuardCard')).toBe(true);
+    expect(searchCatalog('RabbitmqQuorumQueueDeliveryPolicyInput').components.some((c) => c.name === 'RabbitmqScylladbFluentbitAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('RabbitmqQuorumQueueRaftDlxCard').components.some((c) => c.name === 'RabbitmqScylladbFluentbitDagsterWidgets')).toBe(true);
+    expect(searchCatalog('@HodgesLehmannPseudomedianValue').components.some((c) => c.name === 'OpenUIRabbitmqScylladbFluentbitDagsterStdlib')).toBe(true);
+    expect(searchCatalog('AiMcpDualEraProtocolDiscoveryGuardCard').components.some((c) => c.name === 'AiMcpDualEraProtocolDiscoveryGuardCard')).toBe(true);
   });
 });

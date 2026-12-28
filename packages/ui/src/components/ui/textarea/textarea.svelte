@@ -201,7 +201,7 @@
 		aria-invalid={ariaInvalid}
 		aria-busy={inputState === "loading" ? "true" : undefined}
 		style={joinInlineStyles(!hasWrapper && typeof styleProp === 'string' ? styleProp : undefined, !hasWrapper ? anatomy.styles.root : undefined, anatomy.styles.textarea)}
-		class={cn(uiTextarea().root, hasWrapper && "w-full border-0 shadow-none bg-transparent resize-y", allowClear && filled && !effectiveDisabled && "pe-5", effectiveShowWordLimit && "pb-5.5", !hasWrapper && anatomy.classes.root, anatomy.classes.textarea, !hasWrapper && className)}
+		class={cn(uiTextarea().root, hasWrapper && "w-full border-0 shadow-none bg-transparent resize-y aria-invalid:border-transparent aria-invalid:bg-transparent aria-invalid:shadow-none data-[input-state=error]:border-transparent data-[input-state=error]:bg-transparent data-[input-state=error]:shadow-none data-[input-state=warning]:border-transparent data-[input-state=warning]:bg-transparent data-[input-state=warning]:shadow-none", allowClear && filled && !effectiveDisabled && "pe-5", effectiveShowWordLimit && "pb-5.5", !hasWrapper && anatomy.classes.root, anatomy.classes.textarea, !hasWrapper && className)}
 		disabled={effectiveDisabled}
 		maxlength={countState.nativeMaxLength}
 		bind:value
@@ -214,7 +214,7 @@
 
 {#if hasWrapper}
 	<div
-		class={cn("svadmin-textarea-wrapper relative block w-full rounded-sm border border-[var(--svadmin-input-border-color,transparent)] bg-[var(--svadmin-input-bg,var(--svadmin-fill-2,var(--muted)))] text-foreground", anatomy.classes.root, className)}
+		class={cn("svadmin-textarea-wrapper relative block w-full rounded-sm border border-[var(--svadmin-input-border-color,transparent)] bg-[var(--svadmin-input-bg,var(--svadmin-fill-2,var(--muted)))] text-foreground data-[input-state=error]:border-transparent data-[input-state=error]:bg-[var(--danger-light-1)] data-[input-state=error]:shadow-none data-[input-state=error]:hover:border-transparent data-[input-state=error]:hover:bg-[var(--danger-light-2)] has-[.svadmin-textarea[aria-invalid=true]]:border-transparent has-[.svadmin-textarea[aria-invalid=true]]:bg-[var(--danger-light-1)] has-[.svadmin-textarea[aria-invalid=true]]:shadow-none has-[.svadmin-textarea[aria-invalid=true]]:hover:border-transparent has-[.svadmin-textarea[aria-invalid=true]]:hover:bg-[var(--danger-light-2)] data-[input-state=warning]:border-transparent data-[input-state=warning]:bg-[var(--warning-light-1)] data-[input-state=warning]:shadow-none data-[input-state=warning]:hover:border-transparent data-[input-state=warning]:hover:bg-[var(--warning-light-2)] data-[input-state=success]:border-[var(--success,var(--primary))]", anatomy.classes.root, className)}
 		style={joinInlineStyles(typeof styleProp === 'string' ? styleProp : undefined, anatomy.styles.root)}
 		data-slot="textarea-wrapper"
 		data-size={size}

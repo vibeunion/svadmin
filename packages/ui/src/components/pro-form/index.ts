@@ -151,3 +151,6 @@ export { default as ProFormLonghornVolumeReplicaLocalityPolicy, type ProFormLong
 export { default as ProFormDebeziumCdcOutboxSlotPolicy, type ProFormDebeziumCdcOutboxSlotPolicyProps } from './ProFormDebeziumCdcOutboxSlotPolicy.svelte';
 export { default as ProFormVeleroClusterBackupSchedulePolicy, type ProFormVeleroClusterBackupSchedulePolicyProps } from './ProFormVeleroClusterBackupSchedulePolicy.svelte';
 export { default as ProFormLokiLogStreamCardinalityPolicy, type ProFormLokiLogStreamCardinalityPolicyProps } from './ProFormLokiLogStreamCardinalityPolicy.svelte';
+export { default as ProFormRabbitmqQuorumQueueDeliveryPolicy, type ProFormRabbitmqQuorumQueueDeliveryPolicyProps } from './ProFormRabbitmqQuorumQueueDeliveryPolicy.svelte';
+export { default as ProFormScylladbShardCompactionTombstonePolicy, type ProFormScylladbShardCompactionTombstonePolicyProps } from './ProFormScylladbShardCompactionTombstonePolicy.svelte';
+export { default as ProFormFluentBitBufferBackpressurePolicy, type ProFormFluentBitBufferBackpressurePolicyProps } from './ProFormFluentBitBufferBackpressurePolicy.svelte';

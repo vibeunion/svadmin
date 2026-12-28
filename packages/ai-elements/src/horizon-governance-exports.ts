@@ -444,3 +444,19 @@ export {
   type AiMcpAsyncTaskThreatVector,
   type AiMcpAsyncTaskVerdict,
 } from './components/AiMcpAsyncTaskLifecycleQuotaGuardCard.svelte';
+export {
+  default as AiMcpDualEraProtocolDiscoveryGuardCard,
+  computeAiMcpDualEraProtocolDiscoveryGuardSummary,
+  isDowngradedOrSsrfMcpDiscoveryPeer,
+  isSsrfClientIdMetadataUrl,
+  type AiMcpDiscoveryHandshakeMode,
+  type AiMcpDualEraDiscoveryPeerAuditItem,
+  type AiMcpDualEraDiscoveryPosture,
+  type AiMcpDualEraDiscoveryThreatVector,
+  type AiMcpDualEraDiscoveryVerdict,
+  type AiMcpDualEraProtocolDiscoveryGuardCardProps,
+  type AiMcpDualEraProtocolDiscoveryGuardSlot,
+  type AiMcpDualEraProtocolDiscoveryGuardSummary,
+  type AiMcpDualEraProtocolDiscoveryGuardSummaryInput,
+  type AiMcpProtocolEraVersion,
+} from './components/AiMcpDualEraProtocolDiscoveryGuardCard.svelte';

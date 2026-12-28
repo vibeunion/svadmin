@@ -253,12 +253,20 @@
     return records.map((entry) => mapRecordWithMetas(entry, metas, rowKey, titleField, descriptionField));
   });
 
-  const rawItems = $derived(
+  const rawItems: ListItem[] = $derived(
     request
       ? requestItems
       : hasResource
         ? remoteItems
-        : (dataSource ?? itemsProp).map((item) => (metas ? mapRecordWithMetas(item, metas, rowKey, titleField, descriptionField) : item)),
+        : (dataSource ?? itemsProp).map((item): ListItem =>
+            metas
+              ? mapRecordWithMetas(item, metas, rowKey, titleField, descriptionField)
+              : typeof rowKey === 'string' && rowKey === 'id'
+                  && typeof item.id === 'string'
+                  && typeof item.title === 'string'
+                ? item
+                : mapRecordWithMetas(item, undefined, rowKey, titleField, descriptionField),
+          ),
   );
   const effectiveSearchable = $derived(searchable || Boolean(metas?.search) || Boolean(toolbar?.search));
   const effectiveSelectable = $derived(selectable || Boolean(rowSelection));
@@ -479,7 +487,7 @@
   {:else if useComposableChildren}
     <ul
       class={cn(
-        'svadmin-item-list m-0 list-none p-0',
+        'svadmin-item-list m-0 list-none rounded-[var(--radius)] border border-border bg-card p-0',
         grid &&
           'grid grid-cols-[repeat(var(--il-cols,1),minmax(0,1fr))] p-3 sm:grid-cols-[repeat(var(--il-cols-sm,var(--il-cols,2)),minmax(0,1fr))] md:grid-cols-[repeat(var(--il-cols-md,var(--il-cols-sm,2)),minmax(0,1fr))] lg:grid-cols-[repeat(var(--il-cols-lg,var(--il-cols-md,3)),minmax(0,1fr))] xl:grid-cols-[repeat(var(--il-cols-xl,var(--il-cols-lg,3)),minmax(0,1fr))] 2xl:grid-cols-[repeat(var(--il-cols-2xl,var(--il-cols-xl,3)),minmax(0,1fr))]',
         hasScrollContainer && 'overflow-y-auto',
@@ -531,7 +539,7 @@
   {:else}
     <ul
       class={cn(
-        'svadmin-item-list m-0 list-none p-0',
+        'svadmin-item-list m-0 list-none rounded-[var(--radius)] border border-border bg-card p-0',
         grid &&
           'grid grid-cols-[repeat(var(--il-cols,1),minmax(0,1fr))] p-3 sm:grid-cols-[repeat(var(--il-cols-sm,var(--il-cols,2)),minmax(0,1fr))] md:grid-cols-[repeat(var(--il-cols-md,var(--il-cols-sm,2)),minmax(0,1fr))] lg:grid-cols-[repeat(var(--il-cols-lg,var(--il-cols-md,3)),minmax(0,1fr))] xl:grid-cols-[repeat(var(--il-cols-xl,var(--il-cols-lg,3)),minmax(0,1fr))] 2xl:grid-cols-[repeat(var(--il-cols-2xl,var(--il-cols-xl,3)),minmax(0,1fr))]',
         hasScrollContainer && 'overflow-y-auto',

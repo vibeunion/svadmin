@@ -100,13 +100,12 @@ describe('Horizon-64 Lane 1: Avatar / DatePicker Trigger / Header Search Custom 
     expect(activityCss).not.toContain('right: 0; bottom: -1px; left: 0;');
     expect(tabsTriggerSvelte).toContain('after:inset-x-0 after:-bottom-px');
 
-    const shellCss = readFileSync(
-      join(repoRoot, 'packages/ui/src/styles/anatomy/shell-and-panels.css'),
+    const tabsListSvelte = readFileSync(
+      join(currentDir, 'ui/tabs/tabs-list.svelte'),
       'utf8',
     );
-    expect(shellCss).toContain(
-      '.svadmin-tabs-ink-bar { inset-block-end: -1px; left: 0; height: 2px; }',
-    );
+    expect(tabsListSvelte).toContain('svadmin-tabs-ink-bar pointer-events-none absolute z-1');
+    expect(tabsListSvelte).toContain('-bottom-px left-0 h-0.5');
 
     const headerSvelte = readFileSync(
       join(currentDir, 'Header.svelte'),

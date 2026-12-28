@@ -16,8 +16,8 @@ export const SURFACE_AGENT_RESPONSE_SCHEMA_VERSION = 'surface-agent/v2' as const
 export const SURFACE_AGENT_LIMITS = {
   maxInputCharacters: 262_144,
   maxRequestCharacters: 16_384,
-  maxContractCharacters: 1_048_576,
-  maxContractJsonNodes: 131_072,
+  maxContractCharacters: 524_288,
+  maxContractJsonNodes: 65_536,
 } as const;
 
 export interface SurfaceCatalogManifest {

@@ -434,7 +434,7 @@
         {/if}
 
         {#if hasDemoBox}
-          <aside class="mb-5 rounded-md border border-border bg-muted/35 p-3" data-svadmin-demo-credentials>
+          <aside class="mb-5 rounded-md border border-border bg-muted/35 p-3 [.layout-clean-flat_&]:mb-6 [.layout-clean-flat_&]:grid [.layout-clean-flat_&]:gap-2 [.layout-clean-flat_&]:rounded-none [.layout-clean-flat_&]:border-0 [.layout-clean-flat_&]:border-b [.layout-clean-flat_&]:border-border [.layout-clean-flat_&]:bg-transparent [.layout-clean-flat_&]:px-0 [.layout-clean-flat_&]:pt-0 [.layout-clean-flat_&]:pb-4 [.layout-clean-flat_&]:shadow-none" data-svadmin-demo-credentials>
             <div class="flex items-center justify-between gap-2">
               <span class="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
                 <ShieldCheck class="h-3.5 w-3.5 text-primary" aria-hidden="true" />
@@ -450,17 +450,17 @@
               <p class="mt-1 text-xs text-muted-foreground">{demoHintText}</p>
             {/if}
             {#if demoId || demoPass}
-              <dl class="mt-2 grid gap-2 sm:grid-cols-2">
+              <dl class="mt-2 grid gap-2 sm:grid-cols-2 [.layout-clean-flat_&]:gap-x-4 [.layout-clean-flat_&]:gap-y-3 max-sm:[.layout-clean-flat_&]:grid-cols-1">
                 {#if demoId}
-                  <div class="rounded border border-border bg-background px-2.5 py-1.5">
-                    <dt class="text-xs text-muted-foreground">{componentText(i18n, i18n.locale, 'login.identifierLabel')}</dt>
-                    <dd class="truncate font-mono text-xs text-foreground">{demoId}</dd>
+                  <div class="rounded border border-border bg-background px-2.5 py-1.5 [.layout-clean-flat_&]:min-w-0 [.layout-clean-flat_&]:rounded-none [.layout-clean-flat_&]:border-0 [.layout-clean-flat_&]:bg-transparent [.layout-clean-flat_&]:p-0 [.layout-clean-flat_&]:shadow-none">
+                    <dt class="text-xs text-muted-foreground [.layout-clean-flat_&]:font-medium [.layout-clean-flat_&]:leading-[1.35] [.layout-clean-flat_&]:tracking-normal [.layout-clean-flat_&]:normal-case">{componentText(i18n, i18n.locale, 'login.identifierLabel')}</dt>
+                    <dd class="truncate font-mono text-xs text-foreground [.layout-clean-flat_&]:mt-1.5 [.layout-clean-flat_&]:text-sm [.layout-clean-flat_&]:font-semibold [.layout-clean-flat_&]:[overflow-wrap:anywhere]">{demoId}</dd>
                   </div>
                 {/if}
                 {#if demoPass}
-                  <div class="rounded border border-border bg-background px-2.5 py-1.5">
-                    <dt class="text-xs text-muted-foreground">{componentText(i18n, i18n.locale, 'login.passwordLabel')}</dt>
-                    <dd class="truncate font-mono text-xs text-foreground">{demoPass}</dd>
+                  <div class="rounded border border-border bg-background px-2.5 py-1.5 [.layout-clean-flat_&]:min-w-0 [.layout-clean-flat_&]:rounded-none [.layout-clean-flat_&]:border-0 [.layout-clean-flat_&]:bg-transparent [.layout-clean-flat_&]:p-0 [.layout-clean-flat_&]:shadow-none">
+                    <dt class="text-xs text-muted-foreground [.layout-clean-flat_&]:font-medium [.layout-clean-flat_&]:leading-[1.35] [.layout-clean-flat_&]:tracking-normal [.layout-clean-flat_&]:normal-case">{componentText(i18n, i18n.locale, 'login.passwordLabel')}</dt>
+                    <dd class="truncate font-mono text-xs text-foreground [.layout-clean-flat_&]:mt-1.5 [.layout-clean-flat_&]:text-sm [.layout-clean-flat_&]:font-semibold [.layout-clean-flat_&]:[overflow-wrap:anywhere]">{demoPass}</dd>
                   </div>
                 {/if}
               </dl>
