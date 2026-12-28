@@ -9,6 +9,7 @@ export type TagColor =
   | 'cyan'
   | 'blue'
   | 'brandblue'
+  | 'arcoblue'
   | 'purple'
   | 'pinkpurple'
   | 'magenta'
@@ -18,61 +19,30 @@ export type TagColor =
 export type TagSize = 'mini' | 'small' | 'default' | 'large' | 'compact';
 export type TagShape = 'square' | 'round';
 
+function preset(name: string, fgShade = 6): { readonly fill: string; readonly border: string } {
+  return {
+    fill: `bg-[var(--svadmin-palette-${name}-1)] text-[var(--svadmin-palette-${name}-${fgShade})] dark:bg-[color-mix(in_srgb,var(--svadmin-palette-${name}-6)_20%,transparent)]`,
+    border: `border-[var(--svadmin-palette-${name}-3)]`,
+  };
+}
+
 export const PRESET_TAG_COLOR_CLASSES: Readonly<Record<string, { readonly fill: string; readonly border: string }>> = {
-  red: {
-    fill: 'bg-[var(--svadmin-palette-red-1)] text-[var(--svadmin-palette-red-6)]',
-    border: 'border-[var(--svadmin-palette-red-3)]',
-  },
-  orangered: {
-    fill: 'bg-[var(--svadmin-palette-orangered-1)] text-[var(--svadmin-palette-orangered-6)]',
-    border: 'border-[var(--svadmin-palette-orangered-3)]',
-  },
-  orange: {
-    fill: 'bg-[var(--svadmin-palette-orange-1)] text-[var(--svadmin-palette-orange-6)]',
-    border: 'border-[var(--svadmin-palette-orange-3)]',
-  },
-  gold: {
-    fill: 'bg-[var(--svadmin-palette-gold-1)] text-[var(--svadmin-palette-gold-7)]',
-    border: 'border-[var(--svadmin-palette-gold-3)]',
-  },
-  yellow: {
-    fill: 'bg-[var(--svadmin-palette-yellow-1)] text-[var(--svadmin-palette-yellow-7)]',
-    border: 'border-[var(--svadmin-palette-yellow-3)]',
-  },
-  lime: {
-    fill: 'bg-[var(--svadmin-palette-lime-1)] text-[var(--svadmin-palette-lime-7)]',
-    border: 'border-[var(--svadmin-palette-lime-3)]',
-  },
-  green: {
-    fill: 'bg-[var(--svadmin-palette-green-1)] text-[var(--svadmin-palette-green-6)]',
-    border: 'border-[var(--svadmin-palette-green-3)]',
-  },
-  cyan: {
-    fill: 'bg-[var(--svadmin-palette-cyan-1)] text-[var(--svadmin-palette-cyan-7)]',
-    border: 'border-[var(--svadmin-palette-cyan-3)]',
-  },
-  blue: {
-    fill: 'bg-[var(--svadmin-palette-blue-1)] text-[var(--svadmin-palette-blue-6)]',
-    border: 'border-[var(--svadmin-palette-blue-3)]',
-  },
-  brandblue: {
-    fill: 'bg-[var(--svadmin-palette-brandblue-1)] text-[var(--svadmin-palette-brandblue-6)]',
-    border: 'border-[var(--svadmin-palette-brandblue-3)]',
-  },
-  purple: {
-    fill: 'bg-[var(--svadmin-palette-purple-1)] text-[var(--svadmin-palette-purple-6)]',
-    border: 'border-[var(--svadmin-palette-purple-3)]',
-  },
-  pinkpurple: {
-    fill: 'bg-[var(--svadmin-palette-pinkpurple-1)] text-[var(--svadmin-palette-pinkpurple-6)]',
-    border: 'border-[var(--svadmin-palette-pinkpurple-3)]',
-  },
-  magenta: {
-    fill: 'bg-[var(--svadmin-palette-magenta-1)] text-[var(--svadmin-palette-magenta-6)]',
-    border: 'border-[var(--svadmin-palette-magenta-3)]',
-  },
+  red: preset('red'),
+  orangered: preset('orangered'),
+  orange: preset('orange'),
+  gold: preset('gold', 7),
+  yellow: preset('yellow', 7),
+  lime: preset('lime', 7),
+  green: preset('green'),
+  cyan: preset('cyan', 7),
+  blue: preset('blue'),
+  brandblue: preset('brandblue'),
+  arcoblue: preset('brandblue'),
+  purple: preset('purple'),
+  pinkpurple: preset('pinkpurple'),
+  magenta: preset('magenta'),
   gray: {
-    fill: 'bg-[var(--svadmin-fill-2,var(--muted))] text-foreground',
+    fill: 'bg-[var(--svadmin-fill-2,var(--muted))] text-foreground dark:bg-[color-mix(in_srgb,var(--svadmin-palette-gray-6)_20%,transparent)]',
     border: 'border-border',
   },
 };

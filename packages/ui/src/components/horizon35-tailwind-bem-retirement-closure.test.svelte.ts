@@ -62,7 +62,8 @@ describe('Horizon-35 Lane 1: Bespoke .svadmin-ai__* BEM Custom CSS Retirement (1
     expect(actionsCss.split('\n').length).toBeLessThanOrEqual(800);
     expect(actionsCss).toContain('@layer components');
     expect(actionsCss).not.toMatch(HEX_OR_RGB_RE);
-    expect(actionsCss).toContain('var(--svadmin-color-dark-on-danger, var(--background))');
+    const recipesSrc = readFileSync(resolve(REPO_ROOT, 'packages/ui/src/recipes.ts'), 'utf8');
+    expect(recipesSrc).toContain('dark:text-[var(--svadmin-color-dark-on-danger,var(--background))]');
 
     const avatarSrc = readFileSync(
       resolve(REPO_ROOT, 'packages/ui/src/components/ui/avatar/avatar.svelte'),

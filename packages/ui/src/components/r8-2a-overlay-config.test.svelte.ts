@@ -87,8 +87,10 @@ describe('R8-2A: Tokens, ThemeProvider, Scroll-Lock & Overlays', () => {
     expect(tokensCss).toContain('--svadmin-duration-1: 0s;');
 
     const primitivesCss = readUiFile('styles/anatomy.css');
-    expect(primitivesCss).toContain('[dir="rtl"] .svadmin-slider__mark { transform: translateX(50%); }');
-    expect(primitivesCss).toContain('.svadmin-dialog-content[data-align-center="false"]:not([data-fullscreen="true"])');
+    const recipesSrc = readUiFile('recipes.ts');
+    expect(readUiFile('components/Slider.svelte')).toContain('rtl:translate-x-1/2');
+    expect(readUiFile('components/RangeSlider.svelte')).toContain('rtl:translate-x-1/2');
+    expect(recipesSrc).toContain('data-[align-center=false]:not-data-[fullscreen=true]:top-[var(--svadmin-modal-top,100px)]');
     expect(primitivesCss).not.toContain('.svadmin-sidebar-content-expanded {\n    margin-left:');
 
     const componentsCss = readUiFile('components.css');

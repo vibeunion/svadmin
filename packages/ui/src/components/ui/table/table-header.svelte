@@ -13,7 +13,7 @@
 <thead
 	bind:this={ref}
 	data-slot="table-header"
-	class={cn("svadmin-table-header", className)}
+	class={cn("svadmin-table-header [.layout-clean-flat_&[data-svadmin-table-head]]:bg-[var(--svadmin-surface-muted)]", className)}
 	{...restProps}
 >
 	{@render children?.()}

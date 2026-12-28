@@ -246,7 +246,7 @@
 			aria-invalid={ariaInvalid}
 			aria-busy={inputState === "loading" ? "true" : undefined}
 			style={anatomy.styles.input}
-			class={cn("svadmin-input absolute inset-0 z-1 h-full cursor-pointer appearance-none border-0 p-0 opacity-0", anatomy.classes.input)}
+			class={cn("svadmin-input peer absolute inset-0 z-1 h-full cursor-pointer appearance-none border-0 p-0 opacity-0", anatomy.classes.input)}
 			type="file"
 			bind:files
 			{...attributes}
@@ -254,7 +254,7 @@
 			onblur={handleBlur}
 			onselect={handleSelect}
 		/>
-		<span class="svadmin-file-input__visual pointer-events-none flex size-full items-center gap-3 overflow-hidden rounded-sm border border-border bg-card py-1 ps-1 pe-3 text-muted-foreground shadow-[var(--shadow-control)] transition-colors in-data-[disabled=true]:opacity-100 in-data-[disabled=true]:bg-[var(--svadmin-fill-2,var(--muted))] in-data-[disabled=true]:text-[var(--svadmin-text-4)]" aria-hidden="true">
+		<span class="svadmin-file-input__visual pointer-events-none flex size-full items-center gap-3 overflow-hidden rounded-sm border border-border bg-card py-1 ps-1 pe-3 text-muted-foreground shadow-[var(--shadow-control)] transition-colors peer-focus-visible:border-ring peer-focus-visible:outline-[length:var(--svadmin-focus-width)] peer-focus-visible:outline-offset-[var(--svadmin-focus-offset)] peer-focus-visible:outline-[color-mix(in_oklch,var(--ring)_48%,transparent)] in-data-[disabled=true]:opacity-100 in-data-[disabled=true]:bg-[var(--svadmin-fill-2,var(--muted))] in-data-[disabled=true]:text-[var(--svadmin-text-4)]" aria-hidden="true">
 			<span class="svadmin-file-input__button inline-flex h-7 shrink-0 items-center rounded-md border border-border/60 bg-muted px-2.5 text-xs whitespace-nowrap text-foreground">{i18n.t("common.chooseFile")}</span>
 			<span class="svadmin-file-input__name truncate">{selectedFileLabel}</span>
 		</span>
@@ -285,7 +285,7 @@
 		{#if allowClear && filled && !effectiveDisabled}
 			<button
 				type="button"
-				class="svadmin-input-clear ms-1 inline-flex shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-xs leading-none text-muted-foreground hover:text-foreground"
+				class="svadmin-input-clear ms-1 inline-flex shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-xs leading-none text-muted-foreground group-hover/input-wrap:visible group-focus-within/input-wrap:visible hover:text-foreground"
 				aria-label={clearInputLabel}
 				onclick={clearInput}
 			>

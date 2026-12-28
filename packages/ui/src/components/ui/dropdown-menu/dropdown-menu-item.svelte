@@ -29,7 +29,7 @@
 	data-slot="dropdown-menu-item"
 	data-variant={destructive ? "destructive" : "default"}
 	data-inset={inset ? "true" : undefined}
-	class={cn("svadmin-dropdown-item data-[inset=true]:ps-8 data-[selected=true]:bg-transparent data-[selected=true]:font-medium data-[selected=true]:text-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:hover:bg-[color-mix(in_srgb,var(--destructive)_10%,transparent)] data-[variant=destructive]:focus:bg-[color-mix(in_srgb,var(--destructive)_10%,transparent)] disabled:data-[disabled]:pointer-events-none disabled:data-[disabled]:text-[var(--svadmin-text-4)] disabled:data-[disabled]:opacity-100 [&_svg]:size-4 [&_svg]:shrink-0", anatomy?.classes.item, className)}
+	class={cn("svadmin-dropdown-item [:is(.svadmin-compact-density,[data-svadmin-density=compact])_&]:min-h-[var(--svadmin-control-h-sm)] [:is(.svadmin-comfortable-density,[data-svadmin-density=comfortable])_&]:min-h-[calc(var(--svadmin-control-h)+0.25rem)] data-[inset=true]:ps-8 data-[selected=true]:bg-transparent data-[selected=true]:font-medium data-[selected=true]:text-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:hover:bg-[color-mix(in_srgb,var(--destructive)_10%,transparent)] data-[variant=destructive]:focus:bg-[color-mix(in_srgb,var(--destructive)_10%,transparent)] disabled:data-[disabled]:pointer-events-none disabled:data-[disabled]:text-[var(--svadmin-text-4)] disabled:data-[disabled]:opacity-100 [&_svg]:size-4 [&_svg]:shrink-0", anatomy?.classes.item, className)}
 	style={joinInlineStyles(typeof styleProp === "string" ? styleProp : undefined, anatomy?.styles.item)}
 	{...restProps}
 >

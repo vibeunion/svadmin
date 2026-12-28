@@ -59,6 +59,7 @@ import { esoFlinkCnpgCrossplaneWidgetDefinitions } from './eso-flink-cnpg-crossp
 import { istioTrinoLonghornKeycloakWidgetDefinitions } from './istio-trino-longhorn-keycloak-definitions.js';
 import { debeziumVeleroLokiAirflowWidgetDefinitions } from './debezium-velero-loki-airflow-definitions.js';
 import { rabbitmqScylladbFluentbitDagsterWidgetDefinitions } from './rabbitmq-scylladb-fluentbit-dagster-definitions.js';
+import { rookcephPulsarHarborSupersetWidgetDefinitions } from './rookceph-pulsar-harbor-superset-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -411,6 +412,7 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...istioTrinoLonghornKeycloakWidgetDefinitions,
     ...debeziumVeleroLokiAirflowWidgetDefinitions,
     ...rabbitmqScylladbFluentbitDagsterWidgetDefinitions,
+    ...rookcephPulsarHarborSupersetWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {

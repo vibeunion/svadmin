@@ -157,17 +157,18 @@ describe('Horizon-14 h14-2: official flat micro-pixels, palette, sticky shadows,
     expect(dialogFooterSrc).toContain('svadmin-dialog-footer m-0 flex shrink-0 flex-row items-center justify-end gap-2');
     expect(alertFooterSrc).toContain('svadmin-alert-dialog-footer flex flex-row items-center justify-end gap-2');
     expect(sheetFooterSrc).toContain('svadmin-sheet-footer mt-auto flex shrink-0 flex-row items-center justify-end gap-2');
-    expect(selectionCss).toContain('[data-slot="tag"][data-color="magenta"]');
-    expect(selectionCss).toContain('[data-slot="tag"][data-color="gray"]');
-    expect(selectionCss).toContain('color-mix(in srgb, var(--color-magenta-6) 20%, transparent)');
-    expect(selectionCss).toContain('color-mix(in srgb, var(--color-gray-6) 20%, transparent)');
-    expect(selectionCss).toContain(':is([data-slot="tag"], .svadmin-tag)[data-bordered="false"]');
-    expect(selectionCss).toContain('background: var(--card);');
-    expect(selectionCss).toContain('border-color: var(--primary);');
-    expect(selectionCss).toContain('.svadmin-checkbox-indicator svg { width: 10px; height: 10px; }');
+    const paletteSrc = readFileSync(resolve(uiRoot, 'src/palette-color-classes.ts'), 'utf8');
+    const tagSrc = readFileSync(resolve(uiRoot, 'src/components/Tag.svelte'), 'utf8');
+    const checkboxSrc = readFileSync(resolve(uiRoot, 'src/components/ui/checkbox/checkbox.svelte'), 'utf8');
+    const numericInputSrc = readFileSync(resolve(uiRoot, 'src/components/NumericInput.svelte'), 'utf8');
+    expect(paletteSrc).toContain('data-[color=magenta]:[--_sv-bg:var(--svadmin-palette-magenta-1)]');
+    expect(paletteSrc).toContain('data-[color=gray]:[--_sv-bg:var(--svadmin-palette-gray-1)]');
+    expect(tagSrc).toContain('data-bordered={bordered ? undefined : \'false\'}');
+    expect(tagSrc).toContain('!bordered && \'border-transparent\'');
+    expect(checkboxSrc).toContain('[&>svg]:size-2.5');
     expect(selectionCss).toContain('stroke-width: var(--svadmin-icon-stroke-width, 1.6);');
-    expect(selectionCss).toContain('.svadmin-numeric-input[data-controls-mode="embed"] .svadmin-numeric-steppers');
-    expect(selectionCss).toContain('height: 22px;');
+    expect(numericInputSrc).toContain('data-controls-mode={showControls ? effectiveControlsMode : undefined}');
+    expect(numericInputSrc).toContain('svadmin-numeric-steppers flex w-[22px]');
 
     const tokensCss = readFileSync(resolve(uiRoot, 'src/styles/tokens.css'), 'utf8');
     expect(tokensCss).toContain('--color-magenta-1: #FFE8F1;');

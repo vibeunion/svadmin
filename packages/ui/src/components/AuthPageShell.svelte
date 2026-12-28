@@ -35,7 +35,7 @@
     </aside>
   {/if}
   <main class="flex min-w-0 items-center justify-center p-5 sm:p-8 lg:p-12 [&>div]:min-w-0" data-svadmin-auth-main>
-    <div class="w-full max-w-md space-y-5">
+    <div class="w-full max-w-md space-y-5 [.layout-clean-flat_&]:flex [.layout-clean-flat_&]:max-w-[28.75rem] [.layout-clean-flat_&]:flex-col [.layout-clean-flat_&]:gap-8 [.layout-clean-flat_&]:space-y-0">
       <div class={showAside ? 'flex items-center gap-3 lg:hidden' : 'flex items-center justify-center gap-3'} data-svadmin-auth-brand>
         {#if brandMark}{@render brandMark()}{:else}<span data-svadmin-auth-default-mark><SvadminLogo size={36} /></span>{/if}
         <span class="text-base font-semibold text-foreground">{brand}</span>

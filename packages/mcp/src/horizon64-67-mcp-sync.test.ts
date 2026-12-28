@@ -34,5 +34,9 @@ describe('Horizon-64..67 MCP design-system catalog synchronization', () => {
     expect(searchCatalog('RabbitmqQuorumQueueRaftDlxCard').components.some((c) => c.name === 'RabbitmqScylladbFluentbitDagsterWidgets')).toBe(true);
     expect(searchCatalog('@HodgesLehmannPseudomedianValue').components.some((c) => c.name === 'OpenUIRabbitmqScylladbFluentbitDagsterStdlib')).toBe(true);
     expect(searchCatalog('AiMcpDualEraProtocolDiscoveryGuardCard').components.some((c) => c.name === 'AiMcpDualEraProtocolDiscoveryGuardCard')).toBe(true);
+    expect(searchCatalog('RookCephPoolCrushScrubPolicyInput').components.some((c) => c.name === 'RookCephPulsarHarborAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('RookcephBluestoreCrushQuorumCard').components.some((c) => c.name === 'RookcephPulsarHarborSupersetWidgets')).toBe(true);
+    expect(searchCatalog('@RousseeuwCrouxSnScaleValue').components.some((c) => c.name === 'OpenUIRookcephPulsarHarborSupersetStdlib')).toBe(true);
+    expect(searchCatalog('AiMcpStatelessIssuerStateHandleGuardCard').components.some((c) => c.name === 'AiMcpStatelessIssuerStateHandleGuardCard')).toBe(true);
   });
 });

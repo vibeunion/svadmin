@@ -397,5 +397,69 @@ export function summarizeH65EnterpriseWidget(
     };
   }
 
+  if (w.type === 'rookceph-bluestore-crush-quorum-card') {
+    const pools = Array.isArray(p['pools']) ? p['pools'] : [];
+    const parts = pools
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['clusterPoolCrushDomain'] ?? '')} (pgDeg ${String(it['undersizedOrDegradedPgs'] ?? 0)} · osd ${String(it['maxOsdNearfullUsedPct'] ?? 0)}%)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'pulsar-bookkeeper-ensemble-ack-card') {
+    const topics = Array.isArray(p['topics']) ? p['topics'] : [];
+    const parts = topics
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['tenantNamespaceTopicQuorum'] ?? '')} (underRep ${String(it['underReplicatedLedgers'] ?? 0)} · fsyncP99 ${String(it['bookieJournalSyncP99Ms'] ?? 0)}ms)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'harbor-oci-cosign-immutability-card') {
+    const artifacts = Array.isArray(p['artifacts']) ? p['artifacts'] : [];
+    const parts = artifacts
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['projectRepositoryDigestTag'] ?? '')} (cve ${String(it['criticalHighCvesCount'] ?? 0)} · unsigned ${String(it['unsignedPullAttemptsCount'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'superset-celery-sql-query-timeout-card') {
+    const queues = Array.isArray(p['queues']) ? p['queues'] : [];
+    const parts = queues
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['databaseEngineCeleryQueue'] ?? '')} (queued ${String(it['queuedAsyncQueriesCount'] ?? 0)} · p95 ${String(it['queryExecutionP95Sec'] ?? 0)}s)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }

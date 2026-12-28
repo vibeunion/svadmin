@@ -233,7 +233,8 @@ describe('Wave R6-4B ProForm Engine, Filters, StepsForm & Templates', () => {
     });
     const sec = shell.container.querySelector('aside');
     expect(sec).toBeTruthy();
-    expect(sec?.className).not.toContain('border');
+    expect(sec?.className.split(/\s+/).some((token) => token === 'border' || (token.startsWith('border-') && !token.includes(':')))).toBe(false);
+    expect(sec?.className.split(/\s+/).some((token) => token === 'bg-card' || (token.startsWith('bg-') && !token.includes(':')))).toBe(false);
 
     // SearchTableTemplate with static QueryFilter mode and toolbar
     const searchView = render(SearchTableTemplate, {

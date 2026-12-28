@@ -302,6 +302,32 @@ def css_rule_one_of(source: str, selectors: tuple[str, ...], *, within: tuple[st
     raise errors[0]
 
 
+def expand_recipe_palette_template(source: str, root: Path) -> str:
+    """Resolve the shared palette data-color template constant for recipe inspection."""
+    if '${PALETTE_DATA_COLOR_VARS}' not in source:
+        return source
+    palette_source = _source(root, 'packages/ui/src/palette-color-classes.ts')
+    match = re.search(
+        r'export const PALETTE_DATA_COLOR_VARS\s*=\s*(.*?);',
+        palette_source,
+        re.S,
+    )
+    require(match is not None, 'PALETTE_DATA_COLOR_VARS', '缺少调色板数据色绑定常量')
+    chunks = re.findall(r'"((?:[^"\\]|\\.)*)"', match.group(1))
+    require(bool(chunks), 'PALETTE_DATA_COLOR_VARS', '调色板数据色绑定常量必须由字符串字面量组成')
+    palette_vars = ''.join(json.loads(f'"{chunk}"') for chunk in chunks)
+
+    def replace_template(match: re.Match[str]) -> str:
+        body = match.group(1)
+        if '${PALETTE_DATA_COLOR_VARS}' not in body:
+            return match.group(0)
+        resolved = body.replace('${PALETTE_DATA_COLOR_VARS}', palette_vars)
+        require('${' not in resolved, 'badgeRecipeStyles', '不支持的模板表达式')
+        return json.dumps(resolved)
+
+    return re.sub(r'`([^`]*)`', replace_template, source, flags=re.S)
+
+
 def binding(value: dict, *path: str) -> str:
     current = value
     for part in path:
@@ -344,7 +370,7 @@ def validate_sources(contract: dict, root: Path) -> None:
             'radii.surface', '契约与源码 token 不一致')
     require('--radius' in light, 'radii.surface', '缺少基础圆角')
 
-    recipes = tokenize(_source(root, source['recipePath']))
+    recipes = tokenize(expand_recipe_palette_template(_source(root, source['recipePath']), root))
     metric = declaration(recipes, 'metricBlockRecipeStyles', recipe=True)
     surface = declaration(recipes, 'surfaceMetricRecipeStyles', recipe=True)
     status = declaration(recipes, 'productStatusRecipeStyles', recipe=True)

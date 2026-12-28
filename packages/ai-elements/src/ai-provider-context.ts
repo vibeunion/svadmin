@@ -70,6 +70,7 @@ export type AIComponentName =
   | 'AiMcpToolRegistryRugpullGuardCard'
   | 'AiMcpAsyncTaskLifecycleQuotaGuardCard'
   | 'AiMcpDualEraProtocolDiscoveryGuardCard'
+  | 'AiMcpStatelessIssuerStateHandleGuardCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

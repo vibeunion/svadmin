@@ -460,3 +460,17 @@ export {
   type AiMcpDualEraProtocolDiscoveryGuardSummaryInput,
   type AiMcpProtocolEraVersion,
 } from './components/AiMcpDualEraProtocolDiscoveryGuardCard.svelte';
+export {
+  default as AiMcpStatelessIssuerStateHandleGuardCard,
+  computeAiMcpStatelessIssuerStateHandleGuardSummary,
+  isMixupOrUnboundStatelessMcpAuthFlow,
+  type AiMcpCredentialVaultKeyScheme,
+  type AiMcpStatelessAuthFlowAuditItem,
+  type AiMcpStatelessAuthGuardVerdict,
+  type AiMcpStatelessAuthThreatVector,
+  type AiMcpStatelessIssuerStateHandleGuardCardProps,
+  type AiMcpStatelessIssuerStateHandleGuardSlot,
+  type AiMcpStatelessIssuerStateHandleGuardSummary,
+  type AiMcpStatelessIssuerStateHandleGuardSummaryInput,
+  type AiMcpStatelessIssuerStatePosture,
+} from './components/AiMcpStatelessIssuerStateHandleGuardCard.svelte';

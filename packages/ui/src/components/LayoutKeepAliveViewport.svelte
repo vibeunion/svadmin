@@ -226,7 +226,7 @@
   onscroll={handleContainerScroll}
   class={cn('flex-1 overflow-y-auto bg-muted/30 in-[:is(.svadmin-compact-density,[data-svadmin-density=compact])]:text-[length:var(--svadmin-text-label)] in-data-[svadmin-navigation=top]:pt-[var(--svadmin-space-4)]', flushHeader ? 'p-0' : 'px-4 py-5 sm:px-5 md:px-7.5 md:py-7')}
 >
-  <div class={cn('mx-auto w-full', !flushHeader && 'max-w-[1600px]')}>
+  <div class={cn('mx-auto w-full [.layout-clean-flat_&]:min-h-17', !flushHeader && 'max-w-[1600px]')}>
     {#if keepAlive && renderRoute}
       {#each cachedPaths as cachedPath (cachedPath)}
         {@const epoch = refreshEpochs[cachedPath] ?? 0}

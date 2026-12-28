@@ -79,7 +79,7 @@
           {@const disabledTip = rowDisabledTooltip(entry.row.original)}
           <div
             data-svadmin-table-card={String(entry.id)}
-            class="rounded-md border border-border bg-card p-4 shadow-xs transition-colors [.layout-clean-flat_&]:w-full [.layout-clean-flat_&]:max-w-full [.layout-clean-flat_&]:min-w-0 {selected ? 'ring-2 ring-primary bg-primary/5' : ''}"
+            class="rounded-md border border-border bg-card p-4 shadow-xs transition-colors in-data-[svadmin-surface-style=carded]:rounded-[var(--svadmin-card-radius,var(--radius))] in-data-[svadmin-surface-style=carded]:bg-[var(--svadmin-card-bg,var(--card))] in-data-[svadmin-surface-style=carded]:p-[var(--svadmin-card-padding,var(--svadmin-space-4))] [.layout-clean-flat_&]:w-full [.layout-clean-flat_&]:max-w-full [.layout-clean-flat_&]:min-w-0 {selected ? 'ring-2 ring-primary bg-primary/5' : ''}"
           >
             <div class="mb-3 flex items-center justify-between gap-2">
               <div class="flex items-center gap-2">

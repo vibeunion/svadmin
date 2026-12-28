@@ -118,9 +118,10 @@ describe('R4-1A CSS tokens, dark-mode inheritance & visual contracts', () => {
 
     expect(readComponent('Typography.svelte')).toContain('data-[level=5]:text-[length:var(--font-size-body-2,var(--svadmin-text-label))]');
     expect(readComponent('Typography.svelte')).toContain('data-[level=6]:text-[length:var(--font-size-body-1,var(--svadmin-text-caption))]');
+    const recipesSource = readFileSync(join(currentDir, '..', 'recipes.ts'), 'utf8');
     expect(primitivesCss).toContain('var(--svadmin-duration-1) var(--svadmin-easing-standard)');
-    expect(primitivesCss).toContain('.svadmin-input:not([data-input-type="file"]):not(:disabled):read-only');
-    expect(primitivesCss).toContain('background: var(--svadmin-fill-1);');
+    expect(recipesSource).toContain('has-[.svadmin-input:not([data-input-type=file]):enabled:read-only]:border-border');
+    expect(recipesSource).toContain('has-[.svadmin-input:not([data-input-type=file]):enabled:read-only]:bg-[var(--svadmin-fill-1)]');
     expect(readComponent('ui/dialog/dialog-overlay.svelte')).toContain('z-[var(--svadmin-z-index-base,1000)]');
     expect(readComponent('ui/alert-dialog/alert-dialog-overlay.svelte')).toContain('z-[var(--svadmin-z-index-base,1000)]');
 
@@ -348,9 +349,8 @@ describe('R5-2A design-token alignment & base component refinements', () => {
     expect(legacyCss).toContain(
       '.layout-clean-flat [data-slot="card"] { min-width: 0; border-color: var(--svadmin-border); border-radius: var(--radius-md);',
     );
-    expect(legacyCss).toContain(
-      '.layout-clean-flat [data-svadmin-table-toolbar] [data-slot="input"] { height: var(--svadmin-control-h);',
-    );
+    const recipeSource = readFileSync(join(currentDir, '..', 'recipes.ts'), 'utf8');
+    expect(recipeSource).toContain('[.layout-clean-flat_[data-svadmin-table-toolbar]_&]:h-[var(--svadmin-control-h)]');
   });
 
   it('fixes LayoutSider data-sider-theme, Button submit type with emphasis, and Input addon wrapper classes', () => {
