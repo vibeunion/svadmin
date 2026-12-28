@@ -32,7 +32,7 @@
 	bind:ref
 	data-slot="command-item"
 	data-cmdk-item=""
-	class={cn("svadmin-command-item", className)}
+	class={cn("svadmin-command-item relative flex cursor-default items-center gap-2 rounded-[2px] px-2 py-1.5 text-sm text-foreground outline-none select-none data-[selected]:bg-accent data-[selected]:text-accent-foreground", className)}
 	{value}
 	{...definedOptions({ "forceMount": alwaysRender ?? forceMount })}
 	onSelect={handleSelect}

@@ -474,7 +474,7 @@
       </div>
     {/if}
     {#if marks && Object.keys(marks).length > 0}
-      <div class={cn('relative', vertical ? 'h-full min-w-8' : 'h-5')} data-slot="slider-marks">
+      <div class={cn('relative select-none', vertical ? 'h-full min-w-8' : 'h-5 w-full')} data-slot="slider-marks">
         {#each Object.entries(marks) as [markVal, label] (markVal)}
           {@const valNum = Number(markVal)}
           {@const rawPctMark = boundsValid ? Math.min(100, Math.max(0, ((valNum - min) / (max - min)) * 100)) : 0}

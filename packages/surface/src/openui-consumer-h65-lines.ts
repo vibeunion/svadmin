@@ -1,0 +1,209 @@
+/**
+ * Multi-channel Markdown/HTML summary formatters for Horizon-65+ enterprise Surface widgets,
+ * keeping `openui-consumer-h54-lines.ts` untouched below 800 lines.
+ */
+
+import { escapeNotificationHtml } from './openui-enterprise-channels.js';
+import type { SummarizedWidgetChannelLine } from './openui-consumer-extra-lines.js';
+import type { SurfaceWidget } from './types.js';
+
+export function summarizeH65EnterpriseWidget(
+  w: SurfaceWidget,
+  title: string,
+): SummarizedWidgetChannelLine | null {
+  const p = w.props;
+
+  if (w.type === 'argocd-application-sync-drift-card') {
+    const apps = Array.isArray(p['applications']) ? p['applications'] : [];
+    const parts = apps
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['appTargetRevision'] ?? '')} (drift ${String(it['outOfSyncResources'] ?? 0)} · hooks ${String(it['failedSyncHooks'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'vitess-shard-tablet-replication-card') {
+    const tablets = Array.isArray(p['tablets']) ? p['tablets'] : [];
+    const parts = tablets
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['keyspaceShardTablet'] ?? '')} (lag ${String(it['replicationLagSec'] ?? 0)}s · prsFail ${String(it['reparentFailures'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'linkerd-service-profile-budget-card') {
+    const routes = Array.isArray(p['routes']) ? p['routes'] : [];
+    const parts = routes
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['routeServiceProfile'] ?? '')} (budget ${String(it['retryBudgetUsedPct'] ?? 0)}% · p99 ${String(it['routeLatencyP99Ms'] ?? 0)}ms)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'ray-cluster-autoscaler-spill-card') {
+    const groups = Array.isArray(p['workerGroups']) ? p['workerGroups'] : [];
+    const parts = groups
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['clusterWorkerGroup'] ?? '')} (spill ${String(it['plasmaSpillGib'] ?? 0)}GiB · oom ${String(it['workerOomKills'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'certmanager-certificate-renewal-drift-card') {
+    const certs = Array.isArray(p['certificates']) ? p['certificates'] : [];
+    const parts = certs
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['namespaceCertificateIssuer'] ?? '')} (ttl ${String(it['hoursUntilExpiry'] ?? 0)}h · fail ${String(it['failedAcmeOrders'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'iceberg-manifest-delete-amplification-card') {
+    const tables = Array.isArray(p['tables']) ? p['tables'] : [];
+    const parts = tables
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['catalogNamespaceTable'] ?? '')} (eqDel ${String(it['equalityDeleteFiles'] ?? 0)} · small ${String(it['smallDataFilesPct'] ?? 0)}%)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'envoy-aigateway-tenant-tpm-throttle-card') {
+    const tenants = Array.isArray(p['tenants']) ? p['tenants'] : [];
+    const parts = tenants
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['tenantModelRoute'] ?? '')} (tpm ${String(it['tpmUsedPct'] ?? 0)}% · 429s ${String(it['throttled429PerMin'] ?? 0)}/m)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'keda-scaledobject-hpa-thrash-card') {
+    const scalers = Array.isArray(p['scalers']) ? p['scalers'] : [];
+    const parts = scalers
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['scaledObjectTrigger'] ?? '')} (ev ${String(it['scaleEventsLastHour'] ?? 0)}/h · err ${String(it['triggerMetricErrors'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'external-secrets-sync-drift-card') {
+    const secrets = Array.isArray(p['secrets']) ? p['secrets'] : [];
+    const parts = secrets
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['namespaceSecretStore'] ?? '')} (age ${String(it['staleSecretAgeMin'] ?? 0)}m · fail ${String(it['failedSyncAttempts'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'flink-rocksdb-savepoint-barrier-card') {
+    const pipelines = Array.isArray(p['pipelines']) ? p['pipelines'] : [];
+    const parts = pipelines
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['jobOperatorPipeline'] ?? '')} (bp ${String(it['backpressureRatioPct'] ?? 0)}% · ckptFail ${String(it['failedCheckpoints'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'cnpg-wal-archive-quorum-card') {
+    const clusters = Array.isArray(p['clusters']) ? p['clusters'] : [];
+    const parts = clusters
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['clusterPrimaryStandby'] ?? '')} (sync ${String(it['syncStandbysReady'] ?? 0)} · wal ${String(it['walArchiveBacklogFiles'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'crossplane-composition-drift-card') {
+    const comps = Array.isArray(p['compositions']) ? p['compositions'] : [];
+    const parts = comps
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['claimCompositionTarget'] ?? '')} (mrDrift ${String(it['driftedManagedResources'] ?? 0)} · apiErr ${String(it['providerApiErrors'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  return null;
+}

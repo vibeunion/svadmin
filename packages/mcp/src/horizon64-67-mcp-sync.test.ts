@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'bun:test';
+import { executeDesignSystemMCPTool } from './design-system-mcp';
+
+function searchCatalog(query: string): {
+  readonly count: number;
+  readonly components: readonly { readonly name: string }[];
+} {
+  const res = executeDesignSystemMCPTool('svadmin_design_list', { query });
+  return JSON.parse(res.content[0]?.text ?? '{"count":0,"components":[]}');
+}
+
+describe('Horizon-64..67 MCP design-system catalog synchronization', () => {
+  it('indexes all Horizon-64..67 enterprise ProForm, OpenUI Surface, zero-eval stdlib, and MCP 2025-11-25 security components', () => {
+    expect(searchCatalog('SpiffeTrustDomainFederationInput').components.some((c) => c.name === 'SpiffeKafkaOtelAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('AiMcpRootsBoundaryDisclosureGuardCard').components.some((c) => c.name === 'AiMcpRootsBoundaryDisclosureGuardCard')).toBe(true);
+    expect(searchCatalog('KyvernoClusterAdmissionPolicyInput').components.some((c) => c.name === 'KyvernoValkeyPrometheusAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('AiMcpSamplingTokenBudgetLoopGuardCard').components.some((c) => c.name === 'AiMcpSamplingTokenBudgetLoopGuardCard')).toBe(true);
+    expect(searchCatalog('CertManagerClusterIssuerPolicyInput').components.some((c) => c.name === 'CertManagerIcebergEnvoyAiAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('AiMcpStreamableHttpSessionGuardCard').components.some((c) => c.name === 'AiMcpStreamableHttpSessionGuardCard')).toBe(true);
+    expect(searchCatalog('ExternalSecretsClusterStorePolicyInput').components.some((c) => c.name === 'EsoFlinkCnpgAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('ExternalSecretsSyncDriftCard').components.some((c) => c.name === 'EsoFlinkCnpgCrossplaneWidgets')).toBe(true);
+    expect(searchCatalog('FlinkRocksdbSavepointBarrierCard').components.some((c) => c.name === 'EsoFlinkCnpgCrossplaneWidgets')).toBe(true);
+    expect(searchCatalog('@MoorsOctileKurtosisExcessValue').components.some((c) => c.name === 'OpenUIEsoFlinkCnpgCrossplaneStdlib')).toBe(true);
+    expect(searchCatalog('AiMcpOauthResourceAudienceGuardCard').components.some((c) => c.name === 'AiMcpOauthResourceAudienceGuardCard')).toBe(true);
+  });
+});
