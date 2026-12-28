@@ -90,15 +90,12 @@ describe('R7-2A: Styles, Tokens, ConfigProvider, PopupPortal & Primitives', () =
       expect(aliasesCss).toContain(`--color-chart-${i}: var(--chart-${i});`);
     }
 
+    const recipeSrc = readUiFile('recipes.ts');
+    expect(recipeSrc).toContain('focus-within:data-[input-state=error]:border-destructive');
+    expect(recipeSrc).toContain('focus-within:has-[.svadmin-input[aria-invalid=true]]:border-destructive');
+    expect(recipeSrc).toContain('focus-within:data-[input-state=warning]:border-[var(--warning)]');
+    expect(recipeSrc).toContain('data-[input-state=error]:border-transparent');
     const primitivesCss = readUiFile('styles/anatomy.css');
-    expect(primitivesCss).toContain(
-      '.svadmin-input-wrapper:focus-within:is([data-input-state="error"], :has([aria-invalid="true"]))',
-    );
-    expect(primitivesCss).toContain(
-      '.svadmin-textarea-wrapper:focus-within:is([data-input-state="error"], :has([aria-invalid="true"]))',
-    );
-    expect(primitivesCss).toContain('.svadmin-input-wrapper:focus-within[data-input-state="warning"]');
-    expect(primitivesCss).toContain('.svadmin-textarea-wrapper:focus-within[data-input-state="warning"]');
     expect(primitivesCss).toContain('margin-inline-start: 0; margin-inline-end: 0;');
     expect(primitivesCss).toContain('margin-inline-start: 252px;');
     expect(readUiFile('components/BackTop.svelte')).toContain('z-[var(--svadmin-z-index-base,30)]');

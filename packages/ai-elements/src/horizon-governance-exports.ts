@@ -474,3 +474,18 @@ export {
   type AiMcpStatelessIssuerStateHandleGuardSummaryInput,
   type AiMcpStatelessIssuerStatePosture,
 } from './components/AiMcpStatelessIssuerStateHandleGuardCard.svelte';
+export {
+  default as AiMcpMrtrInputRequiredLoopGuardCard,
+  computeAiMcpMrtrInputRequiredLoopGuardSummary,
+  isUnsafeOrDeprecatedMcpMrtrFlow,
+  type AiMcpDeprecatedPushOrRemovedRpc,
+  type AiMcpMrtrExchangeAuditItem,
+  type AiMcpMrtrGuardPosture,
+  type AiMcpMrtrGuardVerdict,
+  type AiMcpMrtrInputRequiredLoopGuardCardProps,
+  type AiMcpMrtrInputRequiredLoopGuardSlot,
+  type AiMcpMrtrInputRequiredLoopGuardSummary,
+  type AiMcpMrtrInputRequiredLoopGuardSummaryInput,
+  type AiMcpMrtrResultType,
+  type AiMcpMrtrThreatVector,
+} from './components/AiMcpMrtrInputRequiredLoopGuardCard.svelte';

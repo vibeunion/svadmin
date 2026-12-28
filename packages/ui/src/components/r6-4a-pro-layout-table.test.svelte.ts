@@ -110,7 +110,9 @@ describe('R6-4A ProLayout, ProTable, EditableTable, DragSortTable, ProDescriptio
     expect(legacyCss).toContain(
       '.layout-clean-flat[data-theme="default"][data-svadmin-navigation-theme=\'dark\'] :is([data-svadmin-sidebar], [data-svadmin-topbar])',
     );
-    expect(legacyCss).toContain('border: 1px solid transparent;');
+    const recipeSrc = readFileSync(resolve(uiDir, 'recipes.ts'), 'utf8');
+    expect(recipeSrc).toContain('svadmin-alert relative grid w-full grid-cols-1 items-center gap-y-0.5 rounded-[2px] border border-transparent');
+    expect(recipeSrc).toContain('svadmin-button inline-flex shrink-0');
 
     for (const file of [
       'components/Layout.svelte',

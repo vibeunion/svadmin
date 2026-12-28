@@ -346,10 +346,9 @@ describe('R5-2A design-token alignment & base component refinements', () => {
     expect(darkSiderSlice).toContain('var(--svadmin-text-white, Canvas)');
     expect(darkSiderSlice).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
 
-    expect(legacyCss).toContain(
-      '.layout-clean-flat [data-slot="card"] { min-width: 0; border-color: var(--svadmin-border); border-radius: var(--radius-md);',
-    );
     const recipeSource = readFileSync(join(currentDir, '..', 'recipes.ts'), 'utf8');
+    expect(recipeSource).toContain('[.layout-clean-flat_&]:rounded-[var(--radius-md)]');
+    expect(recipeSource).toContain('[.layout-clean-flat_&]:border-[var(--svadmin-border)]');
     expect(recipeSource).toContain('[.layout-clean-flat_[data-svadmin-table-toolbar]_&]:h-[var(--svadmin-control-h)]');
   });
 

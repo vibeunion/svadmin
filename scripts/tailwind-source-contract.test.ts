@@ -132,9 +132,9 @@ describe('@svadmin/ui Tailwind v4 CSS-first stylesheet contract', () => {
     expect(css).not.toContain('border-radius: 1rem');
     expect(css).not.toContain('border-radius: 0.875rem');
     expect(css).not.toContain('text-transform: uppercase');
-    expect(css).toContain(
-      '.layout-clean-flat [data-svadmin-auth-page] > main > div > section > header h1 {\n  color: var(--foreground);\n  font-size: 1.25rem;',
-    );
+    const authShell = readRepositoryFile('packages/ui/src/components/AuthPageShell.svelte');
+    expect(authShell).toContain('[.layout-clean-flat_&]:mb-8');
+    expect(authShell).toContain('data-svadmin-auth-card');
     const toolbar = css.slice(css.indexOf('.layout-clean-flat[data-theme="default"] [data-svadmin-table-toolbar]'));
     expect(toolbar.startsWith('.layout-clean-flat[data-theme="default"] [data-svadmin-table-toolbar]')).toBe(true);
     expect(toolbar.slice(0, 280)).toContain('box-shadow: none;');

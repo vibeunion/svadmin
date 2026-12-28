@@ -71,6 +71,7 @@ export type AIComponentName =
   | 'AiMcpAsyncTaskLifecycleQuotaGuardCard'
   | 'AiMcpDualEraProtocolDiscoveryGuardCard'
   | 'AiMcpStatelessIssuerStateHandleGuardCard'
+  | 'AiMcpMrtrInputRequiredLoopGuardCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

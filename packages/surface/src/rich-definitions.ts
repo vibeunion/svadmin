@@ -60,6 +60,7 @@ import { istioTrinoLonghornKeycloakWidgetDefinitions } from './istio-trino-longh
 import { debeziumVeleroLokiAirflowWidgetDefinitions } from './debezium-velero-loki-airflow-definitions.js';
 import { rabbitmqScylladbFluentbitDagsterWidgetDefinitions } from './rabbitmq-scylladb-fluentbit-dagster-definitions.js';
 import { rookcephPulsarHarborSupersetWidgetDefinitions } from './rookceph-pulsar-harbor-superset-definitions.js';
+import { tikvTemporalOpenbaoDuckdbWidgetDefinitions } from './tikv-temporal-openbao-duckdb-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -413,6 +414,7 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...debeziumVeleroLokiAirflowWidgetDefinitions,
     ...rabbitmqScylladbFluentbitDagsterWidgetDefinitions,
     ...rookcephPulsarHarborSupersetWidgetDefinitions,
+    ...tikvTemporalOpenbaoDuckdbWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {

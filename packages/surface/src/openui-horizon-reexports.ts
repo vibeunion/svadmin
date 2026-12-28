@@ -109,3 +109,5 @@ export * from './rabbitmq-scylladb-fluentbit-dagster-definitions.js';
 export * from './openui-rabbitmq-scylladb-fluentbit-dagster-stdlib.js';
 export * from './rookceph-pulsar-harbor-superset-definitions.js';
 export * from './openui-rookceph-pulsar-harbor-superset-stdlib.js';
+export * from './tikv-temporal-openbao-duckdb-definitions.js';
+export * from './openui-tikv-temporal-openbao-duckdb-stdlib.js';

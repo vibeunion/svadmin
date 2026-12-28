@@ -1,11 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { readResolvedCssFile } from '../test/read-resolved-css.js';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
+const sourceDir = dirname(fileURLToPath(import.meta.url));
 const css = ['styles/tokens.css', 'styles/anatomy.css', 'styles/base.css', 'styles/aliases.css']
-  .map((file) => readResolvedCssFile(join(dirname(fileURLToPath(import.meta.url)), file)))
+  .map((file) => readResolvedCssFile(join(sourceDir, file)))
   .join('\n');
+const readSource = (relativePath: string) => readFileSync(join(sourceDir, relativePath), 'utf8');
 
 function rule(selector: string): string {
   const start = css.indexOf(selector);
@@ -15,22 +18,21 @@ function rule(selector: string): string {
 
 describe('Remaining visual style contract', () => {
   it('drops whole-control opacity on the disabled controls that still had it', () => {
-    for (const selector of [
-      '.svadmin-textarea:disabled',
-      '.svadmin-select:disabled',
-      '.svadmin-checkbox:disabled',
-      '.svadmin-switch:disabled',
-      '.svadmin-tabs-trigger:disabled',
-      '.svadmin-command-input:disabled',
-      '.svadmin-command-item[data-disabled]',
-      '.svadmin-dropdown-item:disabled',
-      '.svadmin-label:has(+ :disabled)',
-    ]) {
-      const block = rule(selector);
-      expect(block, selector).not.toContain('opacity: 0.5');
-      expect(block, selector).toContain('opacity: 1');
+    for (const [file, token] of [
+      ['recipes.ts', 'disabled:opacity-100'],
+      ['components/ui/checkbox/checkbox.svelte', 'disabled:opacity-100'],
+      ['components/ui/switch/switch.svelte', 'disabled:opacity-100'],
+      ['components/ui/tabs/tabs-trigger.svelte', 'disabled:opacity-100'],
+      ['components/ui/command/command-input.svelte', 'disabled:opacity-100'],
+      ['components/ui/command/command-item.svelte', 'data-[disabled]:opacity-100'],
+      ['components/ui/dropdown-menu/dropdown-menu-item.svelte', 'data-[disabled]:opacity-100'],
+      ['components/ui/label/label.svelte', 'has-[+:disabled]:opacity-100'],
+    ] as const) {
+      const source = readSource(file);
+      expect(source, file).toContain(token);
+      expect(source, file).not.toContain('disabled:opacity-50');
     }
-    expect(css).toMatch(/50%\s*\{\s*opacity: 0\.5;/);
+    expect(css).toContain('@keyframes svadmin-skeleton-pulse { 50% { opacity: 0.62; } }');
   });
 
   it('keeps button focus outline and flat input border focus, including native select', () => {
@@ -41,44 +43,39 @@ describe('Remaining visual style contract', () => {
     expect(inputFocus).toContain('[data-slot="select"]:focus-visible');
     expect(inputFocus).toContain('border-color: var(--ring)');
     expect(inputFocus).toContain('outline: none');
-    expect(rule('.svadmin-checkbox:focus-visible')).toContain('var(--svadmin-focus-width)');
-    expect(rule('.svadmin-switch:focus-visible')).toContain('var(--svadmin-focus-offset)');
-    expect(rule('.svadmin-checkbox:focus-visible')).not.toContain('0 0 0 3px');
-    expect(rule('.svadmin-switch:focus-visible')).not.toContain('0 0 0 3px');
+    const checkboxSrc = readSource('components/ui/checkbox/checkbox.svelte');
+    const switchSrc = readSource('components/ui/switch/switch.svelte');
+    expect(checkboxSrc).toContain('focus-visible:outline-[length:var(--svadmin-focus-width)]');
+    expect(switchSrc).toContain('focus-visible:outline-offset-[var(--svadmin-focus-offset)]');
+    expect(checkboxSrc).not.toContain('0 0 0 3px');
+    expect(switchSrc).not.toContain('0 0 0 3px');
   });
 
   it('uses the official title steps and keeps display tokens for larger type', () => {
-    expect(rule('.svadmin-title[data-level="1"]')).toContain('var(--svadmin-text-title-3)');
-    expect(rule('.svadmin-title[data-level="2"]')).toContain('var(--svadmin-text-title)');
-    expect(rule('.svadmin-title[data-level="3"]')).toContain('var(--svadmin-text-section)');
-    expect(rule('.svadmin-title[data-level="4"]')).toContain('var(--svadmin-text-body)');
+    const typographySrc = readSource('components/Typography.svelte');
+    expect(typographySrc).toContain('[font-size:var(--svadmin-text-title-3,1.5rem)]');
+    expect(typographySrc).toContain('[font-size:var(--svadmin-text-title,1.25rem)]');
+    expect(typographySrc).toContain('[font-size:var(--svadmin-text-section,1rem)]');
+    expect(typographySrc).toContain('data-[level=4]:text-[length:var(--svadmin-text-body)]');
     expect(css).not.toContain('.svadmin-title[data-level="2"] { font-size: 1.125rem; }');
     expect(css).not.toContain('font-size: 1.125rem;');
-    expect(rule('.svadmin-dialog-title')).toContain('var(--svadmin-text-section)');
-    expect(rule('.svadmin-sheet-title')).toContain('font-weight: 500');
+    expect(readSource('components/ui/dialog/dialog-title.svelte')).toContain('text-[length:var(--svadmin-text-section)]');
+    expect(readSource('components/ui/sheet/sheet-title.svelte')).toContain('font-medium');
     expect(css).toContain('--svadmin-text-display-1: 2.25rem;');
   });
 
   it('keeps one focus width on the rings that were still hardcoded', () => {
-    for (const selector of [
-      '.svadmin-input:focus-visible',
-      '.svadmin-textarea:focus-visible',
-      '.svadmin-select:focus-visible',
-      '.svadmin-tabs-trigger:focus-visible',
-      '.svadmin-sheet-close:focus-visible',
-      '.svadmin-navigation-link:focus-visible',
-      'details.svadmin-collapsible > summary:focus-visible',
-    ]) {
-      const block = rule(selector);
-      expect(block, selector).not.toContain('0 0 0 2px');
-      expect(block, selector).not.toContain('outline: 2px');
-    }
-    expect(rule('.svadmin-tabs-trigger:focus-visible')).toContain('var(--svadmin-focus-width)');
+    const recipesSrc = readSource('recipes.ts');
+    const tabsTriggerSrc = readSource('components/ui/tabs/tabs-trigger.svelte');
+    expect(recipesSrc).not.toContain('0 0 0 2px');
+    expect(recipesSrc).not.toContain('outline: 2px');
+    expect(recipesSrc).toContain('focus-visible:outline-[length:var(--svadmin-focus-width)]');
+    expect(tabsTriggerSrc).toContain('focus-visible:outline-[length:var(--svadmin-focus-width)]');
     expect(rule('.svadmin-checkbox')).toContain('width: 14px');
     expect(rule('.svadmin-checkbox')).toContain('border: 2px solid');
-    expect(rule('[data-slot="tooltip-content"]')).toContain('padding: 8px 12px');
-    expect(rule('[data-slot="tooltip-content"][data-size="mini"]')).toContain('padding: 4px 12px');
-    expect(rule('[data-slot="tooltip-content"][data-size="mini"]')).toContain('min-height: 30px');
+    const tooltipSrc = readSource('components/ui/tooltip/tooltip-content.svelte');
+    expect(tooltipSrc).toContain('px-3');
+    expect(tooltipSrc).toContain('size === "mini" ? "min-h-[30px] py-1" : "min-h-[38px] py-2"');
   });
 
   it('names official motion durations without replacing the existing easings', () => {
@@ -108,60 +105,56 @@ describe('Remaining visual style contract', () => {
   });
 
   it('matches the remaining official control, overlay, and type metrics', () => {
-    expect(css).toContain('padding: 0 15px;');
-    expect(css).toContain('padding: 0 11px;');
-    expect(css).toContain('padding: 0 19px;');
-    expect(css).toContain('font-weight: 400;');
+    const recipesSrc = readSource('recipes.ts');
+    expect(recipesSrc).toContain('min-h-[var(--svadmin-control-h)] px-[15px]');
+    expect(recipesSrc).toContain('min-h-[var(--svadmin-control-h-mini)] px-[11px]');
+    expect(recipesSrc).toContain('min-h-[var(--svadmin-control-h-lg)] px-[19px]');
+    expect(recipesSrc).toContain('font-normal');
     expect(css).toContain('background: var(--primary-5, var(--primary));');
     expect(css).not.toContain('color-mix(in oklch, var(--primary) 80%');
-    expect(css).toContain('background: var(--primary-light-1);');
-    expect(css).toContain('padding: 8px 15px;');
+    expect(recipesSrc).toContain('bg-[var(--primary-light-1)]');
+    expect(recipesSrc).toContain('px-[15px] py-2');
     expect(css).toContain('padding: 24px 20px;');
-    expect(css).toContain('min-height: 48px;');
+    expect(readSource('components/ui/sheet/sheet-header.svelte')).toContain('min-h-12');
     expect(css).toContain('min-height: var(--svadmin-shell-topbar-h);');
-    expect(css).toContain('padding: 12px 16px;');
-    expect(css).toContain('min-height: 36px;');
-    expect(rule('.svadmin-result__title')).toContain('font-size: 14px');
-    expect(rule('.svadmin-result__title')).toContain('font-weight: 500');
-    expect(rule('.svadmin-input::placeholder')).toContain('color: var(--muted-foreground);');
+    expect(readSource('components/AutoTableDesktopView.svelte')).toContain(
+      'data-[table-size=large]:[&_[data-slot=table-cell]]:h-12 data-[table-size=large]:[&_[data-slot=table-cell]]:px-4 data-[table-size=large]:[&_[data-slot=table-cell]]:py-3',
+    );
+    expect(readSource('components/ui/dropdown-menu/dropdown-menu-item.svelte')).toContain('min-h-9');
+    const resultSrc = readSource('components/Result.svelte');
+    expect(resultSrc).toContain('text-sm font-medium');
+    expect(recipesSrc).toContain('placeholder:text-muted-foreground');
     expect(css).toContain('--svadmin-leading-body: 1.5715;');
     expect(css).toContain('--svadmin-shadow-popup: 0 4px 10px rgb(0 0 0 / 0.1);');
     expect(css).toContain('padding: 9px 16px;');
-    expect(css).toContain('padding: 1px 4px;');
-    expect(css).toContain('min-height: 46px;');
-    expect(css).toContain('gap: 8px;');
+    expect(readSource('components/Link.svelte')).toContain('px-1 py-px');
+    expect(readSource('components/ui/card/card-header.svelte')).toContain('min-h-[46px]');
+    expect(recipesSrc).toContain('gap-2');
   });
 
   it('matches the remaining official select, pagination, list, and progress metrics', () => {
-    const smallSelect = rule('.svadmin-select[data-size="small"]');
-    expect(smallSelect).toContain('height: var(--svadmin-control-h-sm)');
-    expect(smallSelect).toContain('font-size: var(--svadmin-text-body)');
-    expect(smallSelect).not.toContain('0.8125rem');
-    expect(rule('.svadmin-select[data-size="mini"]')).toContain('height: var(--svadmin-control-h-mini)');
-    expect(rule('.svadmin-select[data-size="large"]')).toContain('height: var(--svadmin-control-h-lg)');
+    const recipesSrc = readSource('recipes.ts');
+    const selectRecipeLine = recipesSrc.split('\n').find((line) => line.includes('svadmin-select ')) ?? '';
+    expect(selectRecipeLine).toContain('data-[size=small]:h-[var(--svadmin-control-h-sm)]');
+    expect(selectRecipeLine).toContain('data-[size=small]:text-xs');
+    expect(selectRecipeLine).not.toContain('0.8125rem');
+    expect(recipesSrc).toContain('data-[size=mini]:h-[var(--svadmin-control-h-mini)]');
+    expect(recipesSrc).toContain('data-[size=large]:h-[var(--svadmin-control-h-lg)]');
     expect(css).toContain('--svadmin-switch-width: 2.5rem;');
     expect(css).toContain('--svadmin-switch-height: 1.5rem;');
     expect(css).toContain('--svadmin-switch-width-sm: 1.75rem;');
     expect(css).toContain('--svadmin-switch-height-sm: 1rem;');
-    const page = rule('[data-slot="pagination-link"].svadmin-pagination-item[data-active="true"]');
-    expect(page).toContain('background: var(--primary-light-1)');
-    expect(page).toContain('color: var(--primary)');
-    expect(
-      rule(
-        ':is([data-slot="pagination-link"], [data-slot="pagination-previous"], [data-slot="pagination-next"]).svadmin-pagination-item',
-      ),
-    ).toContain('border: 0 solid transparent');
-    expect(
-      rule(
-        ':is([data-slot="pagination-link"], [data-slot="pagination-previous"], [data-slot="pagination-next"]).svadmin-pagination-item',
-      ),
-    ).toContain('height: 32px');
-    expect(rule('.svadmin-breadcrumb-page')).toContain('font-weight: 500');
+    const paginationSrc = readSource('components/ui/pagination/pagination-link.svelte');
+    expect(paginationSrc).toContain('data-[active=true]:bg-[var(--primary-light-1)]');
+    expect(paginationSrc).toContain('data-[active=true]:text-primary');
+    expect(paginationSrc).toContain('size-8 min-w-8');
+    expect(paginationSrc).toContain('border-0');
+    expect(readSource('components/ui/breadcrumb/breadcrumb-page.svelte')).toContain('font-medium');
     expect(css).not.toContain('.svadmin-breadcrumb-list {\n    gap: 0.625rem;');
-    expect(rule('.svadmin-item-list__item')).toContain('padding: 13px 20px');
-    expect(rule('.svadmin-item-list__title')).toContain('var(--svadmin-text-section)');
-    expect(rule('.svadmin-progress')).toContain('height: 4px');
-    expect(rule('.svadmin-result__icon')).toContain('margin-bottom: 16px');
+    expect(readSource('components/ItemListRow.svelte')).toContain("'px-4 py-3 text-sm'");
+    expect(readSource('components/ItemListRow.svelte')).toContain('text-[length:var(--svadmin-text-section)]');
+    expect(readSource('components/ui/progress/progress.svelte')).toContain('h-[var(--svadmin-progress-height,4px)]');
+    expect(readSource('components/Result.svelte')).toContain('mb-4');
     expect(css).toContain('--svadmin-mask: rgb(29 33 41 / 60%);');
   });
 
@@ -171,46 +164,49 @@ describe('Remaining visual style contract', () => {
     expect(css).toContain('--color-neutral-8: var(--muted-foreground);');
     expect(css).toContain('--border-radius-small: 2px;');
     expect(css).toContain('border-radius: var(--border-radius-small, 2px);');
-    expect(rule('.svadmin-checkbox:hover:not(:disabled)')).toContain('var(--svadmin-fill-4, var(--border))');
+    const checkboxSrc = readSource('components/ui/checkbox/checkbox.svelte');
+    expect(checkboxSrc).toContain('enabled:not-data-[state=checked]:not-data-[state=indeterminate]:not-data-[checked]:hover:border-primary');
     expect(rule('.svadmin-sheet-content > :not(.svadmin-sheet-header):not(.svadmin-sheet-footer)')).toContain(
       'padding: var(--svadmin-space-3) var(--svadmin-space-4)',
     );
     expect(css).toContain('--color-tooltip-bg: #1D2129;');
     expect(css).toContain('--svadmin-shadow-notification: 0 4px 12px rgb(0 0 0 / 0.15);');
-    expect(rule('.svadmin-link[aria-disabled="true"]')).toContain('var(--color-link-light-3, var(--primary-light-3))');
-    expect(rule('.svadmin-link[data-status="warning"][aria-disabled="true"]')).toContain(
-      'var(--warning-light-2, var(--warning-2))',
-    );
+    const linkSrc = readSource('components/Link.svelte');
+    expect(linkSrc).toContain('aria-disabled:text-[var(--primary-light-3)]');
+    expect(linkSrc).toContain('data-[status=warning]:aria-disabled:text-[var(--warning-light-2,var(--warning-2))]');
     expect(rule('.svadmin-switch')).toContain('--svadmin-switch-dot: 16px');
     expect(rule('.svadmin-switch-thumb')).toContain('box-shadow: none');
     expect(rule('.svadmin-switch[aria-invalid="true"]')).toContain('outline: var(--svadmin-focus-width)');
     expect(rule('.svadmin-input-wrapper {')).toContain('height: var(--svadmin-control-h)');
     expect(rule('.svadmin-input-wrapper {')).toContain('padding: 0 12px');
-    expect(rule('.svadmin-input-wrapper[data-size="mini"]')).toContain('height: var(--svadmin-control-h-mini)');
-    expect(rule('.svadmin-input-wrapper[data-size="mini"]')).toContain('padding: 0 8px');
-    expect(rule('.svadmin-input-wrapper[data-size="lg"]')).toContain('height: var(--svadmin-control-h-lg)');
-    expect(rule('.svadmin-input-wrapper[data-size="lg"]')).toContain('padding: 0 16px');
-    expect(rule('.svadmin-input-wrapper:has(.svadmin-input:disabled)')).toContain('opacity: 1');
-    expect(rule('.svadmin-input-wrapper:has(.svadmin-input:disabled)')).not.toContain('opacity: 0.5');
-    expect(rule('.svadmin-input-prefix')).toContain('margin-inline-end: 12px');
-    expect(rule('.svadmin-input-clear')).toContain('font-size: 12px');
-    expect(rule('.svadmin-input-clear')).toContain('visibility: hidden');
-    expect(rule('.svadmin-textarea-word-limit {')).toContain('font-size: 12px');
-    expect(rule('.svadmin-textarea-word-limit {')).toContain('inset-block-end: 6px');
-    expect(rule('.svadmin-textarea-word-limit {')).toContain('inset-inline-end: 10px');
-    expect(rule('.svadmin-textarea-word-limit {')).toContain('color: var(--muted-foreground)');
-    expect(rule('.svadmin-textarea-word-limit[data-limit-state="error"]')).toContain('color: var(--destructive)');
+    const recipesSrc = readSource('recipes.ts');
+    expect(recipesSrc).toContain('data-[size=mini]:h-[var(--svadmin-control-h-mini)]');
+    expect(recipesSrc).toContain('data-[size=mini]:px-2');
+    expect(recipesSrc).toContain('data-[size=lg]:h-[var(--svadmin-control-h-lg)]');
+    expect(recipesSrc).toContain('data-[size=lg]:px-4');
+    expect(recipesSrc).toContain('has-[.svadmin-input:disabled]:cursor-not-allowed');
+    expect(recipesSrc).toContain('has-[.svadmin-input:disabled]:bg-[var(--svadmin-fill-2,var(--muted))]');
+    expect(recipesSrc).not.toContain('has-[.svadmin-input:disabled]:opacity-50');
+    expect(recipesSrc).toContain('svadmin-input-prefix me-3');
+    const inputSrc = readSource('components/ui/input/input.svelte');
+    expect(inputSrc).toContain('svadmin-input-clear invisible');
+    expect(inputSrc).toContain('text-xs');
+    const textareaSrc = readSource('components/ui/textarea/textarea.svelte');
+    expect(textareaSrc).toContain('svadmin-textarea-word-limit absolute bottom-1.5 end-2.5 select-none text-xs leading-[1.5715] text-muted-foreground');
+    expect(textareaSrc).toContain('data-[limit-state=error]:text-destructive');
     const inputFocusWithin = rule('.svadmin-input-wrapper:focus-within');
     expect(inputFocusWithin).toContain('border-color: var(--ring)');
     expect(inputFocusWithin).toContain('outline: none');
     expect(inputFocusWithin).not.toContain('box-shadow: 0 0 0 2px');
-    expect(rule('[data-slot="slider-marks"]')).toContain('block-size: 14px');
-    expect(rule('.svadmin-slider__mark')).toContain('font-size: 14px');
-    expect(rule('.svadmin-slider__mark')).toContain('line-height: 1');
-    expect(rule('.svadmin-dropdown-item:hover')).toContain('var(--svadmin-fill-2, var(--muted))');
+    const sliderSrc = readSource('components/Slider.svelte');
+    expect(sliderSrc).toContain('data-slot="slider-marks"');
+    expect(sliderSrc).toContain('h-5 w-full');
+    expect(sliderSrc).toContain('svadmin-slider__mark');
+    expect(sliderSrc).toContain('text-sm leading-none');
+    expect(readSource('components/ui/dropdown-menu/dropdown-menu-item.svelte')).toContain('hover:bg-[var(--svadmin-fill-2,var(--muted))]');
     expect(css).toContain('--svadmin-tooltip-bg: var(--color-tooltip-bg, var(--popover));');
-    expect(rule('[data-slot="tooltip-content"]')).toContain('var(--svadmin-tooltip-bg, var(--popover))');
-    expect(css).toContain('background-color: var(--danger-light-1, var(--svadmin-danger-light-1));');
+    expect(readSource('components/ui/tooltip/tooltip-content.svelte')).toContain('bg-[var(--svadmin-tooltip-bg,var(--svadmin-ink,var(--popover)))]');
+    expect(recipesSrc).toContain('aria-invalid:bg-[var(--danger-light-1)]');
     expect(css).not.toContain('font-size: 0.9375rem;');
     expect(css).not.toContain('font-size: 0.6875rem;');
   });

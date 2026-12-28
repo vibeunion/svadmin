@@ -157,7 +157,7 @@ describe('Horizon-14 h14-2: official flat micro-pixels, palette, sticky shadows,
     expect(dialogFooterSrc).toContain('svadmin-dialog-footer m-0 flex shrink-0 flex-row items-center justify-end gap-2');
     expect(alertFooterSrc).toContain('svadmin-alert-dialog-footer flex flex-row items-center justify-end gap-2');
     expect(sheetFooterSrc).toContain('svadmin-sheet-footer mt-auto flex shrink-0 flex-row items-center justify-end gap-2');
-    const paletteSrc = readFileSync(resolve(uiRoot, 'src/palette-color-classes.ts'), 'utf8');
+    const paletteSrc = readFileSync(resolve(uiRoot, 'src/components/palette-color-classes.ts'), 'utf8');
     const tagSrc = readFileSync(resolve(uiRoot, 'src/components/Tag.svelte'), 'utf8');
     const checkboxSrc = readFileSync(resolve(uiRoot, 'src/components/ui/checkbox/checkbox.svelte'), 'utf8');
     const numericInputSrc = readFileSync(resolve(uiRoot, 'src/components/NumericInput.svelte'), 'utf8');

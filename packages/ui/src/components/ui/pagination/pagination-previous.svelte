@@ -27,7 +27,7 @@
   type="button"
   aria-label={resolvedLabel}
   data-slot="pagination-previous"
-  class={cn('svadmin-pagination-item touch-manipulation [-webkit-tap-highlight-color:transparent] svadmin-pagination-control gap-1 text-xs hover:enabled:border-transparent hover:enabled:bg-[var(--svadmin-fill-1,var(--muted))] hover:enabled:text-primary disabled:cursor-not-allowed disabled:bg-transparent disabled:text-[var(--svadmin-text-4)] focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-[color-mix(in_oklch,var(--ring)_48%,transparent)] focus-visible:outline-offset-[var(--svadmin-focus-offset)]', className)}
+  class={cn('svadmin-pagination-item box-border inline-flex size-8 min-w-8 cursor-pointer items-center justify-center rounded-[2px] border-0 bg-transparent p-0 text-[length:var(--svadmin-text-body)] leading-8 font-normal text-muted-foreground shadow-none touch-manipulation [-webkit-tap-highlight-color:transparent] svadmin-pagination-control gap-1 text-xs hover:enabled:border-transparent hover:enabled:bg-[var(--svadmin-fill-1,var(--muted))] hover:enabled:text-primary disabled:cursor-not-allowed disabled:bg-transparent disabled:text-[var(--svadmin-text-4)] focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-[color-mix(in_oklch,var(--ring)_48%,transparent)] focus-visible:outline-offset-[var(--svadmin-focus-offset)]', className)}
   {...restProps}
 >
   {#if children}

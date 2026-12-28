@@ -72,7 +72,7 @@
           bind:ref={searchInput}
           type="search"
           placeholder={resolvedPlaceholder}
-          class="svadmin-filter-toolbar__input"
+          class="svadmin-filter-toolbar__input h-[var(--svadmin-filter-control-height)] px-[calc(var(--svadmin-space-5)+var(--svadmin-space-3))] text-[length:var(--svadmin-filter-control-font)] leading-[var(--svadmin-leading-tight)]"
           aria-label={resolvedPlaceholder}
         />
         {#if query}
@@ -143,7 +143,7 @@
       </Sheet.Content>
     </Sheet.Root>
   {:else if advanced && advancedOpen}
-    <div id={advancedPanelId} role="region" aria-label={resolvedAdvancedLabel} class="svadmin-filter-toolbar-advanced min-w-0" aria-hidden="false">
+    <div id={advancedPanelId} role="region" aria-label={resolvedAdvancedLabel} class="svadmin-filter-toolbar-advanced mt-sv-2 min-w-0 rounded-lg border border-border bg-muted p-sv-3 [overflow-wrap:anywhere] supports-[color:color-mix(in_lab,red,red)]:border-[color-mix(in_oklch,var(--border)_60%,transparent)] supports-[color:color-mix(in_lab,red,red)]:bg-[color-mix(in_oklch,var(--muted)_20%,transparent)]" aria-hidden="false">
       {@render advanced()}
     </div>
   {/if}

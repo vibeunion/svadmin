@@ -39,7 +39,7 @@
   aria-haspopup="menu"
   aria-expanded={sub?.open ?? false}
   data-slot="dropdown-menu-sub-trigger"
-  class={cn('svadmin-dropdown-item flex w-full items-center justify-between gap-2 data-[inset=true]:ps-8 data-[selected=true]:bg-transparent data-[selected=true]:font-medium data-[selected=true]:text-foreground [&_svg]:size-4 [&_svg]:shrink-0', className)}
+  class={cn('svadmin-dropdown-item relative flex min-h-9 w-full cursor-pointer select-none items-center justify-between gap-2 rounded-none border-0 bg-transparent px-3 text-start text-[length:var(--svadmin-text-body)] leading-9 text-foreground outline-none transition-colors duration-100 hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-foreground focus:bg-[var(--svadmin-fill-2,var(--muted))] focus:text-foreground disabled:pointer-events-none disabled:text-[var(--svadmin-text-4)] disabled:opacity-100 data-[inset=true]:ps-8 data-[selected=true]:bg-transparent data-[selected=true]:font-medium data-[selected=true]:text-foreground [&_svg]:size-4 [&_svg]:shrink-0', className)}
   onclick={(e: MouseEvent) => {
     e.stopPropagation();
     if (disabled) return;

@@ -15,7 +15,7 @@
 <div
 	bind:this={ref}
 	data-slot="sheet-header"
-	class={cn("svadmin-sheet-header shrink-0", className)}
+	class={cn("svadmin-sheet-header flex min-h-12 shrink-0 flex-col justify-center gap-1 border-b border-border px-4", className)}
 	{...restProps}
 >
 	{@render children?.()}
