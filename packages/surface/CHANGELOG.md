@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.45.0](https://github.com/vibeunion/svadmin/compare/surface-v0.44.0...surface-v0.45.0) (2026-12-28)
+
+
+### 🚀 Features
+
+* **horizon-63:** retire AI/filter custom CSS, logicalize RTL & add Sigstore/Envoy/S3Lock/OpenUI/MCP prompt firewall ([#1107](https://github.com/vibeunion/svadmin/issues/1107)) ([cafc6ee](https://github.com/vibeunion/svadmin/commit/cafc6ee89e39d0e95b73ee3347109536ff0a3179))
+* **horizon-67:** retire all-7 UI anatomy custom CSS, add Horizon-64..67 ProForm controls, OpenUI 413-fn stdlib and MCP 2025-11-25 guards ([#1116](https://github.com/vibeunion/svadmin/issues/1116)) ([af2767e](https://github.com/vibeunion/svadmin/commit/af2767ecf59cb2d234b65758cfafb006601d2c8e))
+* **ui,surface,ai-elements,mcp:** horizon-73 sub-35kb anatomy css and karpenter parity ([#1114](https://github.com/vibeunion/svadmin/issues/1114)) ([3d32216](https://github.com/vibeunion/svadmin/commit/3d32216ec7dfe3aa6d6e8dc78d781f3758cc5756))
+* **ui,ui-enterprise,surface,ai-elements,mcp:** horizon-68 all-7 css retirement and istio trino longhorn parity ([#1109](https://github.com/vibeunion/svadmin/issues/1109)) ([0db661c](https://github.com/vibeunion/svadmin/commit/0db661cddd09b82dfb26c45f4755480cfa3b1b25))
+* **ui,ui-enterprise,surface,ai-elements,mcp:** horizon-69 all-7 css retirement and debezium velero loki parity ([#1117](https://github.com/vibeunion/svadmin/issues/1117)) ([a777e38](https://github.com/vibeunion/svadmin/commit/a777e38da6c509e9bbb2273cdfc98ce31e9fe98d))
+* **ui,ui-enterprise,surface,ai-elements,mcp:** horizon-70 sub-100kb anatomy css and rabbitmq scylladb fluentbit parity ([#1111](https://github.com/vibeunion/svadmin/issues/1111)) ([79d0e3a](https://github.com/vibeunion/svadmin/commit/79d0e3a23a3aee94e6b0a5a0dd749f0d7dca01ed))
+* **ui,ui-enterprise,surface,ai-elements,mcp:** horizon-71 sub-80kb anatomy css and rookceph pulsar harbor parity ([#1112](https://github.com/vibeunion/svadmin/issues/1112)) ([828a926](https://github.com/vibeunion/svadmin/commit/828a92612e6f5ddc19148d1705694d045f02c2b2))
+* **ui,ui-enterprise,surface,ai-elements,mcp:** horizon-72 sub-55kb anatomy css and tikv temporal openbao parity ([#1113](https://github.com/vibeunion/svadmin/issues/1113)) ([5258962](https://github.com/vibeunion/svadmin/commit/5258962463b98b3cf7c8fc3e13b5b16ed0e26f01))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/charts bumped from ^0.14.0 to ^0.15.0
+  * peerDependencies
+    * @svadmin/ui bumped from >=0.127.0 <0.169.0 to >=0.169.0
+
 ## [0.44.0](https://github.com/vibeunion/svadmin/compare/surface-v0.43.0...surface-v0.44.0) (2026-12-27)
 
 

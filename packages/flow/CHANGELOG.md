@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/vibeunion/svadmin/compare/flow-v0.12.0...flow-v0.13.0) (2026-12-28)
+
+
+### 🚀 Features
+
+* **horizon-63:** retire AI/filter custom CSS, logicalize RTL & add Sigstore/Envoy/S3Lock/OpenUI/MCP prompt firewall ([#1107](https://github.com/vibeunion/svadmin/issues/1107)) ([cafc6ee](https://github.com/vibeunion/svadmin/commit/cafc6ee89e39d0e95b73ee3347109536ff0a3179))
+
 ## [0.12.0](https://github.com/vibeunion/svadmin/compare/flow-v0.11.0...flow-v0.12.0) (2026-12-27)
 
 

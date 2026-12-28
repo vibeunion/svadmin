@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.79.0](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.78.0...create-svadmin-v0.79.0) (2026-12-28)
+
+
+### 🚀 Features
+
+* **horizon-63:** retire AI/filter custom CSS, logicalize RTL & add Sigstore/Envoy/S3Lock/OpenUI/MCP prompt firewall ([#1107](https://github.com/vibeunion/svadmin/issues/1107)) ([cafc6ee](https://github.com/vibeunion/svadmin/commit/cafc6ee89e39d0e95b73ee3347109536ff0a3179))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/mcp bumped to 0.26.0
+    * @svadmin/surface bumped to 0.45.0
+
 ## [0.78.0](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.77.7...create-svadmin-v0.78.0) (2026-12-27)
 
 

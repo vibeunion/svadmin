@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.14.0](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.13.0...ui-enterprise-v0.14.0) (2026-12-28)
+
+
+### 🚀 Features
+
+* **horizon-63:** retire AI/filter custom CSS, logicalize RTL & add Sigstore/Envoy/S3Lock/OpenUI/MCP prompt firewall ([#1107](https://github.com/vibeunion/svadmin/issues/1107)) ([cafc6ee](https://github.com/vibeunion/svadmin/commit/cafc6ee89e39d0e95b73ee3347109536ff0a3179))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/charts bumped to 0.15.0
+    * @svadmin/ui bumped to 0.169.0
+  * peerDependencies
+    * @svadmin/charts bumped from >=0.3.0 <0.15.0 to >=0.15.0
+    * @svadmin/ui bumped from >=0.140.0 <0.169.0 to >=0.169.0
+
 ## [0.13.0](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.12.1...ui-enterprise-v0.13.0) (2026-12-27)
 
 
