@@ -17,6 +17,7 @@
     to12HourDisplay,
     to24HourValue,
   } from './time-picker-utils.js';
+  import { datePickerRecipe } from '../recipes.js';
   import { cn } from '../utils.js';
 
   type NativeProps = Omit<ComponentProps<typeof DateTimeInput>, 'mode' | 'value' | 'onchange'>;
@@ -72,6 +73,7 @@
     ...restProps
   }: TimePickerProps = $props();
 
+  const dpRecipe = datePickerRecipe();
   const i18n = useTranslation();
   const config = useComponentConfig();
   const provided = hasComponentConfig();
@@ -235,7 +237,7 @@
             data-status={resolvedStatus !== 'normal' ? resolvedStatus : undefined}
             data-invalid={restProps.invalid || resolvedStatus === 'error' ? 'true' : undefined}
             data-disabled={disabled ? 'true' : undefined}
-            class={cn("svadmin-date-picker__trigger", open && resolvedVariant !== 'borderless' && resolvedVariant !== 'underlined' && "border-[var(--ring)] bg-card", slotMap.classes.trigger)}
+            class={cn(dpRecipe.trigger, open && resolvedVariant !== 'borderless' && resolvedVariant !== 'underlined' && "border-[var(--ring)] bg-card", slotMap.classes.trigger)}
             style={slotMap.styles.trigger}
           >
             <input

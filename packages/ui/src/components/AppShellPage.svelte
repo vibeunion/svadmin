@@ -101,7 +101,7 @@
 >{resolvedSkipLabel}</a>
 
 <div
-  class={cn('svadmin-app-shell', slotMap.classes.root, className)}
+  class={cn('svadmin-app-shell data-[scroll-owner=main]:h-dvh data-[scroll-owner=main]:overflow-hidden data-[width=narrow]:[--svadmin-shell-max:48rem] data-[width=wide]:[--svadmin-shell-max:92rem] data-[width=full]:[--svadmin-shell-max:none] data-[collapsed=true]:[--svadmin-shell-sidebar-w:var(--svadmin-shell-sidebar-w-collapsed)]', slotMap.classes.root, className)}
   style={slotMap.styles.root}
   data-sidebar={sidebar ? 'true' : undefined}
   data-aside={aside ? 'true' : undefined}

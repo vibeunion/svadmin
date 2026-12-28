@@ -28,6 +28,10 @@ import { renderDaprLancedbRedpandaCorednsWidgetMarkup } from './codegen-dapr-lan
 import { renderClickhouseVitessCockroachRayWidgetMarkup } from './codegen-clickhouse-vitess-cockroach-ray-widgets.js';
 import { renderTikvPulsarDragonflySlurmWidgetMarkup } from './codegen-tikv-pulsar-dragonfly-slurm-widgets.js';
 import { renderCephPinotHarborOpenbaoWidgetMarkup } from './codegen-ceph-pinot-harbor-openbao-widgets.js';
+import { renderEtcdNatsCiliumTemporalWidgetMarkup } from './codegen-etcd-nats-cilium-temporal-widgets.js';
+import { renderArgoCdVitessLinkerdRayWidgetMarkup } from './codegen-argocd-vitess-linkerd-ray-widgets.js';
+import { renderCertmanagerIcebergEnvoyKedaWidgetMarkup } from './codegen-certmanager-iceberg-envoy-keda-widgets.js';
+import { renderEsoFlinkCnpgCrossplaneWidgetMarkup } from './codegen-eso-flink-cnpg-crossplane-widgets.js';
 import { renderSlsaDlqQuotaSearchWidgetMarkup } from './codegen-slsa-dlq-quota-widgets.js';
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
 import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
@@ -90,6 +94,10 @@ export function renderExtendedSurfaceWidgetMarkup(
     renderDaprLancedbRedpandaCorednsWidgetMarkup(widget, innerIndent, title) ??
     renderClickhouseVitessCockroachRayWidgetMarkup(widget, innerIndent, title) ??
     renderTikvPulsarDragonflySlurmWidgetMarkup(widget, innerIndent, title) ??
-    renderCephPinotHarborOpenbaoWidgetMarkup(widget, innerIndent, title)
+    renderCephPinotHarborOpenbaoWidgetMarkup(widget, innerIndent, title) ??
+    renderEtcdNatsCiliumTemporalWidgetMarkup(widget, innerIndent, title) ??
+    renderArgoCdVitessLinkerdRayWidgetMarkup(widget, innerIndent, title) ??
+    renderCertmanagerIcebergEnvoyKedaWidgetMarkup(widget, innerIndent, title) ??
+    renderEsoFlinkCnpgCrossplaneWidgetMarkup(widget, innerIndent, title)
   );
 }

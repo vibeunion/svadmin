@@ -39,7 +39,7 @@
   aria-haspopup="menu"
   aria-expanded={sub?.open ?? false}
   data-slot="dropdown-menu-sub-trigger"
-  class={cn('svadmin-dropdown-item flex w-full items-center justify-between gap-2', className)}
+  class={cn('svadmin-dropdown-item flex w-full items-center justify-between gap-2 data-[inset=true]:ps-8 data-[selected=true]:bg-transparent data-[selected=true]:font-medium data-[selected=true]:text-foreground [&_svg]:size-4 [&_svg]:shrink-0', className)}
   onclick={(e: MouseEvent) => {
     e.stopPropagation();
     if (disabled) return;

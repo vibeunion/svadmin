@@ -29,7 +29,7 @@
 	data-slot="dropdown-menu-item"
 	data-variant={destructive ? "destructive" : "default"}
 	data-inset={inset ? "true" : undefined}
-	class={cn("svadmin-dropdown-item", anatomy?.classes.item, className)}
+	class={cn("svadmin-dropdown-item data-[inset=true]:ps-8 data-[selected=true]:bg-transparent data-[selected=true]:font-medium data-[selected=true]:text-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:hover:bg-[color-mix(in_srgb,var(--destructive)_10%,transparent)] data-[variant=destructive]:focus:bg-[color-mix(in_srgb,var(--destructive)_10%,transparent)] [&_svg]:size-4 [&_svg]:shrink-0", anatomy?.classes.item, className)}
 	style={joinInlineStyles(typeof styleProp === "string" ? styleProp : undefined, anatomy?.styles.item)}
 	{...restProps}
 >

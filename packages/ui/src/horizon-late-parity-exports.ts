@@ -311,3 +311,159 @@ export {
   default as ProFormS3ObjectLockLifecycleRule,
   type ProFormS3ObjectLockLifecycleRuleProps,
 } from './components/pro-form/ProFormS3ObjectLockLifecycleRule.svelte';
+export {
+  DEFAULT_SPIFFE_TRUST_DOMAIN_PRESETS,
+  default as SpiffeTrustDomainFederationInput,
+  inspectSpiffeTrustDomainFederationSpec,
+  type SpiffeTrustDomainFederationInputProps,
+  type SpiffeTrustDomainFederationPosture,
+  type SpiffeTrustDomainInspectResult,
+  type SpiffeTrustDomainPresetOption,
+} from './components/SpiffeTrustDomainFederationInput.svelte';
+export {
+  DEFAULT_KAFKA_TOPIC_RETENTION_ACL_PRESETS,
+  default as KafkaTopicRetentionAclPolicyInput,
+  inspectKafkaTopicRetentionAclPolicySpec,
+  type KafkaTopicRetentionAclInspectResult,
+  type KafkaTopicRetentionAclPolicyInputProps,
+  type KafkaTopicRetentionAclPosture,
+  type KafkaTopicRetentionAclPresetOption,
+} from './components/KafkaTopicRetentionAclPolicyInput.svelte';
+export {
+  DEFAULT_OTEL_TAIL_SAMPLING_PRESETS,
+  default as OtelCollectorTailSamplingRuleInput,
+  inspectOtelCollectorTailSamplingRuleSpec,
+  type OtelCollectorTailSamplingRuleInputProps,
+  type OtelTailSamplingInspectResult,
+  type OtelTailSamplingPosture,
+  type OtelTailSamplingPresetOption,
+} from './components/OtelCollectorTailSamplingRuleInput.svelte';
+export {
+  default as ProFormSpiffeTrustDomainFederation,
+  type ProFormSpiffeTrustDomainFederationProps,
+} from './components/pro-form/ProFormSpiffeTrustDomainFederation.svelte';
+export {
+  default as ProFormKafkaTopicRetentionAclPolicy,
+  type ProFormKafkaTopicRetentionAclPolicyProps,
+} from './components/pro-form/ProFormKafkaTopicRetentionAclPolicy.svelte';
+export {
+  default as ProFormOtelCollectorTailSamplingRule,
+  type ProFormOtelCollectorTailSamplingRuleProps,
+} from './components/pro-form/ProFormOtelCollectorTailSamplingRule.svelte';
+export {
+  DEFAULT_KYVERNO_ADMISSION_POLICY_PRESETS,
+  default as KyvernoClusterAdmissionPolicyInput,
+  inspectKyvernoClusterAdmissionPolicySpec,
+  type KyvernoAdmissionPolicyInspectResult,
+  type KyvernoAdmissionPolicyPosture,
+  type KyvernoAdmissionPolicyPresetOption,
+  type KyvernoClusterAdmissionPolicyInputProps,
+} from './components/KyvernoClusterAdmissionPolicyInput.svelte';
+export {
+  DEFAULT_VALKEY_SLOT_MIGRATION_PRESETS,
+  default as ValkeyClusterSlotMigrationPolicyInput,
+  inspectValkeyClusterSlotMigrationPolicySpec,
+  type ValkeyClusterSlotMigrationPolicyInputProps,
+  type ValkeySlotMigrationInspectResult,
+  type ValkeySlotMigrationPosture,
+  type ValkeySlotMigrationPresetOption,
+} from './components/ValkeyClusterSlotMigrationPolicyInput.svelte';
+export {
+  DEFAULT_PROMETHEUS_CARDINALITY_PRESETS,
+  default as PrometheusRemoteWriteCardinalityRuleInput,
+  inspectPrometheusRemoteWriteCardinalityRuleSpec,
+  type PrometheusCardinalityInspectResult,
+  type PrometheusCardinalityPosture,
+  type PrometheusCardinalityPresetOption,
+  type PrometheusRemoteWriteCardinalityRuleInputProps,
+} from './components/PrometheusRemoteWriteCardinalityRuleInput.svelte';
+export {
+  default as ProFormKyvernoClusterAdmissionPolicy,
+  type ProFormKyvernoClusterAdmissionPolicyProps,
+} from './components/pro-form/ProFormKyvernoClusterAdmissionPolicy.svelte';
+export {
+  default as ProFormValkeyClusterSlotMigrationPolicy,
+  type ProFormValkeyClusterSlotMigrationPolicyProps,
+} from './components/pro-form/ProFormValkeyClusterSlotMigrationPolicy.svelte';
+export {
+  default as ProFormPrometheusRemoteWriteCardinalityRule,
+  type ProFormPrometheusRemoteWriteCardinalityRuleProps,
+} from './components/pro-form/ProFormPrometheusRemoteWriteCardinalityRule.svelte';
+export {
+  DEFAULT_CERT_MANAGER_CLUSTER_ISSUER_PRESETS,
+  default as CertManagerClusterIssuerPolicyInput,
+  inspectCertManagerClusterIssuerPolicySpec,
+  type CertManagerClusterIssuerInspectResult,
+  type CertManagerClusterIssuerPolicyInputProps,
+  type CertManagerClusterIssuerPosture,
+  type CertManagerClusterIssuerPresetOption,
+} from './components/CertManagerClusterIssuerPolicyInput.svelte';
+export {
+  DEFAULT_ICEBERG_SNAPSHOT_COMPACTION_PRESETS,
+  default as IcebergSnapshotCompactionPolicyInput,
+  inspectIcebergSnapshotCompactionPolicySpec,
+  type IcebergSnapshotCompactionInspectResult,
+  type IcebergSnapshotCompactionPolicyInputProps,
+  type IcebergSnapshotCompactionPosture,
+  type IcebergSnapshotCompactionPresetOption,
+} from './components/IcebergSnapshotCompactionPolicyInput.svelte';
+export {
+  DEFAULT_ENVOY_AI_GATEWAY_RATELIMIT_PRESETS,
+  default as EnvoyAiGatewayTokenRateLimitInput,
+  inspectEnvoyAiGatewayTokenRateLimitSpec,
+  type EnvoyAiGatewayRateLimitInspectResult,
+  type EnvoyAiGatewayRateLimitPosture,
+  type EnvoyAiGatewayRateLimitPresetOption,
+  type EnvoyAiGatewayTokenRateLimitInputProps,
+} from './components/EnvoyAiGatewayTokenRateLimitInput.svelte';
+export {
+  default as ProFormCertManagerClusterIssuerPolicy,
+  type ProFormCertManagerClusterIssuerPolicyProps,
+} from './components/pro-form/ProFormCertManagerClusterIssuerPolicy.svelte';
+export {
+  default as ProFormIcebergSnapshotCompactionPolicy,
+  type ProFormIcebergSnapshotCompactionPolicyProps,
+} from './components/pro-form/ProFormIcebergSnapshotCompactionPolicy.svelte';
+export {
+  default as ProFormEnvoyAiGatewayTokenRateLimit,
+  type ProFormEnvoyAiGatewayTokenRateLimitProps,
+} from './components/pro-form/ProFormEnvoyAiGatewayTokenRateLimit.svelte';
+export {
+  DEFAULT_EXTERNAL_SECRETS_CLUSTER_STORE_PRESETS,
+  default as ExternalSecretsClusterStorePolicyInput,
+  inspectExternalSecretsClusterStorePolicySpec,
+  type ExternalSecretsClusterStoreInspectResult,
+  type ExternalSecretsClusterStorePolicyInputProps,
+  type ExternalSecretsClusterStorePosture,
+  type ExternalSecretsClusterStorePresetOption,
+} from './components/ExternalSecretsClusterStorePolicyInput.svelte';
+export {
+  DEFAULT_FLINK_CHECKPOINT_STATE_PRESETS,
+  default as FlinkCheckpointStatePolicyInput,
+  inspectFlinkCheckpointStatePolicySpec,
+  type FlinkCheckpointStateInspectResult,
+  type FlinkCheckpointStatePolicyInputProps,
+  type FlinkCheckpointStatePosture,
+  type FlinkCheckpointStatePresetOption,
+} from './components/FlinkCheckpointStatePolicyInput.svelte';
+export {
+  DEFAULT_CNPG_CLUSTER_WAL_QUORUM_PRESETS,
+  default as CnpgClusterWalQuorumPolicyInput,
+  inspectCnpgClusterWalQuorumPolicySpec,
+  type CnpgClusterWalQuorumInspectResult,
+  type CnpgClusterWalQuorumPolicyInputProps,
+  type CnpgClusterWalQuorumPosture,
+  type CnpgClusterWalQuorumPresetOption,
+} from './components/CnpgClusterWalQuorumPolicyInput.svelte';
+export {
+  default as ProFormExternalSecretsClusterStorePolicy,
+  type ProFormExternalSecretsClusterStorePolicyProps,
+} from './components/pro-form/ProFormExternalSecretsClusterStorePolicy.svelte';
+export {
+  default as ProFormFlinkCheckpointStatePolicy,
+  type ProFormFlinkCheckpointStatePolicyProps,
+} from './components/pro-form/ProFormFlinkCheckpointStatePolicy.svelte';
+export {
+  default as ProFormCnpgClusterWalQuorumPolicy,
+  type ProFormCnpgClusterWalQuorumPolicyProps,
+} from './components/pro-form/ProFormCnpgClusterWalQuorumPolicy.svelte';

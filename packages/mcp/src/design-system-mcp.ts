@@ -13,6 +13,7 @@ import {
   HORIZON_DEMO_TEMPLATES,
   HORIZON_SEMANTIC_GUIDANCE,
 } from './design-system-horizon-catalog';
+import { HORIZON_V64_COMPONENT_CATALOG } from './design-system-horizon-v64-catalog';
 
 export type DesignComponentCategory =
   | 'shell-layout'
@@ -309,12 +310,16 @@ const CURATED_DESIGN_COMPONENT_CATALOG: readonly DesignComponentSpec[] = [
 const CURATED_COMPONENT_NAMES = new Set(
   CURATED_DESIGN_COMPONENT_CATALOG.map((spec) => spec.name.toLowerCase()),
 );
+const ALL_HORIZON_CATALOG: readonly DesignComponentSpec[] = [
+  ...HORIZON_COMPONENT_CATALOG,
+  ...HORIZON_V64_COMPONENT_CATALOG,
+];
 const HORIZON_COMPONENT_NAMES = new Set(
-  HORIZON_COMPONENT_CATALOG.map((spec) => spec.name.toLowerCase()),
+  ALL_HORIZON_CATALOG.map((spec) => spec.name.toLowerCase()),
 );
 
 export const DESIGN_COMPONENT_CATALOG: readonly DesignComponentSpec[] = [
-  ...HORIZON_COMPONENT_CATALOG,
+  ...ALL_HORIZON_CATALOG,
   ...CURATED_DESIGN_COMPONENT_CATALOG.filter(
     (spec) => !HORIZON_COMPONENT_NAMES.has(spec.name.toLowerCase()),
   ),

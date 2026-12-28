@@ -331,13 +331,13 @@
     {/if}
     {#if showBreadcrumbs && breadcrumbRender !== false}
       {#if typeof breadcrumbRender === 'function'}
-        <div class="max-sm:[display:none] sm:flex min-w-0" data-svadmin-header-breadcrumbs>{@render breadcrumbRender({ path: getPath() })}</div>
+        <div class="max-sm:hidden flex min-w-0" data-svadmin-header-breadcrumbs>{@render breadcrumbRender({ path: getPath() })}</div>
       {:else if CustomBreadcrumbs}
-        <div class="max-sm:[display:none] sm:flex min-w-0">
+        <div class="max-sm:hidden flex min-w-0">
           <CustomBreadcrumbs />
         </div>
       {:else}
-        <div class="max-sm:[display:none] sm:flex min-w-0">
+        <div class="max-sm:hidden flex min-w-0">
           <Breadcrumbs {menu} />
         </div>
       {/if}
@@ -369,10 +369,10 @@
     {/if}
 
     {#if showSearch && onSearchClick}
-      <Button variant="outline" size="sm" onclick={onSearchClick} aria-label={i18n.t('common.search')} class="svadmin-header-search gap-2 text-muted-foreground px-2 sm:px-3">
+      <Button variant="outline" size="sm" onclick={onSearchClick} aria-label={i18n.t('common.search')} class="svadmin-header-search gap-2 text-muted-foreground px-2 sm:px-3 [[class*=layout-clean-flat]_[data-svadmin-topbar]_&]:bg-card [[class*=layout-clean-flat]_[data-svadmin-topbar]_&]:text-muted-foreground [[class*=layout-clean-flat]_[data-svadmin-topbar]_&]:shadow-none [[class*=layout-clean-flat][data-theme=default]_[data-svadmin-topbar]_&]:min-w-0 md:[[class*=layout-clean-flat][data-theme=default]_[data-svadmin-topbar]_&]:min-w-40 [[class*=layout-clean-flat][data-theme=default]_[data-svadmin-topbar]_&]:rounded-[var(--radius)] [[class*=layout-clean-flat][data-theme=default]_[data-svadmin-topbar]_&]:border-border [[class*=layout-clean-flat][data-theme=default]_[data-svadmin-topbar]_&]:bg-muted">
         <Search class="h-3.5 w-3.5" />
-        <span class="max-sm:hidden text-xs">{i18n.t('common.search')}</span>
-        <kbd class="sm:inline-flex max-sm:hidden shrink-0 whitespace-nowrap items-center gap-0.5 rounded border bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium font-mono text-muted-foreground">
+        <span class="svadmin-show-sm-inline max-sm:hidden inline text-xs">{i18n.t('common.search')}</span>
+        <kbd class="svadmin-show-sm-inline-flex max-sm:hidden inline-flex shrink-0 whitespace-nowrap items-center gap-0.5 rounded border bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium font-mono text-muted-foreground">
           <span class="text-xs">⌘</span>K
         </kbd>
       </Button>
@@ -442,7 +442,7 @@
     {/if}
 
     {#if showFullscreen}
-      <span class="sm:inline-flex max-sm:hidden">
+      <span class="svadmin-show-sm-inline-flex max-sm:hidden inline-flex">
         <FullscreenButton />
       </span>
     {/if}

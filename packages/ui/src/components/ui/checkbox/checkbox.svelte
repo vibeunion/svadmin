@@ -124,7 +124,7 @@
 		{#snippet children({ checked, indeterminate })}
 			<div
 				data-slot="checkbox-indicator"
-				class={cn("svadmin-checkbox-indicator", slotMap.classes.indicator)}
+				class={cn("svadmin-checkbox-indicator grid place-content-center text-current", slotMap.classes.indicator)}
 				style={slotMap.styles.indicator}
 			>
 				{#if checked}

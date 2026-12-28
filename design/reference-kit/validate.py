@@ -355,20 +355,27 @@ def validate_sources(contract: dict, root: Path) -> None:
         require(binding(status, 'variants', 'status', name, 'root') ==
                 f'[--svadmin-status-color:var({mappings["colors"][name]})]',
                 f'colors.{name}', '状态 recipe 绑定漂移')
-    badge = css_rule(css, ':is([data-slot="badge"], .svadmin-badge).svadmin-badge', within=('@layer components',))
+    badge_recipe = declaration(recipes, 'badgeRecipeStyles', recipe=True)
+    badge_root = set(binding(badge_recipe, 'base').split())
     card_recipe = declaration(recipes, 'cardRecipeStyles', recipe=True)
     card_root = set(binding(card_recipe, 'slots', 'root').split())
     spacing_classes = {'gap-1': '0.25rem', 'gap-3': '0.75rem', 'gap-4': '1rem', 'gap-5': '1.25rem'}
-    font_size_classes = {'text-xs': '0.75rem', 'text-sm': '0.875rem'}
+    font_size_classes = {
+        'text-xs': '0.75rem',
+        'text-[length:var(--svadmin-badge-font-size,0.75rem)]': '0.75rem',
+        'text-sm': '0.875rem',
+    }
+    badge_gaps = {spacing_classes[token] for token in badge_root & spacing_classes.keys()}
+    badge_font_sizes = {font_size_classes[token] for token in badge_root & font_size_classes.keys()}
     card_gaps = {spacing_classes[token] for token in card_root & spacing_classes.keys()}
     card_font_sizes = {font_size_classes[token] for token in card_root & font_size_classes.keys()}
-    require(badge.get('gap') == mappings['spacing']['xs'], 'spacing.xs', '契约与源码尺度不一致')
+    require(badge_gaps == {mappings['spacing']['xs']}, 'spacing.xs', '契约与源码尺度不一致')
     require(card_gaps == {mappings['spacing']['md']}, 'spacing.md', '契约与源码尺度不一致')
     classes = binding(surface, 'slots', 'state').split()
     bindings = [item for item in classes if item.startswith('[--svadmin-metric-state-padding:')]
     require(bindings == [f'[--svadmin-metric-state-padding:{mappings["spacing"]["lg"]}]'],
             'spacing.lg', '契约与源码尺度不一致')
-    require(badge.get('font-size') == mappings['fontSizes']['compact'],
+    require(badge_font_sizes == {mappings['fontSizes']['compact']},
             'fontSizes.compact', '契约与源码字号不一致')
     require(card_font_sizes == {mappings['fontSizes']['body']},
             'fontSizes.body', '契约与源码字号不一致')

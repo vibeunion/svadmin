@@ -26,7 +26,7 @@
 	<ContextMenuPrimitive.Content
 		bind:ref
 		data-watermark-inherit={watermarkOverlayStyle ? "true" : undefined}
-		class={cn("svadmin-context-menu-content relative", className)}
+		class={cn("svadmin-context-menu-content relative shadow-[var(--svadmin-shadow-popup,var(--svadmin-shadow-overlay,var(--shadow-overlay)))]", className)}
 		{...restProps}
 	>
 		{@render children?.()}

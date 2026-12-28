@@ -144,7 +144,7 @@
 	data-loading={loading || pendingBeforeChange ? "true" : undefined}
 	data-with-text={checkedText || uncheckedText ? "true" : undefined}
 	disabled={inactive}
-	class={cn("svadmin-switch", (checkedText || uncheckedText) && "w-auto min-w-[var(--svadmin-switch-width)] px-0.5", slotMap.classes.root, className)}
+	class={cn("svadmin-switch touch-manipulation [-webkit-tap-highlight-color:transparent]", (checkedText || uncheckedText) && "w-auto min-w-[var(--svadmin-switch-width)] px-0.5", slotMap.classes.root, className)}
 	style={slotMap.styles.root}
 	onclick={toggle}
 	{...restProps}

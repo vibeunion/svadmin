@@ -219,7 +219,7 @@
 		data-slot="dropdown-menu-content"
 		data-css-anchor-active={cssAnchorSupported ? "true" : undefined}
 		data-motion={configProvided && config.motion === false ? "reduced" : undefined}
-		class={cn("svadmin-dropdown-content absolute z-50 mt-1 min-w-32 overflow-hidden rounded-[var(--radius)] border border-[var(--svadmin-fill-3,var(--border))] bg-popover py-1 text-popover-foreground shadow-[var(--svadmin-shadow-popup,var(--svadmin-shadow-overlay))]", align === "start" ? "svadmin-dropdown-align-start start-0" : align === "end" ? "svadmin-dropdown-align-end end-0" : `svadmin-dropdown-align-${align}`, rootAnatomy?.classes.content, localAnatomy.classes.content, className)}
+		class={cn("svadmin-dropdown-content absolute z-50 mt-1 animate-[svadmin-overlay-enter_var(--svadmin-duration-1,100ms)_var(--svadmin-easing-standard,ease)] motion-reduce:animate-none min-w-32 overflow-hidden rounded-[var(--radius)] border border-[var(--svadmin-fill-3,var(--border))] bg-popover py-1 text-popover-foreground shadow-[var(--svadmin-shadow-popup,var(--svadmin-shadow-overlay))]", align === "start" ? "svadmin-dropdown-align-start start-0" : align === "end" ? "svadmin-dropdown-align-end end-0" : `svadmin-dropdown-align-${align}`, rootAnatomy?.classes.content, localAnatomy.classes.content, className)}
 		style={joinInlineStyles(resolvedMaxHeight ? `max-height:${resolvedMaxHeight};overflow-y:auto` : undefined, typeof styleProp === "string" ? styleProp : undefined, rootAnatomy?.styles.content, localAnatomy.styles.content)}
 		{...restProps}
 		onkeydown={handleMenuKeydown}

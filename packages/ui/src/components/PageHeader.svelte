@@ -78,7 +78,7 @@
   );
 </script>
 
-<div class={cn('svadmin-page-header min-w-0', slotMap.classes.root, className)} data-size={resolvedSize} style={slotMap.styles.root}>
+<div class={cn('svadmin-page-header min-w-0 [--svadmin-page-header-gap:var(--svadmin-space-2)]', slotMap.classes.root, className)} data-size={resolvedSize} style={slotMap.styles.root}>
   {#if breadcrumb}
     <div class="mb-4 leading-normal">
       {@render breadcrumb()}

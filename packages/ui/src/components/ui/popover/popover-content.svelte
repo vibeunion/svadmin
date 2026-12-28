@@ -185,7 +185,7 @@
 			data-css-anchor-active={cssAnchorSupported && anchor ? "true" : undefined}
 			data-watermark-inherit={watermarkOverlayStyle ? "true" : undefined}
 			style={joinInlineStyles(resolvedZIndexStyle, dualMaxHeightVar, cssAnchorPopupStyle, typeof styleProp === "string" ? styleProp : undefined, rootAnatomy?.styles.content, localAnatomy.styles.content)}
-			class={cn("svadmin-popover-content relative z-[calc(var(--svadmin-z-index-popup,1001)+50)] w-72 rounded-[var(--radius)] border border-border bg-popover px-4 py-3 text-popover-foreground shadow-[var(--svadmin-shadow-popup,var(--svadmin-shadow-overlay))] outline-none data-[state=closed]:scale-95 data-[state=closed]:opacity-0", rootAnatomy?.classes.content, localAnatomy.classes.content, className)}
+			class={cn("svadmin-popover-content relative z-[calc(var(--svadmin-z-index-popup,1001)+50)] animate-[svadmin-overlay-enter_var(--svadmin-duration-1,100ms)_var(--svadmin-easing-standard,ease)] motion-reduce:animate-none w-72 rounded-[var(--radius)] border border-border bg-popover px-4 py-3 text-popover-foreground shadow-[var(--svadmin-shadow-popup,var(--svadmin-shadow-overlay))] outline-none data-[state=closed]:scale-95 data-[state=closed]:opacity-0", rootAnatomy?.classes.content, localAnatomy.classes.content, className)}
 			onmouseenter={handleMouseEnter}
 			onmouseleave={handleMouseLeave}
 			onfocusin={handleFocusIn}

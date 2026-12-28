@@ -143,7 +143,7 @@
       </Sheet.Content>
     </Sheet.Root>
   {:else if advanced && advancedOpen}
-    <div id={advancedPanelId} role="region" aria-label={resolvedAdvancedLabel} class="svadmin-filter-toolbar-advanced" aria-hidden="false">
+    <div id={advancedPanelId} role="region" aria-label={resolvedAdvancedLabel} class="svadmin-filter-toolbar-advanced min-w-0" aria-hidden="false">
       {@render advanced()}
     </div>
   {/if}

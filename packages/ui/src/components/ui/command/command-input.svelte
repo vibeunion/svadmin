@@ -15,6 +15,6 @@
 	bind:value
 	data-slot="command-input"
 	data-cmdk-input=""
-	class={cn("svadmin-command-input", className)}
+	class={cn("svadmin-command-input w-full border-0 bg-transparent text-sm text-inherit outline-none", className)}
 	{...restProps}
 />
