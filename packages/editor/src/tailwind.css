@@ -1,3 +1,2 @@
-@layer theme, base, components, utilities;
-@import "./styles/editor.css";
+@layer theme, base, components, utilities; @import "./styles/editor.css";
 @source "./components"; @custom-variant dark (&:where(.dark, .dark *, [data-color-scheme="dark"], [data-color-scheme="dark"] *)); @theme { --animate-svadmin-menu-in: svadmin-menu-in var(--svadmin-motion-fast, 150ms) var(--svadmin-motion-easing, cubic-bezier(0.16, 1, 0.3, 1)); --animate-svadmin-fade-in: svadmin-fade-in var(--svadmin-motion-fast, 120ms) var(--svadmin-motion-easing, ease-out); }

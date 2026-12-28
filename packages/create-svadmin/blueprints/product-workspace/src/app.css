@@ -1,3 +1,2 @@
-@import "tailwindcss";
-@import "@svadmin/ui/tailwind.css";
+@import "tailwindcss"; @import "@svadmin/ui/tailwind.css";
 @layer base { body { margin: 0; background: var(--svadmin-bg-layout, var(--background)); color: var(--foreground); } }

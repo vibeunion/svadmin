@@ -589,5 +589,69 @@ export function summarizeH54EnterpriseWidget(
     };
   }
 
+  if (w.type === 'ceph-placement-group-scrub-card') {
+    const pools = Array.isArray(p['pools']) ? p['pools'] : [];
+    const parts = pools
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['poolPlacementGroup'] ?? '')} (deg ${String(it['degradedObjects'] ?? 0)} · osd ${String(it['osdNearfullPct'] ?? 0)}%)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'pinot-realtime-ingestion-lag-card') {
+    const tables = Array.isArray(p['tables']) ? p['tables'] : [];
+    const parts = tables
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['tablePartitionGroup'] ?? '')} (lag ${String(it['offsetLagRecords'] ?? 0)} · commit ${String(it['segmentCommitMs'] ?? 0)}ms)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'harbor-artifact-vulnerability-gate-card') {
+    const artifacts = Array.isArray(p['artifacts']) ? p['artifacts'] : [];
+    const parts = artifacts
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['repositoryDigest'] ?? '')} (crit ${String(it['criticalCveCount'] ?? 0)} · signed ${String(it['cosignSigned'] ?? false)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'openbao-pki-cert-rotation-card') {
+    const issuers = Array.isArray(p['issuers']) ? p['issuers'] : [];
+    const parts = issuers
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['pkiMountIssuer'] ?? '')} (rem ${String(it['issuerDaysRemaining'] ?? 0)}d · crl ${String(it['crlAgeMinutes'] ?? 0)}m)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }

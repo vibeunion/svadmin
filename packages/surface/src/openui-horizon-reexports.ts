@@ -91,3 +91,5 @@ export * from './clickhouse-vitess-cockroach-ray-definitions.js';
 export * from './openui-clickhouse-vitess-cockroach-ray-stdlib.js';
 export * from './tikv-pulsar-dragonfly-slurm-definitions.js';
 export * from './openui-tikv-pulsar-dragonfly-slurm-stdlib.js';
+export * from './ceph-pinot-harbor-openbao-definitions.js';
+export * from './openui-ceph-pinot-harbor-openbao-stdlib.js';

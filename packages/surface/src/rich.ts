@@ -58,6 +58,7 @@ import MeilisearchModalKedaStepcaSurfaceWidget from './components/MeilisearchMod
 import DaprLancedbRedpandaCorednsSurfaceWidget from './components/DaprLancedbRedpandaCorednsSurfaceWidget.svelte';
 import ClickhouseVitessCockroachRaySurfaceWidget from './components/ClickhouseVitessCockroachRaySurfaceWidget.svelte';
 import TikvPulsarDragonflySlurmSurfaceWidget from './components/TikvPulsarDragonflySlurmSurfaceWidget.svelte';
+import CephPinotHarborOpenbaoSurfaceWidget from './components/CephPinotHarborOpenbaoSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -106,6 +107,7 @@ import { meilisearchModalKedaStepcaWidgetDefinitions } from './meilisearch-modal
 import { daprLancedbRedpandaCorednsWidgetDefinitions } from './dapr-lancedb-redpanda-coredns-definitions.js';
 import { clickhouseVitessCockroachRayWidgetDefinitions } from './clickhouse-vitess-cockroach-ray-definitions.js';
 import { tikvPulsarDragonflySlurmWidgetDefinitions } from './tikv-pulsar-dragonfly-slurm-definitions.js';
+import { cephPinotHarborOpenbaoWidgetDefinitions } from './ceph-pinot-harbor-openbao-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -362,6 +364,9 @@ export function createRichSurfaceCatalog(
   }
   for (const tpds of tikvPulsarDragonflySlurmWidgetDefinitions) {
     components.set(tpds.type, TikvPulsarDragonflySlurmSurfaceWidget);
+  }
+  for (const cpho of cephPinotHarborOpenbaoWidgetDefinitions) {
+    components.set(cpho.type, CephPinotHarborOpenbaoSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

@@ -49,4 +49,21 @@ describe('ai-elements dist cleanup', () => {
       await rm(directory, { recursive: true, force: true });
     }
   });
+
+  test('normalizes relative TypeScript @source paths in dist/tailwind.css to compiled .js files', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'svadmin-ai-elements-tailwind-'));
+    try {
+      await writeFile(
+        join(directory, 'tailwind.css'),
+        '@source "./components"; @source "./markdown-stream-stabilizer.ts";\n',
+        'utf8',
+      );
+      await cleanDist(directory);
+      expect(await readFile(join(directory, 'tailwind.css'), 'utf8')).toBe(
+        '@source "./components"; @source "./markdown-stream-stabilizer.js";\n',
+      );
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
 });

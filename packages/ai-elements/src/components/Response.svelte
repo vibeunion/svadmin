@@ -85,6 +85,8 @@
     ...rest
   }: ResponseProps = $props();
 
+  const AI_MARKDOWN_CLASSES =
+    'svadmin-ai__markdown leading-[1.65] wrap-anywhere [&_p]:my-2 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_pre]:m-0 [&_pre]:overflow-x-auto [&_pre]:p-3 [&_code]:font-mono [&_code]:text-[0.875em] [&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-muted [&_:not(pre)>code]:px-1.5 [&_:not(pre)>code]:py-0.5 [&_strong]:font-[650]';
   const markdownProcessor = createIncrementalMarkdownProcessor();
   const registeredLiveBridge = $derived(getDefaultOpenUISurfaceRenderer());
   const shouldRenderCompletedOpenUI = $derived(
@@ -124,12 +126,12 @@
   const stabilizedMathSegments = $derived.by(() => {
     if (!streaming) return null;
     if (!stabilizedCommittedMarkdown.includes('data-math-pending="true"')) return null;
-    const pattern = /(<div class="svadmin-math-block" data-math-pending="true">[\s\S]*?<\/div>|<span class="svadmin-math-inline" data-math-pending="true">[\s\S]*?<\/span>)/gu;
+    const pattern = /(<div class="svadmin-math-block[^"]*" data-math-pending="true">[\s\S]*?<\/div>|<span class="svadmin-math-inline[^"]*" data-math-pending="true">[\s\S]*?<\/span>)/gu;
     return stabilizedCommittedMarkdown
       .split(pattern)
       .filter((part) => part.length > 0)
       .map((part) =>
-        part.startsWith('<div class="svadmin-math-block"') || part.startsWith('<span class="svadmin-math-inline"')
+        part.startsWith('<div class="svadmin-math-block') || part.startsWith('<span class="svadmin-math-inline')
           ? { kind: 'math' as const, html: part, text: '' }
           : { kind: 'markdown' as const, html: '', text: part },
       );
@@ -188,7 +190,7 @@
       protectCurrencyMath,
       ...(completeIncompleteSyntax === undefined ? {} : { completeIncompleteSyntax }),
     })}
-    class={cn('svadmin-ai__markdown', className)}
+    class={cn(AI_MARKDOWN_CLASSES, className)}
     mode={segmentStreaming ? 'streaming' : 'static'}
     isAnimating={segmentStreaming}
     caret="block"
@@ -291,7 +293,7 @@
         {...rest}
         {...contextBinding}
         content={markdownProcessor.process(seg.text, { streaming: false, escapeHtml: true, incremental, protectCurrencyMath })}
-        class={cn('svadmin-ai__markdown', className)}
+        class={cn(AI_MARKDOWN_CLASSES, className)}
         mode="static"
         isAnimating={false}
         caret="block"
@@ -312,7 +314,7 @@
         {...rest}
         {...contextBinding}
         content={markdownProcessor.process(seg.text, { streaming: false, escapeHtml: true, incremental, protectCurrencyMath })}
-        class={cn('svadmin-ai__markdown', className)}
+        class={cn(AI_MARKDOWN_CLASSES, className)}
         mode="static"
         isAnimating={false}
         caret="block"
@@ -344,7 +346,7 @@
               protectCurrencyMath,
               ...(completeIncompleteSyntax === undefined ? {} : { completeIncompleteSyntax }),
             })}
-            class={cn('svadmin-ai__markdown', className)}
+            class={cn(AI_MARKDOWN_CLASSES, className)}
             mode={streaming ? 'streaming' : 'static'}
             isAnimating={streaming && !pendingFence}
             caret="block"
@@ -360,7 +362,7 @@
         {...rest}
         {...contextBinding}
         content={responseText}
-        class={cn('svadmin-ai__markdown', className)}
+        class={cn(AI_MARKDOWN_CLASSES, className)}
         mode={streaming ? 'streaming' : 'static'}
         isAnimating={streaming && !pendingFence}
         caret="block"

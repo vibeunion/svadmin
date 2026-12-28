@@ -1,2 +1,1 @@
-@layer components {
-  .kit-table-scroll > .svadmin-table-container { overflow: visible; } .kit-table-scroll:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; } }
+@layer components { .kit-table-scroll > .svadmin-table-container { overflow: visible; } .kit-table-scroll:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; } }

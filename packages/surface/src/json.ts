@@ -30,7 +30,10 @@ function primitiveIssue(candidate: unknown, path: readonly (string | number)[]):
   return { path, message: 'Value must be JSON serializable' };
 }
 
-export function jsonValueIssue(input: unknown): JsonValueIssue | null {
+export function jsonValueIssue(
+  input: unknown,
+  maxJsonNodes: number = SURFACE_LIMITS.maxJsonNodes,
+): JsonValueIssue | null {
   const ancestors = new WeakSet<object>();
   type VisitFrame = {
     readonly kind: 'visit';
@@ -53,7 +56,7 @@ export function jsonValueIssue(input: unknown): JsonValueIssue | null {
 
       const { candidate, path, depth } = frame;
       visitedNodes += 1;
-      if (visitedNodes > SURFACE_LIMITS.maxJsonNodes) {
+      if (visitedNodes > maxJsonNodes) {
         return { path, message: 'JSON value exceeds the supported node count' };
       }
       if (depth > SURFACE_LIMITS.maxJsonDepth) {
@@ -75,7 +78,7 @@ export function jsonValueIssue(input: unknown): JsonValueIssue | null {
       pending.push({ kind: 'leave', candidate });
 
       if (Array.isArray(candidate)) {
-        if (candidate.length + visitedNodes > SURFACE_LIMITS.maxJsonNodes) {
+        if (candidate.length + visitedNodes > maxJsonNodes) {
           return { path, message: 'JSON value exceeds the supported node count' };
         }
         for (const key of Reflect.ownKeys(candidate)) {

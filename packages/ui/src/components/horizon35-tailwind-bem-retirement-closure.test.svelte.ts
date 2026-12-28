@@ -33,8 +33,8 @@ describe('Horizon-35 Lane 1: Bespoke .svadmin-ai__* BEM Custom CSS Retirement (1
     expect(aiComponentsCss).toContain('@layer components');
     expect(aiComponentsCss).not.toMatch(RETIRED_AI_BEM_RE);
     expect(aiComponentsCss).not.toMatch(HEX_OR_RGB_RE);
-    // Retains dynamic Markdown prose & XYFlow third-party bridge rules
-    expect(aiComponentsCss).toContain('.svadmin-ai__markdown');
+    // .svadmin-ai__markdown prose rules retired to AI_MARKDOWN_CLASSES utilities in Horizon-63; retains XYFlow third-party bridge rules
+    expect(aiComponentsCss).not.toContain('.svadmin-ai__markdown');
     expect(aiComponentsCss).toContain('.svadmin-ai-canvas.svelte-flow');
 
     const aiCompDir = resolve(REPO_ROOT, 'packages/ai-elements/src/components');

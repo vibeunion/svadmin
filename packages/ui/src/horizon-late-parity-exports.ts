@@ -272,3 +272,42 @@ export {
   default as ProFormPostgresLogicalReplicationSlot,
   type ProFormPostgresLogicalReplicationSlotProps,
 } from './components/pro-form/ProFormPostgresLogicalReplicationSlot.svelte';
+export {
+  DEFAULT_SIGSTORE_COSIGN_POLICY_PRESETS,
+  default as SigstoreCosignVerificationPolicyInput,
+  inspectSigstoreCosignVerificationPolicySpec,
+  type SigstoreCosignPolicyInspectResult,
+  type SigstoreCosignPolicyPosture,
+  type SigstoreCosignPolicyPresetOption,
+  type SigstoreCosignVerificationPolicyInputProps,
+} from './components/SigstoreCosignVerificationPolicyInput.svelte';
+export {
+  DEFAULT_ENVOY_CIRCUIT_BREAKER_PRESETS,
+  default as EnvoyCircuitBreakerOutlierInput,
+  inspectEnvoyCircuitBreakerOutlierSpec,
+  type EnvoyCircuitBreakerInspectResult,
+  type EnvoyCircuitBreakerOutlierInputProps,
+  type EnvoyCircuitBreakerPosture,
+  type EnvoyCircuitBreakerPresetOption,
+} from './components/EnvoyCircuitBreakerOutlierInput.svelte';
+export {
+  DEFAULT_S3_OBJECT_LOCK_LIFECYCLE_PRESETS,
+  default as S3ObjectLockLifecycleRuleInput,
+  inspectS3ObjectLockLifecycleRuleSpec,
+  type S3ObjectLockLifecycleInspectResult,
+  type S3ObjectLockLifecyclePosture,
+  type S3ObjectLockLifecyclePresetOption,
+  type S3ObjectLockLifecycleRuleInputProps,
+} from './components/S3ObjectLockLifecycleRuleInput.svelte';
+export {
+  default as ProFormSigstoreCosignVerificationPolicy,
+  type ProFormSigstoreCosignVerificationPolicyProps,
+} from './components/pro-form/ProFormSigstoreCosignVerificationPolicy.svelte';
+export {
+  default as ProFormEnvoyCircuitBreakerOutlier,
+  type ProFormEnvoyCircuitBreakerOutlierProps,
+} from './components/pro-form/ProFormEnvoyCircuitBreakerOutlier.svelte';
+export {
+  default as ProFormS3ObjectLockLifecycleRule,
+  type ProFormS3ObjectLockLifecycleRuleProps,
+} from './components/pro-form/ProFormS3ObjectLockLifecycleRule.svelte';

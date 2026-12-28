@@ -16,7 +16,8 @@ export const SURFACE_AGENT_RESPONSE_SCHEMA_VERSION = 'surface-agent/v2' as const
 export const SURFACE_AGENT_LIMITS = {
   maxInputCharacters: 262_144,
   maxRequestCharacters: 16_384,
-  maxContractCharacters: 524_288,
+  maxContractCharacters: 1_048_576,
+  maxContractJsonNodes: 131_072,
 } as const;
 
 export interface SurfaceCatalogManifest {
@@ -40,7 +41,7 @@ export function surfaceSchemaToJson(schema: TSchema): JsonObject {
   let nodes = 0;
   function visit(value: unknown, depth: number): JsonValue {
     nodes += 1;
-    if (nodes > SURFACE_LIMITS.maxJsonNodes || depth > SURFACE_LIMITS.maxJsonDepth) {
+    if (nodes > SURFACE_AGENT_LIMITS.maxContractJsonNodes || depth > SURFACE_LIMITS.maxJsonDepth) {
       throw new Error('Surface schema exceeds the supported size');
     }
     if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
@@ -150,7 +151,10 @@ export function createSurfaceCatalogManifest(catalog: SurfaceCatalog): SurfaceCa
     catalogVersion: catalog.version,
     widgets,
   };
-  if (jsonValueIssue(manifest) || JSON.stringify(manifest).length > SURFACE_AGENT_LIMITS.maxContractCharacters) {
+  if (
+    jsonValueIssue(manifest, SURFACE_AGENT_LIMITS.maxContractJsonNodes)
+    || JSON.stringify(manifest).length > SURFACE_AGENT_LIMITS.maxContractCharacters
+  ) {
     throw new Error('Surface catalog manifest exceeds the JSON contract limits');
   }
   return manifest;
