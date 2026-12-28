@@ -598,7 +598,7 @@
           data-variant={resolvedVariant}
           data-status={status}
           class={cn(
-            'svadmin-rich-select__trigger group/trigger [:is(.svadmin-compact-density,[data-svadmin-density=compact])_&]:min-h-[var(--svadmin-control-h-sm)] [:is(.svadmin-comfortable-density,[data-svadmin-density=comfortable])_&]:min-h-[calc(var(--svadmin-control-h)+0.25rem)] flex min-h-8 w-full items-center justify-between gap-1.5 rounded-[2px] border px-2.5 py-1 text-sm text-foreground transition-colors cursor-pointer focus-within:border-[var(--ring)] focus-within:bg-card focus-visible:border-[var(--ring)] focus-visible:bg-card focus-visible:outline-none',
+            'svadmin-rich-select__trigger group/trigger [&_svg.lucide]:stroke-[length:var(--svadmin-icon-stroke-width,1.6)] [:is(.svadmin-compact-density,[data-svadmin-density=compact])_&]:min-h-[var(--svadmin-control-h-sm)] [:is(.svadmin-comfortable-density,[data-svadmin-density=comfortable])_&]:min-h-[calc(var(--svadmin-control-h)+0.25rem)] flex min-h-8 w-full items-center justify-between gap-1.5 rounded-[2px] border px-2.5 py-1 text-sm text-foreground transition-colors cursor-pointer focus-within:border-[var(--ring)] focus-within:bg-card focus-visible:border-[var(--ring)] focus-visible:bg-card focus-visible:outline-none',
             resolvedVariant === 'outlined'
               ? 'border-input bg-card'
               : resolvedVariant === 'borderless'

@@ -525,5 +525,69 @@ export function summarizeH65EnterpriseWidget(
     };
   }
 
+  if (w.type === 'karpenter-nodepool-disruption-budget-card') {
+    const nodepools = Array.isArray(p['nodepools']) ? p['nodepools'] : [];
+    const parts = nodepools
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['clusterNodepoolInstanceFamily'] ?? '')} (underutil ${String(it['underutilizedNodesPct'] ?? 0)}% · pdbBlock ${String(it['pdbBlockedEvictionsCount'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'thanos-compactor-block-downsample-card') {
+    const buckets = Array.isArray(p['buckets']) ? p['buckets'] : [];
+    const parts = buckets
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['bucketTenantCompactorShard'] ?? '')} (rawBlocks ${String(it['pendingRawBlocksCount'] ?? 0)} · lag ${String(it['downsampleLagHours'] ?? 0)}h)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'openfga-zanzibar-tuple-check-latency-card') {
+    const stores = Array.isArray(p['stores']) ? p['stores'] : [];
+    const parts = stores
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['storeAuthorizationModelRelation'] ?? '')} (checkP99 ${String(it['checkLatencyP99Ms'] ?? 0)}ms · hops ${String(it['maxGraphResolutionHops'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'deltalake-liquid-clustering-vacuum-card') {
+    const tables = Array.isArray(p['tables']) ? p['tables'] : [];
+    const parts = tables
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['catalogSchemaDeltaTable'] ?? '')} (unclustered ${String(it['unclusteredDataPct'] ?? 0)}% · dvBloat ${String(it['deletionVectorBloatPct'] ?? 0)}%)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }

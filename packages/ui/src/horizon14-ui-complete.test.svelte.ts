@@ -148,7 +148,6 @@ describe('Horizon-14 h14-1: semantic anatomy closure and Modal blur classNames m
 
 describe('Horizon-14 h14-2: official flat micro-pixels, palette, sticky shadows, icon stroke & steppers', () => {
   it('updates modal/alert/sheet footers, palette tokens, tag rules, checkbox, sticky shadows, icon stroke, steppers and tag geometry', () => {
-    const selectionCss = readResolvedCssFile(resolve(uiRoot, 'src/styles/anatomy/selection-and-menus.css'));
     const dialogHeaderSrc = readFileSync(resolve(uiRoot, 'src/components/ui/dialog/dialog-header.svelte'), 'utf8');
     const dialogFooterSrc = readFileSync(resolve(uiRoot, 'src/components/ui/dialog/dialog-footer.svelte'), 'utf8');
     const alertFooterSrc = readFileSync(resolve(uiRoot, 'src/components/ui/alert-dialog/alert-dialog-footer.svelte'), 'utf8');
@@ -166,7 +165,9 @@ describe('Horizon-14 h14-2: official flat micro-pixels, palette, sticky shadows,
     expect(tagSrc).toContain('data-bordered={bordered ? undefined : \'false\'}');
     expect(tagSrc).toContain('!bordered && \'border-transparent\'');
     expect(checkboxSrc).toContain('[&>svg]:size-2.5');
-    expect(selectionCss).toContain('stroke-width: var(--svadmin-icon-stroke-width, 1.6);');
+    expect(readFileSync(resolve(uiRoot, 'src/components/SidebarItem.svelte'), 'utf8')).toContain(
+      '[&_svg.lucide]:stroke-[length:var(--svadmin-icon-stroke-width,1.6)]',
+    );
     expect(numericInputSrc).toContain('data-controls-mode={showControls ? effectiveControlsMode : undefined}');
     expect(numericInputSrc).toContain('svadmin-numeric-steppers flex w-[22px]');
 
@@ -181,11 +182,13 @@ describe('Horizon-14 h14-2: official flat micro-pixels, palette, sticky shadows,
 
     const inputsCss = readResolvedCssFile(resolve(uiRoot, 'src/styles/anatomy/inputs-and-dialogs.css'));
     expect(inputsCss).toContain('box-shadow: none;');
-    expect(inputsCss).toContain('[data-scroll-start="true"] [data-sticky="left"]');
-    expect(inputsCss).toContain('box-shadow: 6px 0 16px -4px color-mix(in oklch, var(--foreground) 12%, transparent);');
-    expect(inputsCss).toContain('[data-scroll-end="true"] [data-sticky="right"]');
-    expect(inputsCss).toContain('box-shadow: -6px 0 16px -4px color-mix(in oklch, var(--foreground) 12%, transparent);');
-    expect(inputsCss).toContain('box-shadow: 6px 0 16px -4px color-mix(in oklch, CanvasText 32%, transparent);');
+    const autoTableDesktopSrc = readFileSync(resolve(uiRoot, 'src/components/AutoTableDesktopView.svelte'), 'utf8');
+    expect(autoTableDesktopSrc).toContain(
+      'data-[scroll-start=true]:[&_[data-sticky-edge=left]]:shadow-[6px_0_12px_-6px_color-mix(in_oklch,var(--foreground)_18%,transparent),1px_0_0_var(--border)]',
+    );
+    expect(autoTableDesktopSrc).toContain(
+      'data-[scroll-end=true]:[&_[data-sticky-edge=right]]:shadow-[-6px_0_12px_-6px_color-mix(in_oklch,var(--foreground)_18%,transparent),-1px_0_0_var(--border)]',
+    );
     expect(resolvedCss).toContain('--svadmin-icon-stroke-width: 1.6;');
   });
 

@@ -75,7 +75,12 @@ describe('Horizon-41 Wave 1: 650L Anatomy Custom BEM Retirement (4/7 Anatomy Fil
     );
     expect(selectionMenusCss).not.toContain('.svadmin-result__status');
     expect(selectionMenusCss).not.toContain('.svadmin-navigation-viewport');
-    expect(selectionMenusCss).toContain('.svadmin-navigation-link:focus-visible');
+    expect(
+      readFileSync(
+        resolve(REPO_ROOT, 'packages/ui/src/components/ui/navigation-menu/navigation-menu-link.svelte'),
+        'utf8',
+      ),
+    ).toContain('focus-visible:outline-[length:var(--svadmin-focus-width)]');
 
     const inputsDialogsCss = readFileSync(
       resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/inputs-and-dialogs.css'),
