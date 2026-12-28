@@ -34,11 +34,9 @@ describe('Horizon-12 P0 & P2 (h12-1, h12-2, h12-9, h12-10): Official flat visual
     // Global flat borderless input & picker rules exist without requiring .layout-clean-flat
     expect(fullResolvedCss).toContain('border: 1px solid var(--svadmin-input-border-color, transparent);');
     expect(fullResolvedCss).toContain('background: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted)));');
-    expect(fullResolvedCss).toContain('box-shadow: var(--svadmin-button-shadow, none);');
-    expect(fullResolvedCss).toContain('outline-width: var(--svadmin-input-focus-ring-width, 0px);');
-    expect(fullResolvedCss).toContain(
-      'color: var(--svadmin-input-placeholder-color, var(--svadmin-text-3, var(--muted-foreground)));',
-    );
+    const recipesSrc = readFileSync(resolve(uiRoot, 'src/recipes.ts'), 'utf8');
+    expect(recipesSrc).toContain('placeholder:text-muted-foreground');
+    expect(recipesSrc).toContain('not-data-[input-type=file]:data-[input-state=focus]:border-ring');
 
     const defaultInput = render(Input, { props: { placeholder: 'Search orders', 'aria-label': 'Search orders' } });
     const inputEl = defaultInput.container.querySelector('[data-slot="input"]');
@@ -54,9 +52,9 @@ describe('Horizon-12 P0 & P2 (h12-1, h12-2, h12-9, h12-10): Official flat visual
     expect(fullResolvedCss).toContain('--color-neutral-3: #484849;');
     expect(fullResolvedCss).toContain('--color-neutral-4: #5F5F60;');
     expect(fullResolvedCss).toContain('--popover: #373739;');
-    expect(fullResolvedCss).toContain('.svadmin-table-head { height: var(--svadmin-table-head-h); padding: 9px 16px; background: var(--svadmin-fill-2, var(--muted));');
-    expect(fullResolvedCss).toContain('background: var(--svadmin-table-header-bg, var(--svadmin-fill-2, var(--muted)));');
-    expect(fullResolvedCss).toContain('background: var(--color-bg-3, var(--muted));');
+    const tableHeadSrc = readFileSync(resolve(uiRoot, 'src/components/ui/table/table-head.svelte'), 'utf8');
+    expect(tableHeadSrc).toContain('h-[var(--svadmin-table-head-h)] bg-[var(--svadmin-fill-2,var(--muted))] px-4 py-[9px]');
+    expect(fullResolvedCss).toContain('--color-bg-3: #FFFFFF;');
     const autoTableDesktopSrc = readFileSync(resolve(uiRoot, 'src/components/AutoTableDesktopView.svelte'), 'utf8');
     expect(autoTableDesktopSrc).toContain('data-[table-size=mini]:[&_[data-slot=table-cell]]:h-7 data-[table-size=mini]:[&_[data-slot=table-cell]]:px-4 data-[table-size=mini]:[&_[data-slot=table-cell]]:py-0.5 data-[table-size=mini]:[&_[data-slot=table-cell]]:text-xs');
     expect(autoTableDesktopSrc).toContain('data-[table-size=small]:[&_[data-slot=table-cell]]:h-8.5 data-[table-size=small]:[&_[data-slot=table-cell]]:px-4 data-[table-size=small]:[&_[data-slot=table-cell]]:py-[0.3125rem]');

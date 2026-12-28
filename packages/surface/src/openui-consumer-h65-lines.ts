@@ -461,5 +461,69 @@ export function summarizeH65EnterpriseWidget(
     };
   }
 
+  if (w.type === 'tikv-raftstore-coprocessor-split-card') {
+    const stores = Array.isArray(p['stores']) ? p['stores'] : [];
+    const parts = stores
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['clusterStoreKeyspace'] ?? '')} (compact ${String(it['pendingCompactionGib'] ?? 0)}GiB · copP99 ${String(it['coprocessorReadP99Ms'] ?? 0)}ms)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'temporal-history-shard-sticky-card') {
+    const namespaces = Array.isArray(p['namespaces']) ? p['namespaces'] : [];
+    const parts = namespaces
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['namespaceTaskQueueShardPool'] ?? '')} (events ${String(it['maxEventHistoryLen'] ?? 0)} · lock ${String(it['shardLockContentionPct'] ?? 0)}%)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'openbao-kms-autounseal-lease-card') {
+    const realms = Array.isArray(p['realms']) ? p['realms'] : [];
+    const parts = realms
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['clusterMountTransitRealm'] ?? '')} (kekAge ${String(it['kekRotationAgeDays'] ?? 0)}d · auditDrop ${String(it['auditSinkDropsCount'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'duckdb-motherduck-spill-memory-card') {
+    const engines = Array.isArray(p['engines']) ? p['engines'] : [];
+    const parts = engines
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['ducklingCatalogDatabaseAttach'] ?? '')} (buf ${String(it['bufferPoolUsedPct'] ?? 0)}% · spill ${String(it['tempSpillGib'] ?? 0)}GiB)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }

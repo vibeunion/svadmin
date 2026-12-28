@@ -306,7 +306,21 @@ def expand_recipe_palette_template(source: str, root: Path) -> str:
     """Resolve the shared palette data-color template constant for recipe inspection."""
     if '${PALETTE_DATA_COLOR_VARS}' not in source:
         return source
-    palette_source = _source(root, 'packages/ui/src/palette-color-classes.ts')
+    palette_source = ''
+    for palette_path in (
+        'packages/ui/src/components/palette-color-classes.ts',
+        'packages/ui/src/palette-color-classes.ts',
+    ):
+        if (root / palette_path).is_file():
+            palette_source = _source(root, palette_path)
+            match = re.search(
+                r'export const PALETTE_DATA_COLOR_VARS\s*=\s*(.*?);',
+                palette_source,
+                re.S,
+            )
+            if match is not None:
+                break
+    require(bool(palette_source), 'PALETTE_DATA_COLOR_VARS', '缺少调色板数据色绑定文件')
     match = re.search(
         r'export const PALETTE_DATA_COLOR_VARS\s*=\s*(.*?);',
         palette_source,

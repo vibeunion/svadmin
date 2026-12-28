@@ -13,7 +13,7 @@
 <p
 	bind:this={ref}
 	data-slot="card-description"
-	class={cn("svadmin-card-description text-sm text-muted-foreground", className)}
+	class={cn("svadmin-card-description text-sm text-muted-foreground [.layout-clean-flat_[data-svadmin-main]_&]:max-w-full [.layout-clean-flat_[data-svadmin-main]_&]:[overflow-wrap:anywhere]", className)}
 	{...restProps}
 >
 	{@render children?.()}

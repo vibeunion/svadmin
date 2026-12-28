@@ -285,7 +285,7 @@
 		{#if allowClear && filled && !effectiveDisabled}
 			<button
 				type="button"
-				class="svadmin-input-clear ms-1 inline-flex shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-xs leading-none text-muted-foreground group-hover/input-wrap:visible group-focus-within/input-wrap:visible hover:text-foreground"
+				class="svadmin-input-clear invisible ms-1 inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-xs leading-none text-muted-foreground group-hover/input-wrap:visible group-focus-within/input-wrap:visible group-has-[.svadmin-input:disabled]/input-wrap:hidden group-data-[input-state=disabled]/input-wrap:hidden hover:text-foreground"
 				aria-label={clearInputLabel}
 				onclick={clearInput}
 			>

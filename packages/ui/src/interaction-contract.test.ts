@@ -1,19 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { readResolvedCssFile } from '../test/read-resolved-css.js';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const uiRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const appCss = [
-  'src/styles/tokens.css',
-  'src/styles/base.css',
-  'src/styles/component-tokens.css',
-  'src/styles/anatomy.css',
-  'src/styles/aliases.css',
-]
-  .map((file) => readResolvedCssFile(resolve(uiRoot, file)))
-  .join('\n');
 const modalForm = readFileSync(resolve(uiRoot, 'src/components/ModalForm.svelte'), 'utf8');
 const fieldRenderer = readFileSync(resolve(uiRoot, 'src/components/FieldRenderer.svelte'), 'utf8');
 const toastHost = readFileSync(resolve(uiRoot, 'src/components/Toast.svelte'), 'utf8');
@@ -25,18 +15,12 @@ const autoTable = [
 
 describe('interaction contract', () => {
   it('keeps popconfirm within 320px and dialog sizes at 400/520/720', () => {
-    expect(appCss).toContain(
-      '.svadmin-popconfirm { display: grid; gap: var(--svadmin-space-4); width: max-content; max-width: 20rem; padding: var(--svadmin-space-4); }',
-    );
-    expect(appCss).toContain(
-      '.svadmin-dialog-content[data-dialog-size="sm"] { max-width: min(400px, calc(100% - 2rem)); }',
-    );
-    expect(appCss).toContain(
-      '.svadmin-dialog-content[data-dialog-size="md"] { max-width: min(520px, calc(100% - 2rem)); }',
-    );
-    expect(appCss).toContain(
-      '.svadmin-dialog-content[data-dialog-size="lg"] { max-width: min(720px, calc(100% - 2rem)); }',
-    );
+    const popconfirm = readFileSync(resolve(uiRoot, 'src/components/Popconfirm.svelte'), 'utf8');
+    expect(popconfirm).toContain('svadmin-popconfirm grid w-max max-w-80 gap-[var(--svadmin-space-4)] p-[var(--svadmin-space-4)]');
+    const recipesSrc = readFileSync(resolve(uiRoot, 'src/recipes.ts'), 'utf8');
+    expect(recipesSrc).toContain('data-[dialog-size=sm]:max-w-[min(400px,calc(100%-2rem))]');
+    expect(recipesSrc).toContain('data-[dialog-size=md]:max-w-[min(520px,calc(100%-2rem))]');
+    expect(recipesSrc).toContain('data-[dialog-size=lg]:max-w-[min(720px,calc(100%-2rem))]');
     expect(fieldRenderer).toContain(
       'data-svadmin-field-description class="mt-1 text-xs leading-[1.667] text-muted-foreground"',
     );

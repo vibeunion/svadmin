@@ -194,7 +194,7 @@
 
 	const contentClass = $derived(
 		cn(
-			"animate-in fade-in-0 zoom-in-95 inline-flex items-center gap-1.5 rounded-sm px-3 text-sm leading-[1.5715] has-data-[slot=kbd]:pe-1.5 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm shadow-md z-50 w-fit max-w-xs",
+			"z-[calc(var(--svadmin-z-index-popup,1001)+50)] box-border inline-flex w-fit max-w-xs items-center gap-1.5 rounded-[2px] bg-[var(--svadmin-tooltip-bg,var(--svadmin-ink,var(--popover)))] px-3 text-sm leading-[1.5715] text-[var(--svadmin-tooltip-fg,var(--primary-foreground))] shadow-[var(--svadmin-shadow-popup,var(--shadow-overlay))] animate-[svadmin-tooltip-enter_120ms_ease-out] motion-reduce:animate-none [overflow-wrap:anywhere] has-data-[slot=kbd]:pe-1.5 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm",
 			size === "mini" ? "min-h-[30px] py-1" : "min-h-[38px] py-2",
 			tooltip.anatomy?.classes.content,
 			localAnatomy.classes.content,

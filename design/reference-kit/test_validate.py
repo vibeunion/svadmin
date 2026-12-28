@@ -363,6 +363,7 @@ class SourceMappingTests(unittest.TestCase):
             RECIPE_PATH,
             INDEX_PATH,
             'packages/ui/src/palette-color-classes.ts',
+            'packages/ui/src/components/palette-color-classes.ts',
         ]))
         for name in names:
             target = self.root / name

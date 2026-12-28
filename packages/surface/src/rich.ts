@@ -67,6 +67,7 @@ import IstioTrinoLonghornKeycloakSurfaceWidget from './components/IstioTrinoLong
 import DebeziumVeleroLokiAirflowSurfaceWidget from './components/DebeziumVeleroLokiAirflowSurfaceWidget.svelte';
 import RabbitmqScylladbFluentbitDagsterSurfaceWidget from './components/RabbitmqScylladbFluentbitDagsterSurfaceWidget.svelte';
 import RookcephPulsarHarborSupersetSurfaceWidget from './components/RookcephPulsarHarborSupersetSurfaceWidget.svelte';
+import TikvTemporalOpenbaoDuckdbSurfaceWidget from './components/TikvTemporalOpenbaoDuckdbSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -124,6 +125,7 @@ import { istioTrinoLonghornKeycloakWidgetDefinitions } from './istio-trino-longh
 import { debeziumVeleroLokiAirflowWidgetDefinitions } from './debezium-velero-loki-airflow-definitions.js';
 import { rabbitmqScylladbFluentbitDagsterWidgetDefinitions } from './rabbitmq-scylladb-fluentbit-dagster-definitions.js';
 import { rookcephPulsarHarborSupersetWidgetDefinitions } from './rookceph-pulsar-harbor-superset-definitions.js';
+import { tikvTemporalOpenbaoDuckdbWidgetDefinitions } from './tikv-temporal-openbao-duckdb-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -407,6 +409,9 @@ export function createRichSurfaceCatalog(
   }
   for (const rphs of rookcephPulsarHarborSupersetWidgetDefinitions) {
     components.set(rphs.type, RookcephPulsarHarborSupersetSurfaceWidget);
+  }
+  for (const ttod of tikvTemporalOpenbaoDuckdbWidgetDefinitions) {
+    components.set(ttod.type, TikvTemporalOpenbaoDuckdbSurfaceWidget);
   }
 
   return defineSurfaceCatalog({
