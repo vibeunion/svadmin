@@ -154,3 +154,6 @@ export { default as ProFormLokiLogStreamCardinalityPolicy, type ProFormLokiLogSt
 export { default as ProFormRabbitmqQuorumQueueDeliveryPolicy, type ProFormRabbitmqQuorumQueueDeliveryPolicyProps } from './ProFormRabbitmqQuorumQueueDeliveryPolicy.svelte';
 export { default as ProFormScylladbShardCompactionTombstonePolicy, type ProFormScylladbShardCompactionTombstonePolicyProps } from './ProFormScylladbShardCompactionTombstonePolicy.svelte';
 export { default as ProFormFluentBitBufferBackpressurePolicy, type ProFormFluentBitBufferBackpressurePolicyProps } from './ProFormFluentBitBufferBackpressurePolicy.svelte';
+export { default as ProFormRookCephPoolCrushScrubPolicy, type ProFormRookCephPoolCrushScrubPolicyProps } from './ProFormRookCephPoolCrushScrubPolicy.svelte';
+export { default as ProFormPulsarTopicBookkeeperQuorumPolicy, type ProFormPulsarTopicBookkeeperQuorumPolicyProps } from './ProFormPulsarTopicBookkeeperQuorumPolicy.svelte';
+export { default as ProFormHarborOciArtifactImmutabilityPolicy, type ProFormHarborOciArtifactImmutabilityPolicyProps } from './ProFormHarborOciArtifactImmutabilityPolicy.svelte';

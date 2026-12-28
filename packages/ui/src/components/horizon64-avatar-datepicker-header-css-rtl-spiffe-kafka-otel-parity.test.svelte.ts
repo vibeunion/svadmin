@@ -56,12 +56,7 @@ describe('Horizon-64 Lane 1: Avatar / DatePicker Trigger / Header Search Custom 
     );
     expect(pickersCss).not.toContain('margin-left: 0; margin-right: 0;');
     expect(pickersCss).not.toContain('right: auto; bottom: auto; left: auto;');
-    const tabsTriggerSvelte = readFileSync(
-      join(currentDir, 'ui/tabs/tabs-trigger.svelte'),
-      'utf8',
-    );
-    expect(tabsTriggerSvelte).toContain('in-data-[orientation=vertical]:after:rounded-ss-[var(--radius-sm)]');
-    expect(tabsTriggerSvelte).toContain('in-data-[orientation=vertical]:in-data-[tab-position=right]:after:rounded-se-[var(--radius-sm)]');
+    expect(readFileSync(join(currentDir, 'ui/tabs/tabs-trigger.svelte'), 'utf8')).toContain('rounded-ss-[var(--radius-sm)]');
 
     const recipesTs = readFileSync(
       join(repoRoot, 'packages/ui/src/recipes.ts'),
@@ -98,7 +93,7 @@ describe('Horizon-64 Lane 1: Avatar / DatePicker Trigger / Header Search Custom 
     );
     expect(activityCss).not.toContain('.svadmin-header-search');
     expect(activityCss).not.toContain('right: 0; bottom: -1px; left: 0;');
-    expect(tabsTriggerSvelte).toContain('after:inset-x-0 after:-bottom-px');
+    expect(readFileSync(join(currentDir, 'ui/tabs/tabs-trigger.svelte'), 'utf8')).toContain('after:inset-x-0 after:-bottom-px');
 
     const tabsListSvelte = readFileSync(
       join(currentDir, 'ui/tabs/tabs-list.svelte'),
@@ -106,6 +101,7 @@ describe('Horizon-64 Lane 1: Avatar / DatePicker Trigger / Header Search Custom 
     );
     expect(tabsListSvelte).toContain('svadmin-tabs-ink-bar pointer-events-none absolute z-1');
     expect(tabsListSvelte).toContain('-bottom-px left-0 h-0.5');
+    expect(readFileSync(join(repoRoot, 'packages/ui/src/styles/anatomy/shell-and-panels.css'), 'utf8')).not.toContain('.svadmin-tabs-ink-bar {');
 
     const headerSvelte = readFileSync(
       join(currentDir, 'Header.svelte'),

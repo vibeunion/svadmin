@@ -32,7 +32,7 @@
 		<CommandPrimitive.GroupHeading
 			data-slot="command-group-heading"
 			data-cmdk-group-heading=""
-			class="svadmin-command-heading px-2 py-1.5 text-xs font-medium text-muted-foreground"
+			class="svadmin-command-heading px-2 py-1.5 text-xs font-medium text-muted-foreground [.layout-clean-flat_&]:tracking-normal [.layout-clean-flat_&]:normal-case"
 		>
 			{heading}
 		</CommandPrimitive.GroupHeading>

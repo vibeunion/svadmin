@@ -100,7 +100,7 @@
       ontabchange: tabs && tabs.length > 0 ? handleTabChange : undefined,
     })}
   />
-  {#if metrics}<section data-svadmin-template-cards class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-[var(--svadmin-space-4)]" aria-label={resolvedMetricsLabel}>{@render metrics()}</section>{/if}
+  {#if metrics}<section data-svadmin-template-cards class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-[var(--svadmin-space-4)] in-data-[svadmin-surface-style=carded]:[&>*]:rounded-[var(--svadmin-card-radius,var(--radius))] in-data-[svadmin-surface-style=carded]:[&>*]:border in-data-[svadmin-surface-style=carded]:[&>*]:border-border in-data-[svadmin-surface-style=carded]:[&>*]:bg-[var(--svadmin-card-bg,var(--card))] in-data-[svadmin-surface-style=carded]:[&>*]:p-[var(--svadmin-card-padding,var(--svadmin-space-4))]" aria-label={resolvedMetricsLabel}>{@render metrics()}</section>{/if}
   {#if toolbar}<div class="svadmin-template-page__toolbar flex flex-wrap items-center justify-between gap-[var(--svadmin-space-3)] border-y border-border py-[var(--svadmin-space-3)]">{@render toolbar()}</div>{/if}
   <div
     class={cn(
@@ -108,8 +108,8 @@
       Boolean(secondary) && 'has-secondary grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)] md:items-start min-[90rem]:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]',
     )}
   >
-    <div data-svadmin-template-cards class="grid min-w-0 gap-[var(--svadmin-space-4)] [&>*]:min-w-0" aria-label={primaryLabel}>{@render primary?.()}</div>
-    {#if secondary}<aside data-svadmin-template-cards class="grid min-w-0 gap-[var(--svadmin-space-4)] [&>*]:min-w-0 max-md:order-2" aria-label={secondaryLabel}>{@render secondary()}</aside>{/if}
+    <div data-svadmin-template-cards class="grid min-w-0 gap-[var(--svadmin-space-4)] [&>*]:min-w-0 in-data-[svadmin-surface-style=carded]:[&>*]:rounded-[var(--svadmin-card-radius,var(--radius))] in-data-[svadmin-surface-style=carded]:[&>*]:border in-data-[svadmin-surface-style=carded]:[&>*]:border-border in-data-[svadmin-surface-style=carded]:[&>*]:bg-[var(--svadmin-card-bg,var(--card))] in-data-[svadmin-surface-style=carded]:[&>*]:p-[var(--svadmin-card-padding,var(--svadmin-space-4))]" aria-label={primaryLabel}>{@render primary?.()}</div>
+    {#if secondary}<aside data-svadmin-template-cards class="grid min-w-0 gap-[var(--svadmin-space-4)] [&>*]:min-w-0 max-md:order-2 in-data-[svadmin-surface-style=carded]:[&>*]:rounded-[var(--svadmin-card-radius,var(--radius))] in-data-[svadmin-surface-style=carded]:[&>*]:border in-data-[svadmin-surface-style=carded]:[&>*]:border-border in-data-[svadmin-surface-style=carded]:[&>*]:bg-[var(--svadmin-card-bg,var(--card))] in-data-[svadmin-surface-style=carded]:[&>*]:p-[var(--svadmin-card-padding,var(--svadmin-space-4))]" aria-label={secondaryLabel}>{@render secondary()}</aside>{/if}
   </div>
   {#if footer}
     {#if stickyFooter}

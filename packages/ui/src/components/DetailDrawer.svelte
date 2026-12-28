@@ -82,7 +82,7 @@
     width: explicitSheetWidth,
   })}
   closeLabel={resolvedCloseLabel}
-  class={cn("gap-0 p-0 overflow-hidden", isUtilityWidth ? width : undefined, className)}
+  class={cn("gap-0 p-0 overflow-hidden max-[26.25rem]:w-full max-[26.25rem]:max-w-none max-[26.25rem]:gap-3 max-[26.25rem]:p-4 max-[26.25rem]:data-[side=right]:inset-x-0 max-[26.25rem]:data-[side=right]:border-x-0 max-[26.25rem]:data-[side=left]:inset-x-0 max-[26.25rem]:data-[side=left]:border-x-0", isUtilityWidth ? width : undefined, className)}
   data-svadmin-component="DetailDrawer"
   role="dialog"
   aria-modal="true"

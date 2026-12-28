@@ -30,6 +30,7 @@ function readStylesBundle(): string {
     readFileSync(join(stylesDir, 'base.css'), 'utf8'),
     readFileSync(join(stylesDir, 'component-tokens.css'), 'utf8'),
     readResolvedCssFile(join(stylesDir, 'anatomy.css')),
+    readFileSync(join(stylesDir, '..', 'recipes.ts'), 'utf8'),
     readFileSync(join(stylesDir, '..', '..', '..', 'ui-enterprise', 'styles', 'enterprise-components.css'), 'utf8'),
   ].join('\n');
 }

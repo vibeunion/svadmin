@@ -140,7 +140,7 @@
   {#if sidebar}
     <nav
       id={sidebarId}
-      class={cn('svadmin-app-shell__sidebar data-[sidebar-footer=true]:overflow-clip', slotMap.classes.sidebar)}
+      class={cn('svadmin-app-shell__sidebar [grid-area:sidebar] flex min-h-0 min-w-0 flex-col overflow-y-auto overscroll-contain border-e border-[var(--sidebar-border,var(--border))] bg-[var(--sidebar,var(--card))] pb-[env(safe-area-inset-bottom,0px)] text-[var(--sidebar-foreground,var(--foreground))] data-[sidebar-footer=true]:overflow-clip lg:data-[sidebar-footer=true]:sticky lg:data-[sidebar-footer=true]:top-0 lg:data-[sidebar-footer=true]:max-h-[calc(100dvh-var(--svadmin-shell-topbar-h))]', slotMap.classes.sidebar)}
       style={slotMap.styles.sidebar}
       aria-label={resolvedLabel}
       data-slot="app-shell-sidebar"

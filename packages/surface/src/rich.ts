@@ -66,6 +66,7 @@ import EsoFlinkCnpgCrossplaneSurfaceWidget from './components/EsoFlinkCnpgCrossp
 import IstioTrinoLonghornKeycloakSurfaceWidget from './components/IstioTrinoLonghornKeycloakSurfaceWidget.svelte';
 import DebeziumVeleroLokiAirflowSurfaceWidget from './components/DebeziumVeleroLokiAirflowSurfaceWidget.svelte';
 import RabbitmqScylladbFluentbitDagsterSurfaceWidget from './components/RabbitmqScylladbFluentbitDagsterSurfaceWidget.svelte';
+import RookcephPulsarHarborSupersetSurfaceWidget from './components/RookcephPulsarHarborSupersetSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -122,6 +123,7 @@ import { esoFlinkCnpgCrossplaneWidgetDefinitions } from './eso-flink-cnpg-crossp
 import { istioTrinoLonghornKeycloakWidgetDefinitions } from './istio-trino-longhorn-keycloak-definitions.js';
 import { debeziumVeleroLokiAirflowWidgetDefinitions } from './debezium-velero-loki-airflow-definitions.js';
 import { rabbitmqScylladbFluentbitDagsterWidgetDefinitions } from './rabbitmq-scylladb-fluentbit-dagster-definitions.js';
+import { rookcephPulsarHarborSupersetWidgetDefinitions } from './rookceph-pulsar-harbor-superset-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -402,6 +404,9 @@ export function createRichSurfaceCatalog(
   }
   for (const rsfd of rabbitmqScylladbFluentbitDagsterWidgetDefinitions) {
     components.set(rsfd.type, RabbitmqScylladbFluentbitDagsterSurfaceWidget);
+  }
+  for (const rphs of rookcephPulsarHarborSupersetWidgetDefinitions) {
+    components.set(rphs.type, RookcephPulsarHarborSupersetSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

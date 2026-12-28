@@ -35,6 +35,7 @@ import { renderEsoFlinkCnpgCrossplaneWidgetMarkup } from './codegen-eso-flink-cn
 import { renderIstioTrinoLonghornKeycloakWidgetMarkup } from './codegen-istio-trino-longhorn-keycloak-widgets.js';
 import { renderDebeziumVeleroLokiAirflowWidgetMarkup } from './codegen-debezium-velero-loki-airflow-widgets.js';
 import { renderRabbitmqScylladbFluentbitDagsterWidgetMarkup } from './codegen-rabbitmq-scylladb-fluentbit-dagster-widgets.js';
+import { renderRookcephPulsarHarborSupersetWidgetMarkup } from './codegen-rookceph-pulsar-harbor-superset-widgets.js';
 import { renderSlsaDlqQuotaSearchWidgetMarkup } from './codegen-slsa-dlq-quota-widgets.js';
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
 import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
@@ -104,6 +105,7 @@ export function renderExtendedSurfaceWidgetMarkup(
     renderEsoFlinkCnpgCrossplaneWidgetMarkup(widget, innerIndent, title) ??
     renderIstioTrinoLonghornKeycloakWidgetMarkup(widget, innerIndent, title) ??
     renderDebeziumVeleroLokiAirflowWidgetMarkup(widget, innerIndent, title) ??
-    renderRabbitmqScylladbFluentbitDagsterWidgetMarkup(widget, innerIndent, title)
+    renderRabbitmqScylladbFluentbitDagsterWidgetMarkup(widget, innerIndent, title) ??
+    renderRookcephPulsarHarborSupersetWidgetMarkup(widget, innerIndent, title)
   );
 }

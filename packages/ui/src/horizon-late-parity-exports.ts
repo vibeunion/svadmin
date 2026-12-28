@@ -584,3 +584,42 @@ export {
   default as ProFormFluentBitBufferBackpressurePolicy,
   type ProFormFluentBitBufferBackpressurePolicyProps,
 } from './components/pro-form/ProFormFluentBitBufferBackpressurePolicy.svelte';
+export {
+  DEFAULT_ROOK_CEPH_POOL_CRUSH_SCRUB_PRESETS,
+  default as RookCephPoolCrushScrubPolicyInput,
+  inspectRookCephPoolCrushScrubPolicySpec,
+  type RookCephPoolCrushScrubInspectResult,
+  type RookCephPoolCrushScrubPolicyInputProps,
+  type RookCephPoolCrushScrubPosture,
+  type RookCephPoolCrushScrubPresetOption,
+} from './components/RookCephPoolCrushScrubPolicyInput.svelte';
+export {
+  DEFAULT_PULSAR_TOPIC_BOOKKEEPER_QUORUM_PRESETS,
+  default as PulsarTopicBookkeeperQuorumPolicyInput,
+  inspectPulsarTopicBookkeeperQuorumPolicySpec,
+  type PulsarTopicBookkeeperQuorumInspectResult,
+  type PulsarTopicBookkeeperQuorumPolicyInputProps,
+  type PulsarTopicBookkeeperQuorumPosture,
+  type PulsarTopicBookkeeperQuorumPresetOption,
+} from './components/PulsarTopicBookkeeperQuorumPolicyInput.svelte';
+export {
+  DEFAULT_HARBOR_OCI_ARTIFACT_IMMUTABILITY_PRESETS,
+  default as HarborOciArtifactImmutabilityPolicyInput,
+  inspectHarborOciArtifactImmutabilityPolicySpec,
+  type HarborOciArtifactImmutabilityInspectResult,
+  type HarborOciArtifactImmutabilityPolicyInputProps,
+  type HarborOciArtifactImmutabilityPosture,
+  type HarborOciArtifactImmutabilityPresetOption,
+} from './components/HarborOciArtifactImmutabilityPolicyInput.svelte';
+export {
+  default as ProFormRookCephPoolCrushScrubPolicy,
+  type ProFormRookCephPoolCrushScrubPolicyProps,
+} from './components/pro-form/ProFormRookCephPoolCrushScrubPolicy.svelte';
+export {
+  default as ProFormPulsarTopicBookkeeperQuorumPolicy,
+  type ProFormPulsarTopicBookkeeperQuorumPolicyProps,
+} from './components/pro-form/ProFormPulsarTopicBookkeeperQuorumPolicy.svelte';
+export {
+  default as ProFormHarborOciArtifactImmutabilityPolicy,
+  type ProFormHarborOciArtifactImmutabilityPolicyProps,
+} from './components/pro-form/ProFormHarborOciArtifactImmutabilityPolicy.svelte';

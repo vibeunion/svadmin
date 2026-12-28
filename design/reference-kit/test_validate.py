@@ -357,7 +357,13 @@ class SourceMappingTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        names = list(dict.fromkeys([*css_import_closure(source, TOKEN_PATH), THEME_PATH, RECIPE_PATH, INDEX_PATH]))
+        names = list(dict.fromkeys([
+            *css_import_closure(source, TOKEN_PATH),
+            THEME_PATH,
+            RECIPE_PATH,
+            INDEX_PATH,
+            'packages/ui/src/palette-color-classes.ts',
+        ]))
         for name in names:
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)

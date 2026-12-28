@@ -598,7 +598,7 @@
           data-variant={resolvedVariant}
           data-status={status}
           class={cn(
-            'svadmin-rich-select__trigger group/trigger flex min-h-8 w-full items-center justify-between gap-1.5 rounded-[2px] border px-2.5 py-1 text-sm text-foreground transition-colors cursor-pointer focus-within:border-[var(--ring)] focus-within:bg-card focus-visible:border-[var(--ring)] focus-visible:bg-card focus-visible:outline-none',
+            'svadmin-rich-select__trigger group/trigger [:is(.svadmin-compact-density,[data-svadmin-density=compact])_&]:min-h-[var(--svadmin-control-h-sm)] [:is(.svadmin-comfortable-density,[data-svadmin-density=comfortable])_&]:min-h-[calc(var(--svadmin-control-h)+0.25rem)] flex min-h-8 w-full items-center justify-between gap-1.5 rounded-[2px] border px-2.5 py-1 text-sm text-foreground transition-colors cursor-pointer focus-within:border-[var(--ring)] focus-within:bg-card focus-visible:border-[var(--ring)] focus-visible:bg-card focus-visible:outline-none',
             resolvedVariant === 'outlined'
               ? 'border-input bg-card'
               : resolvedVariant === 'borderless'
@@ -657,7 +657,7 @@
                 {:else}
                   <span
                     class={cn(
-                      'svadmin-rich-select__tag inline-flex items-center gap-1 rounded-[2px] border border-border bg-card px-1.5 text-xs font-normal text-foreground transition-colors group-focus-within/trigger:bg-[var(--svadmin-fill-2)] group-data-[state=open]/trigger:bg-[var(--svadmin-fill-2)]',
+                      'svadmin-rich-select__tag inline-flex max-h-[22px] items-center gap-1 rounded-[2px] border border-border bg-card px-1.5 py-0.5 text-xs leading-[18px] font-normal text-foreground transition-colors group-focus-within/trigger:bg-[var(--svadmin-fill-2)] group-data-[state=open]/trigger:bg-[var(--svadmin-fill-2)]',
                       resolvedSize === 'mini' ? 'h-[18px]' : (resolvedSize === 'small' || resolvedSize === 'compact') ? 'h-5' : resolvedSize === 'large' ? 'h-[26px]' : 'h-6',
                       anatomy.classes.tag,
                     )}

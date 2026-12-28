@@ -58,6 +58,7 @@ import { BUILTIN_ESO_FLINK_CNPG_CROSSPLANE_STDLIB_FUNCTIONS } from './openui-eso
 import { BUILTIN_ISTIO_TRINO_LONGHORN_KEYCLOAK_STDLIB_FUNCTIONS } from './openui-istio-trino-longhorn-keycloak-stdlib.js';
 import { BUILTIN_DEBEZIUM_VELERO_LOKI_AIRFLOW_STDLIB_FUNCTIONS } from './openui-debezium-velero-loki-airflow-stdlib.js';
 import { BUILTIN_RABBITMQ_SCYLLADB_FLUENTBIT_DAGSTER_STDLIB_FUNCTIONS } from './openui-rabbitmq-scylladb-fluentbit-dagster-stdlib.js';
+import { BUILTIN_ROOKCEPH_PULSAR_HARBOR_SUPERSET_STDLIB_FUNCTIONS } from './openui-rookceph-pulsar-harbor-superset-stdlib.js';
 
 export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] = [
   ...BUILTIN_ANALYTICS_FUNCTIONS,
@@ -115,4 +116,5 @@ export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] 
   ...BUILTIN_ISTIO_TRINO_LONGHORN_KEYCLOAK_STDLIB_FUNCTIONS,
   ...BUILTIN_DEBEZIUM_VELERO_LOKI_AIRFLOW_STDLIB_FUNCTIONS,
   ...BUILTIN_RABBITMQ_SCYLLADB_FLUENTBIT_DAGSTER_STDLIB_FUNCTIONS,
+  ...BUILTIN_ROOKCEPH_PULSAR_HARBOR_SUPERSET_STDLIB_FUNCTIONS,
 ];

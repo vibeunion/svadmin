@@ -107,3 +107,5 @@ export * from './debezium-velero-loki-airflow-definitions.js';
 export * from './openui-debezium-velero-loki-airflow-stdlib.js';
 export * from './rabbitmq-scylladb-fluentbit-dagster-definitions.js';
 export * from './openui-rabbitmq-scylladb-fluentbit-dagster-stdlib.js';
+export * from './rookceph-pulsar-harbor-superset-definitions.js';
+export * from './openui-rookceph-pulsar-harbor-superset-stdlib.js';
