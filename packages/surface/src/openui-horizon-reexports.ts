@@ -101,3 +101,5 @@ export * from './certmanager-iceberg-envoy-keda-definitions.js';
 export * from './openui-certmanager-iceberg-envoy-keda-stdlib.js';
 export * from './eso-flink-cnpg-crossplane-definitions.js';
 export * from './openui-eso-flink-cnpg-crossplane-stdlib.js';
+export * from './istio-trino-longhorn-keycloak-definitions.js';
+export * from './openui-istio-trino-longhorn-keycloak-stdlib.js';

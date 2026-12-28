@@ -205,5 +205,69 @@ export function summarizeH65EnterpriseWidget(
     };
   }
 
+  if (w.type === 'istio-ambient-hbone-waypoint-drift-card') {
+    const waypoints = Array.isArray(p['waypoints']) ? p['waypoints'] : [];
+    const parts = waypoints
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['namespaceWaypointService'] ?? '')} (hboneFail ${String(it['hboneHandshakeFailuresPerMin'] ?? 0)}/m · xds ${String(it['xdsConfigSyncLagSec'] ?? 0)}s)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'trino-worker-memory-spill-skew-card') {
+    const pools = Array.isArray(p['pools']) ? p['pools'] : [];
+    const parts = pools
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['resourceGroupCatalogPool'] ?? '')} (mem ${String(it['workerMemoryUsedPct'] ?? 0)}% · spill ${String(it['diskSpillGibPerMin'] ?? 0)}GiB/m)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'longhorn-volume-replica-rebuild-card') {
+    const volumes = Array.isArray(p['volumes']) ? p['volumes'] : [];
+    const parts = volumes
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['namespacePvcVolume'] ?? '')} (replicas ${String(it['healthyReplicas'] ?? 0)} · rebuild ${String(it['rebuildProgressPct'] ?? 0)}%)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'keycloak-realm-token-session-storm-card') {
+    const realms = Array.isArray(p['realms']) ? p['realms'] : [];
+    const parts = realms
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['realmClientFlow'] ?? '')} (refresh ${String(it['tokenRefreshPerSec'] ?? 0)}/s · cache ${String(it['sessionCacheUsedPct'] ?? 0)}%)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }

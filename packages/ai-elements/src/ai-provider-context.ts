@@ -67,6 +67,7 @@ export type AIComponentName =
   | 'AiMcpSamplingTokenBudgetLoopGuardCard'
   | 'AiMcpStreamableHttpSessionGuardCard'
   | 'AiMcpOauthResourceAudienceGuardCard'
+  | 'AiMcpToolRegistryRugpullGuardCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

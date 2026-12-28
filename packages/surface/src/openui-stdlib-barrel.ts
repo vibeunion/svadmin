@@ -55,6 +55,7 @@ import { BUILTIN_ETCD_NATS_CILIUM_TEMPORAL_STDLIB_FUNCTIONS } from './openui-etc
 import { BUILTIN_ARGOCD_VITESS_LINKERD_RAY_STDLIB_FUNCTIONS } from './openui-argocd-vitess-linkerd-ray-stdlib.js';
 import { BUILTIN_CERTMANAGER_ICEBERG_ENVOY_KEDA_STDLIB_FUNCTIONS } from './openui-certmanager-iceberg-envoy-keda-stdlib.js';
 import { BUILTIN_ESO_FLINK_CNPG_CROSSPLANE_STDLIB_FUNCTIONS } from './openui-eso-flink-cnpg-crossplane-stdlib.js';
+import { BUILTIN_ISTIO_TRINO_LONGHORN_KEYCLOAK_STDLIB_FUNCTIONS } from './openui-istio-trino-longhorn-keycloak-stdlib.js';
 
 export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] = [
   ...BUILTIN_ANALYTICS_FUNCTIONS,
@@ -109,4 +110,5 @@ export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] 
   ...BUILTIN_ARGOCD_VITESS_LINKERD_RAY_STDLIB_FUNCTIONS,
   ...BUILTIN_CERTMANAGER_ICEBERG_ENVOY_KEDA_STDLIB_FUNCTIONS,
   ...BUILTIN_ESO_FLINK_CNPG_CROSSPLANE_STDLIB_FUNCTIONS,
+  ...BUILTIN_ISTIO_TRINO_LONGHORN_KEYCLOAK_STDLIB_FUNCTIONS,
 ];

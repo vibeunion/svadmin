@@ -416,3 +416,17 @@ export {
   type AiMcpOauthResourcePosture,
   type AiMcpOauthThreatVector,
 } from './components/AiMcpOauthResourceAudienceGuardCard.svelte';
+export {
+  default as AiMcpToolRegistryRugpullGuardCard,
+  computeAiMcpToolRegistryRugpullGuardSummary,
+  isMutatedOrShadowedMcpTool,
+  type AiMcpToolRegistryAuditItem,
+  type AiMcpToolRegistryPosture,
+  type AiMcpToolRegistryRugpullGuardCardProps,
+  type AiMcpToolRegistryRugpullGuardSlot,
+  type AiMcpToolRegistryRugpullGuardSummary,
+  type AiMcpToolRegistryRugpullGuardSummaryInput,
+  type AiMcpToolRegistryThreatVector,
+  type AiMcpToolRegistryVerdict,
+  type AiMcpToolSchemaPinState,
+} from './components/AiMcpToolRegistryRugpullGuardCard.svelte';

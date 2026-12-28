@@ -63,6 +63,7 @@ import EtcdNatsCiliumTemporalSurfaceWidget from './components/EtcdNatsCiliumTemp
 import ArgoCdVitessLinkerdRaySurfaceWidget from './components/ArgoCdVitessLinkerdRaySurfaceWidget.svelte';
 import CertmanagerIcebergEnvoyKedaSurfaceWidget from './components/CertmanagerIcebergEnvoyKedaSurfaceWidget.svelte';
 import EsoFlinkCnpgCrossplaneSurfaceWidget from './components/EsoFlinkCnpgCrossplaneSurfaceWidget.svelte';
+import IstioTrinoLonghornKeycloakSurfaceWidget from './components/IstioTrinoLonghornKeycloakSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -116,6 +117,7 @@ import { etcdNatsCiliumTemporalWidgetDefinitions } from './etcd-nats-cilium-temp
 import { argoCdVitessLinkerdRayWidgetDefinitions } from './argocd-vitess-linkerd-ray-definitions.js';
 import { certmanagerIcebergEnvoyKedaWidgetDefinitions } from './certmanager-iceberg-envoy-keda-definitions.js';
 import { esoFlinkCnpgCrossplaneWidgetDefinitions } from './eso-flink-cnpg-crossplane-definitions.js';
+import { istioTrinoLonghornKeycloakWidgetDefinitions } from './istio-trino-longhorn-keycloak-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -387,6 +389,9 @@ export function createRichSurfaceCatalog(
   }
   for (const efcc of esoFlinkCnpgCrossplaneWidgetDefinitions) {
     components.set(efcc.type, EsoFlinkCnpgCrossplaneSurfaceWidget);
+  }
+  for (const itlk of istioTrinoLonghornKeycloakWidgetDefinitions) {
+    components.set(itlk.type, IstioTrinoLonghornKeycloakSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

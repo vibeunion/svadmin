@@ -136,8 +136,9 @@ describe('R4-1A CSS tokens, dark-mode inheritance & visual contracts', () => {
     for (const sel of lineListRules) {
       expect(sel).not.toContain('.layout-clean-flat');
     }
-    expect(legacyCss).toContain('[data-slot="tabs-list"][data-variant="line"][data-orientation="vertical"]');
-    expect(legacyCss).toContain('height: auto;');
+    const recipesTs = readFileSync(join(currentDir, '..', 'recipes.ts'), 'utf8');
+    expect(recipesTs).toContain('data-[variant=line]:data-[orientation=vertical]:h-auto');
+    expect(readComponent('ui/tabs/tabs-trigger.svelte')).toContain('in-data-[orientation=vertical]:h-auto');
 
     // Statistic/Countdown Tailwind tabular-nums and 26px value scale
     expect(readComponent('Statistic.svelte')).toContain('tabular-nums');

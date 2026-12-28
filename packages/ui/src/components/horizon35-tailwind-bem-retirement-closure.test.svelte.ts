@@ -33,7 +33,12 @@ describe('Horizon-35 Lane 1: Bespoke .svadmin-ai__* BEM Custom CSS Retirement (1
     expect(aiComponentsCss).toContain('@layer components');
     expect(aiComponentsCss).not.toMatch(RETIRED_AI_BEM_RE);
     expect(aiComponentsCss).not.toMatch(HEX_OR_RGB_RE);
-    // .svadmin-ai__markdown prose rules retired to AI_MARKDOWN_CLASSES utilities in Horizon-63; retains XYFlow third-party bridge rules
+    // Dynamic Markdown prose rules moved to Response.svelte Tailwind v4 utilities in Horizon-63; XYFlow bridge stays in CSS
+    const responseSvelte = readFileSync(
+      resolve(REPO_ROOT, 'packages/ai-elements/src/components/Response.svelte'),
+      'utf8',
+    );
+    expect(responseSvelte).toContain('svadmin-ai__markdown leading-[1.65]');
     expect(aiComponentsCss).not.toContain('.svadmin-ai__markdown');
     expect(aiComponentsCss).toContain('.svadmin-ai-canvas.svelte-flow');
 

@@ -56,6 +56,7 @@ import { etcdNatsCiliumTemporalWidgetDefinitions } from './etcd-nats-cilium-temp
 import { argoCdVitessLinkerdRayWidgetDefinitions } from './argocd-vitess-linkerd-ray-definitions.js';
 import { certmanagerIcebergEnvoyKedaWidgetDefinitions } from './certmanager-iceberg-envoy-keda-definitions.js';
 import { esoFlinkCnpgCrossplaneWidgetDefinitions } from './eso-flink-cnpg-crossplane-definitions.js';
+import { istioTrinoLonghornKeycloakWidgetDefinitions } from './istio-trino-longhorn-keycloak-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -405,6 +406,7 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...argoCdVitessLinkerdRayWidgetDefinitions,
     ...certmanagerIcebergEnvoyKedaWidgetDefinitions,
     ...esoFlinkCnpgCrossplaneWidgetDefinitions,
+    ...istioTrinoLonghornKeycloakWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {

@@ -156,6 +156,10 @@ try {
           metric.style.backgroundColor = 'var(--svadmin-surface)';
           metric.style.boxShadow = 'var(--svadmin-surface-shadow)';
         }
+        // The retired .layout-clean-flat [data-svadmin-content-page] h1/h2 rule is now a recipe utility.
+        for (const heading of stage.querySelectorAll('h1, h2')) {
+          if (heading instanceof HTMLElement) heading.style.lineHeight = '1.2';
+        }
       }
     });
   }

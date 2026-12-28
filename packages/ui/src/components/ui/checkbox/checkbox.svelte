@@ -140,7 +140,7 @@
 {#if childrenProp}
 	<label
 		data-disabled={effectiveDisabled ? "true" : undefined}
-		class={cn("svadmin-checkbox-wrapper inline-flex items-center gap-2 cursor-pointer select-none text-sm text-foreground", effectiveDisabled && "cursor-not-allowed", slotMap.classes.root, className)}
+		class={cn("svadmin-checkbox-wrapper inline-flex items-center gap-2 cursor-pointer select-none text-sm text-foreground data-[disabled=true]:cursor-not-allowed data-[disabled=true]:text-[var(--svadmin-text-4)] data-[disabled=true]:opacity-100 data-[disabled=true]:[&_.svadmin-checkbox:not([data-state=checked]):not([data-state=indeterminate]):not([data-checked])]:border-border data-[disabled=true]:[&_.svadmin-checkbox:not([data-state=checked]):not([data-state=indeterminate]):not([data-checked])]:bg-[var(--svadmin-fill-2,var(--muted))]", effectiveDisabled && "cursor-not-allowed", slotMap.classes.root, className)}
 		style={slotMap.styles.root}
 	>
 		{@render checkboxControl()}
