@@ -75,6 +75,7 @@ import QdrantRedpandaTailscaleStarrocksSurfaceWidget from './components/QdrantRe
 import TrtllmVespaFoundationdbHudiSurfaceWidget from './components/TrtllmVespaFoundationdbHudiSurfaceWidget.svelte';
 import KserveRisingwaveNeonJuicefsSurfaceWidget from './components/KserveRisingwaveNeonJuicefsSurfaceWidget.svelte';
 import KueueLmcacheTurbopufferFeastSurfaceWidget from './components/KueueLmcacheTurbopufferFeastSurfaceWidget.svelte';
+import InferencepoolKuberayTemporalnexusIcebergv3SurfaceWidget from './components/InferencepoolKuberayTemporalnexusIcebergv3SurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -140,6 +141,7 @@ import { qdrantRedpandaTailscaleStarrocksWidgetDefinitions } from './qdrant-redp
 import { trtllmVespaFoundationdbHudiWidgetDefinitions } from './trtllm-vespa-foundationdb-hudi-definitions.js';
 import { kserveRisingwaveNeonJuicefsWidgetDefinitions } from './kserve-risingwave-neon-juicefs-definitions.js';
 import { kueueLmcacheTurbopufferFeastWidgetDefinitions } from './kueue-lmcache-turbopuffer-feast-definitions.js';
+import { inferencepoolKuberayTemporalnexusIcebergv3WidgetDefinitions } from './inferencepool-kuberay-temporalnexus-icebergv3-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -447,6 +449,9 @@ export function createRichSurfaceCatalog(
   }
   for (const kltf of kueueLmcacheTurbopufferFeastWidgetDefinitions) {
     components.set(kltf.type, KueueLmcacheTurbopufferFeastSurfaceWidget);
+  }
+  for (const ikti of inferencepoolKuberayTemporalnexusIcebergv3WidgetDefinitions) {
+    components.set(ikti.type, InferencepoolKuberayTemporalnexusIcebergv3SurfaceWidget);
   }
 
   return defineSurfaceCatalog({
