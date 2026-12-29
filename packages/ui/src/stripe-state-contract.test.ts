@@ -43,7 +43,9 @@ describe('Theme state ownership', () => {
   });
 
   it('keeps selected rows and invalid fields distinct from hover and focus', () => {
-    expect(css).toContain(`${stripe} [data-svadmin-table-row][data-state="selected"] [data-slot="table-cell"]`);
+    const tableRowSrc = readFileSync(resolve(currentDir, 'components/ui/table/table-row.svelte'), 'utf8');
+    expect(tableRowSrc).toContain('[.layout-clean-flat_&[data-state=selected]_[data-slot=table-cell]]:bg-accent');
+    expect(tableRowSrc).toContain('[.layout-clean-flat_&[data-state=selected]_[data-slot=table-cell]]:text-foreground');
     expect(css).toMatch(/\[aria-invalid="true"\]:focus-visible\s*\{\s*outline-color: var\(--destructive\)/);
   });
 

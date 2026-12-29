@@ -42,7 +42,7 @@
   const adminContext = captureAdminContext();
 </script>
 
-<nav class={cn('svadmin-top-navigation flex min-w-0 items-center gap-1 overflow-x-auto overscroll-x-contain', inline ? 'svadmin-top-navigation--inline flex-auto border-b-0 bg-transparent p-0' : 'border-b border-border bg-background px-5 py-2')} aria-label={title} data-svadmin-top-nav>
+<nav class={cn('svadmin-top-navigation flex min-w-0 items-center gap-1 overflow-x-auto overscroll-x-contain', inline ? 'svadmin-top-navigation--inline flex-auto border-b-0 bg-transparent p-0' : 'border-b border-border bg-background px-5 py-2 in-data-[svadmin-navigation=mix]:not-in-data-[svadmin-navigation-theme=dark]:bg-[color-mix(in_srgb,var(--background)_94%,var(--card))] in-data-[svadmin-navigation=top]:not-in-data-[svadmin-navigation-theme=dark]:bg-[color-mix(in_srgb,var(--background)_94%,var(--card))] in-data-[svadmin-navigation-theme=dark]:border-[var(--svadmin-menu-dark-border)] in-data-[svadmin-navigation-theme=dark]:bg-[var(--svadmin-menu-dark-bg)] in-data-[svadmin-navigation-theme=dark]:text-[var(--svadmin-menu-dark-fg)]')} aria-label={title} data-svadmin-top-nav>
   {#snippet topNavItem(menuItem: MenuItem)}
     {@const isMixActive = navigation === 'mix' && activeMixRoot?.name === menuItem.name}
     {@const isPathActive = hasActiveMenuDescendant(menuItem, getPath(), activeParentKeys)}
@@ -52,7 +52,7 @@
       <DropdownMenu.Root>
         <DropdownMenu.Trigger>
           {#snippet child({ props }: { props: Record<string, unknown> })}
-            <button type="button" class={cn("svadmin-top-navigation__item shrink-0 whitespace-nowrap rounded-[2px] px-3 py-1.5 text-sm no-underline transition-colors hover:bg-[var(--svadmin-fill-2,var(--accent))] hover:text-accent-foreground", active ? "is-active bg-[var(--svadmin-fill-2,var(--accent))] font-semibold text-accent-foreground" : "font-medium text-muted-foreground")} {...props}>
+            <button type="button" class={cn("svadmin-top-navigation__item shrink-0 whitespace-nowrap rounded-[2px] px-3 py-1.5 text-sm no-underline transition-colors hover:bg-[var(--svadmin-fill-2,var(--accent))] hover:text-accent-foreground in-data-[svadmin-navigation-theme=dark]:text-sidebar-foreground in-data-[svadmin-navigation-theme=dark]:hover:bg-sidebar-accent in-data-[svadmin-navigation-theme=dark]:hover:text-sidebar-accent-foreground", active ? "is-active bg-[var(--svadmin-fill-2,var(--accent))] font-semibold text-accent-foreground in-data-[svadmin-navigation-theme=dark]:bg-sidebar-accent in-data-[svadmin-navigation-theme=dark]:text-sidebar-accent-foreground" : "font-medium text-muted-foreground")} {...props}>
               {#if subMenuItemRender}
                 {@render subMenuItemRender({ item: menuItem, isActive: active, collapsed: false })}
               {:else}
@@ -93,7 +93,7 @@
       </DropdownMenu.Root>
     {:else}
       <a
-        class={cn("svadmin-top-navigation__item shrink-0 whitespace-nowrap rounded-[2px] px-3 py-1.5 text-sm no-underline transition-colors hover:bg-[var(--svadmin-fill-2,var(--accent))] hover:text-accent-foreground", active ? "is-active bg-[var(--svadmin-fill-2,var(--accent))] font-semibold text-accent-foreground" : "font-medium text-muted-foreground")}
+        class={cn("svadmin-top-navigation__item shrink-0 whitespace-nowrap rounded-[2px] px-3 py-1.5 text-sm no-underline transition-colors hover:bg-[var(--svadmin-fill-2,var(--accent))] hover:text-accent-foreground in-data-[svadmin-navigation-theme=dark]:text-sidebar-foreground in-data-[svadmin-navigation-theme=dark]:hover:bg-sidebar-accent in-data-[svadmin-navigation-theme=dark]:hover:text-sidebar-accent-foreground", active ? "is-active bg-[var(--svadmin-fill-2,var(--accent))] font-semibold text-accent-foreground in-data-[svadmin-navigation-theme=dark]:bg-sidebar-accent in-data-[svadmin-navigation-theme=dark]:text-sidebar-accent-foreground" : "font-medium text-muted-foreground")}
         href={formatMenuHref(targetHref)}
         onclick={(event) => {
           event.preventDefault();

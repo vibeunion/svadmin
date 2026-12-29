@@ -36,14 +36,13 @@ describe('Remaining visual style contract', () => {
   });
 
   it('keeps button focus outline and flat input border focus, including native select', () => {
-    const focus = rule(':is([data-slot="button"], .svadmin-button):focus-visible');
-    expect(focus).toContain('outline: var(--svadmin-focus-width)');
-    expect(focus).toContain('outline-offset: var(--svadmin-focus-offset)');
-    const inputFocus = rule('[data-slot="input"]:focus-visible');
     const recipesSrc = readSource('recipes.ts');
+    expect(recipesSrc).toContain('focus-visible:[outline-style:solid]');
+    expect(recipesSrc).toContain('focus-visible:outline-[length:var(--svadmin-focus-width)]');
+    expect(recipesSrc).toContain('focus-visible:outline-offset-[var(--svadmin-focus-offset)]');
+    const inputFocus = rule('[data-slot="input"]:focus-visible');
     expect(recipesSrc).toContain('focus-visible:border-[var(--svadmin-input-active-border-color,var(--ring))]');
     expect(recipesSrc).toContain('focus-visible:border-ring');
-    expect(inputFocus).toContain('border-color: var(--ring)');
     expect(inputFocus).toContain('outline: none');
     const checkboxSrc = readSource('components/ui/checkbox/checkbox.svelte');
     const switchSrc = readSource('components/ui/switch/switch.svelte');
@@ -73,8 +72,9 @@ describe('Remaining visual style contract', () => {
     expect(recipesSrc).not.toContain('outline: 2px');
     expect(recipesSrc).toContain('focus-visible:outline-[length:var(--svadmin-focus-width)]');
     expect(tabsTriggerSrc).toContain('focus-visible:outline-[length:var(--svadmin-focus-width)]');
-    expect(rule('.svadmin-checkbox')).toContain('width: 14px');
-    expect(rule('.svadmin-checkbox')).toContain('border: 2px solid');
+    const checkboxSrc = readSource('components/ui/checkbox/checkbox.svelte');
+    expect(checkboxSrc).toContain('size-[14px]');
+    expect(checkboxSrc).toContain('border-2');
     const tooltipSrc = readSource('components/ui/tooltip/tooltip-content.svelte');
     expect(tooltipSrc).toContain('px-3');
     expect(tooltipSrc).toContain('size === "mini" ? "min-h-[30px] py-1" : "min-h-[38px] py-2"');

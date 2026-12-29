@@ -83,14 +83,12 @@ describe('R6-2A: Tokens, PopupPortal/ConfigProvider, RTL, componentDisabled, Mod
   });
 
   it('uses logical alignment and RTL select arrow rules in primitives.css', () => {
-    const primitivesCss = readUiFile('styles/anatomy.css');
     const recipes = readUiFile('recipes.ts');
     const dropdownContent = readUiFile('components/ui/dropdown-menu/dropdown-menu-content.svelte');
     expect(dropdownContent).toContain('svadmin-dropdown-align-start start-0');
     expect(dropdownContent).toContain('svadmin-dropdown-align-end end-0');
     expect(recipes).toContain('rtl:bg-[position:left_0.625rem_center]');
-    expect(primitivesCss).toContain('padding-inline-start: 0.75rem;');
-    expect(primitivesCss).toContain('padding-inline-end: 2rem;');
+    expect(recipes).toContain('ps-3 pe-8');
   });
 
   it('PopupPortal wraps children with ConfigProvider attributes and merged inlineCssOverrides', async () => {

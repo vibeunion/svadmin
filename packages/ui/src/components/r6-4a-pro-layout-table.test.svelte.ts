@@ -105,10 +105,10 @@ describe('R6-4A ProLayout, ProTable, EditableTable, DragSortTable, ProDescriptio
   it('2. fixes dark-sider & dark nav theme specificity and isolates SSR UiPreferences scopes', () => {
     const legacyCss = `${readFileSync(resolve(uiDir, 'styles/base.css'), 'utf8')}\n${readResolvedCssFile(resolve(uiDir, 'styles/anatomy.css'))}`;
     expect(legacyCss).toContain(
-      '.layout-clean-flat[data-theme="default"][data-svadmin-navigation-theme="dark-sider"] [data-svadmin-sidebar]',
+      ':is([data-svadmin-navigation-theme="dark-sider"], .layout-clean-flat[data-theme="default"][data-svadmin-navigation-theme="dark-sider"], .layout-clean-flat[data-theme="default"] [data-svadmin-navigation-theme="dark-sider"]) :is([data-svadmin-sidebar], [data-svadmin-split-rail])',
     );
     expect(legacyCss).toContain(
-      '.layout-clean-flat[data-theme="default"][data-svadmin-navigation-theme=\'dark\'] :is([data-svadmin-sidebar], [data-svadmin-topbar])',
+      ":is([data-svadmin-navigation-theme='dark'], :is(.dark, .svadmin-theme-dark, [data-color-scheme=\"dark\"])[data-svadmin-navigation-theme='system'], :is(.dark, .svadmin-theme-dark, [data-color-scheme=\"dark\"]) [data-svadmin-navigation-theme='system']) :is([data-svadmin-sidebar], [data-svadmin-topbar], [data-svadmin-split-rail], .svadmin-top-navigation)",
     );
     const recipeSrc = readFileSync(resolve(uiDir, 'recipes.ts'), 'utf8');
     expect(recipeSrc).toContain('svadmin-alert relative grid w-full grid-cols-1 items-center gap-y-0.5 rounded-[2px] border border-transparent');
