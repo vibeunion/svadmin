@@ -43,6 +43,7 @@ import { renderVllmCockroachdbTetragonDorisWidgetMarkup } from './codegen-vllm-c
 import { renderQdrantRedpandaTailscaleStarrocksWidgetMarkup } from './codegen-qdrant-redpanda-tailscale-starrocks-widgets.js';
 import { renderTrtllmVespaFoundationdbHudiWidgetMarkup } from './codegen-trtllm-vespa-foundationdb-hudi-widgets.js';
 import { renderKserveRisingwaveNeonJuicefsWidgetMarkup } from './codegen-kserve-risingwave-neon-juicefs-widgets.js';
+import { renderKueueLmcacheTurbopufferFeastWidgetMarkup } from './codegen-kueue-lmcache-turbopuffer-feast-widgets.js';
 import { renderSlsaDlqQuotaSearchWidgetMarkup } from './codegen-slsa-dlq-quota-widgets.js';
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
 import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
@@ -120,6 +121,7 @@ export function renderExtendedSurfaceWidgetMarkup(
     renderVllmCockroachdbTetragonDorisWidgetMarkup(widget, innerIndent, title) ??
     renderQdrantRedpandaTailscaleStarrocksWidgetMarkup(widget, innerIndent, title) ??
     renderTrtllmVespaFoundationdbHudiWidgetMarkup(widget, innerIndent, title) ??
-    renderKserveRisingwaveNeonJuicefsWidgetMarkup(widget, innerIndent, title)
+    renderKserveRisingwaveNeonJuicefsWidgetMarkup(widget, innerIndent, title) ??
+    renderKueueLmcacheTurbopufferFeastWidgetMarkup(widget, innerIndent, title)
   );
 }

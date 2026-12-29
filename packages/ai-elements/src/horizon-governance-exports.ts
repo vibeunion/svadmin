@@ -583,3 +583,18 @@ export {
   type AiMcpJsonSchemaServerCardEntryVerdict,
   type AiMcpJsonSchemaServerCardThreatVector,
 } from './components/AiMcpJsonSchema2020ServerCardGuardCard.svelte';
+export {
+  SEP1932_MAX_DPOP_IAT_SKEW_SECONDS,
+  default as AiMcpDpopProofIssuerMixupMrtrGuardCard,
+  computeAiMcpDpopProofIssuerMixupMrtrGuardSummary,
+  hasSep1932DpopProofOrDowngradeViolation,
+  isUnsafeMcpIssuerMixupOrMrtrStateEntry,
+  type AiMcpDpopIssuerMrtrAuditEntry,
+  type AiMcpDpopIssuerMrtrEntryVerdict,
+  type AiMcpDpopIssuerMrtrThreatVector,
+  type AiMcpDpopProofIssuerMixupMrtrGuardCardProps,
+  type AiMcpDpopProofIssuerMixupMrtrGuardSlot,
+  type AiMcpDpopProofIssuerMixupMrtrGuardSummary,
+  type AiMcpDpopProofIssuerMixupMrtrGuardSummaryInput,
+  type AiMcpDpopProofIssuerMixupMrtrPosture,
+} from './components/AiMcpDpopProofIssuerMixupMrtrGuardCard.svelte';

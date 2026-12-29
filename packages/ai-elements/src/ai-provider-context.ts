@@ -78,6 +78,7 @@ export type AIComponentName =
   | 'AiMcpHeaderRoutingCacheScopeGuardCard'
   | 'AiMcpSkillsExtensionIntegrityOriginGuardCard'
   | 'AiMcpJsonSchema2020ServerCardGuardCard'
+  | 'AiMcpDpopProofIssuerMixupMrtrGuardCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

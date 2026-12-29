@@ -66,5 +66,9 @@ describe('Horizon-64..67 MCP design-system catalog synchronization', () => {
     expect(searchCatalog('KserveInferenceGraphCanaryGpuCard').components.some((c) => c.name === 'KserveRisingwaveNeonJuicefsWidgets')).toBe(true);
     expect(searchCatalog('@BickelLehmannTrimmedMeanValue').components.some((c) => c.name === 'OpenUIKserveRisingwaveNeonJuicefsStdlib')).toBe(true);
     expect(searchCatalog('AiMcpJsonSchema2020ServerCardGuardCard').components.some((c) => c.name === 'AiMcpJsonSchema2020ServerCardGuardCard')).toBe(true);
+    expect(searchCatalog('ProFormClickhouseMergetreeTieredTtlZeroCopyPolicy').components.some((c) => c.name === 'ClickhouseCiliumGatewayKueueAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('KueueClusterqueueGpuCohortPreemptionCard').components.some((c) => c.name === 'KueueLmcacheTurbopufferFeastWidgets')).toBe(true);
+    expect(searchCatalog('@TheilSenSlopeEstimatorValue').components.some((c) => c.name === 'OpenUIKueueLmcacheTurbopufferFeastStdlib')).toBe(true);
+    expect(searchCatalog('AiMcpDpopProofIssuerMixupMrtrGuardCard').components.some((c) => c.name === 'AiMcpDpopProofIssuerMixupMrtrGuardCard')).toBe(true);
   });
 });

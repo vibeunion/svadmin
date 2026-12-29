@@ -123,3 +123,5 @@ export * from './trtllm-vespa-foundationdb-hudi-definitions.js';
 export * from './openui-trtllm-vespa-foundationdb-hudi-stdlib.js';
 export * from './kserve-risingwave-neon-juicefs-definitions.js';
 export * from './openui-kserve-risingwave-neon-juicefs-stdlib.js';
+export * from './kueue-lmcache-turbopuffer-feast-definitions.js';
+export * from './openui-kueue-lmcache-turbopuffer-feast-stdlib.js';
