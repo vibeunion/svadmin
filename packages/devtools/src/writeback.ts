@@ -13,6 +13,29 @@ export interface DevtoolsWritebackPayload {
   dryRun?: boolean;
 }
 
+export type DevtoolsEscapeHatchTier =
+  | 'level-1-schema'
+  | 'level-2-slot'
+  | 'level-3-headless'
+  | 'level-4-hook';
+
+export interface DevtoolsEscapeAnnotationFinding {
+  readonly reason: string;
+  readonly validReason: boolean;
+}
+
+export interface DevtoolsWritebackSemanticReview {
+  readonly formattingOnly: boolean;
+  readonly addedTokens: number;
+  readonly removedTokens: number;
+  readonly highestTier: DevtoolsEscapeHatchTier;
+  readonly schemaChanges: readonly string[];
+  readonly slotAndGroundingChanges: readonly string[];
+  readonly escapeAnnotationsAdded: readonly DevtoolsEscapeAnnotationFinding[];
+  readonly unmanagedFetchDetected: boolean;
+  readonly mermaidDiagram: string;
+}
+
 export interface DevtoolsWritebackResult {
   ok: true;
   applied: boolean;
@@ -22,6 +45,7 @@ export interface DevtoolsWritebackResult {
   preview?: string;
   before?: string;
   after?: string;
+  semanticReview?: DevtoolsWritebackSemanticReview;
 }
 
 export class WritebackHttpError extends Error {
@@ -196,6 +220,199 @@ function writeFileAtomic(filePath: string, content: string, mode: number): void 
   }
 }
 
+function tokenizeForWritebackDiff(source: string): string[] {
+  const tokens: string[] = [];
+  let i = 0;
+  const len = source.length;
+  while (i < len) {
+    const ch = source.charAt(i);
+    if (ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r' || ch === '\f') {
+      i += 1;
+      continue;
+    }
+    if (ch === '/' && source[i + 1] === '/') {
+      i += 2;
+      while (i < len && source[i] !== '\n') i += 1;
+      continue;
+    }
+    if (ch === '/' && source[i + 1] === '*') {
+      i += 2;
+      while (i < len && !(source[i] === '*' && source[i + 1] === '/')) i += 1;
+      i += 2;
+      continue;
+    }
+    if (ch === '<' && source.startsWith('<!--', i)) {
+      i += 4;
+      while (i < len && !source.startsWith('-->', i)) i += 1;
+      i += 3;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      const quote = ch;
+      const start = i;
+      i += 1;
+      while (i < len) {
+        if (source[i] === '\\') {
+          i += 2;
+          continue;
+        }
+        if (source[i] === quote) {
+          i += 1;
+          break;
+        }
+        i += 1;
+      }
+      tokens.push(source.slice(start, i));
+      continue;
+    }
+    if (/[A-Za-z0-9_$-]/.test(ch)) {
+      const start = i;
+      i += 1;
+      while (i < len && /[A-Za-z0-9_$-]/.test(source.charAt(i))) i += 1;
+      tokens.push(source.slice(start, i));
+      continue;
+    }
+    tokens.push(ch);
+    i += 1;
+  }
+  return tokens;
+}
+
+const SCHEMA_MARKERS = [
+  'ResourceDefinition',
+  'inferFromDatabaseColumns',
+  'inferFromJSONSchema',
+  'fields',
+] as const;
+
+const SLOT_GROUNDING_MARKERS = [
+  'AutoTable',
+  'AutoForm',
+  'SettingsFieldRow',
+  'data-svadmin-component',
+  'data-svadmin-resource',
+  'data-svadmin-field',
+] as const;
+
+function hasAdjacentValidEscape(source: string, matchIndex: number): boolean {
+  const beforeMatch = source.slice(0, matchIndex);
+  const lineStart = beforeMatch.lastIndexOf('\n') + 1;
+  const currentLine = source.slice(lineStart, source.indexOf('\n', matchIndex) === -1 ? source.length : source.indexOf('\n', matchIndex));
+  const prevLineEnd = Math.max(0, lineStart - 1);
+  const prevLineStart = source.slice(0, prevLineEnd).lastIndexOf('\n') + 1;
+  const prevLine = lineStart > 0 ? source.slice(prevLineStart, prevLineEnd) : '';
+  const markerRe = /@vibe-escape\s*:\s*([^\r\n*]*)/;
+  for (const candidate of [currentLine, prevLine]) {
+    const m = markerRe.exec(candidate);
+    if (m) {
+      const reason = (m[1] ?? '').replace(/-->\s*$/, '').trim();
+      if (reason.length > 0) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Compute a SeekMoon-style semantic ADE review for an SVAdmin writeback patch:
+ * lexical token delta, 4-tier escape-hatch classification, schema/slot changes,
+ * unmanaged `fetch`/`axios` detection, and a quoted Mermaid governance flowchart.
+ */
+export function analyzeWritebackSemanticDiff(
+  beforeSource: string,
+  afterSource: string,
+  filePath = 'patch-target.svelte',
+): DevtoolsWritebackSemanticReview {
+  const bTokens = tokenizeForWritebackDiff(beforeSource);
+  const aTokens = tokenizeForWritebackDiff(afterSource);
+
+  let prefix = 0;
+  while (prefix < bTokens.length && prefix < aTokens.length && bTokens[prefix] === aTokens[prefix]) {
+    prefix += 1;
+  }
+  let suffix = 0;
+  while (
+    suffix < bTokens.length - prefix
+    && suffix < aTokens.length - prefix
+    && bTokens[bTokens.length - 1 - suffix] === aTokens[aTokens.length - 1 - suffix]
+  ) {
+    suffix += 1;
+  }
+  const removedTokens = Math.max(0, bTokens.length - prefix - suffix);
+  const addedTokens = Math.max(0, aTokens.length - prefix - suffix);
+  const formattingOnly = removedTokens === 0 && addedTokens === 0;
+
+  const schemaChanges = SCHEMA_MARKERS.filter((marker) => {
+    const beforeHas = beforeSource.includes(marker);
+    const afterHas = afterSource.includes(marker);
+    return beforeHas !== afterHas || (afterHas && !formattingOnly && beforeSource !== afterSource);
+  });
+
+  const slotAndGroundingChanges = SLOT_GROUNDING_MARKERS.filter((marker) => {
+    const beforeHas = beforeSource.includes(marker);
+    const afterHas = afterSource.includes(marker);
+    return beforeHas !== afterHas || (afterHas && !formattingOnly && beforeSource !== afterSource);
+  });
+
+  const escapeRe = /@vibe-escape(?:\s*:\s*([^\r\n*]*))?/g;
+  const beforeEscapes = [...beforeSource.matchAll(escapeRe)];
+  const afterEscapes = [...afterSource.matchAll(escapeRe)];
+  const escapeAnnotationsAdded: DevtoolsEscapeAnnotationFinding[] = afterEscapes
+    .slice(beforeEscapes.length)
+    .map((m) => {
+      const reason = (m[1] ?? '').replace(/-->\s*$/, '').trim();
+      return { reason, validReason: reason.length > 0 };
+    });
+
+  // Detect raw fetch() / axios.* in afterSource unless exempted on the same/previous line.
+  let unmanagedFetchDetected = false;
+  const rawNetRe = /\b(?:fetch\s*\(|axios\.)/g;
+  let netMatch: RegExpExecArray | null = rawNetRe.exec(afterSource);
+  while (netMatch !== null) {
+    if (!hasAdjacentValidEscape(afterSource, netMatch.index)) {
+      unmanagedFetchDetected = true;
+      break;
+    }
+    netMatch = rawNetRe.exec(afterSource);
+  }
+
+  const hasLevel3 = /\buse(?:Table|Form)\b/.test(afterSource);
+  const hasLevel4 = /\buse[A-Z][A-Za-z0-9_]*\b/.test(afterSource)
+    && /\buse(?!Table\b|Form\b)[A-Z][A-Za-z0-9_]*\b/.test(afterSource);
+  const highestTier: DevtoolsEscapeHatchTier = hasLevel4
+    ? 'level-4-hook'
+    : hasLevel3
+      ? 'level-3-headless'
+      : slotAndGroundingChanges.length > 0
+        ? 'level-2-slot'
+        : 'level-1-schema';
+
+  const quoteLabel = (text: string): string => `"${text.replaceAll('"', "'").replaceAll('\r', ' ').replaceAll('\n', ' ')}"`;
+  const gateLabel = unmanagedFetchDetected
+    ? 'BLOCK: unmanaged fetch/axios'
+    : escapeAnnotationsAdded.some((e) => !e.validReason)
+      ? 'WARN: @vibe-escape missing reason'
+      : 'check:vibe-governance';
+  const mermaidDiagram = [
+    'flowchart LR',
+    `  file[${quoteLabel(filePath)}]`,
+    `  tier[${quoteLabel(`Tier: ${highestTier}`)}]`,
+    `  gate[${quoteLabel(gateLabel)}]`,
+    '  file --> tier --> gate',
+  ].join('\n');
+
+  return {
+    formattingOnly,
+    addedTokens,
+    removedTokens,
+    highestTier,
+    schemaChanges,
+    slotAndGroundingChanges,
+    escapeAnnotationsAdded,
+    unmanagedFetchDetected,
+    mermaidDiagram,
+  };
+}
+
 /**
  * Validate and apply (or preview when `dryRun` is true) a `[SVADMIN_WRITEBACK_PATCH]`
  * payload strictly inside `rootDir` using atomic temp-file rename.
@@ -226,6 +443,7 @@ export function applyWritebackPatch(rootDir: string, rawPayload: unknown): Devto
     + payload.replacement
     + original.slice(firstIdx + payload.target.length);
   const changed = nextContent !== original;
+  const semanticReview = analyzeWritebackSemanticDiff(payload.target, payload.replacement, relativePath);
 
   if (payload.dryRun) {
     return {
@@ -237,6 +455,7 @@ export function applyWritebackPatch(rootDir: string, rawPayload: unknown): Devto
       preview: nextContent,
       before: payload.target,
       after: payload.replacement,
+      semanticReview,
     };
   }
 
@@ -249,5 +468,6 @@ export function applyWritebackPatch(rootDir: string, rawPayload: unknown): Devto
     dryRun: false,
     changed,
     file: relativePath,
+    semanticReview,
   };
 }

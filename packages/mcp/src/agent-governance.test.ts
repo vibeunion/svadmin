@@ -153,4 +153,24 @@ describe('@svadmin/mcp WebMCP annotation alignment and agent readiness governanc
       { rule: 'agent-control-semantics', line: 4 },
     ]);
   });
+
+  test('reviewWritebackSemanticDiffBridge reports tier, formattingOnly, unmanaged fetch, and quoted Mermaid', async () => {
+    const { reviewWritebackSemanticDiffBridge } = await import('./devtools-bridge');
+    const review = (await reviewWritebackSemanticDiffBridge({
+      file: 'OrdersPage.svelte',
+      before: '<AutoTable resource="orders" />',
+      after: '<AutoTable resource="orders" data-svadmin-component="AutoTable" />',
+    })) as {
+      formattingOnly: boolean;
+      highestTier: string;
+      slotAndGroundingChanges: string[];
+      unmanagedFetchDetected: boolean;
+      mermaidDiagram: string;
+    };
+    expect(review.formattingOnly).toBe(false);
+    expect(review.highestTier).toBe('level-2-slot');
+    expect(review.slotAndGroundingChanges).toContain('data-svadmin-component');
+    expect(review.unmanagedFetchDetected).toBe(false);
+    expect(review.mermaidDiagram).toStartWith('flowchart LR');
+  });
 });

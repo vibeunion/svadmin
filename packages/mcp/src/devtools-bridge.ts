@@ -182,3 +182,139 @@ export async function invokeBuildResourcePatch(
     throw err;
   }
 }
+
+export interface WritebackSemanticReviewBridgeInput {
+  readonly file: string;
+  readonly before: string;
+  readonly after: string;
+}
+
+function tokenizeFallback(source: string): string[] {
+  const tokens: string[] = [];
+  let i = 0;
+  while (i < source.length) {
+    const ch = source.charAt(i);
+    if (/\s/.test(ch)) {
+      i += 1;
+      continue;
+    }
+    if (ch === '/' && source[i + 1] === '/') {
+      i += 2;
+      while (i < source.length && source[i] !== '\n') i += 1;
+      continue;
+    }
+    if (ch === '/' && source[i + 1] === '*') {
+      i += 2;
+      while (i < source.length && !(source[i] === '*' && source[i + 1] === '/')) i += 1;
+      i += 2;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      const quote = ch;
+      const start = i;
+      i += 1;
+      while (i < source.length) {
+        if (source[i] === '\\') {
+          i += 2;
+          continue;
+        }
+        if (source[i] === quote) {
+          i += 1;
+          break;
+        }
+        i += 1;
+      }
+      tokens.push(source.slice(start, i));
+      continue;
+    }
+    if (/[A-Za-z0-9_$-]/.test(ch)) {
+      const start = i;
+      i += 1;
+      while (i < source.length && /[A-Za-z0-9_$-]/.test(source.charAt(i))) i += 1;
+      tokens.push(source.slice(start, i));
+      continue;
+    }
+    tokens.push(ch);
+    i += 1;
+  }
+  return tokens;
+}
+
+function buildFallbackWritebackSemanticReview(input: WritebackSemanticReviewBridgeInput) {
+  const bTokens = tokenizeFallback(input.before);
+  const aTokens = tokenizeFallback(input.after);
+  let prefix = 0;
+  while (prefix < bTokens.length && prefix < aTokens.length && bTokens[prefix] === aTokens[prefix]) prefix += 1;
+  let suffix = 0;
+  while (
+    suffix < bTokens.length - prefix
+    && suffix < aTokens.length - prefix
+    && bTokens[bTokens.length - 1 - suffix] === aTokens[aTokens.length - 1 - suffix]
+  ) {
+    suffix += 1;
+  }
+  const removedTokens = Math.max(0, bTokens.length - prefix - suffix);
+  const addedTokens = Math.max(0, aTokens.length - prefix - suffix);
+  const formattingOnly = removedTokens === 0 && addedTokens === 0;
+  const schemaChanges = ['ResourceDefinition', 'inferFromDatabaseColumns', 'inferFromJSONSchema', 'fields']
+    .filter((tok) => input.before.includes(tok) !== input.after.includes(tok) || (input.after.includes(tok) && !formattingOnly));
+  const slotAndGroundingChanges = [
+    'AutoTable',
+    'AutoForm',
+    'SettingsFieldRow',
+    'data-svadmin-component',
+    'data-svadmin-resource',
+    'data-svadmin-field',
+  ].filter((tok) => input.before.includes(tok) !== input.after.includes(tok) || (input.after.includes(tok) && !formattingOnly));
+  const escapeRegex = /@vibe-escape(?:\s*:\s*([^\r\n*]*))?/g;
+  const beforeEscCount = (input.before.match(escapeRegex) ?? []).length;
+  const afterMatches = [...input.after.matchAll(escapeRegex)];
+  const escapeAnnotationsAdded = afterMatches.slice(beforeEscCount).map((m) => {
+    const reason = (m[1] ?? '').replace(/-->\s*$/, '').trim();
+    return { reason, validReason: reason.length > 0 };
+  });
+  const hasLevel4 = /\buse[A-Z][A-Za-z0-9_]*\b/.test(input.after) && !/\buse(?:Table|Form)\b/.test(input.after);
+  const hasLevel3 = /\buse(?:Table|Form)\b/.test(input.after);
+  const highestTier = hasLevel4
+    ? 'level-4-hook'
+    : hasLevel3
+      ? 'level-3-headless'
+      : slotAndGroundingChanges.length > 0
+        ? 'level-2-slot'
+        : 'level-1-schema';
+  const unmanagedFetchDetected = !/(?:\/\/|\/\*|<!--)[^\n]*@vibe-escape\s*:\s*\S+/.test(input.after)
+    && /\b(?:fetch\s*\(|axios\.)/.test(input.after);
+  const safeFile = input.file.replaceAll('"', "'");
+  const mermaidDiagram = [
+    'flowchart LR',
+    `  file["${safeFile}"] --> tier["${highestTier}"] --> gate["check:vibe-governance"]`,
+  ].join('\n');
+  return {
+    formattingOnly,
+    addedTokens,
+    removedTokens,
+    highestTier,
+    schemaChanges,
+    slotAndGroundingChanges,
+    escapeAnnotationsAdded,
+    unmanagedFetchDetected,
+    mermaidDiagram,
+  };
+}
+
+export async function reviewWritebackSemanticDiffBridge(
+  input: WritebackSemanticReviewBridgeInput,
+): Promise<unknown> {
+  try {
+    const mod = await import('@svadmin/devtools');
+    if (typeof mod.analyzeWritebackSemanticDiff === 'function') {
+      return mod.analyzeWritebackSemanticDiff(input.before, input.after, input.file);
+    }
+    return buildFallbackWritebackSemanticReview(input);
+  } catch (err: unknown) {
+    if (isModuleNotFoundError(err)) {
+      return buildFallbackWritebackSemanticReview(input);
+    }
+    throw err;
+  }
+}

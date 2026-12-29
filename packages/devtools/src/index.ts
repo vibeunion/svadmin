@@ -26,9 +26,13 @@ export {
   type OpenUIStreamChunkMode,
   type SplitOpenUIStreamOptions,
 } from './openui-devtools-session';
+export { analyzeWritebackSemanticDiff } from './writeback';
 export type {
+  DevtoolsEscapeAnnotationFinding,
+  DevtoolsEscapeHatchTier,
   DevtoolsWritebackPayload,
   DevtoolsWritebackResult,
+  DevtoolsWritebackSemanticReview,
 } from './writeback';
 
 export type {
