@@ -479,7 +479,7 @@
           }}
         >
           <Collapsible.Trigger
-            class="svadmin-collapsible-trigger focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-[color-mix(in_oklch,var(--ring)_48%,transparent)] flex w-full items-center justify-between px-[10px] py-[6px] mt-4 mb-[2px] text-xs font-semibold text-sidebar-foreground/55 hover:text-sidebar-foreground transition-colors [.layout-clean-flat[data-theme=default]_&]:text-[length:var(--svadmin-text-caption)] [.layout-clean-flat[data-theme=default]_&]:tracking-normal [.layout-clean-flat[data-theme=default]_&]:normal-case [.layout-clean-flat[data-theme=default]_&]:text-muted-foreground"
+            class="svadmin-collapsible-trigger focus-visible:[outline-style:solid] focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-ring supports-[color:color-mix(in_lab,red,red)]:focus-visible:outline-[color-mix(in_oklch,var(--ring)_48%,transparent)] flex w-full items-center justify-between px-[10px] py-[6px] mt-4 mb-[2px] text-xs font-semibold text-sidebar-foreground/55 hover:text-sidebar-foreground transition-colors [.layout-clean-flat[data-theme=default]_&]:text-[length:var(--svadmin-text-caption)] [.layout-clean-flat[data-theme=default]_&]:tracking-normal [.layout-clean-flat[data-theme=default]_&]:normal-case [.layout-clean-flat[data-theme=default]_&]:text-muted-foreground"
           >
             <span>{group.name}</span>
             <ChevronDown class="h-3 w-3 transition-transform duration-200 {openGroups.has(group.name) ? 'rotate-180' : ''}" />
@@ -491,7 +491,7 @@
                 <a
                   href={formatSidebarLink(item.path)}
                   onclick={(e) => { e.preventDefault(); adminContext.navigate(item.path); }}
-                  class="sidebar-menu-item flex items-center gap-2.5 rounded-md px-[10px] {pyClassGroupItem} text-[13px] font-medium transition-colors duration-150
+                  class="sidebar-menu-item focus-visible:[outline-style:solid] focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-ring supports-[color:color-mix(in_lab,red,red)]:focus-visible:outline-[color-mix(in_oklch,var(--ring)_48%,transparent)] flex items-center gap-2.5 rounded-md px-[10px] {pyClassGroupItem} text-[13px] font-medium transition-colors duration-150
                   {active
                     ? 'sidebar-menu-item-active bg-sidebar-accent text-primary'
                     : 'text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/50'}"
@@ -514,7 +514,7 @@
                     {...props}
                     href={formatSidebarLink(item.path)}
                     onclick={(e) => { e.preventDefault(); adminContext.navigate(item.path); }}
-                    class="sidebar-menu-item flex items-center justify-center rounded-md px-2 {pyClass} transition-colors duration-150
+                    class="sidebar-menu-item focus-visible:[outline-style:solid] focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-ring supports-[color:color-mix(in_lab,red,red)]:focus-visible:outline-[color-mix(in_oklch,var(--ring)_48%,transparent)] flex items-center justify-center rounded-md px-2 {pyClass} transition-colors duration-150
                     {active
                       ? 'sidebar-menu-item-active bg-sidebar-accent text-primary'
                       : 'text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground'}"
@@ -531,7 +531,7 @@
             <a
               href={formatSidebarLink(item.path)}
               onclick={(e) => { e.preventDefault(); adminContext.navigate(item.path); }}
-              class="sidebar-menu-item flex items-center gap-2.5 rounded-md px-[10px] {pyClass} text-[13px] font-medium transition-colors duration-150
+              class="sidebar-menu-item focus-visible:[outline-style:solid] focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-ring supports-[color:color-mix(in_lab,red,red)]:focus-visible:outline-[color-mix(in_oklch,var(--ring)_48%,transparent)] flex items-center gap-2.5 rounded-md px-[10px] {pyClass} text-[13px] font-medium transition-colors duration-150
               {active
                 ? 'sidebar-menu-item-active bg-sidebar-accent text-primary'
                 : 'text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground'}"

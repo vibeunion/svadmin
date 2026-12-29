@@ -93,7 +93,7 @@
 >
   <Sheet.Content class="flex h-full flex-col gap-0 p-0">
     {#if title || description || statusLabel || extra}
-      <Sheet.Header class="svadmin-detail-drawer__header shrink-0 border-b border-border py-4 ps-6 pe-12 max-[26.25rem]:py-3 max-[26.25rem]:ps-3">
+      <Sheet.Header class="svadmin-detail-drawer__header shrink-0 border-b border-border py-[var(--svadmin-space-4,1rem)] ps-[var(--svadmin-space-5,1.5rem)] pe-12 max-[26.25rem]:py-3 max-[26.25rem]:ps-3 max-[26.25rem]:pe-12">
         <div class="flex items-start justify-between gap-4">
           <div class="flex min-w-0 flex-1 flex-col gap-1.5">
             {#if title}
