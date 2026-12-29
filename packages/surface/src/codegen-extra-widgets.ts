@@ -40,6 +40,7 @@ import { renderTikvTemporalOpenbaoDuckdbWidgetMarkup } from './codegen-tikv-temp
 import { renderKarpenterThanosOpenfgaDeltalakeWidgetMarkup } from './codegen-karpenter-thanos-openfga-deltalake-widgets.js';
 import { renderVictoriametricsLitellmSpicedbPaimonWidgetMarkup } from './codegen-victoriametrics-litellm-spicedb-paimon-widgets.js';
 import { renderVllmCockroachdbTetragonDorisWidgetMarkup } from './codegen-vllm-cockroachdb-tetragon-doris-widgets.js';
+import { renderQdrantRedpandaTailscaleStarrocksWidgetMarkup } from './codegen-qdrant-redpanda-tailscale-starrocks-widgets.js';
 import { renderSlsaDlqQuotaSearchWidgetMarkup } from './codegen-slsa-dlq-quota-widgets.js';
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
 import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
@@ -114,6 +115,7 @@ export function renderExtendedSurfaceWidgetMarkup(
     renderTikvTemporalOpenbaoDuckdbWidgetMarkup(widget, innerIndent, title) ??
     renderKarpenterThanosOpenfgaDeltalakeWidgetMarkup(widget, innerIndent, title) ??
     renderVictoriametricsLitellmSpicedbPaimonWidgetMarkup(widget, innerIndent, title) ??
-    renderVllmCockroachdbTetragonDorisWidgetMarkup(widget, innerIndent, title)
+    renderVllmCockroachdbTetragonDorisWidgetMarkup(widget, innerIndent, title) ??
+    renderQdrantRedpandaTailscaleStarrocksWidgetMarkup(widget, innerIndent, title)
   );
 }
