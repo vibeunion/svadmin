@@ -146,7 +146,7 @@
 				|| loading
 				|| mode !== undefined
 				|| labelInValue
-				|| dropdownRender === undefined
+				|| dropdownRender !== undefined
 				|| renderOption !== undefined
 				|| maxTagCount !== undefined),
 	);
