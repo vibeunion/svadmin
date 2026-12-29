@@ -2,6 +2,20 @@
 
 All notable changes to `@svadmin/qdrant` will be documented in this file.
 
+## [0.2.23](https://github.com/vibeunion/svadmin/compare/qdrant-v0.2.22...qdrant-v0.2.23) (2026-12-29)
+
+
+### 💅 Elegance & Refactoring
+
+* **deps:** replace hand-rolled implementations with mature libs and harden security ([e424248](https://github.com/vibeunion/svadmin/commit/e424248b049d47822ea26a0c8af2a027251658be))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.96.0
+
 ## [0.2.22](https://github.com/vibeunion/svadmin/compare/qdrant-v0.2.21...qdrant-v0.2.22) (2026-12-26)
 
 

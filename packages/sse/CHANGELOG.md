@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.24](https://github.com/vibeunion/svadmin/compare/sse-v0.3.23...sse-v0.3.24) (2026-12-29)
+
+
+### 💅 Elegance & Refactoring
+
+* **deps:** replace hand-rolled implementations with mature libs and harden security ([e424248](https://github.com/vibeunion/svadmin/commit/e424248b049d47822ea26a0c8af2a027251658be))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.96.0
+
 ## [0.3.23](https://github.com/vibeunion/svadmin/compare/sse-v0.3.22...sse-v0.3.23) (2026-12-26)
 
 

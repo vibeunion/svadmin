@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.28](https://github.com/vibeunion/svadmin/compare/webhooks-v0.2.27...webhooks-v0.2.28) (2026-12-29)
+
+
+### 💅 Elegance & Refactoring
+
+* **deps:** replace hand-rolled implementations with mature libs and harden security ([e424248](https://github.com/vibeunion/svadmin/commit/e424248b049d47822ea26a0c8af2a027251658be))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.96.0
+
 ## [0.2.27](https://github.com/vibeunion/svadmin/compare/webhooks-v0.2.26...webhooks-v0.2.27) (2026-12-26)
 
 
