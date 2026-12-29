@@ -80,7 +80,7 @@
   data-paper-size={paperSize}
   data-orientation={orientation}
   class={cn(
-    'relative w-full rounded-md border border-border bg-card text-card-foreground shadow-sm p-8 print:p-0 print:border-none print:shadow-none print:bg-transparent',
+    'relative w-full rounded-md border border-border bg-card text-card-foreground shadow-sm p-8 print:p-0 print:border-none print:shadow-none print:bg-transparent print:[&_table]:break-inside-auto print:[&_tr]:break-inside-avoid print:[&_tr]:break-after-auto print:[&_thead]:table-header-group print:[&_tfoot]:table-footer-group',
     className,
   )}
 >

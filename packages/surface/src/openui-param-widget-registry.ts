@@ -183,6 +183,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'risingwave-streaming-barrier-state-lag-card',
   'neon-pageserver-wal-safekeeper-lag-card',
   'juicefs-metadata-tikv-block-cache-card',
+  'kueue-clusterqueue-gpu-cohort-preemption-card',
+  'lmcache-disaggregated-kv-offload-transfer-card',
+  'turbopuffer-object-storage-ann-cache-temperature-card',
+  'feast-online-feature-store-freshness-drift-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -404,6 +408,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'risingwave-streaming-barrier-state-lag-card',
   'neon-pageserver-wal-safekeeper-lag-card',
   'juicefs-metadata-tikv-block-cache-card',
+  'kueue-clusterqueue-gpu-cohort-preemption-card',
+  'lmcache-disaggregated-kv-offload-transfer-card',
+  'turbopuffer-object-storage-ann-cache-temperature-card',
+  'feast-online-feature-store-freshness-drift-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

@@ -328,7 +328,7 @@
     data-svadmin-layout-state="loading"
     data-svadmin-navigation-theme={shell.effectiveNavigationTheme}
     aria-busy="true"
-    class={cn('flex h-screen', layoutAnatomy.classes.root, className)}
+    class={cn('flex h-screen data-[svadmin-navigation-theme=dark]:[--svadmin-nav-afg:var(--primary-foreground)] data-[svadmin-navigation-theme=system]:[--svadmin-nav-afg:var(--primary-foreground)]', layoutAnatomy.classes.root, className)}
     style={layoutAnatomy.styles.root}
     in:fade={{ duration: 150 }}
   >
@@ -367,7 +367,7 @@
     data-svadmin-layout-mode="bare"
     data-svadmin-layout-state="ready"
     data-svadmin-navigation-theme={shell.effectiveNavigationTheme}
-    class={cn('relative flex min-h-screen flex-col bg-background', layoutAnatomy.classes.root, className)}
+    class={cn('relative flex min-h-screen flex-col bg-background data-[svadmin-navigation-theme=dark]:[--svadmin-nav-afg:var(--primary-foreground)] data-[svadmin-navigation-theme=system]:[--svadmin-nav-afg:var(--primary-foreground)]', layoutAnatomy.classes.root, className)}
     style={layoutAnatomy.styles.root}
     in:fade={{ duration: 150 }}
   >
@@ -606,7 +606,7 @@
     style:--svadmin-custom-menu-width="{effectiveMenuWidth}px"
     aria-busy="false"
     class={cn(
-      'group/layout relative flex bg-background',
+      'group/layout relative flex bg-background data-[svadmin-navigation-theme=dark]:[--svadmin-nav-afg:var(--primary-foreground)] data-[svadmin-navigation-theme=system]:[--svadmin-nav-afg:var(--primary-foreground)]',
       isMixWithHeader && 'flex-col',
       unfixedLayout ? 'min-h-screen' : 'h-screen h-dvh',
       'data-[svadmin-fixed-header=false]:h-auto data-[svadmin-fixed-header=false]:min-h-screen data-[svadmin-fixed-header=false]:min-h-dvh data-[svadmin-fix-siderbar=false]:h-auto data-[svadmin-fix-siderbar=false]:min-h-screen data-[svadmin-fix-siderbar=false]:min-h-dvh [.layout-clean-flat_&_[data-svadmin-main]]:bg-background [&.layout-clean-flat[data-theme=default]_[data-svadmin-main]]:bg-background [&.layout-clean-flat[data-theme=default]_[data-svadmin-main]]:text-foreground [.layout-clean-flat_&]:[&_[data-svadmin-main]>div]:min-w-0 [.layout-clean-flat_&]:[&_[data-svadmin-main]_section]:min-w-0 [.layout-clean-flat_&]:[&_[data-svadmin-main]_[data-slot=card-content]]:min-w-0 [.layout-clean-flat_&_[data-svadmin-main]_:is(h1,h2,h3)]:max-w-full [.layout-clean-flat_&_[data-svadmin-main]_:is(h1,h2,h3)]:[overflow-wrap:anywhere] [.layout-clean-flat_&_[data-svadmin-main]_:is(h1,h2,h3)]:tracking-normal max-md:[.layout-clean-flat_&_[data-svadmin-main]_h1]:text-xl md:[&_[data-svadmin-sidebar][data-sidebar-expanded=true]]:[--svadmin-sidebar-width:var(--svadmin-custom-menu-width,240px)] md:[&_[data-svadmin-sidebar][data-sidebar-expanded=true]]:w-[var(--svadmin-custom-menu-width,240px)] data-[svadmin-content-width=fluid]:[&_[data-svadmin-main]>div]:max-w-none data-[svadmin-content-width=wide]:[&_[data-svadmin-main]>div]:max-w-[92rem]',
@@ -638,7 +638,7 @@
     <button
       type="button"
       data-svadmin-skip-link={mainContentId}
-      class="absolute start-3 top-3 z-[100] -translate-y-16 rounded-md border border-border bg-background px-3 py-2 text-sm font-medium text-foreground shadow-sm transition-transform focus:translate-y-0 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+      class="absolute start-3 top-3 z-[100] -translate-y-[calc(100%+var(--svadmin-space-4))] rounded-md border border-border bg-background px-3 py-2 text-sm font-medium text-foreground shadow-sm transition-transform focus:translate-y-0 focus-visible:translate-y-0 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
       onclick={focusMainContent}
     >
       {i18n.t('common.skipToMainContent')}
