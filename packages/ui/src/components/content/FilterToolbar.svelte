@@ -62,11 +62,11 @@
   });
 </script>
 
-<div class={cn('svadmin-filter-toolbar min-w-0 [&_details[data-svadmin-filter]>summary]:flex [&_details[data-svadmin-filter]>summary]:cursor-pointer [&_details[data-svadmin-filter]>summary]:items-center [&_details[data-svadmin-filter]>summary]:gap-sv-2', className)} data-svadmin-filter-toolbar data-advanced-open={advanced && advancedOpen ? 'true' : 'false'}>
+<div class={cn('svadmin-filter-toolbar min-w-0 [&_details[data-svadmin-filter]>summary]:flex [&_details[data-svadmin-filter]>summary]:cursor-pointer [&_details[data-svadmin-filter]>summary]:items-center [&_details[data-svadmin-filter]>summary]:gap-sv-2 [&_details[data-svadmin-filter]>summary:focus-visible]:outline-offset-[var(--svadmin-focus-offset)]', className)} data-svadmin-filter-toolbar data-advanced-open={advanced && advancedOpen ? 'true' : 'false'}>
   <div class="flex min-w-0 flex-col gap-sv-2 sm:flex-row sm:flex-wrap sm:items-center">
     {#if showSearch}
       <div class="svadmin-filter-toolbar__search relative min-w-0 sm:flex-[1_1_var(--svadmin-chrome-basis)]">
-        <Search class="svadmin-filter-toolbar__search-icon pointer-events-none absolute top-1/2 start-[var(--svadmin-space-3)] size-[var(--svadmin-filter-search-icon-size,1rem)] -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Search class="svadmin-filter-toolbar__search-icon pointer-events-none absolute top-1/2 start-[var(--svadmin-space-3)] size-sv-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         <Input
           bind:value={query}
           bind:ref={searchInput}
