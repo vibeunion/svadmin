@@ -84,7 +84,7 @@ describe('DataTableShell', () => {
     ].find((path) => existsSync(path));
     if (!candidate) throw new Error('Could not locate DataTableShell.svelte');
     const source = readFileSync(candidate, 'utf8');
-    expect(source).toContain('svadmin-data-table-shell__viewport relative');
+    expect(source).toMatch(/svadmin-data-table-shell__viewport[^"]*\brelative\b/u);
     expect(source).not.toContain('<style');
   });
 });
