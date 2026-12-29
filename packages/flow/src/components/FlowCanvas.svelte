@@ -90,7 +90,7 @@
   nodesDraggable={interactive}
   nodesConnectable={interactive}
   elementsSelectable={interactive}
-  class={['svadmin-flow-canvas min-h-96 rounded-lg text-start', className]}
+  class={['svadmin-flow-canvas min-h-96 rounded-lg border border-[var(--svadmin-flow-border,var(--border))] bg-[var(--svadmin-flow-canvas-background,var(--background))] text-start [&_.svelte-flow__controls]:overflow-hidden [&_.svelte-flow__controls]:rounded-md [&_.svelte-flow__controls]:border [&_.svelte-flow__controls]:border-[var(--svadmin-flow-border,var(--border))] [&_.svelte-flow__controls]:shadow-[var(--svadmin-shadow-control)] [&_.svelte-flow__controls-button]:border-b-[var(--svadmin-flow-border,var(--border))] [&_.svelte-flow__controls-button]:bg-[var(--svadmin-flow-control-background,var(--card))] [&_.svelte-flow__controls-button]:text-[var(--svadmin-flow-control-foreground,var(--foreground))] dark:[&_.svelte-flow__node]:border-border dark:[&_.svelte-flow__node]:bg-card dark:[&_.svelte-flow__node]:text-foreground dark:[&_.svelte-flow__minimap]:bg-card dark:[&_.svelte-flow__minimap]:text-foreground dark:[&_.svelte-flow__panel]:bg-card dark:[&_.svelte-flow__panel]:text-foreground dark:[&_.svelte-flow__edge-textbg]:fill-card dark:[&_.svelte-flow__edge-text]:fill-foreground', className]}
   aria-label={resolvedAriaLabel}
   {...(onconnect === undefined ? {} : { onconnect })}
   {...(onnodeclick === undefined ? {} : { onnodeclick })}

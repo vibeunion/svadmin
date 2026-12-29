@@ -323,14 +323,14 @@
 </script>
 
 <div
-  class="svadmin-editor relative overflow-hidden rounded-[var(--editor-radius,var(--radius,0.5rem))] border border-[var(--editor-border,var(--border))] bg-[var(--editor-bg,var(--background))] transition-[border-color,box-shadow] duration-200 ease-out focus-within:border-[var(--editor-ring,var(--ring))] focus-within:shadow-[0_0_0_2px_color-mix(in_srgb,var(--ring)_15%,transparent)] motion-reduce:transition-none{className ? ` ${className}` : ''}"
+  class="svadmin-editor relative overflow-hidden rounded-[var(--editor-radius,var(--radius,0.5rem))] border border-[var(--editor-border,var(--border))] bg-[var(--editor-bg,var(--background))] transition-[border-color,box-shadow] duration-200 ease-out focus-within:border-[var(--editor-ring,var(--ring))] focus-within:shadow-[0_0_0_2px_color-mix(in_srgb,var(--ring)_15%,transparent)] motion-reduce:transition-none motion-reduce:[&_*]:transition-none motion-reduce:[&_*]:animate-none{className ? ` ${className}` : ''}"
 >
   {#if showToolbar && editor && canEdit}
     <Toolbar {editor} {...definedOptions({ "onUpload": onUpload })} {preset} />
   {/if}
 
   <div
-    class="svadmin-editor-content overflow-y-auto px-5 py-4"
+    class="svadmin-editor-content overflow-y-auto px-5 py-4 [&_.tiptap]:min-h-[180px] [&_.tiptap]:text-[15px] [&_.tiptap]:leading-[1.7] [&_.tiptap]:text-foreground [&_.tiptap]:outline-none [&_.tiptap>*+*]:mt-[0.75em] [&_.tiptap_h1]:mt-[1em] [&_.tiptap_h1]:mb-[0.4em] [&_.tiptap_h1]:text-[2em] [&_.tiptap_h1]:leading-[1.2] [&_.tiptap_h1]:font-bold [&_.tiptap_h2]:mt-[0.8em] [&_.tiptap_h2]:mb-[0.3em] [&_.tiptap_h2]:text-[1.5em] [&_.tiptap_h2]:leading-[1.3] [&_.tiptap_h2]:font-[650] [&_.tiptap_h3]:mt-[0.6em] [&_.tiptap_h3]:mb-[0.25em] [&_.tiptap_h3]:text-[1.25em] [&_.tiptap_h3]:leading-[1.35] [&_.tiptap_h3]:font-semibold [&_.tiptap_h4]:text-[1.1em] [&_.tiptap_h4]:leading-[1.4] [&_.tiptap_h4]:font-semibold [&_.tiptap_strong]:font-[650] [&_.tiptap_em]:italic [&_.tiptap_u]:underline [&_.tiptap_u]:underline-offset-2 [&_.tiptap_s]:line-through [&_.tiptap_sub]:align-sub [&_.tiptap_sub]:text-[0.75em] [&_.tiptap_sup]:align-super [&_.tiptap_sup]:text-[0.75em] [&_.tiptap_ul]:list-disc [&_.tiptap_ul]:ps-[1.5em] [&_.tiptap_ol]:list-decimal [&_.tiptap_ol]:ps-[1.5em] [&_.tiptap_li]:my-[0.2em] [&_.tiptap_hr]:my-[1.5em] [&_.tiptap_hr]:border-0 [&_.tiptap_hr]:border-t [&_.tiptap_hr]:border-border [&_.tiptap_.tableWrapper]:my-[0.5em] [&_.tiptap_.tableWrapper]:overflow-x-auto"
     style="min-height: {minHeight}; max-height: {maxHeight};"
     bind:this={editorElement}
   ></div>

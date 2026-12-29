@@ -175,6 +175,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'redpanda-tiered-storage-raft-cache-card',
   'tailscale-ssh-recorder-posture-card',
   'starrocks-lakehouse-cn-spill-card',
+  'tensorrt-llm-inflight-kvcache-batch-card',
+  'vespa-proton-hnsw-feed-block-card',
+  'foundationdb-ratekeeper-tlog-lag-card',
+  'apache-hudi-mor-compaction-rli-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -388,6 +392,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'redpanda-tiered-storage-raft-cache-card',
   'tailscale-ssh-recorder-posture-card',
   'starrocks-lakehouse-cn-spill-card',
+  'tensorrt-llm-inflight-kvcache-batch-card',
+  'vespa-proton-hnsw-feed-block-card',
+  'foundationdb-ratekeeper-tlog-lag-card',
+  'apache-hudi-mor-compaction-rli-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

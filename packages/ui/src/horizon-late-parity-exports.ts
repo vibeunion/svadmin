@@ -742,3 +742,4 @@ export {
 } from './components/pro-form/ProFormSpicedbZanzibarCaveatQuantizationPolicy.svelte';
 export * from './horizon-v75-parity-exports.js';
 export * from './horizon-v76-parity-exports.js';
+export * from './horizon-v77-parity-exports.js';

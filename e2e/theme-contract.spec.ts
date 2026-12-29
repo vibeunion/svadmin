@@ -9,8 +9,8 @@ test('dark color-scheme contract works without JavaScript and keeps switch hit a
       `<div id="theme-probe" style="padding:24px;background:var(--background);color:var(--foreground)">
         <button class="svadmin-button svadmin-button--default svadmin-button-size--default">Probe</button>
         <input class="svadmin-input" aria-label="Probe input" />
-        <button role="switch" class="svadmin-switch" data-state="checked" aria-label="Probe switch">
-          <span class="svadmin-switch-thumb"></span>
+        <button role="switch" class="svadmin-switch group/switch relative inline-flex h-[var(--svadmin-switch-height)] w-[var(--svadmin-switch-width)] before:content-[''] before:absolute before:inset-[calc(-1*var(--svadmin-switch-hit-area))] before:rounded-full shrink-0 cursor-pointer items-center rounded-full border-0 p-0" data-state="checked" aria-label="Probe switch">
+          <span class="svadmin-switch-thumb pointer-events-none absolute"></span>
         </button>
       </div>`,
     );

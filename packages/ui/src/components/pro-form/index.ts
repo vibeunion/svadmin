@@ -172,3 +172,6 @@ export { default as ProFormCiliumTetragonEbpfEnforcementPolicy, type ProFormCili
 export { default as ProFormQdrantHnswQuantizationPayloadIndexPolicy, type ProFormQdrantHnswQuantizationPayloadIndexPolicyProps } from './ProFormQdrantHnswQuantizationPayloadIndexPolicy.svelte';
 export { default as ProFormRedpandaTieredStorageRackAwarenessPolicy, type ProFormRedpandaTieredStorageRackAwarenessPolicyProps } from './ProFormRedpandaTieredStorageRackAwarenessPolicy.svelte';
 export { default as ProFormTailscaleAclSshSessionRecordingPolicy, type ProFormTailscaleAclSshSessionRecordingPolicyProps } from './ProFormTailscaleAclSshSessionRecordingPolicy.svelte';
+export { default as ProFormTensorrtLlmInflightBatchKvCachePolicy, type ProFormTensorrtLlmInflightBatchKvCachePolicyProps } from './ProFormTensorrtLlmInflightBatchKvCachePolicy.svelte';
+export { default as ProFormVespaHybridHnswProtonFeedBlockPolicy, type ProFormVespaHybridHnswProtonFeedBlockPolicyProps } from './ProFormVespaHybridHnswProtonFeedBlockPolicy.svelte';
+export { default as ProFormFoundationdbStorageQueueTlogQuorumPolicy, type ProFormFoundationdbStorageQueueTlogQuorumPolicyProps } from './ProFormFoundationdbStorageQueueTlogQuorumPolicy.svelte';

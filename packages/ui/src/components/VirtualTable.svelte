@@ -673,7 +673,7 @@
     data-testid="virtual-table-viewport"
     data-scroll-start-edge={scrollStartEdge ? 'true' : undefined}
     data-scroll-end-edge={scrollEndEdge ? 'true' : undefined}
-    class={cn('svadmin-virtual-table__viewport svadmin-sticky-scroll-host print:overflow-visible print:max-h-none print:h-auto relative w-full max-[26.25rem]:min-h-32 touch-pan-y overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] data-[scroll-start-edge=true]:[&_:is([data-fixed=left],[data-sticky-edge=left])]:shadow-[6px_0_10px_-6px_color-mix(in_srgb,var(--foreground)_14%,transparent)] data-[scroll-end-edge=true]:[&_:is([data-fixed=right],[data-sticky-edge=right])]:shadow-[-6px_0_10px_-6px_color-mix(in_srgb,var(--foreground)_14%,transparent)]', anatomy.classes.viewport)}
+    class={cn('svadmin-virtual-table__viewport svadmin-sticky-scroll-host [&_thead]:print:table-header-group print:overflow-visible print:max-h-none print:h-auto relative w-full max-[26.25rem]:min-h-32 touch-pan-y overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] data-[scroll-start-edge=true]:[&_:is([data-fixed=left],[data-sticky-edge=left])]:shadow-[6px_0_10px_-6px_color-mix(in_srgb,var(--foreground)_14%,transparent)] data-[scroll-end-edge=true]:[&_:is([data-fixed=right],[data-sticky-edge=right])]:shadow-[-6px_0_10px_-6px_color-mix(in_srgb,var(--foreground)_14%,transparent)]', anatomy.classes.viewport)}
     style={joinInlineStyles(`height: ${normalizedHeight}px; min-height: 0; flex-shrink: 0; overflow: auto`, anatomy.styles.viewport)}
     onscroll={handleScroll}
     onkeydown={handleKeydown}
