@@ -62,5 +62,9 @@ describe('Horizon-64..67 MCP design-system catalog synchronization', () => {
     expect(searchCatalog('TensorrtLlmInflightKvcacheBatchCard').components.some((c) => c.name === 'TrtllmVespaFoundationdbHudiWidgets')).toBe(true);
     expect(searchCatalog('@HodgesLehmannLocationValue').components.some((c) => c.name === 'OpenUITrtllmVespaFoundationdbHudiStdlib')).toBe(true);
     expect(searchCatalog('AiMcpSkillsExtensionIntegrityOriginGuardCard').components.some((c) => c.name === 'AiMcpSkillsExtensionIntegrityOriginGuardCard')).toBe(true);
+    expect(searchCatalog('SglangRadixAttentionCacheSchedulePolicyInput').components.some((c) => c.name === 'SglangMilvusNatsJetstreamAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('KserveInferenceGraphCanaryGpuCard').components.some((c) => c.name === 'KserveRisingwaveNeonJuicefsWidgets')).toBe(true);
+    expect(searchCatalog('@BickelLehmannTrimmedMeanValue').components.some((c) => c.name === 'OpenUIKserveRisingwaveNeonJuicefsStdlib')).toBe(true);
+    expect(searchCatalog('AiMcpJsonSchema2020ServerCardGuardCard').components.some((c) => c.name === 'AiMcpJsonSchema2020ServerCardGuardCard')).toBe(true);
   });
 });

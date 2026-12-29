@@ -567,3 +567,19 @@ export {
   type AiMcpSkillsExtensionIntegrityOriginGuardSummary,
   type AiMcpSkillsExtensionIntegrityOriginGuardSummaryInput,
 } from './components/AiMcpSkillsExtensionIntegrityOriginGuardCard.svelte';
+export {
+  SEP2106_MAX_SCHEMA_COMPOSITION_BRANCHES,
+  SEP2106_MAX_SCHEMA_NESTING_DEPTH,
+  default as AiMcpJsonSchema2020ServerCardGuardCard,
+  computeAiMcpJsonSchema2020ServerCardGuardSummary,
+  hasSep2106ExternalRefOrCombinatorialDos,
+  isUnsafeMcpJsonSchemaOrServerCardEntry,
+  type AiMcpJsonSchema2020ServerCardGuardCardProps,
+  type AiMcpJsonSchema2020ServerCardGuardSlot,
+  type AiMcpJsonSchema2020ServerCardGuardSummary,
+  type AiMcpJsonSchema2020ServerCardGuardSummaryInput,
+  type AiMcpJsonSchema2020ServerCardPosture,
+  type AiMcpJsonSchemaServerCardAuditEntry,
+  type AiMcpJsonSchemaServerCardEntryVerdict,
+  type AiMcpJsonSchemaServerCardThreatVector,
+} from './components/AiMcpJsonSchema2020ServerCardGuardCard.svelte';

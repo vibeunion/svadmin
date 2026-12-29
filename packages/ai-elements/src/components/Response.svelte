@@ -273,7 +273,7 @@
   {/if}
 {/snippet}
 
-<div class="svadmin-ai__response" data-streaming-animation={streamingAnimation}>
+<div class="svadmin-ai__response data-[streaming-animation=fade]:[&_.svadmin-ai__markdown]:animate-[svadmin-ai-stream-fade_0.45s_ease-out_both] data-[streaming-animation=gradient]:[&_.svadmin-ai__markdown]:bg-[linear-gradient(90deg,transparent_0%,color-mix(in_srgb,var(--primary,currentColor)_12%,transparent)_50%,transparent_100%)] data-[streaming-animation=gradient]:[&_.svadmin-ai__markdown]:bg-[length:200%_100%] data-[streaming-animation=gradient]:[&_.svadmin-ai__markdown]:animate-[svadmin-ai-stream-gradient_1.8s_linear_infinite] motion-reduce:[&_.svadmin-ai__markdown]:!animate-none motion-reduce:[&_.svadmin-ai__markdown]:!bg-none" data-streaming-animation={streamingAnimation}>
 {#if thinkRender}
   {#each thinkRender.segments as seg, idx (idx)}
     {#if seg.kind === 'think'}
