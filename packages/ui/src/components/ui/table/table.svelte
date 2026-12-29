@@ -30,7 +30,7 @@
 <div
 	data-slot="table-container"
 	data-table-density={density}
-	class={cn("svadmin-table-container print:overflow-visible print:max-h-none print:h-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] relative w-full overflow-x-auto", containerClass)}
+	class={cn("svadmin-table-container [&_thead]:print:table-header-group print:overflow-visible print:max-h-none print:h-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] relative w-full overflow-x-auto", containerClass)}
 	style={containerStyle}
 	onscroll={oncontainerscroll}
 >

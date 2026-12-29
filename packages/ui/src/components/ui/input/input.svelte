@@ -219,7 +219,7 @@
 		aria-invalid={ariaInvalid}
 		aria-busy={inputState === "loading" ? "true" : undefined}
 		style={joinInlineStyles(!hasWrapper && typeof styleProp === 'string' ? styleProp : undefined, anatomy.styles.input)}
-		class={cn(anatomy.classes.input, !hasWrapper && className)}
+		class={cn("h-[var(--svadmin-control-h)]", anatomy.classes.input, !hasWrapper && className)}
 		{type}
 		lang={isDateInput ? effectiveLocale : undefined}
 		bind:value
