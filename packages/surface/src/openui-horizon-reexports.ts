@@ -115,3 +115,5 @@ export * from './karpenter-thanos-openfga-deltalake-definitions.js';
 export * from './openui-karpenter-thanos-openfga-deltalake-stdlib.js';
 export * from './victoriametrics-litellm-spicedb-paimon-definitions.js';
 export * from './openui-victoriametrics-litellm-spicedb-paimon-stdlib.js';
+export * from './vllm-cockroachdb-tetragon-doris-definitions.js';
+export * from './openui-vllm-cockroachdb-tetragon-doris-stdlib.js';

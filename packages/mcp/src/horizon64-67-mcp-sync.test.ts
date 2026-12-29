@@ -50,5 +50,9 @@ describe('Horizon-64..67 MCP design-system catalog synchronization', () => {
     expect(searchCatalog('VictoriametricsVmstorageChurnIndexdbCard').components.some((c) => c.name === 'VictoriametricsLitellmSpicedbPaimonWidgets')).toBe(true);
     expect(searchCatalog('@MaritzJarrettMedianStdErrorValue').components.some((c) => c.name === 'OpenUIVictoriametricsLitellmSpicedbPaimonStdlib')).toBe(true);
     expect(searchCatalog('AiMcpExtensionLifecycleDcrDeprecationGuardCard').components.some((c) => c.name === 'AiMcpExtensionLifecycleDcrDeprecationGuardCard')).toBe(true);
+    expect(searchCatalog('VllmPagedAttentionKvCachePolicyInput').components.some((c) => c.name === 'VllmCockroachdbTetragonAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('VllmPagedattentionKvcachePreemptionCard').components.some((c) => c.name === 'VllmCockroachdbTetragonDorisWidgets')).toBe(true);
+    expect(searchCatalog('@ShamosBickelPairwiseScaleValue').components.some((c) => c.name === 'OpenUIVllmCockroachdbTetragonDorisStdlib')).toBe(true);
+    expect(searchCatalog('AiMcpEventsSubscriptionWebhookSignatureGuardCard').components.some((c) => c.name === 'AiMcpEventsSubscriptionWebhookSignatureGuardCard')).toBe(true);
   });
 });

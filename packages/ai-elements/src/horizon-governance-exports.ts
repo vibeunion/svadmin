@@ -521,3 +521,17 @@ export {
   type AiMcpExtensionLifecycleDcrDeprecationGuardSummaryInput,
   type AiMcpExtensionNamespaceStage,
 } from './components/AiMcpExtensionLifecycleDcrDeprecationGuardCard.svelte';
+export {
+  default as AiMcpEventsSubscriptionWebhookSignatureGuardCard,
+  computeAiMcpEventsSubscriptionWebhookSignatureGuardSummary,
+  isUnsafeMcpEventsSubscriptionOrWebhookDelivery,
+  type AiMcpEventsDeliveryMode,
+  type AiMcpEventsDeliveryVerdict,
+  type AiMcpEventsGuardPosture,
+  type AiMcpEventsSubscriptionDeliveryAuditItem,
+  type AiMcpEventsSubscriptionWebhookSignatureGuardCardProps,
+  type AiMcpEventsSubscriptionWebhookSignatureGuardSlot,
+  type AiMcpEventsSubscriptionWebhookSignatureGuardSummary,
+  type AiMcpEventsSubscriptionWebhookSignatureGuardSummaryInput,
+  type AiMcpEventsThreatVector,
+} from './components/AiMcpEventsSubscriptionWebhookSignatureGuardCard.svelte';
