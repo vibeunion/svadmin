@@ -86,7 +86,7 @@
 	data-size={normalizedSize}
 	data-bordered={bordered ? "true" : "false"}
 	data-hoverable={hoverable ? "true" : undefined}
-	class={cn(styles.root, className)}
+	class={cn("data-[interactive=true]:hover:shadow-[var(--svadmin-surface-hover-shadow)] data-[hoverable=true]:hover:shadow-[var(--svadmin-surface-hover-shadow)]", styles.root, className)}
 	style={joinInlineStyles(typeof styleProp === "string" ? styleProp : undefined, anatomy.styles.root)}
 	{...restProps}
 >
