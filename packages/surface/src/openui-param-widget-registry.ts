@@ -167,6 +167,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'litellm-proxy-router-cooldown-spend-card',
   'spicedb-dispatch-cache-quantization-card',
   'apache-paimon-changelog-compaction-card',
+  'vllm-pagedattention-kvcache-preemption-card',
+  'cockroachdb-multiregion-survival-closedts-card',
+  'tetragon-ringbuf-sigkill-ratelimit-card',
+  'apache-doris-be-compaction-memtable-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -372,6 +376,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'litellm-proxy-router-cooldown-spend-card',
   'spicedb-dispatch-cache-quantization-card',
   'apache-paimon-changelog-compaction-card',
+  'vllm-pagedattention-kvcache-preemption-card',
+  'cockroachdb-multiregion-survival-closedts-card',
+  'tetragon-ringbuf-sigkill-ratelimit-card',
+  'apache-doris-be-compaction-memtable-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(
