@@ -124,10 +124,7 @@ describe('Horizon-44 Wave 1: 100% Monorepo Non-Lite Production Zero-<style> Clos
       'utf8',
     );
     expect(selectionCss).not.toContain('@supports (appearance: base-select)');
-    const nativeSelectSrc = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/components/NativeCustomizableSelect.svelte'),
-      'utf8',
-    );
+    const nativeSelectSrc = readFileSync(resolve(REPO_ROOT, 'packages/ui/src/components/NativeCustomizableSelect.svelte'), 'utf8');
     expect(nativeSelectSrc).toContain('supports-[appearance:base-select]:[appearance:base-select]');
     expect(nativeSelectSrc).toContain('supports-[appearance:base-select]:[&::picker(select)]:[appearance:base-select]');
 

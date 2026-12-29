@@ -11,7 +11,8 @@ const manifestPath = join(outputDirectory, '.vite', 'manifest.json');
 // Mermaid 12 bundles a larger ELK layout chunk (1,498,950 bytes) but remains lazy.
 // Horizon-67 measured a 1,687,794-byte shared Svelte chunk; Horizon-71 measured 1,797,329 bytes; Horizon-72 measured 1,823,603 bytes; Horizon-73 measured 1,851,448 bytes; Horizon-74 measured 1,898,036 bytes.
 // Horizon-75..76 shared Svelte chunk measured 1,951,482 bytes; Horizon-77..78 measured 2,003,293 bytes (+6 ProForm pairs, +8 OpenUI cards, +16 stdlib fns crossing 501, +2 MCP guard cards).
-const maximumChunkBytes = 2_015_000;
+// Horizon-79 (+3 ProForm, +4 OpenUI dual-surface, +8 stdlib, +1 MCP DPoP firewall) measured 2,031,808 bytes.
+const maximumChunkBytes = 2_045_000;
 // Chrome 105 主题回退将首屏从 1,424,923 增至 1,426,039 字节；
 // Svelte 5.59 与 bits-ui 2.22 升级后首屏为 1,439,428 字节；完整 zh-CN
 // 字典与溢出提示监听测得 1,452,381 字节；企业工作流与壳增强（确认弹窗宿主、

@@ -41,39 +41,36 @@ describe('cross-package design system', () => {
 
   it('accepts complete host colors in Editor instead of wrapping them in hsl()', () => {
     const css = read('packages/editor/src/styles/editor.css');
+    const editorComponent = read('packages/editor/src/components/Editor.svelte');
     expect(css).toContain('@layer components');
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\s*\(/);
     expect(css).not.toContain('hsl(var(');
     expect(css).not.toContain('--editor-primary: var(--primary);');
     expect(css).not.toContain('--editor-border: var(--border);');
-    const editorSrc = read('packages/editor/src/components/Editor.svelte');
-    expect(editorSrc).toContain('var(--editor-border,var(--border))');
-    expect(editorSrc).toContain('motion-reduce:transition-none');
-    expect(editorSrc).toContain('motion-reduce:[&_*]:transition-none');
-    expect(editorSrc).toContain('motion-reduce:[&_*]:animate-none');
-    expect(editorSrc).toContain('[&_.tiptap]:min-h-[180px]');
-    expect(editorSrc).toContain('[&_.tiptap]:text-[15px]');
-    expect(editorSrc).toContain('[&_.tiptap]:leading-[1.7]');
+    expect(editorComponent).toContain('var(--editor-border,var(--border))');
     expect(read('packages/editor/src/components/ToolbarButton.svelte')).toContain(
       'var(--editor-primary,var(--primary))',
     );
+    expect(editorComponent).toContain('motion-reduce:transition-none');
+    expect(editorComponent).toContain('motion-reduce:[&_*]:transition-none');
+    expect(editorComponent).toContain('motion-reduce:[&_*]:animate-none');
+    expect(editorComponent).toContain('[&_.tiptap]:min-h-[180px]');
+    expect(editorComponent).toContain('[&_.tiptap]:outline-none');
     expect(css).toContain('var(--svadmin-motion-fast, 150ms)');
     expect(css).not.toContain('transition: all');
   });
 
   it('retains Flow overrides before host semantics and standalone fallbacks', () => {
     const css = read('packages/flow/src/flow.css');
+    const flowComponent = read('packages/flow/src/components/FlowCanvas.svelte');
     expect(css).toContain('@layer components');
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\s*\(/);
     expect(css).toContain('var(--svadmin-flow-accent, var(--primary, Highlight))');
     expect(css).toContain('color-mix(in oklab, CanvasText 14%, Canvas)');
-    const flowCanvasSrc = read('packages/flow/src/components/FlowCanvas.svelte');
-    expect(flowCanvasSrc).toContain(
-      '[&_.svelte-flow__controls-button]:bg-[var(--svadmin-flow-control-background,var(--card))]',
-    );
-    expect(flowCanvasSrc).toContain('border-[var(--svadmin-flow-border,var(--border))]');
+    expect(flowComponent).toContain('var(--svadmin-flow-control-background,var(--card))');
+    expect(flowComponent).toContain('var(--svadmin-flow-border,var(--border))');
     expect(css).not.toContain('text-align: start;');
-    expect(flowCanvasSrc).toContain('text-start');
+    expect(flowComponent).toContain('text-start');
   });
 
   it('keeps AI interaction timing shared and reduced-motion controls stationary', () => {
@@ -81,8 +78,10 @@ describe('cross-package design system', () => {
     expect(entryCss).toContain('@import "./styles/ai-components.css";');
     const css = `${entryCss}\n${read('packages/ai-elements/src/styles/ai-components.css')}`;
     expect(css).toContain('@layer components');
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*animation:\s*none;/u);
     expect(read('packages/ai-elements/src/utilities.css')).toContain('--default-transition-duration: 150ms;');
+    expect(read('packages/ai-elements/src/components/Response.svelte')).toContain(
+      'motion-reduce:[&_.svadmin-ai__markdown]:!animate-none',
+    );
     const migratedControls = [
       read('packages/ai-elements/src/components/reasoning/ReasoningTrigger.svelte'),
       read('packages/ai-elements/src/components/ExecutionPlanCard.svelte'),

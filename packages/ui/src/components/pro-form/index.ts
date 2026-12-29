@@ -178,3 +178,6 @@ export { default as ProFormFoundationdbStorageQueueTlogQuorumPolicy, type ProFor
 export { default as ProFormSglangRadixAttentionCacheSchedulePolicy, type ProFormSglangRadixAttentionCacheSchedulePolicyProps } from './ProFormSglangRadixAttentionCacheSchedulePolicy.svelte';
 export { default as ProFormMilvusKnowhereDiskannSegmentCompactionPolicy, type ProFormMilvusKnowhereDiskannSegmentCompactionPolicyProps } from './ProFormMilvusKnowhereDiskannSegmentCompactionPolicy.svelte';
 export { default as ProFormNatsJetstreamRaftMirrorAckPolicy, type ProFormNatsJetstreamRaftMirrorAckPolicyProps } from './ProFormNatsJetstreamRaftMirrorAckPolicy.svelte';
+export { default as ProFormClickhouseMergetreeTieredTtlZeroCopyPolicy, type ProFormClickhouseMergetreeTieredTtlZeroCopyPolicyProps } from './ProFormClickhouseMergetreeTieredTtlZeroCopyPolicy.svelte';
+export { default as ProFormCiliumGatewayMtlsExtAuthzPolicy, type ProFormCiliumGatewayMtlsExtAuthzPolicyProps } from './ProFormCiliumGatewayMtlsExtAuthzPolicy.svelte';
+export { default as ProFormKueueClusterQueueGpuCohortPreemptionPolicy, type ProFormKueueClusterQueueGpuCohortPreemptionPolicyProps } from './ProFormKueueClusterQueueGpuCohortPreemptionPolicy.svelte';
