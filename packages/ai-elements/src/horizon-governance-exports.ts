@@ -550,3 +550,20 @@ export {
   type AiMcpHeaderRoutingCacheScopeGuardSummary,
   type AiMcpHeaderRoutingCacheScopeGuardSummaryInput,
 } from './components/AiMcpHeaderRoutingCacheScopeGuardCard.svelte';
+export {
+  SEP2640_MAX_RESOURCES_PER_SKILL,
+  SEP2640_MAX_TOTAL_BYTES_PER_SKILL,
+  default as AiMcpSkillsExtensionIntegrityOriginGuardCard,
+  computeAiMcpSkillsExtensionIntegrityOriginGuardSummary,
+  hasSep2640SkillIntegrityOrQuotaViolation,
+  isUnsafeMcpSkillExtensionEntry,
+  type AiMcpSkillExtensionAuditEntry,
+  type AiMcpSkillExtensionEntryVerdict,
+  type AiMcpSkillExtensionThreatVector,
+  type AiMcpSkillResourcesManifestKind,
+  type AiMcpSkillsExtensionGuardPosture,
+  type AiMcpSkillsExtensionIntegrityOriginGuardCardProps,
+  type AiMcpSkillsExtensionIntegrityOriginGuardSlot,
+  type AiMcpSkillsExtensionIntegrityOriginGuardSummary,
+  type AiMcpSkillsExtensionIntegrityOriginGuardSummaryInput,
+} from './components/AiMcpSkillsExtensionIntegrityOriginGuardCard.svelte';

@@ -58,5 +58,9 @@ describe('Horizon-64..67 MCP design-system catalog synchronization', () => {
     expect(searchCatalog('QdrantHnswQuantizationRecallCard').components.some((c) => c.name === 'QdrantRedpandaTailscaleStarrocksWidgets')).toBe(true);
     expect(searchCatalog('@GiniMeanDifferenceScaleValue').components.some((c) => c.name === 'OpenUIQdrantRedpandaTailscaleStarrocksStdlib')).toBe(true);
     expect(searchCatalog('AiMcpHeaderRoutingCacheScopeGuardCard').components.some((c) => c.name === 'AiMcpHeaderRoutingCacheScopeGuardCard')).toBe(true);
+    expect(searchCatalog('TensorrtLlmInflightBatchKvCachePolicyInput').components.some((c) => c.name === 'TrtllmVespaFoundationdbAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('TensorrtLlmInflightKvcacheBatchCard').components.some((c) => c.name === 'TrtllmVespaFoundationdbHudiWidgets')).toBe(true);
+    expect(searchCatalog('@HodgesLehmannLocationValue').components.some((c) => c.name === 'OpenUITrtllmVespaFoundationdbHudiStdlib')).toBe(true);
+    expect(searchCatalog('AiMcpSkillsExtensionIntegrityOriginGuardCard').components.some((c) => c.name === 'AiMcpSkillsExtensionIntegrityOriginGuardCard')).toBe(true);
   });
 });
