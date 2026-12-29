@@ -102,7 +102,7 @@
 
 <AlertDialogPortal {...portalProps}>
 	<AlertDialogPrimitive.Overlay
-		class={cn("svadmin-alert-dialog-overlay fixed inset-0 z-[var(--svadmin-z-index-base,1000)] isolate backdrop-blur-none bg-[var(--svadmin-mask,color-mix(in_srgb,var(--foreground)_60%,transparent))] animate-[svadmin-overlay-enter_var(--svadmin-duration-2,150ms)_var(--svadmin-easing-standard,ease)]", slotMap.classes.overlay)}
+		class={cn("svadmin-alert-dialog-overlay fixed inset-0 z-[var(--svadmin-z-index-base,1000)] isolate backdrop-blur-none bg-[var(--svadmin-mask,color-mix(in_srgb,var(--foreground)_60%,transparent))] animate-sv-overlay-enter", slotMap.classes.overlay)}
 		style={slotMap.styles.overlay}
 	/>
 	<AlertDialogPrimitive.Content

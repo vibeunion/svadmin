@@ -165,3 +165,16 @@
 - **MCP `2026-07-28` `SEP-3415` (`io.modelcontextprotocol/events`) Event Subscription, Standard Webhooks HMAC & Trigger-vs-Permission Firewall (`@svadmin/ai-elements` + `@svadmin/mcp`)**:
   - `AiMcpEventsSubscriptionWebhookSignatureGuardCard` (`computeAiMcpEventsSubscriptionWebhookSignatureGuardSummary`, `isUnsafeMcpEventsSubscriptionOrWebhookDelivery`).
 
+## 65. Horizon-76: All-7 Anatomy Custom CSS Sub-10KB (-93.76% Cumulative) Tailwind v4 Retirement, Qdrant / Redpanda / Tailscale `ProForm`, OpenUI 271-Rich / 485-Fn Gini L-Moment Stdlib & MCP `2026-07-28` `SEP-2243` / `SEP-2549` Gateway Header & Cache Firewall
+
+- **All-7 (`7/7`) `@svadmin/ui` Anatomy Stylesheets Sub-10KB Tailwind CSS v4 Migration (`14,551 B -> 9,860 B`, `-4,691 B` / `-32.24%`, cumulative `Horizon-64..76`: `158,079 B -> 9,860 B`, `-93.76%`)**:
+  - Retired 24 redundant custom CSS rules/declarations and 2 raw `@keyframes` (`svadmin-overlay-enter`, `svadmin-dialog-enter`) across all 7 modular sheets (`actions-and-badges.css` `391 B`, `activity-and-auth.css` `1,701 B`, `content-and-metrics.css` `2,034 B`, `inputs-and-dialogs.css` `1,470 B`, `pickers-and-navigation.css` `567 B`, `selection-and-menus.css` `1,129 B`, `shell-and-panels.css` `2,568 B`) onto `packages/ui/src/tailwind.css` `@theme inline`, `packages/ui/src/recipes.ts`, and owning Svelte 5 components (`starting:`, `[&::picker(select)]:`, `print:`, `forced-colors:`, `max-lg:`).
+- **Enterprise Cloud-Native & AI Infrastructure `ProForm` Controls (`@svadmin/ui` & `@svadmin/ui/pro`, `39` cumulative `H64..76` pairs, zero `<style>`)**:
+  - `QdrantHnswQuantizationPayloadIndexPolicyInput` (`inspectQdrantHnswQuantizationPayloadIndexPolicySpec`) + `ProFormQdrantHnswQuantizationPayloadIndexPolicy`
+  - `RedpandaTieredStorageRackAwarenessPolicyInput` (`inspectRedpandaTieredStorageRackAwarenessPolicySpec`) + `ProFormRedpandaTieredStorageRackAwarenessPolicy`
+  - `TailscaleAclSshSessionRecordingPolicyInput` (`inspectTailscaleAclSshSessionRecordingPolicySpec`) + `ProFormTailscaleAclSshSessionRecordingPolicy`
+- **OpenUI 1.x Dual-Surface Widgets (`271` Rich / `262` Chat / `283` Total) & Zero-Eval Stdlib (`485` Functions) in `@svadmin/surface`**:
+  - `QdrantHnswQuantizationRecallCard`, `RedpandaTieredStorageRaftCacheCard`, `TailscaleSshRecorderPostureCard`, `StarrocksLakehouseCnSpillCard` + Svelte 5 codegen + 8-channel IM summaries.
+  - `+8` stdlib helpers including `@GiniMeanDifferenceScaleValue` (Corrado Gini 1912 / David 1968 $O(n \log n)$ L-moment Gaussian-consistent scale dispersion estimator).
+- **MCP `2026-07-28` GA `SEP-2243` Header-Based Gateway Routing (`-32020`), `SEP-2549` `cacheScope` / `ttlMs` Cross-Tenant Cache-Poisoning & `SEP-2575` Per-Request Log-Level Firewall (`@svadmin/ai-elements` + `@svadmin/mcp`)**:
+  - `AiMcpHeaderRoutingCacheScopeGuardCard` (`computeAiMcpHeaderRoutingCacheScopeGuardSummary`, `hasSep2243HeaderBodyDesync`, `isMismatchedHeaderOrUnsafeCacheMcpFrame`).
