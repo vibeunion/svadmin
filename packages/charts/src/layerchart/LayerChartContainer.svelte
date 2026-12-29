@@ -233,7 +233,7 @@
 <div
   bind:this={containerEl}
   class={cn(
-    'svadmin-layerchart-container lc-root-container relative flex w-full min-w-0 flex-col gap-2 text-card-foreground',
+    'svadmin-layerchart-container lc-root-container relative flex w-full min-w-0 flex-col gap-2 text-card-foreground [&_.lc-axis_text]:fill-[var(--lc-axis-tick-color)] [&_.lc-axis_text]:text-[0.6875rem] [&_.lc-axis_line]:stroke-[var(--lc-axis-stroke)] [&_.lc-axis_path]:stroke-[var(--lc-axis-stroke)] [&_.lc-grid_line]:stroke-[var(--lc-grid-stroke)]',
     bordered && 'rounded-lg border border-border bg-card p-4 shadow-xs',
     className,
   )}

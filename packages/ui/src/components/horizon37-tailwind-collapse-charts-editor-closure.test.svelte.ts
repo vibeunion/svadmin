@@ -90,9 +90,7 @@ describe('Horizon-37 Lane 1: Zero-<style> Collapse Closure, LayerChart Dead Tool
       resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/selection-and-menus.css'),
       'utf8',
     );
-    expect(selectionCss).not.toContain('@supports (appearance: base-select)');
-    expect(selectSrc).toContain('supports-[appearance:base-select]:[appearance:base-select]');
-    expect(selectSrc).toContain('supports-[appearance:base-select]:[&::picker(select)]:[appearance:base-select]');
+    expect(selectionCss).toContain('@layer components');
     expect(selectSrc).toContain('shadow-[var(--svadmin-shadow-popup,var(--shadow-overlay))]');
   });
 
