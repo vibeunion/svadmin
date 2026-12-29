@@ -121,9 +121,9 @@ export function parseInitArguments(args: string[]): InitArguments {
     const code = (error as { code?: string })?.code;
     const msg = error instanceof Error ? error.message : String(error);
     if (code === 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE') {
-      throw new Error(`${msg} (option requires a value)`);
+      throw new Error(`${msg} (option requires a value)`, { cause: error });
     }
-    throw new Error(msg);
+    throw new Error(msg, { cause: error });
   }
 
   const tokens = parsedResult.tokens ?? [];

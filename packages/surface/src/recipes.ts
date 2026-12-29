@@ -18,7 +18,7 @@ export function surfaceTable() {
     header: 'svadmin-surface-table__header px-4',
     content: 'svadmin-surface-table__content px-4',
     head: 'svadmin-surface-table__head',
-    cell: 'svadmin-surface-table__cell',
+    cell: 'svadmin-surface-table__cell py-[var(--svadmin-surface-cell-padding)]',
     state: 'svadmin-surface-table__state text-muted-foreground',
   };
 }

@@ -119,7 +119,7 @@ describe('R4-1A CSS tokens, dark-mode inheritance & visual contracts', () => {
     expect(readComponent('Typography.svelte')).toContain('data-[level=5]:text-[length:var(--font-size-body-2,var(--svadmin-text-label))]');
     expect(readComponent('Typography.svelte')).toContain('data-[level=6]:text-[length:var(--font-size-body-1,var(--svadmin-text-caption))]');
     const recipesSource = readFileSync(join(currentDir, '..', 'recipes.ts'), 'utf8');
-    expect(primitivesCss).toContain('var(--svadmin-duration-1) var(--svadmin-easing-standard)');
+    expect(recipesSource).toContain('duration-[var(--svadmin-duration-1,100ms)] ease-[var(--svadmin-easing-standard,ease)]');
     expect(recipesSource).toContain('has-[.svadmin-input:not([data-input-type=file]):enabled:read-only]:border-border');
     expect(recipesSource).toContain('has-[.svadmin-input:not([data-input-type=file]):enabled:read-only]:bg-[var(--svadmin-fill-1)]');
     expect(readComponent('ui/dialog/dialog-overlay.svelte')).toContain('z-[var(--svadmin-z-index-base,1000)]');

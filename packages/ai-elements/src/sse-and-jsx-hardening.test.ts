@@ -38,7 +38,7 @@ describe('AI-Elements Hardening — eventsource-parser SSE & acorn-jsx Safe AST 
     });
     expect(Object.hasOwn(cleaned['filter'] as object, '__proto__')).toBe(false);
     expect(Object.hasOwn(cleaned['filter'] as object, 'constructor')).toBe(false);
-    expect(Object.hasOwn((cleaned['items'] as object[])[0]!, '__proto__')).toBe(false);
+    expect(Object.hasOwn((cleaned['items'] as object[])[0] as object, '__proto__')).toBe(false);
     expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
 
     const events = [];

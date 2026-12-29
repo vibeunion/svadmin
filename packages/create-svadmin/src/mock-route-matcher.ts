@@ -1,3 +1,4 @@
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference -- ambient module declaration for pluralize
 /// <reference path="./pluralize.d.ts" />
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import pluralize from 'pluralize';

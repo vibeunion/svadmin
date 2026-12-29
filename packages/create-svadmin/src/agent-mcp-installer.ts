@@ -6,11 +6,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import pc from 'picocolors';
-import {
-  handleStandaloneDesignSystemJsonRpc,
-  listStandaloneDesignSystemMCPTools,
-  runStandaloneDesignSystemStdioServer,
-} from '@svadmin/mcp/design-system';
 
 export type AgentClientName = 'default' | 'claude' | 'cursor' | 'vscode' | 'codex' | 'all';
 export type SetupAgentMode = 'skill' | 'mcp' | 'both';
@@ -162,6 +157,12 @@ export async function mcpDesignSystemCommand(
   args: readonly string[],
   version = '1.0.0',
 ): Promise<void> {
+  // 延迟加载 MCP 服务端依赖，避免打包 CLI 在执行非 MCP 命令时提前解析可选 SDK。
+  const {
+    handleStandaloneDesignSystemJsonRpc,
+    listStandaloneDesignSystemMCPTools,
+    runStandaloneDesignSystemStdioServer,
+  } = await import('@svadmin/mcp/design-system');
   if (args.includes('--print-tools') || args.includes('--list-tools')) {
     const tools = listStandaloneDesignSystemMCPTools();
     console.log(JSON.stringify({ server: 'svadmin-design-system', version, count: tools.length, tools }, null, 2));

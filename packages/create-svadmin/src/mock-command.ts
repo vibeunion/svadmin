@@ -482,7 +482,7 @@ export function parseMockArguments(args: string[]): MockServerOptions {
     });
     values = parsed.values as Record<string, string | boolean | undefined>;
   } catch (error: unknown) {
-    throw new Error(error instanceof Error ? error.message : String(error));
+    throw new Error(error instanceof Error ? error.message : String(error), { cause: error });
   }
 
   if (values['help']) {

@@ -701,3 +701,42 @@ export {
   default as ProFormOpenfgaTupleAuthorizationModelPolicy,
   type ProFormOpenfgaTupleAuthorizationModelPolicyProps,
 } from './components/pro-form/ProFormOpenfgaTupleAuthorizationModelPolicy.svelte';
+export {
+  DEFAULT_VICTORIAMETRICS_CLUSTER_RETENTION_DOWNSAMPLING_PRESETS,
+  default as VictoriaMetricsClusterRetentionDownsamplingPolicyInput,
+  inspectVictoriaMetricsClusterRetentionDownsamplingPolicySpec,
+  type VictoriaMetricsClusterRetentionDownsamplingInspectResult,
+  type VictoriaMetricsClusterRetentionDownsamplingPolicyInputProps,
+  type VictoriaMetricsClusterRetentionDownsamplingPosture,
+  type VictoriaMetricsClusterRetentionDownsamplingPresetOption,
+} from './components/VictoriaMetricsClusterRetentionDownsamplingPolicyInput.svelte';
+export {
+  DEFAULT_LITELLM_PROXY_FALLBACK_SPEND_BUDGET_PRESETS,
+  default as LitellmProxyFallbackSpendBudgetPolicyInput,
+  inspectLitellmProxyFallbackSpendBudgetPolicySpec,
+  type LitellmProxyFallbackSpendBudgetInspectResult,
+  type LitellmProxyFallbackSpendBudgetPolicyInputProps,
+  type LitellmProxyFallbackSpendBudgetPosture,
+  type LitellmProxyFallbackSpendBudgetPresetOption,
+} from './components/LitellmProxyFallbackSpendBudgetPolicyInput.svelte';
+export {
+  DEFAULT_SPICEDB_ZANZIBAR_CAVEAT_QUANTIZATION_PRESETS,
+  default as SpicedbZanzibarCaveatQuantizationPolicyInput,
+  inspectSpicedbZanzibarCaveatQuantizationPolicySpec,
+  type SpicedbZanzibarCaveatQuantizationInspectResult,
+  type SpicedbZanzibarCaveatQuantizationPolicyInputProps,
+  type SpicedbZanzibarCaveatQuantizationPosture,
+  type SpicedbZanzibarCaveatQuantizationPresetOption,
+} from './components/SpicedbZanzibarCaveatQuantizationPolicyInput.svelte';
+export {
+  default as ProFormVictoriaMetricsClusterRetentionDownsamplingPolicy,
+  type ProFormVictoriaMetricsClusterRetentionDownsamplingPolicyProps,
+} from './components/pro-form/ProFormVictoriaMetricsClusterRetentionDownsamplingPolicy.svelte';
+export {
+  default as ProFormLitellmProxyFallbackSpendBudgetPolicy,
+  type ProFormLitellmProxyFallbackSpendBudgetPolicyProps,
+} from './components/pro-form/ProFormLitellmProxyFallbackSpendBudgetPolicy.svelte';
+export {
+  default as ProFormSpicedbZanzibarCaveatQuantizationPolicy,
+  type ProFormSpicedbZanzibarCaveatQuantizationPolicyProps,
+} from './components/pro-form/ProFormSpicedbZanzibarCaveatQuantizationPolicy.svelte';

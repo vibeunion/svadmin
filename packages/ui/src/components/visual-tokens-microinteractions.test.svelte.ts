@@ -149,7 +149,9 @@ describe('visual parity, component tokens, illustrations, and Form useWatch', ()
         expect(componentTokensCss).toContain(`var(${spec.cssVar}`);
       }
     }
-    expect(css).toContain('color-mix(in srgb, var(--primary) 24%, var(--svadmin-menu-dark-bg))');
+    expect(readFileSync(join(currentDir, 'SidebarItem.svelte'), 'utf8')).toContain(
+      'in-data-[svadmin-navigation-theme=dark-sider]:bg-[color-mix(in_srgb,var(--primary)_24%,var(--svadmin-menu-dark-bg))]',
+    );
     expect(css).toContain('[data-svadmin-surface-style="carded"]');
     expect(readFileSync(join(currentDir, 'AutoTableDesktopView.svelte'), 'utf8')).toContain(
       'rtl:data-[scroll-start=true]:[&_[data-sticky-edge=left]]:shadow-',

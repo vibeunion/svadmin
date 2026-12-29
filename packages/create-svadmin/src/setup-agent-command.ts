@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import pc from 'picocolors';
-import { DESIGN_COMPONENT_CATALOG, type DesignComponentSpec } from '@svadmin/mcp';
+import { DESIGN_COMPONENT_CATALOG, type DesignComponentSpec } from '@svadmin/mcp/design-system-tools';
 import { addCommand } from './add-command';
 import {
   exportBlockRegistryManifest,

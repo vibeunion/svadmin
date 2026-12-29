@@ -73,6 +73,7 @@ export type AIComponentName =
   | 'AiMcpStatelessIssuerStateHandleGuardCard'
   | 'AiMcpMrtrInputRequiredLoopGuardCard'
   | 'AiMcpAppsExtensionSandboxCspGuardCard'
+  | 'AiMcpExtensionLifecycleDcrDeprecationGuardCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

@@ -131,9 +131,12 @@ export function renderMarkdown(value: unknown, options?: MarkdownRenderOptions):
             });
             continue;
           }
-          const dlNode = tryConvertDefinitionParagraph(node.children);
-          if (dlNode) {
-            nextChildren.push(dlNode);
+          const converted = tryConvertDefinitionParagraph(node.children);
+          if (converted) {
+            nextChildren.push(converted.node);
+            if (converted.remainder && converted.remainder.length > 0) {
+              nextChildren.push({ type: 'paragraph', children: converted.remainder });
+            }
             continue;
           }
         } else if ('children' in node && Array.isArray(node.children)) {
@@ -376,10 +379,10 @@ export function renderMarkdown(value: unknown, options?: MarkdownRenderOptions):
             el.properties['href'] = currentHref;
             if (renderOptions.externalLinks && EXTERNAL_HTTP_HREF.test(currentHref)) {
               el.properties['target'] = '_blank';
-              el.properties['rel'] = 'noopener noreferrer';
+              el.properties['rel'] = ['noopener', 'noreferrer'];
             } else {
               delete el.properties['target'];
-              el.properties['rel'] = 'noreferrer';
+              el.properties['rel'] = ['noreferrer'];
             }
           }
         }
@@ -560,7 +563,7 @@ export function sanitizeRichTextHtml(value: unknown): string {
           if (preserved) el.properties['href'] = preserved;
           delete el.properties['target'];
           if (typeof el.properties?.['href'] === 'string' && el.properties['href'].length > 0) {
-            el.properties['rel'] = 'noopener noreferrer';
+            el.properties['rel'] = ['noopener', 'noreferrer'];
           } else {
             delete el.properties['rel'];
           }

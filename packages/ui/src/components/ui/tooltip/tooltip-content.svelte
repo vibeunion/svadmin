@@ -194,7 +194,7 @@
 
 	const contentClass = $derived(
 		cn(
-			"z-[calc(var(--svadmin-z-index-popup,1001)+50)] box-border inline-flex w-fit max-w-xs items-center gap-1.5 rounded-[2px] bg-[var(--svadmin-tooltip-bg,var(--svadmin-ink,var(--popover)))] px-3 text-sm leading-[1.5715] text-[var(--svadmin-tooltip-fg,var(--primary-foreground))] shadow-[var(--svadmin-shadow-popup,var(--shadow-overlay))] animate-[svadmin-tooltip-enter_120ms_ease-out] motion-reduce:animate-none [overflow-wrap:anywhere] has-data-[slot=kbd]:pe-1.5 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm",
+			"z-[calc(var(--svadmin-z-index-popup,1001)+50)] box-border inline-flex w-fit max-w-xs items-center gap-1.5 rounded-[2px] bg-[var(--svadmin-tooltip-bg,var(--svadmin-ink,var(--popover)))] px-3 text-sm leading-[1.5715] text-[var(--svadmin-tooltip-fg,var(--primary-foreground))] shadow-[var(--svadmin-shadow-popup,var(--shadow-overlay))] animate-[svadmin-overlay-enter_120ms_ease-out] motion-reduce:animate-none [overflow-wrap:anywhere] has-data-[slot=kbd]:pe-1.5 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm",
 			size === "mini" ? "min-h-[30px] py-1" : "min-h-[38px] py-2",
 			tooltip.anatomy?.classes.content,
 			localAnatomy.classes.content,
@@ -423,7 +423,7 @@
 					aria-hidden="true"
 					data-side={resolvedSide}
 					style={joinInlineStyles(arrowStyle, resolvedColor ? `background-color: ${resolvedColor}` : undefined, tooltip.anatomy?.styles.arrow, localAnatomy.styles.arrow)}
-					class={cn("absolute -z-10 size-2.5 rotate-45 rounded-[2px] bg-(--svadmin-tooltip-bg,var(--svadmin-ink))", tooltip.anatomy?.classes.arrow, localAnatomy.classes.arrow, arrowClasses)}
+					class={cn("absolute -z-10 size-2.5 rotate-45 rounded-[2px] bg-(--svadmin-tooltip-bg,var(--svadmin-ink))", tooltip.anatomy?.classes.arrow, localAnatomy.styles.arrow, arrowClasses)}
 				></div>
 			</div>
 		{/if}

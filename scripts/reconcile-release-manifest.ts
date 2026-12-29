@@ -66,7 +66,7 @@ function defaultTagResolver(repositoryRoot: string, tag: string): string | undef
 }
 
 function packageVersion(manifest: JsonRecord, packagePath: string): string {
-  const version = manifest.version;
+  const version = manifest['version'];
   if (typeof version !== 'string' || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
     throw new Error(`Invalid package version for ${packagePath}: ${String(version)}`);
   }
@@ -74,7 +74,7 @@ function packageVersion(manifest: JsonRecord, packagePath: string): string {
 }
 
 function packageName(manifest: JsonRecord, packagePath: string): string {
-  const name = manifest.name;
+  const name = manifest['name'];
   if (typeof name !== 'string' || name.length === 0) {
     throw new Error(`Invalid package name for ${packagePath}: ${String(name)}`);
   }
@@ -115,7 +115,7 @@ function assertChangelogEntry(
   if (previousVersion) {
     const expectedCompare = `/compare/${component}-v${previousVersion}...${component}-v${version}`;
     if (linkedHeading) {
-      if (!linkedHeading[1].includes(expectedCompare)) {
+      if (!linkedHeading[1]?.includes(expectedCompare)) {
         throw new Error(`${packagePath} changelog entry for ${version} has an invalid compare link`);
       }
     } else if (previousTagExists) {
@@ -144,8 +144,8 @@ function parseRawManifest(releaseManifest: string): ReleaseManifestEntry[] {
       throw new Error(`Invalid release manifest entry: ${String(entry)}`);
     }
     const value = entry as JsonRecord;
-    const path = value.path;
-    const tag = value.tag;
+    const path = value['path'];
+    const tag = value['tag'];
     if (!isReleasePackagePath(path)) throw new Error(`Invalid release package path: ${String(path)}`);
     if (typeof tag !== 'string' || !/^[A-Za-z0-9._-]+$/.test(tag)) {
       throw new Error(`Invalid release tag: ${String(tag)}`);
@@ -170,7 +170,7 @@ export function reconcileReleaseManifest({
   }
 
   const config = readJsonRecord(resolve(repositoryRoot, 'release-please-config.json'));
-  const configuredPackages = config.packages;
+  const configuredPackages = config['packages'];
   if (!configuredPackages || typeof configuredPackages !== 'object' || Array.isArray(configuredPackages)) {
     throw new Error('release-please-config.json has no package configuration');
   }
@@ -250,8 +250,8 @@ export function reconcileReleaseManifest({
 if (import.meta.main) {
   const result = reconcileReleaseManifest({
     repositoryRoot: resolve(import.meta.dir, '..'),
-    releaseSha: process.env.RELEASE_SHA ?? '',
-    releaseManifest: process.env.RELEASE_MANIFEST ?? '[]',
+    releaseSha: process.env['RELEASE_SHA'] ?? '',
+    releaseManifest: process.env['RELEASE_MANIFEST'] ?? '[]',
   });
   console.info(JSON.stringify(result));
 }

@@ -1,11 +1,4 @@
 import type { CallToolResult, GetPromptResult } from '@modelcontextprotocol/sdk/types.js';
-import {
-  createDesignSystemMCPTools,
-  executeDesignSystemMCPTool,
-  getDesignSystemMCPPrompts,
-  renderCanonicalDesignMd,
-  renderCanonicalLlmsSemanticMd,
-} from '@svadmin/mcp/design-system';
 import { inspectVibePage, readVibePreview, searchVibePages } from './vibe-catalog';
 
 const annotations = {
@@ -28,6 +21,14 @@ function referenceResult(read: () => CallToolResult): CallToolResult {
 }
 
 export async function createVibeMcpServer(packageRoot: string, version: string) {
+  // 延迟加载设计系统 MCP 依赖，避免未安装可选 SDK 的打包 CLI 在执行非 MCP 命令时提前解析模块。
+  const {
+    createDesignSystemMCPTools,
+    executeDesignSystemMCPTool,
+    getDesignSystemMCPPrompts,
+    renderCanonicalDesignMd,
+    renderCanonicalLlmsSemanticMd,
+  } = await import('@svadmin/mcp/design-system');
   const { Server } = await import('@modelcontextprotocol/sdk/server/index.js');
   const {
     ListToolsRequestSchema,

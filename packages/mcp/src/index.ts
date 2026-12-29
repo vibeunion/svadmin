@@ -751,9 +751,9 @@ export function createMCPServer(options: MCPServerOptions): MCPServer {
   };
 }
 
+export { createStandaloneDesignSystemSDKServer } from './design-system-sdk-server';
 export {
   DEFAULT_MAX_STDIO_FRAME_BYTES,
-  createStandaloneDesignSystemSDKServer,
   executeStandaloneDesignSystemMCPTool,
   handleStandaloneDesignSystemJsonRpc,
   listStandaloneDesignSystemMCPTools,

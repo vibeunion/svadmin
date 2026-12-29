@@ -98,7 +98,7 @@ describe('password', () => {
     const originalPasswordApi: unknown = Reflect.get(bunRuntime, 'password');
     Reflect.set(bunRuntime, 'password', undefined);
 
-    let nobleArgonHash = '';
+    let nobleArgonHash: string | undefined;
     try {
       // Bun.password 不可用时，argon2id 自动走 @noble/hashes 生成与验证 PHC 哈希
       nobleArgonHash = await hashPassword('noble-only-pass', {
@@ -123,6 +123,7 @@ describe('password', () => {
     }
 
     // 恢复 Bun.password 后，原生验证器同样可以验证 @noble/hashes 生成的 PHC 哈希
+    if (nobleArgonHash === undefined) throw new Error('argon2id hash was not generated');
     expect(await verifyPassword('noble-only-pass', nobleArgonHash)).toBe(true);
 
     const syncArgon = hashArgon2idSync('sync-pass', { memoryCost: 1024, timeCost: 1 });

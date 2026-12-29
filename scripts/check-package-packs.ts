@@ -1,8 +1,8 @@
 import { spawn, spawnSync } from 'node:child_process';
 import type { SpawnSyncReturns } from 'node:child_process';
-import { access, cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { access, cp, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { cpus, tmpdir } from 'node:os';
-import { basename, join, posix, resolve } from 'node:path';
+import { basename, dirname, join, posix, resolve } from 'node:path';
 import { AI_ELEMENT_PARITY } from '../packages/ai-elements/src/parity-manifest.js';
 
 interface PackFile {
@@ -1467,6 +1467,7 @@ async function createConsumer(packDirectory: string, results: Map<string, PackRe
     })
     .sort();
 
+  const externalDependencies = new Set<string>();
   for (const expectation of expectations) {
     const result = results.get(expectation.name);
     assert(result, `${expectation.name}: missing pack result`);
@@ -1478,6 +1479,29 @@ async function createConsumer(packDirectory: string, results: Map<string, PackRe
       ['-xzf', join(packDirectory, result.filename), '-C', packageDirectory, '--strip-components=1'],
       repositoryRoot,
     );
+    const manifest = JSON.parse(await readFile(join(packageDirectory, 'package.json'), 'utf8')) as PackageManifest;
+    for (const dependency of Object.keys({
+      ...manifest.dependencies,
+      ...manifest.optionalDependencies,
+    })) {
+      if (!dependency.startsWith('@svadmin/')) externalDependencies.add(dependency);
+    }
+  }
+  for (const dependency of externalDependencies) {
+    const target = join(nodeModules, ...dependency.split('/'));
+    const exists = await access(target).then(
+      () => true,
+      () => false,
+    );
+    if (exists) continue;
+    const source = join(repositoryRoot, 'node_modules', ...dependency.split('/'));
+    const sourceExists = await access(source).then(
+      () => true,
+      () => false,
+    );
+    if (!sourceExists) continue;
+    await mkdir(dirname(target), { recursive: true });
+    await symlink(source, target, 'dir');
   }
 
   const coreStubDirectory = join(nodeModules, '@svadmin', 'core');

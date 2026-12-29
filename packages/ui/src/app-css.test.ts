@@ -216,15 +216,13 @@ describe('native component CSS', () => {
   it('normalizes collapsible details and filter containers', () => {
     const css = readAppCss();
     expect(css).not.toMatch(/^details:not\(\[open\]\)/m);
-    expect(css).toContain('details[data-svadmin-filter]:not([open]) > :not(summary)');
-    expect(css).toContain('details.svadmin-collapsible-filter:not([open]) > :not(summary)');
+    expect(css).toContain('details:is([data-svadmin-filter], .svadmin-collapsible-filter):not([open]) > :not(summary)');
   });
 
   it('keeps collapsible triggers dense without dropping focus or scoped hooks', () => {
     for (const css of [readAppCss(), readPublishedAppCss()]) {
       expect(css).toContain('details.svadmin-collapsible > summary');
-      expect(css).toContain('details.svadmin-collapsible-filter > summary');
-      expect(css).toContain('details[data-svadmin-filter] > summary');
+      expect(css).toContain('details:is([data-svadmin-filter], .svadmin-collapsible-filter) > summary');
       expect(css).toContain('[data-svadmin-collapsible] > summary');
       expect(css).toContain('padding: var(--svadmin-space-2) 0;');
       expect(css).toContain('list-style: none;');

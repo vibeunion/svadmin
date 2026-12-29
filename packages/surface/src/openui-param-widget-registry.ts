@@ -163,6 +163,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'thanos-compactor-block-downsample-card',
   'openfga-zanzibar-tuple-check-latency-card',
   'deltalake-liquid-clustering-vacuum-card',
+  'victoriametrics-vmstorage-churn-indexdb-card',
+  'litellm-proxy-router-cooldown-spend-card',
+  'spicedb-dispatch-cache-quantization-card',
+  'apache-paimon-changelog-compaction-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -364,6 +368,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'thanos-compactor-block-downsample-card',
   'openfga-zanzibar-tuple-check-latency-card',
   'deltalake-liquid-clustering-vacuum-card',
+  'victoriametrics-vmstorage-churn-indexdb-card',
+  'litellm-proxy-router-cooldown-spend-card',
+  'spicedb-dispatch-cache-quantization-card',
+  'apache-paimon-changelog-compaction-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

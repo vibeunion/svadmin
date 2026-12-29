@@ -61,15 +61,15 @@ declare module 'postcss-selector-parser/dist/index.js' {
   export interface SelectorContainerNode extends SelectorAstNode {
     nodes: SelectorAstNode[];
     readonly first: SelectorContainerNode | undefined;
-    each(callback: (node: SelectorContainerNode, index: number) => void | boolean): void;
+    each(callback: (node: SelectorContainerNode, index: number) => boolean | undefined): void;
     prepend(node: SelectorAstNode): this;
-    walkPseudos(callback: (pseudo: SelectorPseudoNode) => void | boolean): void;
+    walkPseudos(callback: (pseudo: SelectorPseudoNode) => boolean | undefined): void;
   }
 
   export interface SelectorRootNode {
     nodes: SelectorContainerNode[];
     readonly first: SelectorContainerNode | undefined;
-    each(callback: (selector: SelectorContainerNode, index: number) => void | boolean): void;
+    each(callback: (selector: SelectorContainerNode, index: number) => boolean | undefined): void;
     toString(): string;
   }
 

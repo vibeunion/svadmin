@@ -289,7 +289,7 @@ export function resolveOpenApiDocumentRefs(
         const promotedName = allocateUniqueName(firstPeer.preferredDisambiguatedName);
         if (baseName in rootSchemas) {
           rootSchemas[promotedName] = rootSchemas[baseName];
-          delete rootSchemas[baseName];
+          Reflect.deleteProperty(rootSchemas, baseName);
         }
         firstPeer.assignedName = promotedName;
         for (const target of firstPeer.refTargets) {

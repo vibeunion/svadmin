@@ -38,6 +38,7 @@ import { renderRabbitmqScylladbFluentbitDagsterWidgetMarkup } from './codegen-ra
 import { renderRookcephPulsarHarborSupersetWidgetMarkup } from './codegen-rookceph-pulsar-harbor-superset-widgets.js';
 import { renderTikvTemporalOpenbaoDuckdbWidgetMarkup } from './codegen-tikv-temporal-openbao-duckdb-widgets.js';
 import { renderKarpenterThanosOpenfgaDeltalakeWidgetMarkup } from './codegen-karpenter-thanos-openfga-deltalake-widgets.js';
+import { renderVictoriametricsLitellmSpicedbPaimonWidgetMarkup } from './codegen-victoriametrics-litellm-spicedb-paimon-widgets.js';
 import { renderSlsaDlqQuotaSearchWidgetMarkup } from './codegen-slsa-dlq-quota-widgets.js';
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
 import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
@@ -110,6 +111,7 @@ export function renderExtendedSurfaceWidgetMarkup(
     renderRabbitmqScylladbFluentbitDagsterWidgetMarkup(widget, innerIndent, title) ??
     renderRookcephPulsarHarborSupersetWidgetMarkup(widget, innerIndent, title) ??
     renderTikvTemporalOpenbaoDuckdbWidgetMarkup(widget, innerIndent, title) ??
-    renderKarpenterThanosOpenfgaDeltalakeWidgetMarkup(widget, innerIndent, title)
+    renderKarpenterThanosOpenfgaDeltalakeWidgetMarkup(widget, innerIndent, title) ??
+    renderVictoriametricsLitellmSpicedbPaimonWidgetMarkup(widget, innerIndent, title)
   );
 }

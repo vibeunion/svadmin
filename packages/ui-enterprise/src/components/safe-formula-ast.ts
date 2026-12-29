@@ -177,7 +177,7 @@ function readScopeMemberChain(node: EstreeNode, nullScope: Record<string, unknow
   const segments: string[] = [];
   let curNode: EstreeNode = node;
   while (curNode.type === 'MemberExpression') {
-    if (Boolean(curNode['computed'])) throw new Error('syntax');
+    if (curNode['computed']) throw new Error('syntax');
     const prop = curNode['property'] as EstreeNode;
     if (prop.type !== 'Identifier') throw new Error('syntax');
     const propName = String(prop['name'] ?? '');
@@ -318,9 +318,12 @@ export function evaluateSafeFormulaAst(rawSource: string, hooks: SafeFormulaEval
           if (rawArgs.length < 2 || rawArgs.length > 3 || (spreadsheetMode && rawArgs.length !== 3)) {
             throw new Error('function');
           }
-          const cond = evalNumeric(rawArgs[0]!, depth + 1);
+          const condition = rawArgs[0];
+          const consequent = rawArgs[1];
+          if (condition === undefined || consequent === undefined) throw new Error('function');
+          const cond = evalNumeric(condition, depth + 1);
           if (!Number.isFinite(cond)) return Number.NaN;
-          if (cond !== 0) return evalNumeric(rawArgs[1]!, depth + 1);
+          if (cond !== 0) return evalNumeric(consequent, depth + 1);
           return rawArgs[2] ? evalNumeric(rawArgs[2], depth + 1) : 0;
         }
 
@@ -374,14 +377,18 @@ export function evaluateSafeFormulaAst(rawSource: string, hooks: SafeFormulaEval
         }
         if (fnName === 'ROUND') {
           if (rawArgs.length < 1 || rawArgs.length > 2) throw new Error('function');
-          const val = evalNumeric(rawArgs[0]!, depth + 1);
+          const rawValue = rawArgs[0];
+          if (rawValue === undefined) throw new Error('function');
+          const val = evalNumeric(rawValue, depth + 1);
           const decimals = rawArgs[1] ? evalNumeric(rawArgs[1], depth + 1) : 0;
           const factor = 10 ** decimals;
           return Math.round(val * factor) / factor;
         }
         if (fnName === 'ABS') {
           if (rawArgs.length !== 1) throw new Error('function');
-          return Math.abs(evalNumeric(rawArgs[0]!, depth + 1));
+          const rawValue = rawArgs[0];
+          if (rawValue === undefined) throw new Error('function');
+          return Math.abs(evalNumeric(rawValue, depth + 1));
         }
         throw new Error('function');
       }
