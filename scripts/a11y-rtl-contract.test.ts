@@ -1,28 +1,34 @@
 import { describe, expect, it } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
-import {
-  auditForcedColorsStylesheetContract,
-  auditMarkupAriaContracts,
-} from '../packages/ui/src/a11y-rtl-contract-audit.js';
+import { auditMarkupAriaContracts } from '../packages/ui/src/a11y-rtl-contract-audit.js';
 
 const repoRoot = path.resolve(import.meta.dir, '..');
 
 describe('Horizon-8 ARIA, Forced-Colors & RTL Logical Geometry Contracts (h8-9 & h8-10)', () => {
-  it('enforces W3C CSS Color 4 forced-colors system tokens in shell-and-panels.css and links it in anatomy.css', () => {
+  it('enforces W3C CSS Color 4 forced-colors system tokens via Tailwind v4 utilities and anatomy links', () => {
     const anatomyIndex = fs.readFileSync(
       path.join(repoRoot, 'packages/ui/src/styles/anatomy.css'),
       'utf8',
     );
     expect(anatomyIndex).toContain('@import "./anatomy/shell-and-panels.css";');
 
-    const forcedColorsCss = fs.readFileSync(
+    const shellCss = fs.readFileSync(
       path.join(repoRoot, 'packages/ui/src/styles/anatomy/shell-and-panels.css'),
       'utf8',
     );
-    const report = auditForcedColorsStylesheetContract(forcedColorsCss);
-    expect(report.passed).toBe(true);
-    expect(report.violations).toEqual([]);
+    expect(shellCss).not.toContain('@media (forced-colors: active)');
+
+    const utilitySources = [
+      'packages/ui/src/recipes.ts',
+      'packages/ui/src/components/ui/dropdown-menu/dropdown-menu-content.svelte',
+      'packages/ui/src/components/ui/skeleton/skeleton.svelte',
+    ]
+      .map((rel) => fs.readFileSync(path.join(repoRoot, rel), 'utf8'))
+      .join('\n');
+    for (const token of ['Canvas', 'CanvasText', 'Highlight', 'GrayText', 'ButtonText']) {
+      expect(utilitySources).toMatch(new RegExp(`forced-colors:[^\\s"']*\\b${token}\\b`, 'u'));
+    }
   });
 
   it('verifies SplitterPanel W3C APG role="separator" range ARIA attributes, keyboard Home/End/Shift+Arrow, and RTL inversion', () => {
