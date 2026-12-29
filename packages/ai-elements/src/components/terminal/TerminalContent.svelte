@@ -38,6 +38,6 @@
   {#if children}
     {@render children()}
   {:else}
-    <pre class="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]"><AnsiText text={terminal.output} />{#if terminal.isStreaming}<span class="svadmin-ai-terminal-part__cursor ml-1 inline-block h-[1em] w-[0.45rem] bg-current align-[-0.15em] [animation:svadmin-ai-terminal-cursor_1s_steps(2,jump-none)_infinite] motion-reduce:animate-none" aria-hidden="true"></span>{/if}</pre>
+    <pre class="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]"><AnsiText text={terminal.output} />{#if terminal.isStreaming}<span class="svadmin-ai-terminal-part__cursor ml-1 inline-block h-[1em] w-[0.45rem] bg-current align-[-0.15em] animate-sv-ai-terminal-cursor motion-reduce:animate-none" aria-hidden="true"></span>{/if}</pre>
   {/if}
 </div>

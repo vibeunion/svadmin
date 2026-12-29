@@ -36,7 +36,7 @@
 <svelte:element
   this={as}
   class={cn(
-    'svadmin-ai svadmin-ai-shimmer inline-block bg-clip-text bg-no-repeat text-transparent [animation:svadmin-ai-shimmer_var(--svadmin-ai-shimmer-duration)_linear_infinite] [background-image:linear-gradient(90deg,transparent_calc(50%-var(--svadmin-ai-shimmer-spread)),var(--foreground,currentColor)_50%,transparent_calc(50%+var(--svadmin-ai-shimmer-spread))),linear-gradient(var(--muted-foreground,currentColor),var(--muted-foreground,currentColor))] [background-position:100%_center,center] [background-size:250%_100%,auto] motion-reduce:animate-none motion-reduce:bg-none motion-reduce:text-muted-foreground',
+    'svadmin-ai svadmin-ai-shimmer inline-block bg-clip-text bg-no-repeat text-transparent animate-sv-ai-shimmer [background-image:linear-gradient(90deg,transparent_calc(50%-var(--svadmin-ai-shimmer-spread)),var(--foreground,currentColor)_50%,transparent_calc(50%+var(--svadmin-ai-shimmer-spread))),linear-gradient(var(--muted-foreground,currentColor),var(--muted-foreground,currentColor))] [background-position:100%_center,center] [background-size:250%_100%,auto] motion-reduce:animate-none motion-reduce:bg-none motion-reduce:text-muted-foreground',
     className,
   )}
   style={computedStyle}

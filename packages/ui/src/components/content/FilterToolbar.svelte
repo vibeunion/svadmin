@@ -66,7 +66,7 @@
   <div class="flex min-w-0 flex-col gap-sv-2 sm:flex-row sm:flex-wrap sm:items-center">
     {#if showSearch}
       <div class="svadmin-filter-toolbar__search relative min-w-0 sm:flex-[1_1_var(--svadmin-chrome-basis)]">
-        <Search class="svadmin-filter-toolbar__search-icon min-w-0 pointer-events-none absolute top-1/2 start-[var(--svadmin-space-3)] size-sv-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Search class="svadmin-filter-toolbar__search-icon pointer-events-none absolute top-1/2 start-[var(--svadmin-space-3)] size-sv-4 -translate-y-1/2 text-muted-foreground min-w-0" aria-hidden="true" />
         <Input
           bind:value={query}
           bind:ref={searchInput}
@@ -143,7 +143,7 @@
       </Sheet.Content>
     </Sheet.Root>
   {:else if advanced && advancedOpen}
-    <div id={advancedPanelId} role="region" aria-label={resolvedAdvancedLabel} class="svadmin-filter-toolbar-advanced hidden:[display:none] mt-sv-2 min-w-0 rounded-lg border border-border bg-muted p-sv-3 [overflow-wrap:anywhere] supports-[color:color-mix(in_lab,red,red)]:border-[color-mix(in_oklch,var(--border)_60%,transparent)] supports-[color:color-mix(in_lab,red,red)]:bg-[color-mix(in_oklch,var(--muted)_20%,transparent)]" aria-hidden="false">
+    <div id={advancedPanelId} role="region" aria-label={resolvedAdvancedLabel} class="svadmin-filter-toolbar-advanced [&[hidden]]:hidden hidden:[display:none] mt-sv-2 min-w-0 rounded-lg border border-border bg-muted p-sv-3 [overflow-wrap:anywhere] supports-[color:color-mix(in_lab,red,red)]:border-[color-mix(in_oklch,var(--border)_60%,transparent)] supports-[color:color-mix(in_lab,red,red)]:bg-[color-mix(in_oklch,var(--muted)_20%,transparent)]" aria-hidden="false">
       {@render advanced()}
     </div>
   {/if}
