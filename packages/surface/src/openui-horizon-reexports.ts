@@ -117,3 +117,5 @@ export * from './victoriametrics-litellm-spicedb-paimon-definitions.js';
 export * from './openui-victoriametrics-litellm-spicedb-paimon-stdlib.js';
 export * from './vllm-cockroachdb-tetragon-doris-definitions.js';
 export * from './openui-vllm-cockroachdb-tetragon-doris-stdlib.js';
+export * from './qdrant-redpanda-tailscale-starrocks-definitions.js';
+export * from './openui-qdrant-redpanda-tailscale-starrocks-stdlib.js';

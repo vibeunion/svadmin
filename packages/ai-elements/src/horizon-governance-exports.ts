@@ -535,3 +535,18 @@ export {
   type AiMcpEventsSubscriptionWebhookSignatureGuardSummaryInput,
   type AiMcpEventsThreatVector,
 } from './components/AiMcpEventsSubscriptionWebhookSignatureGuardCard.svelte';
+export {
+  default as AiMcpHeaderRoutingCacheScopeGuardCard,
+  computeAiMcpHeaderRoutingCacheScopeGuardSummary,
+  hasSep2243HeaderBodyDesync,
+  isMismatchedHeaderOrUnsafeCacheMcpFrame,
+  type AiMcpCacheScopeMode,
+  type AiMcpHeaderCacheFrameVerdict,
+  type AiMcpHeaderCacheGuardPosture,
+  type AiMcpHeaderCacheThreatVector,
+  type AiMcpHeaderRoutingCacheAuditFrame,
+  type AiMcpHeaderRoutingCacheScopeGuardCardProps,
+  type AiMcpHeaderRoutingCacheScopeGuardSlot,
+  type AiMcpHeaderRoutingCacheScopeGuardSummary,
+  type AiMcpHeaderRoutingCacheScopeGuardSummaryInput,
+} from './components/AiMcpHeaderRoutingCacheScopeGuardCard.svelte';
