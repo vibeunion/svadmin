@@ -179,6 +179,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'vespa-proton-hnsw-feed-block-card',
   'foundationdb-ratekeeper-tlog-lag-card',
   'apache-hudi-mor-compaction-rli-card',
+  'kserve-inference-graph-canary-gpu-card',
+  'risingwave-streaming-barrier-state-lag-card',
+  'neon-pageserver-wal-safekeeper-lag-card',
+  'juicefs-metadata-tikv-block-cache-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -396,6 +400,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'vespa-proton-hnsw-feed-block-card',
   'foundationdb-ratekeeper-tlog-lag-card',
   'apache-hudi-mor-compaction-rli-card',
+  'kserve-inference-graph-canary-gpu-card',
+  'risingwave-streaming-barrier-state-lag-card',
+  'neon-pageserver-wal-safekeeper-lag-card',
+  'juicefs-metadata-tikv-block-cache-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

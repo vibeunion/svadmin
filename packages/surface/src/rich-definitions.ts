@@ -66,6 +66,7 @@ import { victoriametricsLitellmSpicedbPaimonWidgetDefinitions } from './victoria
 import { vllmCockroachdbTetragonDorisWidgetDefinitions } from './vllm-cockroachdb-tetragon-doris-definitions.js';
 import { qdrantRedpandaTailscaleStarrocksWidgetDefinitions } from './qdrant-redpanda-tailscale-starrocks-definitions.js';
 import { trtllmVespaFoundationdbHudiWidgetDefinitions } from './trtllm-vespa-foundationdb-hudi-definitions.js';
+import { kserveRisingwaveNeonJuicefsWidgetDefinitions } from './kserve-risingwave-neon-juicefs-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -425,6 +426,7 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...vllmCockroachdbTetragonDorisWidgetDefinitions,
     ...qdrantRedpandaTailscaleStarrocksWidgetDefinitions,
     ...trtllmVespaFoundationdbHudiWidgetDefinitions,
+    ...kserveRisingwaveNeonJuicefsWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {
