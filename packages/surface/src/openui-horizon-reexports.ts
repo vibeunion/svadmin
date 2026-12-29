@@ -121,3 +121,5 @@ export * from './qdrant-redpanda-tailscale-starrocks-definitions.js';
 export * from './openui-qdrant-redpanda-tailscale-starrocks-stdlib.js';
 export * from './trtllm-vespa-foundationdb-hudi-definitions.js';
 export * from './openui-trtllm-vespa-foundationdb-hudi-stdlib.js';
+export * from './kserve-risingwave-neon-juicefs-definitions.js';
+export * from './openui-kserve-risingwave-neon-juicefs-stdlib.js';
