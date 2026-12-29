@@ -163,3 +163,6 @@ export { default as ProFormOpenbaoTransitLeaseSealPolicy, type ProFormOpenbaoTra
 export { default as ProFormKarpenterNodepoolConsolidationPolicy, type ProFormKarpenterNodepoolConsolidationPolicyProps } from './ProFormKarpenterNodepoolConsolidationPolicy.svelte';
 export { default as ProFormThanosCompactorDownsamplingRetentionPolicy, type ProFormThanosCompactorDownsamplingRetentionPolicyProps } from './ProFormThanosCompactorDownsamplingRetentionPolicy.svelte';
 export { default as ProFormOpenfgaTupleAuthorizationModelPolicy, type ProFormOpenfgaTupleAuthorizationModelPolicyProps } from './ProFormOpenfgaTupleAuthorizationModelPolicy.svelte';
+export { default as ProFormVictoriaMetricsClusterRetentionDownsamplingPolicy, type ProFormVictoriaMetricsClusterRetentionDownsamplingPolicyProps } from './ProFormVictoriaMetricsClusterRetentionDownsamplingPolicy.svelte';
+export { default as ProFormLitellmProxyFallbackSpendBudgetPolicy, type ProFormLitellmProxyFallbackSpendBudgetPolicyProps } from './ProFormLitellmProxyFallbackSpendBudgetPolicy.svelte';
+export { default as ProFormSpicedbZanzibarCaveatQuantizationPolicy, type ProFormSpicedbZanzibarCaveatQuantizationPolicyProps } from './ProFormSpicedbZanzibarCaveatQuantizationPolicy.svelte';

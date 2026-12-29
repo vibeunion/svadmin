@@ -504,3 +504,20 @@ export {
   type AiMcpAppsSandboxThreatVector,
   type AiMcpAppsViewAuditItem,
 } from './components/AiMcpAppsExtensionSandboxCspGuardCard.svelte';
+export {
+  default as AiMcpExtensionLifecycleDcrDeprecationGuardCard,
+  computeAiMcpExtensionLifecycleDcrDeprecationGuardSummary,
+  isUnsafeMcpExtensionOrDeprecatedDcrFlow,
+  type AiMcpClientRegistrationMechanism,
+  type AiMcpDcrApplicationType,
+  type AiMcpDeprecatedCoreCapabilityUsage,
+  type AiMcpExtensionAndDcrAuditItem,
+  type AiMcpExtensionDcrGuardPosture,
+  type AiMcpExtensionDcrGuardVerdict,
+  type AiMcpExtensionDcrThreatVector,
+  type AiMcpExtensionLifecycleDcrDeprecationGuardCardProps,
+  type AiMcpExtensionLifecycleDcrDeprecationGuardSlot,
+  type AiMcpExtensionLifecycleDcrDeprecationGuardSummary,
+  type AiMcpExtensionLifecycleDcrDeprecationGuardSummaryInput,
+  type AiMcpExtensionNamespaceStage,
+} from './components/AiMcpExtensionLifecycleDcrDeprecationGuardCard.svelte';

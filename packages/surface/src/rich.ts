@@ -69,6 +69,7 @@ import RabbitmqScylladbFluentbitDagsterSurfaceWidget from './components/Rabbitmq
 import RookcephPulsarHarborSupersetSurfaceWidget from './components/RookcephPulsarHarborSupersetSurfaceWidget.svelte';
 import TikvTemporalOpenbaoDuckdbSurfaceWidget from './components/TikvTemporalOpenbaoDuckdbSurfaceWidget.svelte';
 import KarpenterThanosOpenfgaDeltalakeSurfaceWidget from './components/KarpenterThanosOpenfgaDeltalakeSurfaceWidget.svelte';
+import VictoriametricsLitellmSpicedbPaimonSurfaceWidget from './components/VictoriametricsLitellmSpicedbPaimonSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -128,6 +129,7 @@ import { rabbitmqScylladbFluentbitDagsterWidgetDefinitions } from './rabbitmq-sc
 import { rookcephPulsarHarborSupersetWidgetDefinitions } from './rookceph-pulsar-harbor-superset-definitions.js';
 import { tikvTemporalOpenbaoDuckdbWidgetDefinitions } from './tikv-temporal-openbao-duckdb-definitions.js';
 import { karpenterThanosOpenfgaDeltalakeWidgetDefinitions } from './karpenter-thanos-openfga-deltalake-definitions.js';
+import { victoriametricsLitellmSpicedbPaimonWidgetDefinitions } from './victoriametrics-litellm-spicedb-paimon-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -417,6 +419,9 @@ export function createRichSurfaceCatalog(
   }
   for (const ktod of karpenterThanosOpenfgaDeltalakeWidgetDefinitions) {
     components.set(ktod.type, KarpenterThanosOpenfgaDeltalakeSurfaceWidget);
+  }
+  for (const vlsp of victoriametricsLitellmSpicedbPaimonWidgetDefinitions) {
+    components.set(vlsp.type, VictoriametricsLitellmSpicedbPaimonSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

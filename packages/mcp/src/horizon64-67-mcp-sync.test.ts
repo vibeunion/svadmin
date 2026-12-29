@@ -46,5 +46,9 @@ describe('Horizon-64..67 MCP design-system catalog synchronization', () => {
     expect(searchCatalog('KarpenterNodepoolDisruptionBudgetCard').components.some((c) => c.name === 'KarpenterThanosOpenfgaDeltalakeWidgets')).toBe(true);
     expect(searchCatalog('@HarrellDavisQuantileMedianValue').components.some((c) => c.name === 'OpenUIKarpenterThanosOpenfgaDeltalakeStdlib')).toBe(true);
     expect(searchCatalog('AiMcpAppsExtensionSandboxCspGuardCard').components.some((c) => c.name === 'AiMcpAppsExtensionSandboxCspGuardCard')).toBe(true);
+    expect(searchCatalog('VictoriaMetricsClusterRetentionDownsamplingPolicyInput').components.some((c) => c.name === 'VictoriaMetricsLitellmSpicedbAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('VictoriametricsVmstorageChurnIndexdbCard').components.some((c) => c.name === 'VictoriametricsLitellmSpicedbPaimonWidgets')).toBe(true);
+    expect(searchCatalog('@MaritzJarrettMedianStdErrorValue').components.some((c) => c.name === 'OpenUIVictoriametricsLitellmSpicedbPaimonStdlib')).toBe(true);
+    expect(searchCatalog('AiMcpExtensionLifecycleDcrDeprecationGuardCard').components.some((c) => c.name === 'AiMcpExtensionLifecycleDcrDeprecationGuardCard')).toBe(true);
   });
 });

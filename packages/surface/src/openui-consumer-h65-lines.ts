@@ -589,5 +589,69 @@ export function summarizeH65EnterpriseWidget(
     };
   }
 
+  if (w.type === 'victoriametrics-vmstorage-churn-indexdb-card') {
+    const clusters = Array.isArray(p['clusters']) ? p['clusters'] : [];
+    const parts = clusters
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['clusterVmstorageTenantShard'] ?? '')} (churn ${String(it['dailySeriesChurnPct'] ?? 0)}% · indexMiss ${String(it['indexdbCacheMissPct'] ?? 0)}%)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'litellm-proxy-router-cooldown-spend-card') {
+    const routers = Array.isArray(p['routers']) ? p['routers'] : [];
+    const parts = routers
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['routerModelGroupTenant'] ?? '')} (burn ${String(it['dailySpendBurnPct'] ?? 0)}% · cooled ${String(it['cooldownDeploymentsCount'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'spicedb-dispatch-cache-quantization-card') {
+    const namespaces = Array.isArray(p['namespaces']) ? p['namespaces'] : [];
+    const parts = namespaces
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['namespaceRelationCaveatRoute'] ?? '')} (hit ${String(it['dispatchCacheHitPct'] ?? 0)}% · caveatP99 ${String(it['caveatEvalLatencyP99Ms'] ?? 0)}ms)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'apache-paimon-changelog-compaction-card') {
+    const tables = Array.isArray(p['tables']) ? p['tables'] : [];
+    const parts = tables
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['catalogDatabasePaimonTable'] ?? '')} (sortedRuns ${String(it['lsmSortedRunsCount'] ?? 0)} · lag ${String(it['changelogProducerLagSec'] ?? 0)}s)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }
