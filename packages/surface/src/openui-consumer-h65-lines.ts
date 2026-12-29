@@ -653,5 +653,69 @@ export function summarizeH65EnterpriseWidget(
     };
   }
 
+  if (w.type === 'vllm-pagedattention-kvcache-preemption-card') {
+    const engines = Array.isArray(p['engines']) ? p['engines'] : [];
+    const parts = engines
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['engineModelReplicaGroup'] ?? '')} (kv ${String(it['kvCacheUsagePct'] ?? 0)}% · hit ${String(it['prefixCacheHitPct'] ?? 0)}%)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'cockroachdb-multiregion-survival-closedts-card') {
+    const databases = Array.isArray(p['databases']) ? p['databases'] : [];
+    const parts = databases
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['databaseSurvivalRegionTopology'] ?? '')} (closedTs ${String(it['closedTimestampLagMs'] ?? 0)}ms · nonDom ${String(it['nonDomiciledRangesCount'] ?? 0)})`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'tetragon-ringbuf-sigkill-ratelimit-card') {
+    const policies = Array.isArray(p['policies']) ? p['policies'] : [];
+    const parts = policies
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['clusterNodeTracingPolicy'] ?? '')} (lost ${String(it['ringbufLostEventsPerMin'] ?? 0)}/m · kill ${String(it['sigkillEnforcementsPerMin'] ?? 0)}/m)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
+  if (w.type === 'apache-doris-be-compaction-memtable-card') {
+    const tablets = Array.isArray(p['tablets']) ? p['tablets'] : [];
+    const parts = tablets
+      .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object'))
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `${String(it['clusterDatabaseTabletGroup'] ?? '')} (score ${String(it['maxTabletCompactionScore'] ?? 0)} · e235 ${String(it['tooManyVersionErrorsPerMin'] ?? 0)}/m)`,
+      )
+      .join(' · ');
+    return {
+      markdown: `**${title}** — ${parts}`,
+      html: `<b>${escapeNotificationHtml(title)}</b> — ${escapeNotificationHtml(parts)}`,
+    };
+  }
+
   return null;
 }
