@@ -1,3 +1,4 @@
+import { deleteDB, openDB, unwrap } from 'idb';
 import type { TenantCacheIdentity } from './provider-bundle';
 
 /** Object store names managed inside each tenant-and-actor physical database. */
@@ -65,12 +66,17 @@ export class ScopedIdbError extends Error {
 const FNV64_OFFSET = 0xcbf29ce484222325n;
 const FNV64_PRIME = 0x100000001b3n;
 const FNV64_MASK = 0xffffffffffffffffn;
+const utf8Encoder = new TextEncoder();
 
-/** Compute a deterministic 16-hex-char FNV-1a 64-bit digest so database filenames never leak raw PII. */
+/**
+ * 按 UTF-8 字节序列计算确定性 64 位 FNV-1a 十六进制摘要（16 字符），
+ * 修复旧版按 UTF-16 `charCodeAt` 码元异或导致的多字节字符截断/碰撞问题。
+ */
 export function fnv1a64Hex(input: string): string {
+  const bytes = utf8Encoder.encode(input);
   let hash = FNV64_OFFSET;
-  for (let index = 0; index < input.length; index += 1) {
-    hash ^= BigInt(input.charCodeAt(index));
+  for (let index = 0; index < bytes.length; index += 1) {
+    hash ^= BigInt(bytes[index] ?? 0);
     hash = (hash * FNV64_PRIME) & FNV64_MASK;
   }
   return hash.toString(16).padStart(16, '0');
@@ -313,78 +319,144 @@ class ScopedDatabaseCoordinatorImpl implements ScopedDatabaseCoordinator {
     }
   }
 
+  private isNativeDomFactory(): boolean {
+    return (
+      typeof globalThis.IDBRequest === 'function'
+      && typeof globalThis.IDBDatabase === 'function'
+      && typeof globalThis.indexedDB !== 'undefined'
+      && this.factory === globalThis.indexedDB
+    );
+  }
+
   private openDatabase(openTimeoutMs: number): Promise<IDBDatabase> {
     if (this.connection) return this.connection;
     const timeoutMs = Number.isFinite(openTimeoutMs) && openTimeoutMs > 0
       ? openTimeoutMs
       : DEFAULT_IDB_OPEN_TIMEOUT_MS;
 
-    const pending = new Promise<IDBDatabase>((resolve, reject) => {
-      let settled = false;
-      let request: IDBOpenDBRequest;
-      try {
-        request = this.factory.open(this.dbName, SCOPED_IDB_VERSION);
-      } catch {
-        reject(new ScopedIdbError('unavailable', 'indexedDB.open threw synchronously'));
-        return;
-      }
+    // 真实浏览器环境委托给 `idb` (`openDB`) 管理 Promise 化升级、versionchange 与 close 生命周期；
+    // 单测注入的轻量内存 FakeIdbFactory（无全局 DOM EventTarget 原型）走兼容分支。
+    const pending = (this.isNativeDomFactory()
+      ? new Promise<IDBDatabase>((resolve, reject) => {
+          let settled = false;
+          const timer = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            reject(new ScopedIdbError('timeout', `IndexedDB open timed out after ${timeoutMs}ms`));
+          }, timeoutMs);
 
-      const timer = setTimeout(() => {
-        if (settled) return;
-        settled = true;
-        reject(new ScopedIdbError('timeout', `IndexedDB open timed out after ${timeoutMs}ms`));
-      }, timeoutMs);
-
-      request.onupgradeneeded = () => {
-        const db = request.result;
-        for (const storeName of SCOPED_IDB_STORES) {
-          if (!db.objectStoreNames.contains(storeName)) {
-            db.createObjectStore(storeName, { keyPath: 'key' });
-          }
-        }
-      };
-
-      request.onerror = () => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        const err = request.error;
-        reject(new ScopedIdbError(isQuotaError(err) ? 'quota-exceeded' : 'unavailable'));
-      };
-
-      request.onblocked = () => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        reject(new ScopedIdbError('timeout', 'IndexedDB open blocked by another connection'));
-      };
-
-      request.onsuccess = () => {
-        clearTimeout(timer);
-        const db = request.result;
-        if (settled) {
-          // Close late-arriving handles immediately so timed-out opens never leak blocking connections.
+          openDB(this.dbName, SCOPED_IDB_VERSION, {
+            upgrade: (db) => {
+              for (const storeName of SCOPED_IDB_STORES) {
+                if (!db.objectStoreNames.contains(storeName)) {
+                  db.createObjectStore(storeName, { keyPath: 'key' });
+                }
+              }
+            },
+            blocked: () => {
+              if (settled) return;
+              settled = true;
+              clearTimeout(timer);
+              reject(new ScopedIdbError('timeout', 'IndexedDB open blocked by another connection'));
+            },
+            blocking: () => {
+              this.closeNow();
+            },
+            terminated: () => {
+              this.activeDb = undefined;
+              this.connection = undefined;
+            },
+          }).then(
+            (wrappedDb) => {
+              clearTimeout(timer);
+              const rawDb = unwrap(wrappedDb);
+              if (settled) {
+                try {
+                  wrappedDb.close();
+                } catch {
+                  // 忽略超时后迟到句柄的关闭异常
+                }
+                return;
+              }
+              settled = true;
+              this.activeDb = rawDb;
+              resolve(rawDb);
+            },
+            (err: unknown) => {
+              if (settled) return;
+              settled = true;
+              clearTimeout(timer);
+              reject(new ScopedIdbError(isQuotaError(err) ? 'quota-exceeded' : 'unavailable'));
+            },
+          );
+        })
+      : new Promise<IDBDatabase>((resolve, reject) => {
+          let settled = false;
+          let request: IDBOpenDBRequest;
           try {
-            db.close();
+            request = this.factory.open(this.dbName, SCOPED_IDB_VERSION);
           } catch {
-            // Ignore close failure on late handle.
+            reject(new ScopedIdbError('unavailable', 'indexedDB.open threw synchronously'));
+            return;
           }
-          return;
-        }
-        settled = true;
-        this.activeDb = db;
-        db.onversionchange = () => {
-          this.closeNow();
-        };
-        db.onclose = () => {
-          if (this.activeDb === db) {
-            this.activeDb = undefined;
-            this.connection = undefined;
-          }
-        };
-        resolve(db);
-      };
-    }).catch((error: unknown) => {
+
+          const timer = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            reject(new ScopedIdbError('timeout', `IndexedDB open timed out after ${timeoutMs}ms`));
+          }, timeoutMs);
+
+          request.onupgradeneeded = () => {
+            const db = request.result;
+            for (const storeName of SCOPED_IDB_STORES) {
+              if (!db.objectStoreNames.contains(storeName)) {
+                db.createObjectStore(storeName, { keyPath: 'key' });
+              }
+            }
+          };
+
+          request.onerror = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            const err = request.error;
+            reject(new ScopedIdbError(isQuotaError(err) ? 'quota-exceeded' : 'unavailable'));
+          };
+
+          request.onblocked = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            reject(new ScopedIdbError('timeout', 'IndexedDB open blocked by another connection'));
+          };
+
+          request.onsuccess = () => {
+            clearTimeout(timer);
+            const db = request.result;
+            if (settled) {
+              // Close late-arriving handles immediately so timed-out opens never leak blocking connections.
+              try {
+                db.close();
+              } catch {
+                // Ignore close failure on late handle.
+              }
+              return;
+            }
+            settled = true;
+            this.activeDb = db;
+            db.onversionchange = () => {
+              this.closeNow();
+            };
+            db.onclose = () => {
+              if (this.activeDb === db) {
+                this.activeDb = undefined;
+                this.connection = undefined;
+              }
+            };
+            resolve(db);
+          };
+        })
+    ).catch((error: unknown) => {
       if (this.connection === pending) {
         this.connection = undefined;
       }
@@ -546,6 +618,43 @@ export async function deleteScopedDatabase(
   const timeout = Number.isFinite(deleteTimeoutMs) && deleteTimeoutMs > 0
     ? deleteTimeoutMs
     : DEFAULT_IDB_DELETE_TIMEOUT_MS;
+
+  const isNativeDom = typeof globalThis.IDBRequest === 'function'
+    && typeof globalThis.indexedDB !== 'undefined'
+    && factory === globalThis.indexedDB;
+
+  if (isNativeDom) {
+    return await new Promise<boolean>((resolve) => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        resolve(false);
+      }, timeout);
+
+      deleteDB(dbName, {
+        blocked: () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(false);
+        },
+      }).then(
+        () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(true);
+        },
+        () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(false);
+        },
+      );
+    });
+  }
 
   return await new Promise<boolean>((resolve) => {
     let settled = false;

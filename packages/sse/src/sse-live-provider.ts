@@ -1,3 +1,4 @@
+import { createParser } from 'eventsource-parser';
 import type { LiveProvider, LiveEvent } from '@svadmin/core';
 
 export type LiveActionType = LiveEvent['type'];
@@ -104,7 +105,10 @@ export interface SseParsedMessage {
   id?: string | undefined;
 }
 
-/** Parse complete SSE blocks, preserving incomplete lines between network chunks. */
+/**
+ * 扫描已完成双换行闭合的 SSE 事件块边界，挂起末尾单独 `\r` 以免跨 chunk `\r` + `\n` 被误判为早发空行，
+ * 并将完整事件块交由 `eventsource-parser` 解析，同时按 WHATWG 规范处理无 `data:` 的 `id` 块。
+ */
 export function parseSseChunk(
   chunk: string,
   buffer: string,
@@ -114,45 +118,55 @@ export function parseSseChunk(
   const text = (buffer + chunk).replace(/^\uFEFF/, '');
   let blockStart = 0;
   let lineStart = 0;
-  const lines: string[] = [];
+  let pendingId: string | undefined;
+  let hasNonCommentLine = false;
 
-  for (let index = 0; index < text.length; index++) {
+  const parser = createParser({
+    onEvent(ev) {
+      onMessage({
+        data: ev.data,
+        ...(ev.event !== undefined ? { event: ev.event } : {}),
+        ...(ev.id !== undefined ? { id: ev.id } : {}),
+      });
+    },
+  });
+
+  for (let index = 0; index < text.length; index += 1) {
     const char = text[index];
     if (char !== '\r' && char !== '\n') continue;
-    // 等待下一块，才能区分 CR 与跨块的 CRLF。
+    // 末尾单独的 CR 必须等待下一块才能区分裸 CR 与跨块 CRLF。
     if (char === '\r' && index === text.length - 1) break;
     const line = text.slice(lineStart, index);
-    if (char === '\r' && text[index + 1] === '\n') index++;
+    if (char === '\r' && text[index + 1] === '\n') index += 1;
     lineStart = index + 1;
+
     if (line !== '') {
-      lines.push(line);
+      if (!line.startsWith(':')) {
+        hasNonCommentLine = true;
+        const colon = line.indexOf(':');
+        const field = colon < 0 ? line : line.slice(0, colon);
+        let value = colon < 0 ? '' : line.slice(colon + 1);
+        if (value.startsWith(' ')) value = value.slice(1);
+        if (field === 'id' && !value.includes('\0')) {
+          pendingId = value;
+        }
+      }
       continue;
     }
 
-    let eventName: string | undefined;
-    let messageId: string | undefined;
-    const dataLines: string[] = [];
-    for (const fieldLine of lines) {
-      if (fieldLine.startsWith(':')) continue;
-      const colon = fieldLine.indexOf(':');
-      const field = colon < 0 ? fieldLine : fieldLine.slice(0, colon);
-      let value = colon < 0 ? '' : fieldLine.slice(colon + 1);
-      if (value.startsWith(' ')) value = value.slice(1);
-      if (field === 'data') dataLines.push(value);
-      else if (field === 'event') eventName = value;
-      else if (field === 'id' && !value.includes('\0')) messageId = value;
+    const completeBlock = text.slice(blockStart, lineStart);
+    if (pendingId !== undefined) {
+      onId?.(pendingId);
     }
-    if (messageId !== undefined) onId?.(messageId);
-    if (dataLines.length > 0) {
-      onMessage({
-        data: dataLines.join('\n'),
-        ...(eventName !== undefined ? { event: eventName } : {}),
-        ...(messageId !== undefined ? { id: messageId } : {}),
-      });
+    if (hasNonCommentLine) {
+      // completeBlock 已确认完整闭合（非跨块半截 CRLF），归一化裸 CR 使 eventsource-parser 立即派发事件。
+      parser.feed(completeBlock.replaceAll('\r\n', '\n').replaceAll('\r', '\n'));
     }
-    lines.length = 0;
+    pendingId = undefined;
+    hasNonCommentLine = false;
     blockStart = lineStart;
   }
+
   return text.slice(blockStart);
 }
 

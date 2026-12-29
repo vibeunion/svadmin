@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Columns2, AlignJustify, Copy, Check, Eye, EyeOff, Plus, Minus } from '@lucide/svelte';
+  import { diffLines as computeMyersLineDiff } from 'diff';
   import { cn } from '../utils.js';
 
   export type DiffViewMode = 'split' | 'unified';
@@ -60,159 +61,45 @@
   let isCollapsed = $derived<boolean>(collapseUnchanged);
   let copiedSide = $state<'old' | 'new' | null>(null);
 
-
-
+  /** 使用 Myers O((N+M)D) 行级差分算法（`diffLines`），消除 500 行 O(m*n) 内存悬崖退化。 */
   function computeLineDiff(leftStr: string, rightStr: string): DiffLine[] {
-    const oldLines = leftStr.split(/\r?\n/u);
-    const newLines = rightStr.split(/\r?\n/u);
-
-    // Strip shared prefix and suffix to shrink DP table size
-    let prefix = 0;
-    while (
-      prefix < oldLines.length &&
-      prefix < newLines.length &&
-      oldLines[prefix] === newLines[prefix]
-    ) {
-      prefix++;
+    if (leftStr.length === 0 && rightStr.length === 0) {
+      return [];
     }
-
-    let oldEnd = oldLines.length - 1;
-    let newEnd = newLines.length - 1;
-    while (oldEnd >= prefix && newEnd >= prefix && oldLines[oldEnd] === newLines[newEnd]) {
-      oldEnd--;
-      newEnd--;
-    }
-
+    const tokens = computeMyersLineDiff(leftStr, rightStr, {
+      stripTrailingCr: true,
+      ignoreNewlineAtEof: true,
+      oneChangePerToken: true,
+    });
     const result: DiffLine[] = [];
+    let oldNo = 1;
+    let newNo = 1;
 
-    for (let i = 0; i < prefix; i++) {
-      result.push({
-        type: 'unchanged',
-        oldLineNo: i + 1,
-        newLineNo: i + 1,
-        text: oldLines[i] ?? '',
-      });
-    }
-
-    const midOld = oldLines.slice(prefix, oldEnd + 1);
-    const midNew = newLines.slice(prefix, newEnd + 1);
-    const m = midOld.length;
-    const n = midNew.length;
-
-    if (m === 0 && n > 0) {
-      for (let j = 0; j < n; j++) {
+    for (const token of tokens) {
+      const lineText = token.value.endsWith('\n') ? token.value.slice(0, -1) : token.value;
+      if (token.added) {
         result.push({
           type: 'added',
           oldLineNo: null,
-          newLineNo: prefix + j + 1,
-          text: midNew[j] ?? '',
+          newLineNo: newNo++,
+          text: lineText,
         });
-      }
-    } else if (n === 0 && m > 0) {
-      for (let i = 0; i < m; i++) {
+      } else if (token.removed) {
         result.push({
           type: 'deleted',
-          oldLineNo: prefix + i + 1,
+          oldLineNo: oldNo++,
           newLineNo: null,
-          text: midOld[i] ?? '',
+          text: lineText,
+        });
+      } else {
+        result.push({
+          type: 'unchanged',
+          oldLineNo: oldNo++,
+          newLineNo: newNo++,
+          text: lineText,
         });
       }
-    } else if (m > 0 && n > 0) {
-      if (m * n <= 250000) {
-        // Standard LCS DP matrix for accurate diffing
-        const dp: Int32Array[] = Array.from({ length: m + 1 }, () => new Int32Array(n + 1));
-        for (let i = m - 1; i >= 0; i--) {
-          const row = dp[i];
-          const nextRow = dp[i + 1];
-          if (!row || !nextRow) continue;
-          for (let j = n - 1; j >= 0; j--) {
-            if (midOld[i] === midNew[j]) {
-              row[j] = (nextRow[j + 1] ?? 0) + 1;
-            } else {
-              row[j] = Math.max(nextRow[j] ?? 0, row[j + 1] ?? 0);
-            }
-          }
-        }
-
-        let i = 0;
-        let j = 0;
-        while (i < m && j < n) {
-          if (midOld[i] === midNew[j]) {
-            result.push({
-              type: 'unchanged',
-              oldLineNo: prefix + i + 1,
-              newLineNo: prefix + j + 1,
-              text: midOld[i] ?? '',
-            });
-            i++;
-            j++;
-          } else if ((dp[i + 1]?.[j] ?? 0) >= (dp[i]?.[j + 1] ?? 0)) {
-            result.push({
-              type: 'deleted',
-              oldLineNo: prefix + i + 1,
-              newLineNo: null,
-              text: midOld[i] ?? '',
-            });
-            i++;
-          } else {
-            result.push({
-              type: 'added',
-              oldLineNo: null,
-              newLineNo: prefix + j + 1,
-              text: midNew[j] ?? '',
-            });
-            j++;
-          }
-        }
-        while (i < m) {
-          result.push({
-            type: 'deleted',
-            oldLineNo: prefix + i + 1,
-            newLineNo: null,
-            text: midOld[i] ?? '',
-          });
-          i++;
-        }
-        while (j < n) {
-          result.push({
-            type: 'added',
-            oldLineNo: null,
-            newLineNo: prefix + j + 1,
-            text: midNew[j] ?? '',
-          });
-          j++;
-        }
-      } else {
-        // Fallback linear diff for huge texts to prevent memory spikes
-        for (let i = 0; i < m; i++) {
-          result.push({
-            type: 'deleted',
-            oldLineNo: prefix + i + 1,
-            newLineNo: null,
-            text: midOld[i] ?? '',
-          });
-        }
-        for (let j = 0; j < n; j++) {
-          result.push({
-            type: 'added',
-            oldLineNo: null,
-            newLineNo: prefix + j + 1,
-            text: midNew[j] ?? '',
-          });
-        }
-      }
     }
-
-    const suffixCount = oldLines.length - 1 - oldEnd;
-    for (let k = 0; k < suffixCount; k++) {
-      result.push({
-        type: 'unchanged',
-        oldLineNo: oldEnd + 1 + k + 1,
-        newLineNo: newEnd + 1 + k + 1,
-        text: oldLines[oldEnd + 1 + k] ?? '',
-      });
-    }
-
     return result;
   }
 

@@ -7,17 +7,21 @@
 
 import type { AuthProvider, Identity } from '@svadmin/core';
 import { createAuthenticatedFetch as buildAuthenticatedFetch } from './authenticated-fetch';
+import { generateNonce, generateState } from './auth-helpers';
 import {
   authorizationScheme,
+  createOIDCJWKSet,
   createPKCEChallenge,
-  generateRandomString,
   getErrorResult,
   getErrorStatus,
   getStorage,
   isUnknownRecord,
   normalizeTokenResponse,
   readOIDCConfig,
+  verifyOIDCIdToken,
+  type JWTVerifyGetKey,
   type OIDCConfig,
+  type OIDCVerificationKey,
   type TokenStorage,
 } from './auth-protocol';
 import {
@@ -36,6 +40,25 @@ import {
 
 const DEFAULT_STORAGE_KEY = 'svadmin_sso';
 
+export interface SSOIdTokenVerificationConfig {
+  /** 远程 JWKS URL（未指定时优先回退至 SSOConfig.jwksUri 或 OIDC Discovery 的 jwks_uri） */
+  jwksUri?: string;
+  /** 本地验证密钥、JWK 或自定义密钥解析器 */
+  key?: OIDCVerificationKey;
+  /** 期望的 iss 声明覆盖（默认使用 SSOConfig.issuer） */
+  issuer?: string | string[];
+  /** 期望的 aud 声明覆盖（默认使用 SSOConfig.clientId） */
+  audience?: string | string[];
+  /** 允许的时钟偏移秒数 */
+  clockTolerance?: number;
+  /** 允许的签名算法列表 */
+  algorithms?: string[];
+  /** 启用验签时是否要求授权码换取响应必须包含 id_token，默认 true */
+  required?: boolean;
+  /** 登录跳转时是否自动生成并绑定 OIDC nonce 参数，默认 true */
+  useNonce?: boolean;
+}
+
 export interface SSOConfig {
   /** OIDC Issuer URL (e.g., 'https://your-tenant.okta.com') */
   issuer: string;
@@ -49,6 +72,10 @@ export interface SSOConfig {
   postLogoutRedirectUri?: string;
   /** Optional public RP-initiated logout endpoint override. */
   endSessionEndpoint?: string;
+  /** Optional JWKS endpoint URL to enable cryptographic OIDC `id_token` verification via `jose`. */
+  jwksUri?: string;
+  /** Optional OIDC `id_token` cryptographic & claim verification configuration. */
+  idTokenVerification?: SSOIdTokenVerificationConfig;
   /** Token storage backend. Default: 'local' (localStorage) */
   storage?: 'local' | 'session' | TokenStorage;
   /** Storage namespace. Defaults to an issuer/client-specific key. */
@@ -82,6 +109,7 @@ export interface SSOConfig {
     token_endpoint: string;
     userinfo_endpoint: string;
     end_session_endpoint?: string;
+    jwks_uri?: string;
   };
 }
 
@@ -204,6 +232,52 @@ export function createSSOAuthProvider(config: SSOConfig): SSOAuthProvider {
     }
   }
 
+  const verifyIdTokenEnabled = config.jwksUri !== undefined || config.idTokenVerification !== undefined;
+  let cachedJwksUri: string | null = null;
+  let cachedJwks: JWTVerifyGetKey | null = null;
+
+  /** 当配置了 jwksUri 或 idTokenVerification 时，通过 jose 验证 id_token 的签名与 iss/aud/exp/nonce 声明。 */
+  async function verifySessionIdToken(
+    idToken: string | undefined,
+    endpoints: OIDCConfig,
+    expectedNonce: string | undefined,
+    requirePresent: boolean,
+  ): Promise<void> {
+    if (!verifyIdTokenEnabled) return;
+    if (!idToken) {
+      if (requirePresent && config.idTokenVerification?.required !== false) {
+        throw new SSOAuthError('Token response is missing required id_token', 401, {
+          code: 'invalid_id_token',
+          retryable: false,
+        });
+      }
+      return;
+    }
+
+    const verification = config.idTokenVerification;
+    const configuredKey = verification?.key;
+    const resolvedJwksUri = verification?.jwksUri ?? config.jwksUri ?? endpoints.jwks_uri;
+    let keyTarget: OIDCVerificationKey | undefined = configuredKey;
+
+    if (keyTarget === undefined && resolvedJwksUri !== undefined) {
+      if (cachedJwks === null || cachedJwksUri !== resolvedJwksUri) {
+        cachedJwks = createOIDCJWKSet(resolvedJwksUri, getFetcher());
+        cachedJwksUri = resolvedJwksUri;
+      }
+      keyTarget = cachedJwks;
+    }
+
+    await verifyOIDCIdToken(idToken, {
+      issuer: verification?.issuer ?? config.issuer,
+      audience: verification?.audience ?? config.clientId,
+      ...(expectedNonce !== undefined ? { nonce: expectedNonce } : {}),
+      ...(keyTarget !== undefined ? { key: keyTarget } : {}),
+      ...(verification?.clockTolerance !== undefined ? { clockTolerance: verification.clockTolerance } : {}),
+      ...(verification?.algorithms !== undefined ? { algorithms: verification.algorithms } : {}),
+      fetcher: getFetcher(),
+    });
+  }
+
   async function performRefresh(current: SSOSession): Promise<SSOSession> {
     if (!current.refresh_token) {
       throw new SSOAuthError('Refresh token is unavailable', 401, {
@@ -221,11 +295,15 @@ export function createSSOAuthProvider(config: SSOConfig): SSOAuthProvider {
       }),
       'Token refresh failed',
     );
-    return normalizeTokenResponse(response, {
+    const refreshed = normalizeTokenResponse(response, {
       ...(current.id_token === undefined ? {} : { idToken: current.id_token }),
       refreshToken: current.refresh_token,
       tokenType: current.token_type,
     }, 'Token refresh failed');
+    if (verifyIdTokenEnabled && isUnknownRecord(response) && typeof response['id_token'] === 'string') {
+      await verifySessionIdToken(refreshed.id_token, endpoints, undefined, false);
+    }
+    return refreshed;
   }
 
   const sessions = createSessionManager({
@@ -267,6 +345,7 @@ export function createSSOAuthProvider(config: SSOConfig): SSOAuthProvider {
   async function exchangeCode(code: string, expectedState: string): Promise<SSOSession> {
     const authGeneration = sessions.getAuthGeneration();
     const verifier = sessions.getPKCEVerifier();
+    const expectedNonce = sessions.getLoginNonce() ?? undefined;
     const endpoints = await discover();
     assertAuthorizationExchangeCurrent(authGeneration, expectedState);
     const body = new URLSearchParams({
@@ -278,6 +357,7 @@ export function createSSOAuthProvider(config: SSOConfig): SSOAuthProvider {
     });
     const response = await requestToken(endpoints.token_endpoint, body, 'Token exchange failed');
     const session = normalizeTokenResponse(response, { tokenType: 'Bearer' }, 'Token exchange failed');
+    await verifySessionIdToken(session.id_token, endpoints, expectedNonce, true);
     assertAuthorizationExchangeCurrent(authGeneration, expectedState);
     return sessions.runAuthMutation(async () => {
       assertAuthorizationExchangeCurrent(authGeneration, expectedState);
@@ -330,11 +410,15 @@ export function createSSOAuthProvider(config: SSOConfig): SSOAuthProvider {
         return { success: false, error: { message: 'SSO login requires a browser environment' } };
       }
 
-      const state = generateRandomString(32);
+      const state = generateState();
+      const useNonce = verifyIdTokenEnabled && config.idTokenVerification?.useNonce !== false;
+      const nonce = useNonce
+        ? (config.authorizationParams?.['nonce'] ?? generateNonce())
+        : undefined;
       try {
         await sessions.runAuthMutation(async () => {
           sessions.beginAuthAttempt();
-          sessions.setLoginState('', state);
+          sessions.setLoginState('', state, nonce);
         });
         const endpoints = await discover();
         const { verifier, challenge } = await createPKCEChallenge();
@@ -345,7 +429,7 @@ export function createSSOAuthProvider(config: SSOConfig): SSOAuthProvider {
               retryable: false,
             });
           }
-          sessions.setLoginState(verifier, state);
+          sessions.setLoginState(verifier, state, nonce);
         });
 
         const params = new URLSearchParams({
@@ -356,6 +440,7 @@ export function createSSOAuthProvider(config: SSOConfig): SSOAuthProvider {
           state,
           code_challenge: challenge,
           code_challenge_method: 'S256',
+          ...(nonce !== undefined ? { nonce } : {}),
           ...config.authorizationParams,
         });
         window.location.href = `${endpoints.authorization_endpoint}?${params}`;

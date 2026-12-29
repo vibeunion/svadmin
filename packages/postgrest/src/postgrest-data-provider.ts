@@ -1,3 +1,9 @@
+import {
+  PostgrestClient,
+  PostgrestError,
+  PostgrestFilterBuilder,
+  PostgrestQueryBuilder,
+} from '@supabase/postgrest-js';
 import type {
   DataProvider,
   GetListParams,
@@ -13,9 +19,30 @@ import type {
   CustomParams,
   CustomResult,
   BaseRecord,
-  Filter,
-  CrudOperator,
 } from '@svadmin/core';
+import {
+  applyFiltersToBuilder,
+  buildPostgrestFilterQuery,
+  mapOperatorToPostgrest,
+  normalizeSortAscending,
+  quotePostgrestValue,
+  sanitizePostgrestColumn,
+  sanitizePostgrestResource,
+  validatePostgrestScalar,
+  type DynamicPostgrestDatabase,
+  type DynamicPostgrestSchema,
+  type DynamicPostgrestTable,
+  type UntypedPostgrestFilterBuilder,
+} from './postgrest-filter.js';
+
+export {
+  buildPostgrestFilterQuery,
+  mapOperatorToPostgrest,
+  quotePostgrestValue,
+  type DynamicPostgrestDatabase,
+  type DynamicPostgrestSchema,
+  type DynamicPostgrestTable,
+};
 
 export type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
@@ -25,85 +52,72 @@ export interface PostgrestOptions {
   /** PostgREST server API URL, e.g. 'https://api.example.com' */
   apiUrl: string;
   /** Static headers or dynamic header getter (e.g. for JWT tokens) */
-  headers?: Record<string, string> | (() => Record<string, string> | Promise<Record<string, string>>) | undefined;
+  headers?:
+    | Record<string, string>
+    | (() => Record<string, string> | Promise<Record<string, string>>)
+    | undefined;
   /** Custom fetch implementation (for test mock or runtime interceptor) */
   fetch?: FetchLike | undefined;
   /** Primary key field name (default: 'id') */
   primaryKey?: string | undefined;
+  /** Optional PostgreSQL schema name (sets Accept-Profile / Content-Profile) */
+  schema?: string | undefined;
   /** Count strategy for paginated lists; defaults to 'exact'. */
   count?: PostgrestCountMode | false | undefined;
 }
 
-function resolveCountMode(value: unknown, fallback: PostgrestCountMode | false): PostgrestCountMode | false {
+function resolveCountMode(
+  value: unknown,
+  fallback: PostgrestCountMode | false,
+): PostgrestCountMode | false {
   if (value === false) return false;
   if (value === 'exact' || value === 'planned' || value === 'estimated') return value;
   return fallback;
 }
 
-export function mapOperatorToPostgrest(operator: CrudOperator): string {
-  switch (operator) {
-    case 'eq':
-      return 'eq';
-    case 'ne':
-      return 'neq';
-    case 'lt':
-      return 'lt';
-    case 'lte':
-      return 'lte';
-    case 'gt':
-      return 'gt';
-    case 'gte':
-      return 'gte';
-    case 'in':
-      return 'in';
-    case 'contains':
-      return 'cs';
-    case 'containss':
-      return 'cd';
-    case 'null':
-      return 'is.null';
-    case 'nnull':
-      return 'not.is.null';
-    default:
-      return 'eq';
-  }
-}
+// 创建预绑定动态请求头与自定义 fetch 的官方 @supabase/postgrest-js 客户端
+export function createPostgrestClient(
+  options: PostgrestOptions,
+): PostgrestClient<DynamicPostgrestDatabase> {
+  const apiUrl = options.apiUrl.replace(/\/+$/, '');
+  const fetchFn = options.fetch ?? globalThis.fetch;
 
-export function buildPostgrestFilterQuery(filters?: Filter[]): URLSearchParams {
-  const params = new URLSearchParams();
-  if (!filters || filters.length === 0) {
-    return params;
-  }
-
-  for (const f of filters) {
-    if ('field' in f) {
-      const field = f.field;
-      const op = f.operator;
-      const val = f.value;
-
-      if (op === 'null') {
-        params.append(field, 'is.null');
-      } else if (op === 'nnull') {
-        params.append(field, 'not.is.null');
-      } else if (op === 'in') {
-        const arr = Array.isArray(val) ? val : [val];
-        params.append(field, `in.(${arr.join(',')})`);
-      } else if (op === 'contains') {
-        params.append(field, `ilike.*${String(val)}*`);
+  const wrappedFetch: FetchLike = async (input, init) => {
+    const resolvedHeaders =
+      typeof options.headers === 'function' ? await options.headers() : (options.headers ?? {});
+    const mergedHeaders: Record<string, string> = {
+      ...resolvedHeaders,
+    };
+    if (init?.headers) {
+      if (init.headers instanceof Headers) {
+        init.headers.forEach((v, k) => {
+          mergedHeaders[k] = v;
+        });
+      } else if (Array.isArray(init.headers)) {
+        for (const [k, v] of init.headers) {
+          mergedHeaders[k] = v;
+        }
       } else {
-        const pgOp = mapOperatorToPostgrest(op);
-        params.append(field, `${pgOp}.${String(val)}`);
+        Object.assign(mergedHeaders, init.headers);
       }
     }
-  }
+    return fetchFn(input, {
+      ...init,
+      headers: mergedHeaders,
+    });
+  };
 
-  return params;
+  return new PostgrestClient<DynamicPostgrestDatabase>(apiUrl, {
+    fetch: wrappedFetch as typeof fetch,
+    retry: false,
+  });
 }
 
 export function createPostgrestDataProvider(options: PostgrestOptions): DataProvider {
   const apiUrl = options.apiUrl.replace(/\/+$/, '');
   const fetchFn = options.fetch ?? globalThis.fetch;
-  const primaryKey = options.primaryKey ?? 'id';
+  const primaryKey = sanitizePostgrestColumn(options.primaryKey ?? 'id');
+  const postgrestClient = createPostgrestClient(options);
 
   async function resolveHeaders(): Promise<Record<string, string>> {
     if (!options.headers) {
@@ -120,12 +134,25 @@ export function createPostgrestDataProvider(options: PostgrestOptions): DataProv
     init?: RequestInit,
   ): Promise<{ data: T; count: number | null }> {
     const customHeaders = await resolveHeaders();
+    const method = (init?.method ?? 'GET').toUpperCase();
+    const schemaHeaders: Record<string, string> = {};
+    if (options.schema) {
+      if (method === 'GET' || method === 'HEAD') {
+        schemaHeaders['Accept-Profile'] = options.schema;
+      } else {
+        schemaHeaders['Content-Profile'] = options.schema;
+      }
+    }
+
     const headers: Record<string, string> = {
+      ...schemaHeaders,
       ...customHeaders,
-      ...(init?.headers as Record<string, string>),
+      ...(init?.headers as Record<string, string> | undefined),
     };
 
-    const url = path.startsWith('http') ? path : `${apiUrl}${path.startsWith('/') ? path : `/${path}`}`;
+    const url = path.startsWith('http')
+      ? path
+      : `${apiUrl}${path.startsWith('/') ? path : `/${path}`}`;
     const res = await fetchFn(url, {
       ...init,
       headers,
@@ -136,7 +163,13 @@ export function createPostgrestDataProvider(options: PostgrestOptions): DataProv
       try {
         const errorJson = (await res.json()) as Record<string, unknown>;
         if (errorJson && typeof errorJson['message'] === 'string') {
-          errorMsg = `${errorMsg}: ${errorJson['message']}`;
+          const pgError = new PostgrestError({
+            message: errorJson['message'],
+            details: typeof errorJson['details'] === 'string' ? errorJson['details'] : '',
+            hint: typeof errorJson['hint'] === 'string' ? errorJson['hint'] : '',
+            code: typeof errorJson['code'] === 'string' ? errorJson['code'] : '',
+          });
+          errorMsg = `${errorMsg}: ${pgError.message}`;
         }
       } catch {
         // ignore parse error
@@ -150,7 +183,7 @@ export function createPostgrestDataProvider(options: PostgrestOptions): DataProv
       const parts = contentRange.split('/');
       if (parts.length === 2 && parts[1] && parts[1] !== '*') {
         const parsed = parseInt(parts[1], 10);
-        if (!isNaN(parsed)) {
+        if (!Number.isNaN(parsed)) {
           count = parsed;
         }
       }
@@ -169,16 +202,36 @@ export function createPostgrestDataProvider(options: PostgrestOptions): DataProv
       params: GetListParams,
     ): Promise<GetListResult<TData>> => {
       const { resource, pagination, sorters, filters, meta } = params;
-      const queryParams = buildPostgrestFilterQuery(filters);
+      const safeResource = sanitizePostgrestResource(resource);
 
-      const select = typeof meta?.['select'] === 'string' ? (meta['select'] as string) : '*';
-      queryParams.set('select', select);
+      // 借助 PostgrestQueryBuilder 与 PostgrestFilterBuilder 构建 select、filters 与 order 参数
+      const queryBuilder = new PostgrestQueryBuilder<
+        Record<string, never>,
+        DynamicPostgrestSchema,
+        DynamicPostgrestTable
+      >(new URL(`${postgrestClient.url}/${safeResource}`), {
+        retry: false,
+      });
+
+      const select = typeof meta?.['select'] === 'string' ? meta['select'] : '*';
+      const targetUrl = new URL(`${postgrestClient.url}/${safeResource}`);
+      void queryBuilder.select(select);
+
+      const filterBuilder: UntypedPostgrestFilterBuilder = new PostgrestFilterBuilder({
+        method: 'GET',
+        url: targetUrl,
+        headers: {},
+        retry: false,
+      });
+      applyFiltersToBuilder(filterBuilder, targetUrl, filters);
+      targetUrl.searchParams.set('select', select);
 
       if (sorters && sorters.length > 0) {
-        const orderExpr = sorters
-          .map((s) => `${s.field}.${s.order === 'asc' ? 'asc' : 'desc'}`)
-          .join(',');
-        queryParams.set('order', orderExpr);
+        for (const s of sorters) {
+          const safeField = sanitizePostgrestColumn(s.field);
+          const ascending = normalizeSortAscending(s.order);
+          filterBuilder.order(safeField, { ascending });
+        }
       }
 
       // `client` and `off` modes intentionally fetch without server ranges;
@@ -194,14 +247,24 @@ export function createPostgrestDataProvider(options: PostgrestOptions): DataProv
       if (paginationMode === 'server' && pagination && pagination.pageSize !== undefined) {
         const current = pagination.current ?? 1;
         const pageSize = pagination.pageSize;
+        if (
+          !Number.isSafeInteger(current) ||
+          current < 1 ||
+          !Number.isSafeInteger(pageSize) ||
+          pageSize < 1
+        ) {
+          throw new Error(
+            `Invalid PostgREST pagination: current=${String(current)}, pageSize=${String(pageSize)}`,
+          );
+        }
         const from = (current - 1) * pageSize;
         const to = from + pageSize - 1;
         headers['Range-Unit'] = 'items';
         headers['Range'] = `${from}-${to}`;
       }
 
-      const queryString = queryParams.toString();
-      const path = `/${resource}${queryString ? `?${queryString}` : ''}`;
+      const queryString = targetUrl.searchParams.toString();
+      const path = `/${safeResource}${queryString ? `?${queryString}` : ''}`;
 
       const { data, count: totalCount } = await request<TData[]>(path, {
         method: 'GET',
@@ -218,12 +281,19 @@ export function createPostgrestDataProvider(options: PostgrestOptions): DataProv
       params: GetOneParams,
     ): Promise<GetOneResult<TData>> => {
       const { resource, id, meta } = params;
-      const queryParams = new URLSearchParams();
-      const select = typeof meta?.['select'] === 'string' ? (meta['select'] as string) : '*';
-      queryParams.set('select', select);
-      queryParams.set(primaryKey, `eq.${id}`);
+      const safeResource = sanitizePostgrestResource(resource);
+      const targetUrl = new URL(`${postgrestClient.url}/${safeResource}`);
+      const filterBuilder: UntypedPostgrestFilterBuilder = new PostgrestFilterBuilder({
+        method: 'GET',
+        url: targetUrl,
+        headers: {},
+        retry: false,
+      });
+      const select = typeof meta?.['select'] === 'string' ? meta['select'] : '*';
+      targetUrl.searchParams.set('select', select);
+      filterBuilder.eq(primaryKey, validatePostgrestScalar(id, 'eq'));
 
-      const { data } = await request<TData>(`/${resource}?${queryParams.toString()}`, {
+      const { data } = await request<TData>(`/${safeResource}?${targetUrl.searchParams.toString()}`, {
         method: 'GET',
         headers: {
           Accept: 'application/vnd.pgrst.object+json',
@@ -239,7 +309,8 @@ export function createPostgrestDataProvider(options: PostgrestOptions): DataProv
       params: CreateParams<TVariables>,
     ): Promise<CreateResult<TData>> => {
       const { resource, variables } = params;
-      const { data } = await request<TData>(`/${resource}`, {
+      const safeResource = sanitizePostgrestResource(resource);
+      const { data } = await request<TData>(`/${safeResource}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -258,10 +329,17 @@ export function createPostgrestDataProvider(options: PostgrestOptions): DataProv
       params: UpdateParams<TVariables>,
     ): Promise<UpdateResult<TData>> => {
       const { resource, id, variables } = params;
-      const queryParams = new URLSearchParams();
-      queryParams.set(primaryKey, `eq.${id}`);
+      const safeResource = sanitizePostgrestResource(resource);
+      const targetUrl = new URL(`${postgrestClient.url}/${safeResource}`);
+      const filterBuilder: UntypedPostgrestFilterBuilder = new PostgrestFilterBuilder({
+        method: 'PATCH',
+        url: targetUrl,
+        headers: {},
+        retry: false,
+      });
+      filterBuilder.eq(primaryKey, validatePostgrestScalar(id, 'eq'));
 
-      const { data } = await request<TData>(`/${resource}?${queryParams.toString()}`, {
+      const { data } = await request<TData>(`/${safeResource}?${targetUrl.searchParams.toString()}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -280,10 +358,17 @@ export function createPostgrestDataProvider(options: PostgrestOptions): DataProv
       params: DeleteParams,
     ): Promise<DeleteResult<TData>> => {
       const { resource, id } = params;
-      const queryParams = new URLSearchParams();
-      queryParams.set(primaryKey, `eq.${id}`);
+      const safeResource = sanitizePostgrestResource(resource);
+      const targetUrl = new URL(`${postgrestClient.url}/${safeResource}`);
+      const filterBuilder: UntypedPostgrestFilterBuilder = new PostgrestFilterBuilder({
+        method: 'DELETE',
+        url: targetUrl,
+        headers: {},
+        retry: false,
+      });
+      filterBuilder.eq(primaryKey, validatePostgrestScalar(id, 'eq'));
 
-      const { data } = await request<TData>(`/${resource}?${queryParams.toString()}`, {
+      const { data } = await request<TData>(`/${safeResource}?${targetUrl.searchParams.toString()}`, {
         method: 'DELETE',
         headers: {
           Prefer: 'return=representation',
@@ -292,7 +377,9 @@ export function createPostgrestDataProvider(options: PostgrestOptions): DataProv
       });
 
       return {
-        data: (data && Object.keys(data).length > 0 ? data : ({ [primaryKey]: id } as unknown)) as TData,
+        data: (data && Object.keys(data).length > 0
+          ? data
+          : ({ [primaryKey]: id } as unknown)) as TData,
       };
     },
 

@@ -248,18 +248,42 @@ describe('Lite markdown external links', () => {
     expect(html).not.toContain('target="_blank"');
   });
 
-  it('opens only absolute links in a new tab when asked', () => {
+  it('opens only absolute http(s) links in a new tab and neutralizes scheme-less // and /\\ links', () => {
     const html = renderMarkdown(
-      'See [docs](https://example.test/guide), [cdn](//cdn.test/x) and [local](#top) and [mail](mailto:a@b.test).',
+      'See [docs](https://example.test/guide), [httpCdn](http://cdn.test/x), [protoRel](//attacker.tld/x), [backslash](/\\attacker.tld/x), [local](#top) and [mail](mailto:a@b.test).',
       { externalLinks: true },
     );
 
     expect(html).toContain(
       '<a href="https://example.test/guide" target="_blank" rel="noopener noreferrer">docs</a>',
     );
-    expect(html).toContain('<a href="//cdn.test/x" target="_blank" rel="noopener noreferrer">cdn</a>');
+    expect(html).toContain(
+      '<a href="http://cdn.test/x" target="_blank" rel="noopener noreferrer">httpCdn</a>',
+    );
+    expect(html).not.toContain('attacker.tld');
+    expect(html).toContain('protoRel');
+    expect(html).toContain('backslash');
     expect(html).toContain('<a href="#top" rel="noreferrer">local</a>');
     expect(html).toContain('<a href="mailto:a@b.test" rel="noreferrer">mail</a>');
+  });
+
+  it('prevents unbalanced tag tree smuggling, nested HTML XSS, and protocol-relative HTML links', () => {
+    const smuggled = sanitizeRichTextHtml(
+      '</div></section><p><b>unclosed<i>nested</b></i><scr<script>ipt>alert(1)</script>'
+      + '<svg><style><img src=x onerror=alert(1)></style></svg>'
+      + '<a href="//attacker.tld/phish">phish</a><a href="/\\attacker.tld/phish2">phish2</a>',
+    );
+
+    expect(smuggled).not.toContain('</div>');
+    expect(smuggled).not.toContain('</section>');
+    expect(smuggled).toContain('<p><b>unclosed<i>nested</i></b>');
+    expect(smuggled).toContain('</p>');
+    expect(smuggled).not.toContain('<script');
+    expect(smuggled).not.toContain('<svg');
+    expect(smuggled).not.toContain('onerror');
+    expect(smuggled).not.toContain('attacker.tld');
+    expect(smuggled).toContain('<a>phish</a>');
+    expect(smuggled).toContain('<a>phish2</a>');
   });
 
   it('applies to links inside tables, lists and quotes', () => {

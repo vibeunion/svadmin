@@ -1,10 +1,16 @@
 // Pure export formatting helpers with no Svelte rune or browser API dependencies except downloadData.
 // These helpers can be tested directly with bun:test.
 
+import Papa from 'papaparse';
 import { Type, type Static } from 'typebox';
 import { checkExact } from './schema-validation';
 import { snapshotPlainData } from './plain-data';
-import { toXlsxBytes, type ToXlsxBytesOptions } from './ooxml-xlsx';
+import {
+  collectRecordFieldNames,
+  escapeXmlText,
+  toXlsxBytes,
+  type ToXlsxBytesOptions,
+} from './ooxml-xlsx';
 import { toPdfBytes, type ToPdfBytesOptions } from './pdf-export';
 
 export { toXlsxBytes, toPdfBytes };
@@ -18,6 +24,13 @@ const exportTaskResultSchema = Type.Object({
   fileName: Type.Optional(Type.String({ minLength: 1, maxLength: 200 })),
 }, { additionalProperties: false });
 export type ExportTaskResult = Static<typeof exportTaskResultSchema>;
+
+/** 电子表格公式注入前缀检测：含可选前导空白后的 `=`, `+`, `-`, `@`, `\t`, `\r`。 */
+const CSV_FORMULA_INJECTION_RE = /^\s*[=+\-@\t\r]/;
+
+function neutralizeCsvFormula(value: string): string {
+  return CSV_FORMULA_INJECTION_RE.test(value) ? `'${value}` : value;
+}
 
 export function snapshotExportTaskResult(value: unknown): ExportTaskResult | undefined {
   try {
@@ -53,33 +66,37 @@ export function downloadExportArtifact(result: ExportTaskResult, resource: strin
   anchor.click();
 }
 
-/** Escapes a CSV field and prevents formula injection. */
+/** Escapes a CSV field via PapaParse and prevents spreadsheet formula injection. */
 export function escapeCsvField(fieldValue: string): string {
-  let escapedValue = fieldValue;
-  if (/^[=+@\t\r]/.test(escapedValue)) escapedValue = "'" + escapedValue;
-  return escapedValue.includes(',') || escapedValue.includes('"') || escapedValue.includes('\n') || escapedValue.includes('\r')
-    ? `"${escapedValue.replace(/"/g, '""')}"`
-    : escapedValue;
+  if (fieldValue === '') return '';
+  const safeValue = neutralizeCsvFormula(fieldValue);
+  return Papa.unparse([[safeValue]], { newline: '\n' });
 }
 
-/** Converts records to a CSV string. */
+/** Converts records to a CSV string using PapaParse and union of all record keys. */
 export function toCsv(records: Record<string, unknown>[]): string {
-  const [firstRecord] = records;
-  if (!firstRecord) return '';
-  const fieldNames = Object.keys(firstRecord);
-  const header = fieldNames.map(escapeCsvField).join(',');
-  const rows = records.map(record =>
-    fieldNames.map(fieldName => {
+  if (records.length === 0) return '';
+  const fieldNames = collectRecordFieldNames(records);
+  if (fieldNames.length === 0) return '';
+
+  const fields = fieldNames.map(neutralizeCsvFormula);
+  const data = records.map((record) =>
+    fieldNames.map((fieldName) => {
       const rawFieldValue = record[fieldName];
-      const serializedFieldValue = rawFieldValue === null || rawFieldValue === undefined
-        ? ''
-        : typeof rawFieldValue === 'object'
-          ? JSON.stringify(rawFieldValue)
-          : String(rawFieldValue);
-      return escapeCsvField(serializedFieldValue);
-    }).join(',')
+      if (rawFieldValue === null || rawFieldValue === undefined) return '';
+      if (typeof rawFieldValue === 'number') {
+        // 原生有限数值（含负数如 -42）保持数值文本，不做公式单引号转义
+        return Number.isFinite(rawFieldValue) ? String(rawFieldValue) : '';
+      }
+      if (typeof rawFieldValue === 'boolean') return String(rawFieldValue);
+      const serialized = typeof rawFieldValue === 'object'
+        ? JSON.stringify(rawFieldValue)
+        : String(rawFieldValue);
+      return neutralizeCsvFormula(serialized);
+    }),
   );
-  return [header, ...rows].join('\n');
+
+  return Papa.unparse({ fields, data }, { newline: '\n' });
 }
 
 /** Converts records to a formatted JSON string. */
@@ -87,25 +104,27 @@ export function toJson(records: Record<string, unknown>[]): string {
   return JSON.stringify(records, null, 2);
 }
 
-/** Escapes XML special characters. */
+/**
+ * 按完整 Unicode 码点清理非法 XML 1.0 控制字符并转义 XML 实体（保留 Emoji 与 CJK 扩展区代理对）。
+ */
 export function escapeXml(xmlValue: string): string {
-  return xmlValue.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return escapeXmlText(xmlValue);
 }
 
 /**
- * Generates a minimal XLSX document using SpreadsheetML with no dependencies.
+ * Generates a SpreadsheetML XML document preserving full Unicode surrogate pairs and all record keys.
  */
 export function toXlsx(records: Record<string, unknown>[]): string {
-  const [firstRecord] = records;
-  if (!firstRecord) return '';
-  const fieldNames = Object.keys(firstRecord);
+  if (records.length === 0) return '';
+  const fieldNames = collectRecordFieldNames(records);
+  if (fieldNames.length === 0) return '';
 
   const headerCells = fieldNames.map(fieldName => `<Cell><Data ss:Type="String">${escapeXml(fieldName)}</Data></Cell>`).join('');
   const dataRows = records.map(record =>
     `<Row>${fieldNames.map(fieldName => {
       const fieldValue = record[fieldName];
       if (fieldValue === null || fieldValue === undefined) return '<Cell><Data ss:Type="String"></Data></Cell>';
-      if (typeof fieldValue === 'number') return `<Cell><Data ss:Type="Number">${fieldValue}</Data></Cell>`;
+      if (typeof fieldValue === 'number' && Number.isFinite(fieldValue)) return `<Cell><Data ss:Type="Number">${fieldValue}</Data></Cell>`;
       if (typeof fieldValue === 'boolean') return `<Cell><Data ss:Type="Boolean">${fieldValue ? 1 : 0}</Data></Cell>`;
       const serializedValue = typeof fieldValue === 'object' ? JSON.stringify(fieldValue) : String(fieldValue);
       return `<Cell><Data ss:Type="String">${escapeXml(serializedValue)}</Data></Cell>`;

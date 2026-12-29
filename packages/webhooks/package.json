@@ -48,5 +48,8 @@
     "core": "^0.55.0",
     "stability": "stable",
     "migration": null
+  },
+  "dependencies": {
+    "standardwebhooks": "^1.0.0"
   }
 }

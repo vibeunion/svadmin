@@ -1,10 +1,12 @@
 /**
- * Zero-dependency, fail-closed JSON Schema & TypeBox 1.x runtime validator (`@svadmin/surface`).
+ * Fail-closed JSON Schema & TypeBox 1.x runtime validator (`@svadmin/surface`).
  *
- * Eliminates the ~34 KB Gzip `typebox/compile` (`Type.Script` parser + Draft meta-schemas) bundle
- * footprint from `@svadmin/surface`'s core runtime & streaming entrypoints while preserving 100%
- * fail-closed validation semantics on `SurfaceSpec` and widget `propsSchema` definitions.
+ * 使用有界 LRU（基于 `Map` 插入序，零依赖以守住入口体积预算）+ ReDoS 复杂度守卫缓存安全的正则表达式，并将结构与 RFC 格式校验委托给
+ * TypeBox 运行时引擎（`typebox/schema` `Check` + `typebox/format` `FormatRegistry`），
+ * 对无效日历日期、未知 `format`、`~codec` / `$ref` 与未声明关键字一律执行失败关闭（Fail-Closed）。
  */
+import * as FormatRegistry from 'typebox/format';
+import { Check as SchemaCheck, type XSchema } from 'typebox/schema';
 
 export interface LiteSchemaIssue {
   readonly instancePath: string;
@@ -13,458 +15,338 @@ export interface LiteSchemaIssue {
   readonly message: string;
 }
 
-const SUPPORTED_SCHEMA_KEYWORDS = new Set([
-  '~kind',
-  '~optional',
-  '~readonly',
-  '~immutable',
-  '$id',
-  '$schema',
-  'title',
-  'description',
-  'default',
-  'examples',
-  'readOnly',
-  'writeOnly',
-  'deprecated',
-  'type',
-  'const',
-  'enum',
-  'anyOf',
-  'oneOf',
-  'allOf',
-  'not',
-  'properties',
-  'required',
-  'additionalProperties',
-  'patternProperties',
-  'minProperties',
-  'maxProperties',
-  'minLength',
-  'maxLength',
-  'pattern',
-  'format',
-  'minimum',
-  'maximum',
-  'exclusiveMinimum',
-  'exclusiveMaximum',
-  'multipleOf',
-  'items',
-  'prefixItems',
-  'additionalItems',
-  'minItems',
-  'maxItems',
-  'uniqueItems',
+const SUPPORTED_SCHEMA_KEYWORDS = /* @__PURE__ */ new Set([
+  '~kind', '~optional', '~readonly', '~immutable',
+  '$id', '$schema', 'title', 'description', 'default', 'examples', 'readOnly', 'writeOnly', 'deprecated',
+  'type', 'const', 'enum', 'anyOf', 'oneOf', 'allOf', 'not',
+  'properties', 'required', 'additionalProperties', 'patternProperties', 'minProperties', 'maxProperties',
+  'minLength', 'maxLength', 'pattern', 'format',
+  'minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf',
+  'items', 'prefixItems', 'additionalItems', 'minItems', 'maxItems', 'uniqueItems',
 ]);
 
-function escapeJsonPointer(token: string): string {
-  return token.replaceAll('~', '~0').replaceAll('/', '~1');
+const NEVER_MATCH_REGEX = /^\b$/u;
+const UNKNOWN_FORMAT_PREFIX = '~uf:';
+
+interface CachedRegexEntry {
+  readonly regex: RegExp | null;
 }
 
-function deepJsonEqual(a: unknown, b: unknown): boolean {
-  if (Object.is(a, b)) return true;
-  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false;
-  if (Array.isArray(a) || Array.isArray(b)) {
-    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
-    for (let i = 0; i < a.length; i += 1) {
-      if (!deepJsonEqual(a[i], b[i])) return false;
-    }
-    return true;
+const REGEX_CACHE_MAX = 256;
+const regexLruCache = new Map<string, CachedRegexEntry>();
+
+/** `Map` 保持插入序：命中时删除再插入以刷新新鲜度，写入超限时淘汰最旧条目。 */
+function regexCacheGet(key: string): CachedRegexEntry | undefined {
+  const hit = regexLruCache.get(key);
+  if (hit !== undefined) {
+    regexLruCache.delete(key);
+    regexLruCache.set(key, hit);
   }
-  const ao = a as Record<string, unknown>;
-  const bo = b as Record<string, unknown>;
-  const ak = Object.keys(ao);
-  const bk = Object.keys(bo);
-  if (ak.length !== bk.length) return false;
-  for (const k of ak) {
-    if (!Object.hasOwn(bo, k) || !deepJsonEqual(ao[k], bo[k])) return false;
-  }
-  return true;
+  return hit;
 }
 
-function matchesJsonType(typeName: string, value: unknown): boolean {
-  switch (typeName) {
-    case 'string':
-      return typeof value === 'string';
-    case 'number':
-      return typeof value === 'number' && Number.isFinite(value);
-    case 'integer':
-      return typeof value === 'number' && Number.isInteger(value);
-    case 'boolean':
-      return typeof value === 'boolean';
-    case 'null':
-      return value === null;
-    case 'array':
-      return Array.isArray(value);
-    case 'object':
-      return typeof value === 'object' && value !== null && !Array.isArray(value);
-    default:
-      return false;
+function regexCacheSet(key: string, value: CachedRegexEntry): void {
+  regexLruCache.delete(key);
+  if (regexLruCache.size >= REGEX_CACHE_MAX) {
+    const oldest = regexLruCache.keys().next();
+    if (!oldest.done) regexLruCache.delete(oldest.value);
   }
-}
-
-function matchesFormat(format: string, value: string): boolean {
-  if (format === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(value);
-  if (format === 'uri' || format === 'url') {
-    try {
-      const parsed = new URL(value);
-      return Boolean(parsed.protocol);
-    } catch {
-      return false;
-    }
-  }
-  if (format === 'uuid') {
-    return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(value);
-  }
-  if (format === 'date') return /^\d{4}-\d{2}-\d{2}$/u.test(value);
-  if (format === 'date-time') return !Number.isNaN(Date.parse(value));
-  return true;
-}
-
-const regexCache = new Map<string, RegExp | null>();
-function getCachedRegex(pattern: string): RegExp | null {
-  if (regexCache.has(pattern)) return regexCache.get(pattern) ?? null;
-  try {
-    const compiled = new RegExp(pattern, 'u');
-    regexCache.set(pattern, compiled);
-    return compiled;
-  } catch {
-    try {
-      const fallback = new RegExp(pattern);
-      regexCache.set(pattern, fallback);
-      return fallback;
-    } catch {
-      regexCache.set(pattern, null);
-      return null;
-    }
-  }
+  regexLruCache.set(key, value);
 }
 
 /**
- * Validates `value` against a JSON Schema / TypeBox 1.x schema object, collecting detailed
- * AJV/TypeBox-compatible `LiteSchemaIssue` diagnostics. Fails closed on transforms (`~codec`),
- * unresolved `$ref`, or unknown schema constraint keywords.
+ * 静态扫描不受信任的 JSON Schema `pattern` 正则复杂度，拦截嵌套量词（star-height >= 2）、
+ * 反向引用、超大有界重复以及重叠分支量词导致的灾难性回溯（ReDoS）。
  */
-export function validateLiteJsonSchema(
-  rawSchema: unknown,
-  value: unknown,
-  instancePath = '',
-  depth = 0,
-): LiteSchemaIssue[] {
-  if (depth > 64) {
-    return [{ instancePath, keyword: 'maxDepth', message: 'schema validation depth exceeded' }];
+export function isSafeRegexPattern(pattern: string): boolean {
+  if (pattern.length > 512) return false;
+  // 剥离字符类 `[...]` 后扫描嵌套量词（star-height >= 2）、带量词分支、反向引用与超大重复上界
+  let stripped = '';
+  let inClass = false;
+  for (let i = 0; i < pattern.length; i += 1) {
+    const ch = pattern[i]!;
+    if (ch === '\\') {
+      const nxt = pattern[i + 1];
+      if (!nxt || (!inClass && ((nxt >= '1' && nxt <= '9') || nxt === 'k'))) return false;
+      if (!inClass) stripped += 'a';
+      i += 1;
+    } else if (inClass) {
+      if (ch === ']') { inClass = false; stripped += 'a'; }
+    } else if (ch === '[') {
+      inClass = true;
+    } else {
+      stripped += ch;
+    }
   }
-  if (typeof rawSchema === 'boolean') {
-    return rawSchema
-      ? []
-      : [{ instancePath, keyword: 'falseSchema', message: 'boolean schema is false' }];
+  if (inClass || /\{\s*(\d+)\s*(?:,\s*(\d*)\s*)?\}/u.test(stripped) && [...stripped.matchAll(/\{\s*(\d+)\s*(?:,\s*(\d*)\s*)?\}/gu)].some((m) => Number(m[1]) > 100 || (m[2] ? Number(m[2]) > 100 || Number(m[2]) < Number(m[1]) : false))) {
+    return false;
   }
-  if (!rawSchema || typeof rawSchema !== 'object' || Array.isArray(rawSchema)) {
-    return [{ instancePath, keyword: 'invalidSchema', message: 'invalid schema definition' }];
+  const stack: Array<{ rep: boolean; alt: boolean }> = [];
+  let prevRep = false;
+  for (let i = 0; i < stripped.length; i += 1) {
+    const c = stripped[i]!;
+    if (c === '(') {
+      if (stack.length >= 24) return false;
+      stack.push({ rep: false, alt: false });
+      prevRep = false;
+    } else if (c === ')') {
+      const g = stack.pop();
+      if (!g) return false;
+      const q = stripped.slice(i + 1).match(/^(?:[*+]|(?:\{\d*,?\d*\})|\?(?=[*+{]))/u);
+      if (q && (g.rep || g.alt)) return false;
+      if (g.rep && stack[stack.length - 1]) stack[stack.length - 1]!.rep = true;
+      prevRep = Boolean(g.rep);
+    } else if (c === '|') {
+      if (stack[stack.length - 1]) stack[stack.length - 1]!.alt = true;
+      prevRep = false;
+    } else if (c === '*' || c === '+' || (c === '{' && /^\{\d+(?:,\d*)?\}/u.test(stripped.slice(i)))) {
+      if (prevRep) return false;
+      if (stack[stack.length - 1]) stack[stack.length - 1]!.rep = true;
+      if (c === '{') i = stripped.indexOf('}', i);
+      if (stripped[i + 1] === '?') i += 1;
+      prevRep = true;
+    } else if (c !== '?') {
+      prevRep = false;
+    }
   }
+  return stack.length === 0;
+}
 
-  const schema = rawSchema as Record<string, unknown>;
+function getCachedRegex(pattern: string): RegExp | null {
+  const hit = regexCacheGet(pattern);
+  if (hit !== undefined) return hit.regex;
 
-  // Fail closed on TypeBox codecs/transforms, unresolved $ref, or unsupported constraint keywords
-  if ('~codec' in schema || '$ref' in schema) {
-    return [{ instancePath, keyword: 'unsupportedKeyword', message: 'transforms and $ref are not allowed' }];
+  if (!isSafeRegexPattern(pattern)) {
+    regexCacheSet(pattern, { regex: null });
+    return null;
+  }
+  let compiled: RegExp | null = null;
+  try {
+    compiled = new RegExp(pattern, 'u');
+  } catch {
+    try { compiled = new RegExp(pattern); } catch { compiled = null; }
+  }
+  regexCacheSet(pattern, { regex: compiled });
+  return compiled;
+}
+
+/**
+ * 严格校验 JSON Schema `format`：委托给 TypeBox `FormatRegistry`，并对未知 `format` 失败关闭。
+ */
+export function matchesFormat(format: string, value: string): boolean {
+  return FormatRegistry.Has(format) && FormatRegistry.Test(format, value);
+}
+
+type PrepareOutcome =
+  | { readonly ok: true; readonly schema: XSchema }
+  | { readonly ok: false; readonly issues: LiteSchemaIssue[] };
+
+const isObj = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
+const escPtr = (s: string): string => s.replaceAll('~', '~0').replaceAll('/', '~1');
+
+function fail(instancePath: string, keyword: string): PrepareOutcome {
+  return { ok: false, issues: [{ instancePath, keyword, message: keyword }] };
+}
+
+function prepareSafeSchema(rawSchema: unknown, instancePath: string, depth: number): PrepareOutcome {
+  if (depth > 64) return fail(instancePath, 'maxDepth');
+  if (typeof rawSchema === 'boolean') return rawSchema ? { ok: true, schema: true } : fail(instancePath, 'falseSchema');
+  if (!isObj(rawSchema)) return fail(instancePath, 'invalidSchema');
+
+  const schema = rawSchema;
+  if ('~codec' in schema || '$ref' in schema || '$dynamicRef' in schema || '$recursiveRef' in schema) {
+    return fail(instancePath, 'unsupportedKeyword');
   }
   for (const key of Object.keys(schema)) {
-    if (!SUPPORTED_SCHEMA_KEYWORDS.has(key)) {
-      return [{ instancePath, keyword: 'unsupportedKeyword', message: `unsupported schema keyword '${key}'` }];
-    }
+    if (!SUPPORTED_SCHEMA_KEYWORDS.has(key)) return fail(instancePath, 'unsupportedKeyword');
   }
 
-  // TypeBox `Type.Never()` encodes `{ not: {} }`
   const kind = schema['~kind'];
-  if (kind === 'Never') {
-    return [{ instancePath, keyword: 'never', message: 'value matched Never schema' }];
-  }
-  if (kind === 'Unknown' || kind === 'Any') {
-    return [];
+  if (kind === 'Never') return { ok: true, schema: { not: {} } };
+  if (kind === 'Unknown' || kind === 'Any') return { ok: true, schema: {} };
+
+  const cloned: Record<string, unknown> = { ...schema };
+
+  if ('pattern' in schema) {
+    if (typeof schema['pattern'] !== 'string') return fail(instancePath, 'invalidSchema');
+    cloned['pattern'] = getCachedRegex(schema['pattern']) ?? NEVER_MATCH_REGEX;
   }
 
+  if ('format' in schema) {
+    const fmt = schema['format'];
+    if (typeof fmt !== 'string' || fmt.length === 0) return fail(instancePath, 'invalidSchema');
+    if (!FormatRegistry.Has(fmt)) {
+      const sentinel = `${UNKNOWN_FORMAT_PREFIX}${fmt}`;
+      if (!FormatRegistry.Has(sentinel)) FormatRegistry.Set(sentinel, () => false);
+      cloned['format'] = sentinel;
+    }
+  }
+
+  const prepSub = (sub: unknown, subPath = instancePath): PrepareOutcome =>
+    typeof sub === 'boolean' ? { ok: true, schema: sub } : prepareSafeSchema(sub, subPath, depth + 1);
+
+  for (const key of ['allOf', 'anyOf', 'oneOf', 'prefixItems', 'items'] as const) {
+    const arr = schema[key];
+    if (Array.isArray(arr)) {
+      const indexed = key === 'prefixItems' || key === 'items';
+      const out: XSchema[] = [];
+      for (let idx = 0; idx < arr.length; idx += 1) {
+        const res = prepSub(arr[idx], indexed ? `${instancePath}/${idx}` : instancePath);
+        if (!res.ok) return res;
+        out.push(res.schema);
+      }
+      cloned[key] = out;
+    }
+  }
+
+  for (const singleKey of ['items', 'not', 'additionalItems', 'additionalProperties'] as const) {
+    if (Object.hasOwn(schema, singleKey) && schema[singleKey] !== undefined && !Array.isArray(schema[singleKey])) {
+      const res = prepSub(schema[singleKey]);
+      if (!res.ok) return res;
+      cloned[singleKey] = res.schema;
+    }
+  }
+
+  if (isObj(schema['properties'])) {
+    const nextProps: Record<string, XSchema> = {};
+    for (const [k, v] of Object.entries(schema['properties'])) {
+      const res = prepSub(v, `${instancePath}/${escPtr(k)}`);
+      if (!res.ok) return res;
+      nextProps[k] = res.schema;
+    }
+    cloned['properties'] = nextProps;
+  }
+
+  if (isObj(schema['patternProperties'])) {
+    const nextPat: Record<string, XSchema> = {};
+    for (const [pat, patSchema] of Object.entries(schema['patternProperties'])) {
+      if (!getCachedRegex(pat)) return fail(instancePath, 'patternProperties');
+      const res = prepSub(patSchema);
+      if (!res.ok) return res;
+      nextPat[pat] = res.schema;
+    }
+    cloned['patternProperties'] = nextPat;
+  }
+
+  return { ok: true, schema: cloned as XSchema };
+}
+
+function locateSchemaFailures(
+  rawSchema: Record<string, unknown>,
+  ps: Record<string, unknown>,
+  value: unknown,
+  path: string,
+): LiteSchemaIssue[] {
   const issues: LiteSchemaIssue[] = [];
+  const checkKw = (kw: string): boolean => SchemaCheck({ [kw]: ps[kw] } as XSchema, value);
+  const subErr = (r: unknown, p: XSchema, v: unknown, subPath: string): void => {
+    if (!SchemaCheck(p, v)) issues.push(...collectPreparedIssues(r, p, v, subPath));
+  };
 
-  if (Object.hasOwn(schema, 'const')) {
-    if (!deepJsonEqual(value, schema['const'])) {
-      issues.push({
-        instancePath,
-        keyword: 'const',
-        message: 'must be equal to constant',
-      });
-      return issues;
-    }
+  if (Object.hasOwn(ps, 'const') && !checkKw('const')) return [{ instancePath: path, keyword: 'const', message: 'const' }];
+  if (Array.isArray(ps['enum']) && !checkKw('enum')) return [{ instancePath: path, keyword: 'enum', message: 'enum' }];
+  if (ps['type'] !== undefined && !checkKw('type')) {
+    const label = Array.isArray(ps['type']) ? ps['type'].join(' or ') : String(ps['type']);
+    return [{ instancePath: path, keyword: 'type', message: `must be ${label}` }];
+  }
+  if (Array.isArray(ps['allOf'])) {
+    const rawArr = (rawSchema['allOf'] as unknown[]) ?? [];
+    ps['allOf'].forEach((sub, i) => subErr(rawArr[i], sub as XSchema, value, path));
+  }
+  for (const kw of ['anyOf', 'oneOf', 'not'] as const) {
+    if (Object.hasOwn(ps, kw) && !checkKw(kw)) return [...issues, { instancePath: path, keyword: kw, message: kw }];
   }
 
-  if (Array.isArray(schema['enum'])) {
-    const allowed = schema['enum'] as unknown[];
-    if (!allowed.some((item) => deepJsonEqual(value, item))) {
-      issues.push({
-        instancePath,
-        keyword: 'enum',
-        message: 'must be equal to one of the allowed values',
-      });
-      return issues;
-    }
+  for (const kw of [
+    'minLength', 'maxLength', 'minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum',
+    'multipleOf', 'minItems', 'maxItems', 'uniqueItems', 'minProperties', 'maxProperties',
+  ] as const) {
+    if (ps[kw] !== undefined && !checkKw(kw)) issues.push({ instancePath: path, keyword: kw, message: kw });
   }
 
-  const schemaType = schema['type'];
-  if (typeof schemaType === 'string') {
-    if (!matchesJsonType(schemaType, value)) {
-      issues.push({
-        instancePath,
-        keyword: 'type',
-        message: `must be ${schemaType}`,
-      });
-      return issues;
-    }
-  } else if (Array.isArray(schemaType)) {
-    const ok = schemaType.some((t) => typeof t === 'string' && matchesJsonType(t, value));
-    if (!ok) {
-      issues.push({
-        instancePath,
-        keyword: 'type',
-        message: `must be ${schemaType.join(' or ')}`,
-      });
-      return issues;
-    }
-  }
-
-  if (Array.isArray(schema['allOf'])) {
-    for (const sub of schema['allOf']) {
-      issues.push(...validateLiteJsonSchema(sub, value, instancePath, depth + 1));
-    }
-  }
-
-  if (Array.isArray(schema['anyOf'])) {
-    const branches = schema['anyOf'] as unknown[];
-    const matched = branches.some((sub) => validateLiteJsonSchema(sub, value, instancePath, depth + 1).length === 0);
-    if (!matched) {
-      issues.push({
-        instancePath,
-        keyword: 'anyOf',
-        message: 'must match a schema in anyOf',
-      });
-      return issues;
-    }
-  }
-
-  if (Array.isArray(schema['oneOf'])) {
-    const branches = schema['oneOf'] as unknown[];
-    let matchCount = 0;
-    for (const sub of branches) {
-      if (validateLiteJsonSchema(sub, value, instancePath, depth + 1).length === 0) {
-        matchCount += 1;
-      }
-    }
-    if (matchCount !== 1) {
-      issues.push({
-        instancePath,
-        keyword: 'oneOf',
-        message: 'must match exactly one schema in oneOf',
-      });
-      return issues;
-    }
-  }
-
-  if (Object.hasOwn(schema, 'not')) {
-    if (validateLiteJsonSchema(schema['not'], value, instancePath, depth + 1).length === 0) {
-      issues.push({
-        instancePath,
-        keyword: 'not',
-        message: 'must NOT be valid',
-      });
-      return issues;
-    }
-  }
-
-  // String constraints
   if (typeof value === 'string') {
-    const charLen = [...value].length;
-    if (typeof schema['minLength'] === 'number' && charLen < schema['minLength']) {
-      issues.push({
-        instancePath,
-        keyword: 'minLength',
-        message: `must NOT have fewer than ${schema['minLength']} characters`,
-      });
+    if (ps['pattern'] instanceof RegExp && !ps['pattern'].test(value)) {
+      const pat = String(rawSchema['pattern'] ?? '');
+      issues.push({ instancePath: path, keyword: 'pattern', params: { pattern: pat }, message: `must match pattern "${pat}"` });
     }
-    if (typeof schema['maxLength'] === 'number' && charLen > schema['maxLength']) {
-      issues.push({
-        instancePath,
-        keyword: 'maxLength',
-        message: `must NOT have more than ${schema['maxLength']} characters`,
-      });
+    if (typeof rawSchema['format'] === 'string' && !matchesFormat(rawSchema['format'], value)) {
+      const fmt = rawSchema['format'];
+      issues.push({ instancePath: path, keyword: 'format', params: { format: fmt }, message: `must match format "${fmt}"` });
     }
-    if (typeof schema['pattern'] === 'string') {
-      const re = getCachedRegex(schema['pattern']);
-      if (!re || !re.test(value)) {
-        issues.push({
-          instancePath,
-          keyword: 'pattern',
-          message: `must match pattern "${schema['pattern']}"`,
-        });
+  } else if (Array.isArray(value)) {
+    const hasPrefix = Array.isArray(ps['prefixItems']);
+    const prefix = hasPrefix ? (ps['prefixItems'] as XSchema[]) : Array.isArray(ps['items']) ? (ps['items'] as XSchema[]) : null;
+    if (prefix) {
+      const rawPrefix = (rawSchema[hasPrefix ? 'prefixItems' : 'items'] as unknown[]) ?? [];
+      for (let i = 0; i < Math.min(value.length, prefix.length); i += 1) subErr(rawPrefix[i], prefix[i]!, value[i], `${path}/${i}`);
+      const tailKey = hasPrefix ? 'items' : 'additionalItems';
+      const tail = ps[tailKey] as XSchema | undefined;
+      if (tail !== undefined) {
+        for (let i = prefix.length; i < value.length; i += 1) subErr(rawSchema[tailKey], tail, value[i], `${path}/${i}`);
       }
+    } else if (ps['items'] !== undefined) {
+      for (let i = 0; i < value.length; i += 1) subErr(rawSchema['items'], ps['items'] as XSchema, value[i], `${path}/${i}`);
     }
-    if (typeof schema['format'] === 'string' && !matchesFormat(schema['format'], value)) {
-      issues.push({
-        instancePath,
-        keyword: 'format',
-        message: `must match format "${schema['format']}"`,
-      });
-    }
-  }
-
-  // Numeric constraints
-  if (typeof value === 'number') {
-    if (!Number.isFinite(value)) {
-      issues.push({ instancePath, keyword: 'type', message: 'must be a finite number' });
-      return issues;
-    }
-    if (typeof schema['minimum'] === 'number' && value < schema['minimum']) {
-      issues.push({ instancePath, keyword: 'minimum', message: `must be >= ${schema['minimum']}` });
-    }
-    if (typeof schema['maximum'] === 'number' && value > schema['maximum']) {
-      issues.push({ instancePath, keyword: 'maximum', message: `must be <= ${schema['maximum']}` });
-    }
-    if (typeof schema['exclusiveMinimum'] === 'number' && value <= schema['exclusiveMinimum']) {
-      issues.push({ instancePath, keyword: 'exclusiveMinimum', message: `must be > ${schema['exclusiveMinimum']}` });
-    }
-    if (typeof schema['exclusiveMaximum'] === 'number' && value >= schema['exclusiveMaximum']) {
-      issues.push({ instancePath, keyword: 'exclusiveMaximum', message: `must be < ${schema['exclusiveMaximum']}` });
-    }
-    if (typeof schema['multipleOf'] === 'number' && schema['multipleOf'] > 0) {
-      const quotient = value / schema['multipleOf'];
-      if (Math.abs(quotient - Math.round(quotient)) > 1e-9) {
-        issues.push({ instancePath, keyword: 'multipleOf', message: `must be multiple of ${schema['multipleOf']}` });
-      }
-    }
-  }
-
-  // Array & Tuple constraints
-  if (Array.isArray(value)) {
-    if (typeof schema['minItems'] === 'number' && value.length < schema['minItems']) {
-      issues.push({ instancePath, keyword: 'minItems', message: `must NOT have fewer than ${schema['minItems']} items` });
-    }
-    if (typeof schema['maxItems'] === 'number' && value.length > schema['maxItems']) {
-      issues.push({ instancePath, keyword: 'maxItems', message: `must NOT have more than ${schema['maxItems']} items` });
-    }
-    if (schema['uniqueItems'] === true) {
-      for (let i = 0; i < value.length; i += 1) {
-        for (let j = i + 1; j < value.length; j += 1) {
-          if (deepJsonEqual(value[i], value[j])) {
-            issues.push({ instancePath, keyword: 'uniqueItems', message: 'must NOT have duplicate items' });
-            i = value.length;
-            break;
-          }
-        }
-      }
-    }
-
-    const prefixItems = Array.isArray(schema['prefixItems'])
-      ? (schema['prefixItems'] as unknown[])
-      : Array.isArray(schema['items'])
-        ? (schema['items'] as unknown[])
-        : null;
-
-    if (prefixItems) {
-      for (let idx = 0; idx < Math.min(value.length, prefixItems.length); idx += 1) {
-        issues.push(...validateLiteJsonSchema(prefixItems[idx], value[idx], `${instancePath}/${idx}`, depth + 1));
-      }
-      const tailSchema = Array.isArray(schema['prefixItems'])
-        ? schema['items']
-        : schema['additionalItems'];
-      if (tailSchema !== undefined && value.length > prefixItems.length) {
-        for (let idx = prefixItems.length; idx < value.length; idx += 1) {
-          issues.push(...validateLiteJsonSchema(tailSchema, value[idx], `${instancePath}/${idx}`, depth + 1));
-        }
-      }
-    } else if (schema['items'] !== undefined) {
-      for (let idx = 0; idx < value.length; idx += 1) {
-        issues.push(...validateLiteJsonSchema(schema['items'], value[idx], `${instancePath}/${idx}`, depth + 1));
-      }
-    }
-  }
-
-  // Object & Record constraints
-  if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-    const obj = value as Record<string, unknown>;
-    const keys = Object.keys(obj);
-
-    if (typeof schema['minProperties'] === 'number' && keys.length < schema['minProperties']) {
-      issues.push({ instancePath, keyword: 'minProperties', message: `must NOT have fewer than ${schema['minProperties']} properties` });
-    }
-    if (typeof schema['maxProperties'] === 'number' && keys.length > schema['maxProperties']) {
-      issues.push({ instancePath, keyword: 'maxProperties', message: `must NOT have more than ${schema['maxProperties']} properties` });
-    }
-
-    if (Array.isArray(schema['required'])) {
-      const missing = (schema['required'] as unknown[]).filter(
-        (req): req is string => typeof req === 'string' && !Object.hasOwn(obj, req),
-      );
+  } else if (isObj(value)) {
+    if (Array.isArray(ps['required'])) {
+      const missing = (ps['required'] as unknown[]).filter((r): r is string => typeof r === 'string' && !Object.hasOwn(value, r));
       if (missing.length > 0) {
-        issues.push({
-          instancePath,
-          keyword: 'required',
-          params: { requiredProperties: missing },
-          message: `must have required property '${missing[0]}'`,
-        });
+        issues.push({ instancePath: path, keyword: 'required', params: { requiredProperties: missing }, message: missing[0] ?? 'required' });
       }
     }
+    const props = ps['properties'] as Record<string, XSchema> | undefined;
+    const rawProps = rawSchema['properties'] as Record<string, unknown> | undefined;
+    const patProps = ps['patternProperties'] as Record<string, XSchema> | undefined;
+    const rawPatProps = rawSchema['patternProperties'] as Record<string, unknown> | undefined;
+    const addProps = ps['additionalProperties'] as XSchema | undefined;
 
-    const properties =
-      schema['properties'] && typeof schema['properties'] === 'object' && !Array.isArray(schema['properties'])
-        ? (schema['properties'] as Record<string, unknown>)
-        : null;
-    const patternProperties =
-      schema['patternProperties'] &&
-      typeof schema['patternProperties'] === 'object' &&
-      !Array.isArray(schema['patternProperties'])
-        ? (schema['patternProperties'] as Record<string, unknown>)
-        : null;
-    const additionalProps = schema['additionalProperties'];
-
-    for (const key of keys) {
-      const childPath = `${instancePath}/${escapeJsonPointer(key)}`;
-      const childVal = obj[key];
-      let matchedDefined = false;
-
-      if (properties && Object.hasOwn(properties, key)) {
-        matchedDefined = true;
-        issues.push(...validateLiteJsonSchema(properties[key], childVal, childPath, depth + 1));
+    for (const key of Object.keys(value)) {
+      const cPath = `${path}/${escPtr(key)}`;
+      const cVal = value[key];
+      let matched = false;
+      if (props && Object.hasOwn(props, key)) {
+        matched = true;
+        subErr(rawProps?.[key], props[key]!, cVal, cPath);
       }
-
-      if (patternProperties) {
-        for (const [pat, patSchema] of Object.entries(patternProperties)) {
-          const re = getCachedRegex(pat);
-          if (!re) {
-            issues.push({ instancePath: childPath, keyword: 'patternProperties', message: 'invalid key pattern' });
-            matchedDefined = true;
-          } else if (re.test(key)) {
-            matchedDefined = true;
-            issues.push(...validateLiteJsonSchema(patSchema, childVal, childPath, depth + 1));
+      if (patProps) {
+        for (const [pat, patSub] of Object.entries(patProps)) {
+          if (getCachedRegex(pat)?.test(key)) {
+            matched = true;
+            subErr(rawPatProps?.[pat], patSub, cVal, cPath);
           }
         }
       }
-
-      if (!matchedDefined) {
-        if (additionalProps === false) {
-          issues.push({
-            instancePath,
-            keyword: 'additionalProperties',
-            params: { additionalProperty: key },
-            message: 'must NOT have additional properties',
-          });
-        } else if (additionalProps !== undefined && additionalProps !== true) {
-          issues.push(...validateLiteJsonSchema(additionalProps, childVal, childPath, depth + 1));
+      if (!matched) {
+        if (addProps === false) {
+          issues.push({ instancePath: path, keyword: 'additionalProperties', params: { additionalProperty: key }, message: key });
+        } else if (addProps !== undefined && addProps !== true) {
+          subErr(rawSchema['additionalProperties'], addProps, cVal, cPath);
         }
       }
     }
   }
 
-  return issues;
+  return issues.length > 0 ? issues : [{ instancePath: path, keyword: 'schema', message: 'schema' }];
+}
+
+function collectPreparedIssues(rawSchema: unknown, prepared: XSchema, value: unknown, path: string): LiteSchemaIssue[] {
+  if (typeof prepared === 'boolean') {
+    return prepared ? [] : [{ instancePath: path, keyword: 'falseSchema', message: 'falseSchema' }];
+  }
+  return locateSchemaFailures(isObj(rawSchema) ? rawSchema : {}, prepared as Record<string, unknown>, value, path);
+}
+
+export function validateLiteJsonSchema(rawSchema: unknown, value: unknown, instancePath = '', depth = 0): LiteSchemaIssue[] {
+  const prepared = prepareSafeSchema(rawSchema, instancePath, depth);
+  if (!prepared.ok) return prepared.issues;
+  if ((rawSchema as Record<string, unknown> | null)?.['~kind'] === 'Never') {
+    return [{ instancePath, keyword: 'never', message: 'never' }];
+  }
+  return SchemaCheck(prepared.schema, value) ? [] : collectPreparedIssues(rawSchema, prepared.schema, value, instancePath);
 }
 
 export function checkLiteJsonSchema(schema: unknown, value: unknown): boolean {
-  return validateLiteJsonSchema(schema, value).length === 0;
+  const prepared = prepareSafeSchema(schema, '', 0);
+  if (!prepared.ok || (schema as Record<string, unknown> | null)?.['~kind'] === 'Never') return false;
+  return SchemaCheck(prepared.schema, value);
 }

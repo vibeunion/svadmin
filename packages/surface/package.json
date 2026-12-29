@@ -146,7 +146,12 @@
   },
   "dependencies": {
     "@svadmin/charts": "^0.15.0",
-    "typebox": "^1.4.6"
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
+    "semver": "^7.8.6",
+    "typebox": "^1.4.6",
+    "unified": "^11.0.5",
+    "unist-util-visit": "^5.2.0"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.1",

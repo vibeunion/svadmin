@@ -1,9 +1,13 @@
 <script module lang="ts">
+  import { Address4, Address6 } from 'ip-address';
+
   export type CidrIpVersion = 'ipv4' | 'ipv6';
   export type CidrAddressScope =
     | 'private-rfc1918'
+    | 'cgnat-rfc6598'
     | 'loopback'
     | 'link-local'
+    | 'multicast'
     | 'ula-ipv6'
     | 'public';
 
@@ -31,69 +35,46 @@
     { label: 'IPv6 /64 ULA', cidr: 'fd00:10:20::/64', description: 'Standard IPv6 workload subnet' },
   ];
 
-  function parseIpv4Octets(addr: string): number[] | null {
-    const parts = addr.split('.');
-    if (parts.length !== 4) return null;
-    const octets: number[] = [];
-    for (const part of parts) {
-      if (!part || part.length > 3 || (part.length > 1 && part.startsWith('0'))) return null;
-      let val = 0;
-      for (let i = 0; i < part.length; i += 1) {
-        const code = part.charCodeAt(i);
-        if (code < 48 || code > 57) return null;
-        val = val * 10 + (code - 48);
-      }
-      if (val < 0 || val > 255) return null;
-      octets.push(val);
-    }
-    return octets;
-  }
-
-  function isValidIpv6Address(addr: string): boolean {
-    if (!addr || !addr.includes(':') || addr.includes(':::')) return false;
-    const doubleColonParts = addr.split('::');
-    if (doubleColonParts.length > 2) return false;
-    const left = doubleColonParts[0] ? doubleColonParts[0].split(':') : [];
-    const right =
-      doubleColonParts.length === 2 && doubleColonParts[1] ? doubleColonParts[1].split(':') : [];
-    const totalGroups = left.length + right.length;
-    if (doubleColonParts.length === 1 && totalGroups !== 8) return false;
-    if (doubleColonParts.length === 2 && totalGroups > 7) return false;
-    const groups = [...left, ...right];
-    for (const grp of groups) {
-      if (!grp || grp.length > 4) return false;
-      for (let i = 0; i < grp.length; i += 1) {
-        const c = grp.charCodeAt(i);
-        const isHex =
-          (c >= 48 && c <= 57) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102);
-        if (!isHex) return false;
-      }
-    }
-    return true;
-  }
-
   function classifyIpv4Scope(octets: readonly number[]): CidrAddressScope {
     const a = octets[0] ?? 0;
     const b = octets[1] ?? 0;
     if (a === 127) return 'loopback';
     if (a === 169 && b === 254) return 'link-local';
+    if (a === 100 && b >= 64 && b <= 127) return 'cgnat-rfc6598';
+    if (a >= 224 && a <= 239) return 'multicast';
     if (a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)) {
       return 'private-rfc1918';
     }
     return 'public';
   }
 
-  function classifyIpv6Scope(lower: string): CidrAddressScope {
-    if (lower === '::1') return 'loopback';
-    if (lower.startsWith('fe80:')) return 'link-local';
-    if (lower.startsWith('fc') || lower.startsWith('fd')) return 'ula-ipv6';
+  function classifyIpv6Scope(addr6: Address6): CidrAddressScope {
+    const canonical = addr6.correctForm();
+    if (canonical === '::1') return 'loopback';
+    // IPv4-mapped IPv6 (::ffff:0:0/96) 继承内嵌 IPv4 地址的作用域分类
+    if (addr6.is4()) {
+      const embedded4 = addr6.to4();
+      const octets = embedded4.parsedAddress.map((part) => Number(part));
+      return classifyIpv4Scope(octets);
+    }
+    const firstHextet = Number.parseInt(addr6.parsedAddress[0] ?? '0', 16);
+    if ((firstHextet & 0xff00) === 0xff00) return 'multicast';
+    if ((firstHextet & 0xffc0) === 0xfe80) return 'link-local';
+    if ((firstHextet & 0xfe00) === 0xfc00) return 'ula-ipv6';
     return 'public';
   }
 
+  /**
+   * 基于 `ip-address` (`Address4` / `Address6`) 解析并归一化 IPv4/IPv6 CIDR 网段：
+   * 自动掩码主机位（`startAddress().correctForm()`），精准识别 IPv4 映射 IPv6、`0:0:0:0:0:0:0:1`、RFC 6598 CGNAT、多播与 `fe80::/10` 链路本地作用域。
+   */
   export function parseCidrBlock(raw: string): CidrValidationResult {
     const trimmed = raw.trim();
     if (!trimmed) {
       return { valid: false, error: 'CIDR or IP address is required.' };
+    }
+    if (trimmed.includes('%')) {
+      return { valid: false, error: 'IPv6 zone identifiers (%) are not valid in CIDR blocks.' };
     }
     const slashParts = trimmed.split('/');
     if (slashParts.length > 2) {
@@ -101,56 +82,68 @@
     }
     const addrPart = (slashParts[0] ?? '').trim();
     const prefixPart = slashParts[1]?.trim();
-
-    const octets = parseIpv4Octets(addrPart);
-    if (octets) {
-      const prefix =
-        prefixPart === undefined ? 32 : /^\d{1,2}$/u.test(prefixPart) ? Number(prefixPart) : -1;
-      if (prefix < 0 || prefix > 32) {
-        return { valid: false, error: 'IPv4 CIDR prefix must be between /0 and /32.' };
-      }
-      const usableHosts =
-        prefix === 32
-          ? 1
-          : prefix === 31
-            ? 2
-            : Math.max(0, 2 ** (32 - prefix) - 2);
-      const hostCapacityLabel =
-        prefix === 32
-          ? '1 single host'
-          : `${usableHosts.toLocaleString('en-US')} usable hosts`;
-      return {
-        valid: true,
-        version: 'ipv4',
-        address: addrPart,
-        prefixLength: prefix,
-        hostCapacityLabel,
-        scope: classifyIpv4Scope(octets),
-        normalized: `${octets.join('.')}/${prefix}`,
-      };
+    if (!addrPart || (slashParts.length === 2 && (!prefixPart || !/^\d{1,3}$/u.test(prefixPart)))) {
+      return { valid: false, error: 'Invalid CIDR prefix length.' };
+    }
+    if (prefixPart && prefixPart.length > 1 && prefixPart.startsWith('0')) {
+      return { valid: false, error: 'CIDR prefix length must not contain leading zeros.' };
     }
 
-    if (isValidIpv6Address(addrPart)) {
-      const prefix =
-        prefixPart === undefined ? 128 : /^\d{1,3}$/u.test(prefixPart) ? Number(prefixPart) : -1;
-      if (prefix < 0 || prefix > 128) {
-        return { valid: false, error: 'IPv6 CIDR prefix must be between /0 and /128.' };
+    if (!addrPart.includes(':')) {
+      const prefix = prefixPart === undefined ? 32 : Number(prefixPart);
+      if (!Number.isInteger(prefix) || prefix < 0 || prefix > 32) {
+        return { valid: false, error: 'IPv4 CIDR prefix must be between /0 and /32.' };
       }
-      const lower = addrPart.toLowerCase();
+      try {
+        const parsed4 = new Address4(`${addrPart}/${prefix}`);
+        const octets = parsed4.parsedAddress.map((part) => Number(part));
+        const maskedNetwork = parsed4.startAddress().correctForm();
+        const usableHosts =
+          prefix === 32
+            ? 1
+            : prefix === 31
+              ? 2
+              : Math.max(0, 2 ** (32 - prefix) - 2);
+        const hostCapacityLabel =
+          prefix === 32
+            ? '1 single host'
+            : `${usableHosts.toLocaleString('en-US')} usable hosts`;
+        return {
+          valid: true,
+          version: 'ipv4',
+          address: parsed4.correctForm(),
+          prefixLength: prefix,
+          hostCapacityLabel,
+          scope: classifyIpv4Scope(octets),
+          normalized: `${maskedNetwork}/${prefix}`,
+        };
+      } catch {
+        return { valid: false, error: 'Enter a valid IPv4 or IPv6 CIDR block (e.g. 10.0.1.0/24).' };
+      }
+    }
+
+    const prefix = prefixPart === undefined ? 128 : Number(prefixPart);
+    if (!Number.isInteger(prefix) || prefix < 0 || prefix > 128) {
+      return { valid: false, error: 'IPv6 CIDR prefix must be between /0 and /128.' };
+    }
+    try {
+      const parsed6 = new Address6(`${addrPart}/${prefix}`);
+      const canonicalAddr = parsed6.correctForm();
+      const maskedNetwork = parsed6.startAddress().correctForm();
       const hostCapacityLabel =
         prefix === 128 ? '1 single IPv6 host' : `2^${128 - prefix} IPv6 addresses`;
       return {
         valid: true,
         version: 'ipv6',
-        address: lower,
+        address: canonicalAddr,
         prefixLength: prefix,
         hostCapacityLabel,
-        scope: classifyIpv6Scope(lower),
-        normalized: `${lower}/${prefix}`,
+        scope: classifyIpv6Scope(parsed6),
+        normalized: `${maskedNetwork}/${prefix}`,
       };
+    } catch {
+      return { valid: false, error: 'Enter a valid IPv4 or IPv6 CIDR block (e.g. 10.0.1.0/24).' };
     }
-
-    return { valid: false, error: 'Enter a valid IPv4 or IPv6 CIDR block (e.g. 10.0.1.0/24).' };
   }
 
   export interface CidrInputProps {

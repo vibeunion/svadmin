@@ -8,6 +8,7 @@ function required<T>(value: T | undefined, label: string): T {
 import {
   createHmacSignature,
   verifyHmacSignature,
+  Webhook,
   matchesEvent,
   createWebhookDispatcher,
 } from './index.js';
@@ -15,6 +16,7 @@ import type { WebhookSubscription } from './types.js';
 
 describe('HMAC Signature Suite', () => {
   const secret = 'whsec_test_secret_123456';
+  const standardSecret = `whsec_${btoa('standard-webhook-secret-key-24b!')}`;
   const payload = JSON.stringify({ event: 'order.created', id: 'ord_123' });
 
   it('generates consistent sha256 signatures', async () => {
@@ -25,7 +27,7 @@ describe('HMAC Signature Suite', () => {
     expect(sig1).toBe(sig2);
   });
 
-  it('verifies valid signatures correctly', async () => {
+  it('verifies valid legacy sha256=<hex> signatures correctly', async () => {
     const signature = await createHmacSignature(payload, secret);
     const isValid = await verifyHmacSignature(payload, secret, signature);
     expect(isValid).toBe(true);
@@ -51,6 +53,161 @@ describe('HMAC Signature Suite', () => {
       maxAgeMs: 300000, // 5 minutes max
     });
     expect(isValid).toBe(false);
+  });
+
+  it('never skips falsy timestamp: 0 or maxAgeMs: 0 and rejects NaN, negative, and future-skewed timestamps', async () => {
+    const now = 1_798_500_000_000;
+    const sigAtZero = await createHmacSignature(payload, secret, { timestamp: 0 });
+    expect(await verifyHmacSignature(payload, secret, sigAtZero, {
+      timestamp: 0,
+      maxAgeMs: 300_000,
+      nowMs: now,
+    })).toBe(false);
+
+    const sigAtNow = await createHmacSignature(payload, secret, { timestamp: now });
+    expect(await verifyHmacSignature(payload, secret, sigAtNow, {
+      timestamp: now,
+      maxAgeMs: 0,
+      nowMs: now,
+    })).toBe(true);
+    expect(await verifyHmacSignature(payload, secret, sigAtNow, {
+      timestamp: now,
+      maxAgeMs: 0,
+      nowMs: now + 1,
+    })).toBe(false);
+
+    const futureTs = now + 60_000;
+    const sigFuture = await createHmacSignature(payload, secret, { timestamp: futureTs });
+    expect(await verifyHmacSignature(payload, secret, sigFuture, {
+      timestamp: futureTs,
+      maxAgeMs: 30_000,
+      nowMs: now,
+    })).toBe(false);
+
+    expect(await verifyHmacSignature(payload, secret, sigAtNow, {
+      timestamp: Number.NaN,
+      maxAgeMs: 300_000,
+    })).toBe(false);
+    expect(await verifyHmacSignature(payload, secret, sigAtNow, {
+      timestamp: -1,
+      maxAgeMs: 300_000,
+    })).toBe(false);
+  });
+
+  it('binds timestamp and webhookId into sha256=<hex> signatures and rejects tampered metadata', async () => {
+    const now = Date.now();
+    const boundTsSig = await createHmacSignature(payload, secret, { timestamp: now });
+    expect(await verifyHmacSignature(payload, secret, boundTsSig, {
+      timestamp: now,
+      maxAgeMs: 60_000,
+    })).toBe(true);
+    expect(await verifyHmacSignature(payload, secret, boundTsSig, {
+      timestamp: now + 1,
+      maxAgeMs: 60_000,
+    })).toBe(false);
+
+    const boundFullSig = await createHmacSignature(payload, secret, {
+      webhookId: 'msg_abc123',
+      timestamp: now,
+    });
+    expect(await verifyHmacSignature(payload, secret, boundFullSig, {
+      webhookId: 'msg_abc123',
+      timestamp: now,
+      maxAgeMs: 60_000,
+    })).toBe(true);
+    expect(await verifyHmacSignature(payload, secret, boundFullSig, {
+      webhookId: 'msg_tampered',
+      timestamp: now,
+      maxAgeMs: 60_000,
+    })).toBe(false);
+    expect(await verifyHmacSignature(payload, secret, boundFullSig, {
+      webhookId: 'msg_abc123',
+      timestamp: now + 1000,
+      maxAgeMs: 60_000,
+    })).toBe(false);
+  });
+
+  it('verifies Standard Webhooks v1,<base64> signatures from both Webhook class and createHmacSignature', async () => {
+    const nowDate = new Date();
+    const unixSeconds = Math.floor(nowDate.getTime() / 1000);
+    const webhookId = 'msg_std_001';
+
+    const wh = new Webhook(standardSecret);
+    const standardHeader = wh.sign(webhookId, nowDate, payload);
+    expect(standardHeader.startsWith('v1,')).toBe(true);
+
+    const createdHeader = await createHmacSignature(payload, standardSecret, {
+      format: 'v1',
+      webhookId,
+      timestamp: nowDate.getTime(),
+    });
+    expect(createdHeader).toBe(standardHeader);
+
+    expect(await verifyHmacSignature(payload, standardSecret, standardHeader, {
+      webhookId,
+      timestamp: unixSeconds,
+      maxAgeMs: 300_000,
+    })).toBe(true);
+
+    expect(await verifyHmacSignature(payload, standardSecret, `v1,${btoa('0'.repeat(32))} ${standardHeader}`, {
+      webhookId,
+      timestamp: nowDate.getTime(),
+      maxAgeMs: 300_000,
+    })).toBe(true);
+
+    // 篡改 timestamp、webhookId 或 payload 均应拒绝
+    expect(await verifyHmacSignature(payload, standardSecret, standardHeader, {
+      webhookId,
+      timestamp: unixSeconds + 1,
+      maxAgeMs: 300_000,
+    })).toBe(false);
+    expect(await verifyHmacSignature(payload, standardSecret, standardHeader, {
+      webhookId: 'msg_other',
+      timestamp: unixSeconds,
+      maxAgeMs: 300_000,
+    })).toBe(false);
+    expect(await verifyHmacSignature(`${payload} `, standardSecret, standardHeader, {
+      webhookId,
+      timestamp: unixSeconds,
+      maxAgeMs: 300_000,
+    })).toBe(false);
+  });
+
+  it('supports key rotation arrays and rejects empty string / empty array secrets', async () => {
+    const oldSecret = `whsec_${btoa('retired-webhook-secret-key-0001!')}`;
+    const currentSecret = `whsec_${btoa('current-webhook-secret-key-0002!')}`;
+    const now = Date.now();
+
+    const oldSig = await createHmacSignature(payload, oldSecret, {
+      format: 'v1',
+      webhookId: 'msg_rot_1',
+      timestamp: now,
+    });
+    const newSig = await createHmacSignature(payload, currentSecret, {
+      webhookId: 'msg_rot_2',
+      timestamp: now,
+    });
+
+    expect(await verifyHmacSignature(payload, [currentSecret, oldSecret], oldSig, {
+      webhookId: 'msg_rot_1',
+      timestamp: now,
+      maxAgeMs: 60_000,
+    })).toBe(true);
+    expect(await verifyHmacSignature(payload, [currentSecret, oldSecret], newSig, {
+      webhookId: 'msg_rot_2',
+      timestamp: now,
+      maxAgeMs: 60_000,
+    })).toBe(true);
+    expect(await verifyHmacSignature(payload, ['unrelated_1', 'unrelated_2'], newSig, {
+      webhookId: 'msg_rot_2',
+      timestamp: now,
+      maxAgeMs: 60_000,
+    })).toBe(false);
+
+    const legacySig = await createHmacSignature(payload, secret);
+    expect(await verifyHmacSignature(payload, '', legacySig)).toBe(false);
+    expect(await verifyHmacSignature(payload, [], legacySig)).toBe(false);
+    expect(await verifyHmacSignature(payload, [''], legacySig)).toBe(false);
   });
 });
 

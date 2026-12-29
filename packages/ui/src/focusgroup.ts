@@ -7,6 +7,8 @@
  * for native arrow-consuming controls (`<input>`, `<textarea>`, `[contenteditable]`).
  */
 
+import { isFocusable } from 'tabbable';
+
 export type FocusgroupOrientation = 'horizontal' | 'vertical' | 'both' | 'grid';
 
 export interface FocusgroupOptions {
@@ -72,12 +74,77 @@ function isDisabledControl(el: HTMLElement): boolean {
   return false;
 }
 
+const NATIVE_TABBABLE_TAGS = new Set([
+  'BUTTON',
+  'INPUT',
+  'SELECT',
+  'TEXTAREA',
+  'A',
+  'AREA',
+  'SUMMARY',
+  'DETAILS',
+  'AUDIO',
+  'VIDEO',
+]);
+
+/**
+ * 结合 `tabbable` (`isFocusable`) 与祖先隐藏态遍历，精准过滤 `[hidden]`、`[inert]`、
+ * `display: none`、`visibility: hidden` 及折叠 `<details>` 内的不可聚焦节点，
+ * 同时兼容 happy-dom / JSDOM 零几何布局单测环境。
+ */
+function isVisibleFocusgroupCandidate(node: HTMLElement, el: HTMLElement): boolean {
+  if (el.closest('[hidden], [inert], [aria-hidden="true"]')) return false;
+  const summaryCheckTarget = el.matches('details > summary:first-of-type') ? el.parentElement : el;
+  if (summaryCheckTarget?.matches('details:not([open]) *')) return false;
+
+  if (typeof getComputedStyle === 'function') {
+    let cur: HTMLElement | null = el;
+    while (cur) {
+      if (cur.hidden || cur.hasAttribute('hidden') || cur.hasAttribute('inert')) return false;
+      const style = getComputedStyle(cur);
+      if (
+        style.display === 'none' ||
+        style.visibility === 'hidden' ||
+        style.visibility === 'collapse'
+      ) {
+        return false;
+      }
+      if (cur === node) break;
+      cur = cur.parentElement;
+    }
+    if (node.isConnected) {
+      let anc: HTMLElement | null = node.parentElement;
+      while (anc) {
+        if (anc.hidden || anc.hasAttribute('hidden') || anc.hasAttribute('inert')) return false;
+        const ancStyle = getComputedStyle(anc);
+        if (
+          ancStyle.display === 'none' ||
+          ancStyle.visibility === 'hidden' ||
+          ancStyle.visibility === 'collapse'
+        ) {
+          return false;
+        }
+        anc = anc.parentElement;
+      }
+    }
+  }
+
+  const rect = typeof node.getBoundingClientRect === 'function' ? node.getBoundingClientRect() : null;
+  const hasRealLayout = Boolean(rect && (rect.width > 0 || rect.height > 0));
+  const displayCheck = hasRealLayout ? 'full' : 'none';
+
+  if (el.hasAttribute('tabindex') || NATIVE_TABBABLE_TAGS.has(el.tagName) || el.isContentEditable) {
+    return isFocusable(el, { displayCheck });
+  }
+  return true;
+}
+
 function collectItems(node: HTMLElement, selector: string): HTMLElement[] {
   return Array.from(node.querySelectorAll<HTMLElement>(selector)).filter(
     (el) =>
       !el.closest('[focusgroup="none"], [data-focusgroup="none"]') &&
       !isDisabledControl(el) &&
-      (el.offsetParent !== null || !('offsetParent' in el) || el.isConnected),
+      isVisibleFocusgroupCandidate(node, el),
   );
 }
 

@@ -264,4 +264,64 @@ describe('inferFromGraphQL SDL String',() => {
     expect(account.canDelete).toBe(true);
     expect(account.canShow).toBe(true);
   });
+
+  test('parses block docstrings containing braces/hashes, multiline args, directives, extensions, and custom schema roots',() => {
+    const complexSdl=`
+      """
+      Schema doc with { fakeBrace: 1 } and # hash inside block string
+      """
+      schema {
+        query: RootQuery
+        mutation: RootMutation
+      }
+
+      interface Node {
+        id: ID!
+      }
+
+      enum TicketPriority {
+        """Low { priority } #1"""
+        LOW
+        HIGH
+      }
+
+      """
+      Ticket entity { internal: true } # not a comment
+      """
+      type Ticket implements Node {
+        id: ID!
+        subject(
+          locale: String = "zh-CN"
+          fallback: Boolean = true
+        ): String! @deprecated(reason: "use title")
+        priority: TicketPriority!
+      }
+
+      extend type Ticket {
+        assigneeEmail: String
+      }
+
+      type RootQuery {
+        tickets(
+          first: Int = 20
+          after: String
+        ): [Ticket!]!
+      }
+
+      type RootMutation {
+        createTicket(subject: String!): Ticket
+      }
+    `;
+
+    const resources=inferFromGraphQL(complexSdl);
+    expect(resources).toHaveLength(1);
+    const ticket=requireValue(resources[0]);
+    expect(ticket.name).toBe('tickets');
+    expect(ticket.canShow).toBe(true);
+    expect(ticket.canCreate).toBe(true);
+    expect(ticket.canDelete).toBe(false);
+    expect(requireValue(ticket.fields.find(f => f.key==='subject')).required).toBe(true);
+    expect(requireValue(ticket.fields.find(f => f.key==='priority')).options?.map(o => o.value)).toEqual(['LOW','HIGH']);
+    expect(requireValue(ticket.fields.find(f => f.key==='assigneeEmail')).type).toBe('email');
+  });
 });

@@ -1,3 +1,7 @@
+import {
+  QdrantClient,
+  type QdrantClientParams,
+} from '@qdrant/js-client-rest';
 import type {
   DataProvider,
   GetListParams,
@@ -13,10 +17,29 @@ import type {
   CustomParams,
   CustomResult,
   BaseRecord,
-  Filter,
 } from '@svadmin/core';
+import {
+  buildQdrantFilter,
+  type QdrantCondition,
+  type QdrantFilter,
+  type QdrantFilterGroup,
+  type QdrantSchemas,
+} from './qdrant-filter.js';
+
+export {
+  buildQdrantFilter,
+  type QdrantCondition,
+  type QdrantFilter,
+  type QdrantFilterGroup,
+  type QdrantSchemas,
+};
 
 export type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+
+export type QdrantClientLike = Pick<
+  QdrantClient,
+  'scroll' | 'count' | 'query' | 'retrieve' | 'upsert' | 'setPayload' | 'updateVectors' | 'delete'
+>;
 
 export interface QdrantOptions {
   /** Base URL of the Qdrant instance, e.g. 'http://localhost:6333' or Qdrant Cloud URL */
@@ -29,99 +52,80 @@ export interface QdrantOptions {
   collectionMap?: Record<string, string> | undefined;
   /** Primary identifier key field (default: 'id') */
   primaryKey?: string | undefined;
+  /** Optional pre-configured @qdrant/js-client-rest QdrantClient instance */
+  client?: QdrantClient | QdrantClientLike | undefined;
   /** Custom fetch implementation (useful for tests or runtime hooks) */
   fetch?: FetchLike | undefined;
 }
 
-export interface QdrantFilterGroup {
-  must?: unknown[];
-  must_not?: unknown[];
-  should?: unknown[];
+function normalizeQdrantBaseUrl(host: string): string {
+  const trimmed = host.trim().replace(/\/+$/, '');
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    return trimmed;
+  }
+  return `http://${trimmed}`;
 }
 
-export function buildQdrantFilter(filters?: Filter[]): QdrantFilterGroup | undefined {
-  if (!filters || filters.length === 0) {
-    return undefined;
+function toQdrantPointId(id: unknown): string | number {
+  if (typeof id === 'number' && Number.isFinite(id)) {
+    return id;
   }
+  return String(id);
+}
 
-  const mustConditions: unknown[] = [];
-  const mustNotConditions: unknown[] = [];
-  const shouldConditions: unknown[] = [];
-
-  for (const f of filters) {
-    if ('field' in f) {
-      const field = f.field;
-      const op = f.operator;
-      const val = f.value;
-
-      switch (op) {
-        case 'eq':
-          mustConditions.push({ key: field, match: { value: val } });
-          break;
-        case 'ne':
-          mustNotConditions.push({ key: field, match: { value: val } });
-          break;
-        case 'gt':
-          mustConditions.push({ key: field, range: { gt: val } });
-          break;
-        case 'gte':
-          mustConditions.push({ key: field, range: { gte: val } });
-          break;
-        case 'lt':
-          mustConditions.push({ key: field, range: { lt: val } });
-          break;
-        case 'lte':
-          mustConditions.push({ key: field, range: { lte: val } });
-          break;
-        case 'in': {
-          const arr = Array.isArray(val) ? val : [val];
-          mustConditions.push({ key: field, match: { any: arr } });
-          break;
-        }
-        case 'nin': {
-          const arr = Array.isArray(val) ? val : [val];
-          mustNotConditions.push({ key: field, match: { any: arr } });
-          break;
-        }
-        case 'null':
-          mustConditions.push({ is_null: { key: field } });
-          break;
-        case 'nnull':
-          mustConditions.push({ is_empty: { key: field } });
-          break;
-        default:
-          mustConditions.push({ key: field, match: { value: val } });
-      }
-    } else if ('operator' in f && 'value' in f && Array.isArray(f.value)) {
-      const subFilters = f.value
-        .map((child) => buildQdrantFilter([child]))
-        .filter((res): res is QdrantFilterGroup => res !== undefined);
-
-      if (subFilters.length > 0) {
-        if (f.operator.toUpperCase() === 'OR') {
-          shouldConditions.push(...subFilters);
-        } else {
-          mustConditions.push(...subFilters);
-        }
-      }
-    }
+function toNumberVector(value: unknown): number[] {
+  if (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every((n): n is number => typeof n === 'number' && Number.isFinite(n))
+  ) {
+    return value;
   }
+  return [0.0];
+}
 
-  const result: QdrantFilterGroup = {};
-  if (mustConditions.length > 0) result.must = mustConditions;
-  if (mustNotConditions.length > 0) result.must_not = mustNotConditions;
-  if (shouldConditions.length > 0) result.should = shouldConditions;
-
-  return Object.keys(result).length > 0 ? result : undefined;
+// 创建官方 @qdrant/js-client-rest QdrantClient 实例（默认关闭构造期自动版本探测以避免未捕获网络请求）
+export function createQdrantClient(
+  options: Pick<QdrantOptions, 'host' | 'apiKey' | 'headers'> & {
+    checkCompatibility?: boolean;
+    timeout?: number;
+  },
+): QdrantClient {
+  const url = normalizeQdrantBaseUrl(options.host);
+  const clientParams: QdrantClientParams = {
+    url,
+    checkCompatibility: options.checkCompatibility ?? false,
+    ...(options.apiKey !== undefined ? { apiKey: options.apiKey } : {}),
+    ...(options.headers !== undefined ? { headers: options.headers } : {}),
+    ...(options.timeout !== undefined ? { timeout: options.timeout } : {}),
+  };
+  return new QdrantClient(clientParams);
 }
 
 export function createQdrantDataProvider(options: QdrantOptions): DataProvider {
   const host = options.host.replace(/\/+$/, '');
   const fetchFn = options.fetch ?? globalThis.fetch;
   const primaryKey = options.primaryKey ?? 'id';
+  const sdkClient = options.client;
 
   function resolveCollection(resource: string): string {
     return options.collectionMap?.[resource] ?? resource;
+  }
+
+  function mapPointRecord<TData extends BaseRecord>(
+    id: string | number,
+    payload?: Record<string, unknown> | null,
+    score?: number,
+  ): TData {
+    const doc: Record<string, unknown> = {
+      id,
+      ...(score !== undefined ? { _score: score } : {}),
+      ...(payload ?? {}),
+    };
+    if (primaryKey !== 'id' && doc[primaryKey] !== undefined && doc['id'] === undefined) {
+      doc['id'] = doc[primaryKey];
+    }
+    return doc as unknown as TData;
   }
 
   function getHeaders(): Record<string, string> {
@@ -151,7 +155,10 @@ export function createQdrantDataProvider(options: QdrantOptions): DataProvider {
         const json = (await res.json()) as Record<string, unknown>;
         if (json && typeof json['status'] === 'string') {
           errorMsg = `${errorMsg}: ${json['status']}`;
-        } else if (json?.['status'] && typeof (json['status'] as Record<string, unknown>)?.['error'] === 'string') {
+        } else if (
+          json?.['status'] &&
+          typeof (json['status'] as Record<string, unknown>)?.['error'] === 'string'
+        ) {
           errorMsg = `${errorMsg}: ${(json['status'] as Record<string, unknown>)['error']}`;
         }
       } catch {
@@ -173,6 +180,7 @@ export function createQdrantDataProvider(options: QdrantOptions): DataProvider {
     ): Promise<GetListResult<TData>> => {
       const { resource, pagination, filters, meta } = params;
       const collection = resolveCollection(resource);
+      const encodedCollection = encodeURIComponent(collection);
 
       const page = pagination?.current ?? 1;
       const pageSize = pagination?.pageSize ?? 10;
@@ -180,9 +188,63 @@ export function createQdrantDataProvider(options: QdrantOptions): DataProvider {
 
       const qdrantFilter = buildQdrantFilter(filters);
       const queryVector = meta?.['vector'] as number[] | undefined;
+      const withVector = Boolean(meta?.['with_vector']);
 
       let records: TData[];
       let total: number;
+
+      if (sdkClient) {
+        if (Array.isArray(queryVector) && queryVector.length > 0) {
+          const queryRes = await sdkClient.query(collection, {
+            query: queryVector,
+            limit: pageSize,
+            offset,
+            with_payload: true,
+            with_vector: withVector,
+            ...(qdrantFilter ? { filter: qdrantFilter } : {}),
+          });
+          records = (queryRes.points ?? []).map((hit) =>
+            mapPointRecord<TData>(hit.id, hit.payload ?? undefined, hit.score),
+          );
+          total = records.length;
+        } else {
+          const rawOffset = meta?.['offset'];
+          const scrollOffset =
+            typeof rawOffset === 'string' || typeof rawOffset === 'number'
+              ? rawOffset
+              : undefined;
+          const scrollRes = await sdkClient.scroll(collection, {
+            limit: pageSize,
+            with_payload: true,
+            with_vector: withVector,
+            ...(scrollOffset !== undefined ? { offset: scrollOffset } : {}),
+            ...(qdrantFilter ? { filter: qdrantFilter } : {}),
+          });
+          records = (scrollRes.points ?? []).map((p) =>
+            mapPointRecord<TData>(p.id, p.payload ?? undefined),
+          );
+          total = records.length;
+        }
+
+        if (meta?.['exact_count'] !== false) {
+          try {
+            const countRes = await sdkClient.count(collection, {
+              exact: true,
+              ...(qdrantFilter ? { filter: qdrantFilter } : {}),
+            });
+            if (typeof countRes.count === 'number') {
+              total = countRes.count;
+            }
+          } catch {
+            // Fallback to records.length if count endpoint is unavailable
+          }
+        }
+
+        return {
+          data: records,
+          total,
+        };
+      }
 
       // 1. Vector similarity search mode
       if (Array.isArray(queryVector) && queryVector.length > 0) {
@@ -202,7 +264,7 @@ export function createQdrantDataProvider(options: QdrantOptions): DataProvider {
           limit: pageSize,
           offset,
           with_payload: true,
-          with_vector: Boolean(meta?.['with_vector']),
+          with_vector: withVector,
         };
 
         if (qdrantFilter) {
@@ -210,24 +272,16 @@ export function createQdrantDataProvider(options: QdrantOptions): DataProvider {
         }
 
         const res = await request<QdrantSearchResponse>(
-          `/collections/${collection}/points/search`,
+          `/collections/${encodedCollection}/points/search`,
           {
             method: 'POST',
             body: JSON.stringify(body),
           },
         );
 
-        records = (res.result || []).map((hit) => {
-          const doc: Record<string, unknown> = {
-            id: hit.id,
-            _score: hit.score,
-            ...(hit.payload || {}),
-          };
-          if (primaryKey !== 'id' && doc[primaryKey] !== undefined && doc['id'] === undefined) {
-            doc['id'] = doc[primaryKey];
-          }
-          return doc as unknown as TData;
-        });
+        records = (res.result || []).map((hit) =>
+          mapPointRecord<TData>(hit.id, hit.payload, hit.score),
+        );
 
         total = records.length;
       } else {
@@ -248,7 +302,7 @@ export function createQdrantDataProvider(options: QdrantOptions): DataProvider {
         const body: Record<string, unknown> = {
           limit: pageSize,
           with_payload: true,
-          with_vector: Boolean(meta?.['with_vector']),
+          with_vector: withVector,
         };
 
         if (meta?.['offset'] !== undefined) {
@@ -260,23 +314,16 @@ export function createQdrantDataProvider(options: QdrantOptions): DataProvider {
         }
 
         const res = await request<QdrantScrollResponse>(
-          `/collections/${collection}/points/scroll`,
+          `/collections/${encodedCollection}/points/scroll`,
           {
             method: 'POST',
             body: JSON.stringify(body),
           },
         );
 
-        records = (res.result?.points || []).map((p) => {
-          const doc: Record<string, unknown> = {
-            id: p.id,
-            ...(p.payload || {}),
-          };
-          if (primaryKey !== 'id' && doc[primaryKey] !== undefined && doc['id'] === undefined) {
-            doc['id'] = doc[primaryKey];
-          }
-          return doc as unknown as TData;
-        });
+        records = (res.result?.points || []).map((p) =>
+          mapPointRecord<TData>(p.id, p.payload),
+        );
 
         total = records.length;
       }
@@ -292,7 +339,7 @@ export function createQdrantDataProvider(options: QdrantOptions): DataProvider {
           if (qdrantFilter) countBody['filter'] = qdrantFilter;
 
           const countRes = await request<QdrantCountResponse>(
-            `/collections/${collection}/points/count`,
+            `/collections/${encodedCollection}/points/count`,
             {
               method: 'POST',
               body: JSON.stringify(countBody),
@@ -318,6 +365,20 @@ export function createQdrantDataProvider(options: QdrantOptions): DataProvider {
       const { resource, id } = params;
       const collection = resolveCollection(resource);
 
+      if (sdkClient) {
+        const points = await sdkClient.retrieve(collection, {
+          ids: [toQdrantPointId(id)],
+          with_payload: true,
+        });
+        const point = points[0];
+        if (!point) {
+          throw new Error(`Qdrant point ${String(id)} not found in collection ${collection}`);
+        }
+        return {
+          data: mapPointRecord<TData>(point.id, point.payload ?? undefined),
+        };
+      }
+
       interface QdrantGetPointResponse {
         result: {
           id: string | number;
@@ -327,21 +388,12 @@ export function createQdrantDataProvider(options: QdrantOptions): DataProvider {
       }
 
       const res = await request<QdrantGetPointResponse>(
-        `/collections/${collection}/points/${encodeURIComponent(String(id))}`,
+        `/collections/${encodeURIComponent(collection)}/points/${encodeURIComponent(String(id))}`,
       );
 
       const point = res.result;
-      const doc: Record<string, unknown> = {
-        id: point.id,
-        ...(point.payload || {}),
-      };
-
-      if (primaryKey !== 'id' && doc[primaryKey] !== undefined && doc['id'] === undefined) {
-        doc['id'] = doc[primaryKey];
-      }
-
       return {
-        data: doc as unknown as TData,
+        data: mapPointRecord<TData>(point.id, point.payload),
       };
     },
 
@@ -352,8 +404,12 @@ export function createQdrantDataProvider(options: QdrantOptions): DataProvider {
       const collection = resolveCollection(resource);
 
       const vars = (variables || {}) as Record<string, unknown>;
-      const pointId = vars[primaryKey] ?? vars['id'] ?? (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : String(Date.now()));
-      const vector = vars['vector'] ?? [0.0];
+      const rawId =
+        vars[primaryKey] ??
+        vars['id'] ??
+        (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : String(Date.now()));
+      const pointId = toQdrantPointId(rawId);
+      const vector = toNumberVector(vars['vector']);
 
       // Exclude vector, id, and primaryKey from point payload to prevent redundancy
       const payload: Record<string, unknown> = {};
@@ -363,20 +419,33 @@ export function createQdrantDataProvider(options: QdrantOptions): DataProvider {
         }
       }
 
-      const body = {
-        points: [
-          {
-            id: pointId,
-            vector,
-            payload,
-          },
-        ],
-      };
+      if (sdkClient) {
+        await sdkClient.upsert(collection, {
+          wait: true,
+          points: [
+            {
+              id: pointId,
+              vector,
+              payload,
+            },
+          ],
+        });
+      } else {
+        const body = {
+          points: [
+            {
+              id: pointId,
+              vector,
+              payload,
+            },
+          ],
+        };
 
-      await request(`/collections/${collection}/points?wait=true`, {
-        method: 'PUT',
-        body: JSON.stringify(body),
-      });
+        await request(`/collections/${encodeURIComponent(collection)}/points?wait=true`, {
+          method: 'PUT',
+          body: JSON.stringify(body),
+        });
+      }
 
       return {
         data: {
@@ -391,32 +460,53 @@ export function createQdrantDataProvider(options: QdrantOptions): DataProvider {
     ): Promise<UpdateResult<TData>> => {
       const { resource, id, variables } = params;
       const collection = resolveCollection(resource);
+      const pointId = toQdrantPointId(id);
 
       const vars = (variables || {}) as Record<string, unknown>;
       const { vector, ...payloadToUpdate } = vars;
 
-      // 1. Update payload attributes
-      await request(`/collections/${collection}/points/payload?wait=true`, {
-        method: 'POST',
-        body: JSON.stringify({
-          points: [id],
+      if (sdkClient) {
+        await sdkClient.setPayload(collection, {
+          wait: true,
+          points: [pointId],
           payload: payloadToUpdate,
-        }),
-      });
-
-      // 2. Update vector if provided
-      if (Array.isArray(vector)) {
-        await request(`/collections/${collection}/points/vectors?wait=true`, {
-          method: 'PUT',
-          body: JSON.stringify({
+        });
+        if (Array.isArray(vector)) {
+          await sdkClient.updateVectors(collection, {
+            wait: true,
             points: [
               {
-                id,
-                vector,
+                id: pointId,
+                vector: toNumberVector(vector),
               },
             ],
+          });
+        }
+      } else {
+        const encodedCollection = encodeURIComponent(collection);
+        // 1. Update payload attributes
+        await request(`/collections/${encodedCollection}/points/payload?wait=true`, {
+          method: 'POST',
+          body: JSON.stringify({
+            points: [id],
+            payload: payloadToUpdate,
           }),
         });
+
+        // 2. Update vector if provided
+        if (Array.isArray(vector)) {
+          await request(`/collections/${encodedCollection}/points/vectors?wait=true`, {
+            method: 'PUT',
+            body: JSON.stringify({
+              points: [
+                {
+                  id,
+                  vector,
+                },
+              ],
+            }),
+          });
+        }
       }
 
       return {
@@ -433,12 +523,19 @@ export function createQdrantDataProvider(options: QdrantOptions): DataProvider {
       const { resource, id } = params;
       const collection = resolveCollection(resource);
 
-      await request(`/collections/${collection}/points/delete?wait=true`, {
-        method: 'POST',
-        body: JSON.stringify({
-          points: [id],
-        }),
-      });
+      if (sdkClient) {
+        await sdkClient.delete(collection, {
+          wait: true,
+          points: [toQdrantPointId(id)],
+        });
+      } else {
+        await request(`/collections/${encodeURIComponent(collection)}/points/delete?wait=true`, {
+          method: 'POST',
+          body: JSON.stringify({
+            points: [id],
+          }),
+        });
+      }
 
       return {
         data: { [primaryKey]: id } as unknown as TData,

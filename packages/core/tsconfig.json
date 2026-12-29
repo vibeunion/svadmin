@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["@types/bun"]
   },
-  "include": ["src/**/*.ts", "src/**/*.svelte.ts"]
+  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.svelte.ts"]
 }

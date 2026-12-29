@@ -56,5 +56,9 @@
     "core": "^0.55.0",
     "stability": "stable",
     "migration": null
+  },
+  "dependencies": {
+    "jose": "^6.2.17",
+    "oauth4webapi": "^3.8.0"
   }
 }

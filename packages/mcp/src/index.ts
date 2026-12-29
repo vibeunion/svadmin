@@ -8,19 +8,29 @@ import { definedOptions } from '@svadmin/core/options';
  * inspect, and mutate admin data through a standardized protocol.
  */
 
+import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import {
+  CallToolRequestSchema,
+  ErrorCode,
+  ListResourceTemplatesRequestSchema,
+  ListResourcesRequestSchema,
+  ListToolsRequestSchema,
+  McpError,
+  ReadResourceRequestSchema,
+} from '@modelcontextprotocol/sdk/types.js';
 import type { DataProvider, ResourceDefinition } from '@svadmin/core';
 import { inferResource } from '@svadmin/core/inferencer';
-import { scanAgentReadiness, scanVibeGovernance, type GovernanceSource } from './governance';
-import { inferFromJSONSchema, inferFromDatabaseColumns } from '@svadmin/core/inferencer-schema';
-import {
-  buildResourcePatch,
-  buildSelfHealingReport,
-  type DevtoolsAppDiagnostics,
-  type DevtoolsCollector,
-  type DevtoolsDiagnostic,
-  type DevtoolsSnapshot,
-  type ResourcePatchAction,
+import { inferFromDatabaseColumns, inferFromJSONSchema } from '@svadmin/core/inferencer-schema';
+import type {
+  DevtoolsAppDiagnostics,
+  DevtoolsCollector,
+  DevtoolsDiagnostic,
+  DevtoolsSnapshot,
+  ResourcePatchAction,
 } from '@svadmin/devtools';
+import { invokeBuildResourcePatch, invokeBuildSelfHealingReport } from './devtools-bridge';
+import { scanAgentReadiness, scanVibeGovernance, type GovernanceSource } from './governance';
 import {
   createMCPAppRegistry,
   projectSafeRecord,
@@ -28,6 +38,14 @@ import {
   type MCPAppsOptions,
   type MCPAppViewKind,
 } from './mcp-apps';
+import {
+  LATEST_PROTOCOL_VERSION,
+  SUPPORTED_PROTOCOL_VERSIONS,
+  isJsonRpcNotification,
+  negotiateMCPProtocolVersion,
+  validateMCPToolArguments,
+  validateQueryPaginationAndSort,
+} from './schema-validation';
 import {
   deriveMCPToolAnnotations,
   generateMCPTools,
@@ -142,11 +160,20 @@ export interface MCPPropertySchema {
   enum?: string[];
   items?: MCPPropertySchema;
   default?: unknown;
+  minimum?: number;
+  maximum?: number;
 }
 
 export interface MCPRequest {
   jsonrpc: '2.0';
   id: string | number;
+  method: string;
+  params?: Record<string, unknown>;
+}
+
+export interface MCPNotification {
+  jsonrpc: '2.0';
+  id?: undefined;
   method: string;
   params?: Record<string, unknown>;
 }
@@ -161,7 +188,11 @@ export interface MCPResponse {
 export interface MCPServer {
   getTools(): MCPTool[];
   handleRequest(request: MCPRequest): Promise<MCPResponse>;
+  handleRequest(request: MCPNotification): Promise<null>;
+  handleRequest(request: MCPRequest | MCPNotification): Promise<MCPResponse | null>;
   getServerInfo(): { name: string; version: string; tools: MCPTool[] };
+  createSDKServer(): Server;
+  connectStdio(): Promise<Server>;
 }
 
 async function resolveDiagnosticsPayload(options: MCPServerOptions): Promise<unknown> {
@@ -181,6 +212,7 @@ async function handleToolCall(
   options: MCPServerOptions,
   appRegistry: MCPAppRegistry | null,
 ): Promise<{ payload: unknown; resourceUri?: string }> {
+  const effectiveToolName = toolName === 'svadmin_queryRecords' ? 'svadmin_getList' : toolName;
   const resource = args['resource'] as string;
   const dataCrudTools = [
     'svadmin_getList',
@@ -191,27 +223,36 @@ async function handleToolCall(
     'svadmin_delete',
     'svadmin_renderView',
   ];
-  if (dataCrudTools.includes(toolName) && resource && !options.resources.includes(resource)) {
+  if (dataCrudTools.includes(effectiveToolName) && resource && !options.resources.includes(resource)) {
     throw new Error(`Unauthorized resource access: ${resource} is not exposed.`);
   }
   const dp = options.dataProvider;
   const def = resource ? options.resourceDefinitions?.find((d) => d.name === resource) : undefined;
 
-  switch (toolName) {
+  switch (effectiveToolName) {
     case 'svadmin_getList': {
-      const page = (args['page'] as number) ?? 1;
-      const pageSize = (args['pageSize'] as number) ?? 10;
-      const sorters = args['sortField']
-        ? [{ field: args['sortField'] as string, order: (args['sortOrder'] as 'asc' | 'desc') ?? 'asc' }]
-        : undefined;
-      const filters = args['filters'] ? JSON.parse(args['filters'] as string) : undefined;
+      const { page, pageSize, sortOrder } = validateQueryPaginationAndSort(args, 10, 1000);
+      const sorters =
+        typeof args['sortField'] === 'string' && args['sortField'].trim().length > 0
+          ? [{ field: args['sortField'], order: sortOrder }]
+          : undefined;
+      let filters: unknown;
+      if (typeof args['filters'] === 'string' && args['filters'].trim().length > 0) {
+        try {
+          filters = JSON.parse(args['filters']);
+        } catch {
+          throw new RangeError('Invalid "filters": expected valid JSON-encoded filter array.');
+        }
+      }
 
-      const payload = await dp.getList(definedOptions({
-        resource,
-        pagination: { current: page, pageSize },
-        sorters,
-        filters,
-      }));
+      const payload = await dp.getList(
+        definedOptions({
+          resource,
+          pagination: { current: page, pageSize },
+          sorters,
+          filters: filters as Parameters<typeof dp.getList>[0]['filters'],
+        }),
+      );
       const resourceUri = appRegistry?.recordSnapshot(`${resource}-list`, {
         kind: 'table',
         title: def?.label ?? resource,
@@ -307,8 +348,9 @@ async function handleToolCall(
         });
         return { payload: { view, resource, id, resourceUri }, resourceUri };
       }
-      const page = (args['page'] as number) ?? 1;
-      const pageSize = Math.max(1, Math.min(100, (args['pageSize'] as number) ?? 20));
+      const validated = validateQueryPaginationAndSort(args, 20, 1000);
+      const page = validated.page;
+      const pageSize = Math.max(1, Math.min(100, validated.pageSize));
       const list = await dp.getList({ resource, pagination: { current: page, pageSize } });
       const resourceUri = appRegistry.recordSnapshot(`${resource}-${view}`, {
         kind: view === 'audit-timeline' ? 'audit-timeline' : 'table',
@@ -338,7 +380,7 @@ async function handleToolCall(
           }
         }
       }
-      return { payload: buildSelfHealingReport(diags) };
+      return { payload: await invokeBuildSelfHealingReport(diags) };
     }
 
     case 'svadmin_getManifest': {
@@ -411,7 +453,7 @@ async function handleToolCall(
       }
 
       return {
-        payload: buildResourcePatch({
+        payload: await invokeBuildResourcePatch({
           resource: targetResource,
           action,
           value,
@@ -431,7 +473,7 @@ async function handleToolCall(
       const rawFiles = args['files'];
       const parsed: unknown = typeof rawFiles === 'string' ? JSON.parse(rawFiles) : rawFiles;
       if (!Array.isArray(parsed) || parsed.length === 0) {
-        throw new Error('svadmin_verifyGovernance requires a non-empty files array of { path, content } sources.');
+        throw new RangeError('svadmin_verifyGovernance requires a non-empty files array of { path, content } sources.');
       }
 
       const sources: GovernanceSource[] = parsed.map((entry: unknown, index: number) => {
@@ -442,7 +484,7 @@ async function handleToolCall(
           typeof candidate.path !== 'string' ||
           typeof candidate.content !== 'string'
         ) {
-          throw new Error(`svadmin_verifyGovernance: files[${index}] must be an object with string path and content.`);
+          throw new RangeError(`svadmin_verifyGovernance: files[${index}] must be an object with string path and content.`);
         }
         return { path: candidate.path, content: candidate.content };
       });
@@ -474,6 +516,14 @@ export type {
   VibeGovernanceOptions,
   VibeGovernanceReport,
 } from './governance';
+export {
+  LATEST_PROTOCOL_VERSION,
+  SUPPORTED_PROTOCOL_VERSIONS,
+  isJsonRpcNotification,
+  negotiateMCPProtocolVersion,
+  validateMCPToolArguments,
+  validateQueryPaginationAndSort,
+};
 
 export function createMCPServer(options: MCPServerOptions): MCPServer {
   const serverName = options.name ?? '@svadmin/mcp';
@@ -490,17 +540,35 @@ export function createMCPServer(options: MCPServerOptions): MCPServer {
     })
     : null;
 
-  async function handleRequest(request: MCPRequest): Promise<MCPResponse> {
+  function resolveKnownTool(toolName: string): MCPTool | undefined {
+    if (toolName === 'svadmin_queryRecords') {
+      return tools.find((t) => t.name === 'svadmin_getList');
+    }
+    return tools.find((t) => t.name === toolName);
+  }
+
+  async function handleRequest(request: MCPRequest): Promise<MCPResponse>;
+  async function handleRequest(request: MCPNotification): Promise<null>;
+  async function handleRequest(request: MCPRequest | MCPNotification): Promise<MCPResponse | null>;
+  async function handleRequest(request: MCPRequest | MCPNotification): Promise<MCPResponse | null> {
+    // JSON-RPC 2.0 Notification（无 id 成员）严禁返回任何响应或 -32601 错误
+    if (isJsonRpcNotification(request)) {
+      return null;
+    }
     const { id, method, params } = request;
 
     try {
       switch (method) {
-        case 'initialize':
+        case 'ping':
+          return { jsonrpc: '2.0', id, result: {} };
+
+        case 'initialize': {
+          const requestedProtocol = (params as Record<string, unknown> | undefined)?.['protocolVersion'];
           return {
             jsonrpc: '2.0',
             id,
             result: {
-              protocolVersion: '2024-11-05',
+              protocolVersion: negotiateMCPProtocolVersion(requestedProtocol),
               serverInfo: { name: serverName, version: serverVersion },
               capabilities: {
                 tools: {},
@@ -513,6 +581,7 @@ export function createMCPServer(options: MCPServerOptions): MCPServer {
               },
             },
           };
+        }
 
         case 'tools/list':
           return { jsonrpc: '2.0', id, result: { tools } };
@@ -536,31 +605,48 @@ export function createMCPServer(options: MCPServerOptions): MCPServer {
             return {
               jsonrpc: '2.0',
               id,
-              error: { code: -32601, message: 'MCP-Apps resources are disabled on this server' },
+              error: { code: ErrorCode.MethodNotFound, message: 'MCP-Apps resources are disabled on this server' },
             };
           }
           const uri = (params as Record<string, unknown> | undefined)?.['uri'];
           if (typeof uri !== 'string' || !uri) {
-            return { jsonrpc: '2.0', id, error: { code: -32602, message: 'Missing resource uri' } };
+            return { jsonrpc: '2.0', id, error: { code: ErrorCode.InvalidParams, message: 'Missing resource uri' } };
           }
           const content = await appRegistry.readResource(uri);
           return { jsonrpc: '2.0', id, result: { contents: [content] } };
         }
 
         case 'tools/call': {
-          const toolName = (params as Record<string, unknown>)?.['name'] as string;
-          const toolArgs = ((params as Record<string, unknown>)?.['arguments'] ?? {}) as Record<string, unknown>;
+          const rawName = (params as Record<string, unknown> | undefined)?.['name'];
+          const toolName = typeof rawName === 'string' ? rawName : '';
 
           if (!toolName) {
-            return { jsonrpc: '2.0', id, error: { code: -32602, message: 'Missing tool name' } };
+            return { jsonrpc: '2.0', id, error: { code: ErrorCode.InvalidParams, message: 'Missing tool name' } };
           }
 
-          const knownTool = tools.find((t) => t.name === toolName);
+          const knownTool = resolveKnownTool(toolName);
           if (!knownTool) {
-            return { jsonrpc: '2.0', id, error: { code: -32602, message: `Unknown tool: ${toolName}` } };
+            return {
+              jsonrpc: '2.0',
+              id,
+              error: { code: ErrorCode.InvalidParams, message: `Unknown tool: ${toolName}` },
+            };
           }
 
-          const { payload, resourceUri } = await handleToolCall(toolName, toolArgs, options, appRegistry);
+          const validation = validateMCPToolArguments(
+            knownTool,
+            (params as Record<string, unknown> | undefined)?.['arguments'],
+          );
+          if (!validation.ok) {
+            return { jsonrpc: '2.0', id, error: validation.error };
+          }
+
+          const { payload, resourceUri } = await handleToolCall(
+            toolName,
+            validation.args,
+            options,
+            appRegistry,
+          );
           return {
             jsonrpc: '2.0',
             id,
@@ -572,26 +658,107 @@ export function createMCPServer(options: MCPServerOptions): MCPServer {
         }
 
         default:
-          return { jsonrpc: '2.0', id, error: { code: -32601, message: `Method not found: ${method}` } };
+          return {
+            jsonrpc: '2.0',
+            id,
+            error: { code: ErrorCode.MethodNotFound, message: `Method not found: ${method}` },
+          };
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
-      return { jsonrpc: '2.0', id, error: { code: -32000, message } };
+      const code = err instanceof RangeError ? ErrorCode.InvalidParams : -32000;
+      return { jsonrpc: '2.0', id, error: { code, message } };
     }
+  }
+
+  function createSDKServer(): Server {
+    const sdkServer = new Server(
+      { name: serverName, version: serverVersion },
+      {
+        capabilities: {
+          tools: {},
+          ...(appRegistry ? { resources: { listChanged: false } } : {}),
+        },
+      },
+    );
+
+    sdkServer.setRequestHandler(ListToolsRequestSchema, () => ({
+      tools: tools.map((tool) => ({
+        name: tool.name,
+        description: tool.description,
+        inputSchema: { ...tool.inputSchema, additionalProperties: false },
+      })),
+    }));
+
+    sdkServer.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
+      const knownTool = resolveKnownTool(params.name);
+      if (!knownTool) {
+        throw new McpError(ErrorCode.InvalidParams, `Unknown tool: ${params.name}`);
+      }
+      const validation = validateMCPToolArguments(knownTool, params.arguments);
+      if (!validation.ok) {
+        throw new McpError(ErrorCode.InvalidParams, validation.error.message);
+      }
+      try {
+        const { payload, resourceUri } = await handleToolCall(
+          params.name,
+          validation.args,
+          options,
+          appRegistry,
+        );
+        return {
+          content: [{ type: 'text' as const, text: JSON.stringify(payload, null, 2) }],
+          ...(resourceUri ? { _meta: { ui: { resourceUri } } } : {}),
+        };
+      } catch (err: unknown) {
+        if (err instanceof RangeError) {
+          throw new McpError(ErrorCode.InvalidParams, err.message);
+        }
+        throw err;
+      }
+    });
+
+    if (appRegistry) {
+      sdkServer.setRequestHandler(ListResourcesRequestSchema, () => ({
+        resources: appRegistry.listResources(),
+      }));
+      sdkServer.setRequestHandler(ListResourceTemplatesRequestSchema, () => ({
+        resourceTemplates: appRegistry.listResourceTemplates(),
+      }));
+      sdkServer.setRequestHandler(ReadResourceRequestSchema, async ({ params }) => {
+        const content = await appRegistry.readResource(params.uri);
+        return { contents: [content] };
+      });
+    }
+
+    return sdkServer;
+  }
+
+  async function connectStdio(): Promise<Server> {
+    const sdkServer = createSDKServer();
+    await sdkServer.connect(
+      new StdioServerTransport(process.stdin, process.stdout, { maxBufferSize: 1024 * 1024 }),
+    );
+    return sdkServer;
   }
 
   return {
     getTools: () => tools,
     getServerInfo: () => ({ name: serverName, version: serverVersion, tools }),
     handleRequest,
+    createSDKServer,
+    connectStdio,
   };
 }
 
 export {
+  DEFAULT_MAX_STDIO_FRAME_BYTES,
+  createStandaloneDesignSystemSDKServer,
   executeStandaloneDesignSystemMCPTool,
   handleStandaloneDesignSystemJsonRpc,
   listStandaloneDesignSystemMCPTools,
   runStandaloneDesignSystemStdioServer,
   validateOpenUIDslSnippetOffline,
   type StandaloneMCPJsonRpcRequest,
+  type StandaloneStdioServerOptions,
 } from './design-system-stdio';

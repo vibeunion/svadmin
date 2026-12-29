@@ -47,5 +47,10 @@
     "core": "^0.55.0",
     "stability": "stable",
     "migration": null
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.0.0",
+    "aws4fetch": "^1.0.20",
+    "fast-xml-parser": "^5.3.0"
   }
 }

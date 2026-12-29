@@ -157,32 +157,28 @@ export function validateSurfaceParamBindings(
   policy: SurfacePolicy,
 ): readonly SurfaceValidationIssue[] {
   const issues: SurfaceValidationIssue[] = [];
+  const addIssue = (
+    code: SurfaceValidationIssue['code'],
+    path: string,
+    message: string,
+    extra?: { sourceId?: string; widgetId?: string },
+  ): void => {
+    issues.push(extra ? { code, path, message, ...extra } : { code, path, message });
+  };
   const paramMap = new Map<string, SurfaceParamDefinition>();
 
   for (const [idx, param] of bindings.params.entries()) {
     if (!PARAM_NAME_RE.test(param.name) || FORBIDDEN_NAMES.has(param.name)) {
-      issues.push({
-        code: 'invalid_json',
-        path: `/params/${idx}/name`,
-        message: `Invalid parameter name "${param.name}"`,
-      });
+      addIssue('invalid_json', `/params/${idx}/name`, `Invalid parameter name "${param.name}"`);
       continue;
     }
     if (paramMap.has(param.name)) {
-      issues.push({
-        code: 'duplicate_id',
-        path: `/params/${idx}/name`,
-        message: `Duplicate parameter name "${param.name}"`,
-      });
+      addIssue('duplicate_id', `/params/${idx}/name`, `Duplicate parameter name "${param.name}"`);
       continue;
     }
     const defaultCheck = coerceSurfaceParamValue(param, param.defaultValue);
     if (!defaultCheck.ok) {
-      issues.push({
-        code: 'invalid_json',
-        path: `/params/${idx}/defaultValue`,
-        message: defaultCheck.message,
-      });
+      addIssue('invalid_json', `/params/${idx}/defaultValue`, defaultCheck.message);
       continue;
     }
     paramMap.set(param.name, param);
@@ -196,170 +192,161 @@ export function validateSurfaceParamBindings(
   for (const [idx, filterBinding] of (bindings.filters ?? []).entries()) {
     const source = listSources.get(filterBinding.sourceId);
     if (!source) {
-      issues.push({
-        code: 'unknown_data_source',
-        path: `/filters/${idx}/sourceId`,
-        message: `Filter binding references unknown list source "${filterBinding.sourceId}"`,
-        sourceId: filterBinding.sourceId,
-      });
+      addIssue(
+        'unknown_data_source',
+        `/filters/${idx}/sourceId`,
+        `Filter binding references unknown list source "${filterBinding.sourceId}"`,
+        { sourceId: filterBinding.sourceId },
+      );
       continue;
     }
     if (!paramMap.has(filterBinding.paramName)) {
-      issues.push({
-        code: 'invalid_json',
-        path: `/filters/${idx}/paramName`,
-        message: `Unknown parameter "${filterBinding.paramName}"`,
-        sourceId: source.id,
-      });
+      addIssue(
+        'invalid_json',
+        `/filters/${idx}/paramName`,
+        `Unknown parameter "${filterBinding.paramName}"`,
+        { sourceId: source.id },
+      );
       continue;
     }
     const resPolicy = Object.hasOwn(policy.resources, source.resource)
       ? policy.resources[source.resource]
       : undefined;
     if (!resPolicy) {
-      issues.push({
-        code: 'resource_denied',
-        path: `/filters/${idx}/sourceId`,
-        message: `Resource "${source.resource}" is not allowed`,
+      addIssue('resource_denied', `/filters/${idx}/sourceId`, `Resource "${source.resource}" is not allowed`, {
         sourceId: source.id,
       });
       continue;
     }
     if (!(resPolicy.filterFields ?? []).includes(filterBinding.field)) {
-      issues.push({
-        code: 'field_denied',
-        path: `/filters/${idx}/field`,
-        message: `Filtering by "${filterBinding.field}" on "${source.resource}" is not allowed`,
-        sourceId: source.id,
-      });
+      addIssue(
+        'field_denied',
+        `/filters/${idx}/field`,
+        `Filtering by "${filterBinding.field}" on "${source.resource}" is not allowed`,
+        { sourceId: source.id },
+      );
     }
   }
 
   for (const [idx, sortBinding] of (bindings.sorts ?? []).entries()) {
     const source = listSources.get(sortBinding.sourceId);
     if (!source) {
-      issues.push({
-        code: 'unknown_data_source',
-        path: `/sorts/${idx}/sourceId`,
-        message: `Sort binding references unknown list source "${sortBinding.sourceId}"`,
-        sourceId: sortBinding.sourceId,
-      });
+      addIssue(
+        'unknown_data_source',
+        `/sorts/${idx}/sourceId`,
+        `Sort binding references unknown list source "${sortBinding.sourceId}"`,
+        { sourceId: sortBinding.sourceId },
+      );
       continue;
     }
     if (sortBinding.fieldParam !== undefined && !paramMap.has(sortBinding.fieldParam)) {
-      issues.push({
-        code: 'invalid_json',
-        path: `/sorts/${idx}/fieldParam`,
-        message: `Unknown sort field parameter "${sortBinding.fieldParam}"`,
-        sourceId: source.id,
-      });
+      addIssue(
+        'invalid_json',
+        `/sorts/${idx}/fieldParam`,
+        `Unknown sort field parameter "${sortBinding.fieldParam}"`,
+        { sourceId: source.id },
+      );
     }
     if (sortBinding.orderParam !== undefined && !paramMap.has(sortBinding.orderParam)) {
-      issues.push({
-        code: 'invalid_json',
-        path: `/sorts/${idx}/orderParam`,
-        message: `Unknown sort order parameter "${sortBinding.orderParam}"`,
-        sourceId: source.id,
-      });
+      addIssue(
+        'invalid_json',
+        `/sorts/${idx}/orderParam`,
+        `Unknown sort order parameter "${sortBinding.orderParam}"`,
+        { sourceId: source.id },
+      );
     }
     const resPolicy = Object.hasOwn(policy.resources, source.resource)
       ? policy.resources[source.resource]
       : undefined;
     if (!resPolicy || !(resPolicy.sortFields ?? []).includes(sortBinding.defaultField)) {
-      issues.push({
-        code: 'field_denied',
-        path: `/sorts/${idx}/defaultField`,
-        message: `Sorting by "${sortBinding.defaultField}" on "${source.resource}" is not allowed`,
-        sourceId: source.id,
-      });
+      addIssue(
+        'field_denied',
+        `/sorts/${idx}/defaultField`,
+        `Sorting by "${sortBinding.defaultField}" on "${source.resource}" is not allowed`,
+        { sourceId: source.id },
+      );
     }
   }
 
   for (const [idx, pageBinding] of (bindings.pageSizes ?? []).entries()) {
     if (!listSources.has(pageBinding.sourceId)) {
-      issues.push({
-        code: 'unknown_data_source',
-        path: `/pageSizes/${idx}/sourceId`,
-        message: `PageSize binding references unknown list source "${pageBinding.sourceId}"`,
-        sourceId: pageBinding.sourceId,
-      });
+      addIssue(
+        'unknown_data_source',
+        `/pageSizes/${idx}/sourceId`,
+        `PageSize binding references unknown list source "${pageBinding.sourceId}"`,
+        { sourceId: pageBinding.sourceId },
+      );
     }
     if (!paramMap.has(pageBinding.paramName)) {
-      issues.push({
-        code: 'invalid_json',
-        path: `/pageSizes/${idx}/paramName`,
-        message: `Unknown pageSize parameter "${pageBinding.paramName}"`,
-        sourceId: pageBinding.sourceId,
-      });
+      addIssue(
+        'invalid_json',
+        `/pageSizes/${idx}/paramName`,
+        `Unknown pageSize parameter "${pageBinding.paramName}"`,
+        { sourceId: pageBinding.sourceId },
+      );
     }
   }
 
   const widgetIds = new Set(baseSpec.widgets.map((w) => w.id));
   for (const [idx, action] of (bindings.actions ?? []).entries()) {
     if (!widgetIds.has(action.widgetId)) {
-      issues.push({
-        code: 'invalid_json',
-        path: `/actions/${idx}/widgetId`,
-        message: `Action binding references unknown widget "${action.widgetId}"`,
-        widgetId: action.widgetId,
-      });
+      addIssue(
+        'invalid_json',
+        `/actions/${idx}/widgetId`,
+        `Action binding references unknown widget "${action.widgetId}"`,
+        { widgetId: action.widgetId },
+      );
     }
     const entries = Object.entries(action.paramMap);
     if (entries.length === 0) {
-      issues.push({
-        code: 'invalid_json',
-        path: `/actions/${idx}/paramMap`,
-        message: 'Action binding paramMap must map at least one field',
+      addIssue('invalid_json', `/actions/${idx}/paramMap`, 'Action binding paramMap must map at least one field', {
         widgetId: action.widgetId,
       });
     }
     for (const [fieldKey, paramName] of entries) {
       if (!PARAM_NAME_RE.test(fieldKey) || FORBIDDEN_NAMES.has(fieldKey)) {
-        issues.push({
-          code: 'invalid_json',
-          path: `/actions/${idx}/paramMap/${fieldKey}`,
-          message: `Invalid payload field key "${fieldKey}"`,
+        addIssue('invalid_json', `/actions/${idx}/paramMap/${fieldKey}`, `Invalid payload field key "${fieldKey}"`, {
           widgetId: action.widgetId,
         });
       }
       if (!paramMap.has(paramName)) {
-        issues.push({
-          code: 'invalid_json',
-          path: `/actions/${idx}/paramMap/${fieldKey}`,
-          message: `Action binding references unknown parameter "${paramName}"`,
-          widgetId: action.widgetId,
-        });
+        addIssue(
+          'invalid_json',
+          `/actions/${idx}/paramMap/${fieldKey}`,
+          `Action binding references unknown parameter "${paramName}"`,
+          { widgetId: action.widgetId },
+        );
       }
     }
   }
 
   for (const [idx, vis] of (bindings.visibility ?? []).entries()) {
     if (!widgetIds.has(vis.widgetId)) {
-      issues.push({
-        code: 'invalid_json',
-        path: `/visibility/${idx}/widgetId`,
-        message: `Visibility binding references unknown widget "${vis.widgetId}"`,
-        widgetId: vis.widgetId,
-      });
+      addIssue(
+        'invalid_json',
+        `/visibility/${idx}/widgetId`,
+        `Visibility binding references unknown widget "${vis.widgetId}"`,
+        { widgetId: vis.widgetId },
+      );
     }
     if (!paramMap.has(vis.condition.param)) {
-      issues.push({
-        code: 'invalid_json',
-        path: `/visibility/${idx}/condition/param`,
-        message: `Visibility binding references unknown parameter "${vis.condition.param}"`,
-        widgetId: vis.widgetId,
-      });
+      addIssue(
+        'invalid_json',
+        `/visibility/${idx}/condition/param`,
+        `Visibility binding references unknown parameter "${vis.condition.param}"`,
+        { widgetId: vis.widgetId },
+      );
     }
   }
 
   for (const [wIdx, widget] of baseSpec.widgets.entries()) {
     if (widget.visibleWhen && !paramMap.has(widget.visibleWhen.param)) {
-      issues.push({
-        code: 'invalid_json',
-        path: `/widgets/${wIdx}/visibleWhen/param`,
-        message: `Widget visibleWhen references unknown parameter "${widget.visibleWhen.param}"`,
-        widgetId: widget.id,
-      });
+      addIssue(
+        'invalid_json',
+        `/widgets/${wIdx}/visibleWhen/param`,
+        `Widget visibleWhen references unknown parameter "${widget.visibleWhen.param}"`,
+        { widgetId: widget.id },
+      );
     }
   }
 

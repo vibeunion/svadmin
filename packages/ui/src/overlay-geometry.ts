@@ -1,8 +1,18 @@
 /**
- * 双侧 `ResizeObserver` 浮层几何定位引擎与 Shadow DOM 安全挂载容器解析。
- * 同时监听触发锚点（含全部可滚动祖先容器）与浮层内容节点自身尺寸突变（如异步搜索结果高度缩胀），
- * 支持上下左右自动翻转（flip）、`autoAlignPopupWidth`、鼠标跟随坐标模式（`alignPoint`）以及嵌套滚动容器边缘裁剪检测。
+ * 双侧浮层几何定位引擎（基于 `@floating-ui/dom`）与 Shadow DOM 安全挂载容器解析。
+ * 同时监听触发锚点（含全部可滚动祖先容器）与异步延迟挂载的浮层内容节点自身尺寸突变，
+ * 支持上下左右自动翻转（flip）、视口夹紧（shift）、`autoAlignPopupWidth`、鼠标跟随坐标模式（`alignPoint`）以及嵌套滚动容器边缘裁剪检测。
  */
+import {
+  autoUpdate,
+  computePosition,
+  flip,
+  offset,
+  shift,
+  type Placement,
+  type ReferenceElement,
+  type VirtualElement,
+} from '@floating-ui/dom';
 
 export type OverlayPlacementSide = 'bottom' | 'top' | 'left' | 'right';
 export type OverlayPlacementAlign = 'start' | 'center' | 'end';
@@ -49,13 +59,44 @@ export interface ComputedOverlayPlacement {
   referenceHidden: boolean;
 }
 
+function toFloatingPlacement(side: OverlayPlacementSide, align: OverlayPlacementAlign): Placement {
+  if (align === 'center') return side;
+  return `${side}-${align}`;
+}
+
+function extractSideFromPlacement(placement: Placement): OverlayPlacementSide {
+  const base = placement.split('-')[0];
+  if (base === 'top' || base === 'bottom' || base === 'left' || base === 'right') {
+    return base;
+  }
+  return 'bottom';
+}
+
+function createPointVirtualElement(point: OverlayPoint, contextElement?: Element | null): VirtualElement {
+  return {
+    ...(contextElement ? { contextElement } : {}),
+    getBoundingClientRect() {
+      return {
+        x: point.clientX,
+        y: point.clientY,
+        top: point.clientY,
+        left: point.clientX,
+        right: point.clientX,
+        bottom: point.clientY,
+        width: 0,
+        height: 0,
+      };
+    },
+  };
+}
+
 /**
  * 纯函数几何计算：支持四向翻转、视口夹紧、触发器宽度同步、鼠标点对齐与滚动容器遮挡检测。
  */
 export function computeOverlayPlacement(input: ComputeOverlayPlacementInput): ComputedOverlayPlacement {
   const preferredSide = input.side ?? 'bottom';
   const align = input.align ?? 'start';
-  const offset = input.sideOffset ?? 4;
+  const sideGap = input.sideOffset ?? 4;
   const pad = input.viewportPadding ?? 8;
   const vpW = Math.max(1, input.viewportSize.width);
   const vpH = Math.max(1, input.viewportSize.height);
@@ -80,10 +121,10 @@ export function computeOverlayPlacement(input: ComputeOverlayPlacementInput): Co
   const anchorBottom = effectiveAnchor.top + effectiveAnchor.height;
   const anchorRight = effectiveAnchor.left + effectiveAnchor.width;
 
-  const spaceBelow = vpH - pad - anchorBottom - offset;
-  const spaceAbove = effectiveAnchor.top - pad - offset;
-  const spaceRight = vpW - pad - anchorRight - offset;
-  const spaceLeft = effectiveAnchor.left - pad - offset;
+  const spaceBelow = vpH - pad - anchorBottom - sideGap;
+  const spaceAbove = effectiveAnchor.top - pad - sideGap;
+  const spaceRight = vpW - pad - anchorRight - sideGap;
+  const spaceLeft = effectiveAnchor.left - pad - sideGap;
 
   let resolvedSide = preferredSide;
   let flipped = false;
@@ -106,7 +147,7 @@ export function computeOverlayPlacement(input: ComputeOverlayPlacementInput): Co
   let left: number;
 
   if (resolvedSide === 'bottom' || resolvedSide === 'top') {
-    top = resolvedSide === 'bottom' ? anchorBottom + offset : effectiveAnchor.top - popupH - offset;
+    top = resolvedSide === 'bottom' ? anchorBottom + sideGap : effectiveAnchor.top - popupH - sideGap;
     if (align === 'start') {
       left = effectiveAnchor.left;
     } else if (align === 'end') {
@@ -115,7 +156,7 @@ export function computeOverlayPlacement(input: ComputeOverlayPlacementInput): Co
       left = effectiveAnchor.left + (effectiveAnchor.width - popupW) / 2;
     }
   } else {
-    left = resolvedSide === 'right' ? anchorRight + offset : effectiveAnchor.left - popupW - offset;
+    left = resolvedSide === 'right' ? anchorRight + sideGap : effectiveAnchor.left - popupW - sideGap;
     if (align === 'start') {
       top = effectiveAnchor.top;
     } else if (align === 'end') {
@@ -208,9 +249,9 @@ export interface DualOverlayGeometryOptions {
 }
 
 /**
- * 双侧 `ResizeObserver` 同步重排控制器：
- * 同时观察触发锚点、全部可滚动祖先以及浮层内容元素（`popupEl`），
- * 当上方弹出层（`top`）因异步搜索导致内容高度缩减或增长时立即同步重算 `top`，彻底消除悬浮脱节。
+ * 基于 `@floating-ui/dom`（`autoUpdate` + `computePosition` + `flip` + `shift` + `offset`）的浮层同步重排控制器：
+ * - 支持延迟挂载浮层（`getPopup()` 初始为 `null`，后续通过 `{#if open}` 挂载后自动动态绑定 `autoUpdate` / `ResizeObserver`）。
+ * - 首帧立即输出同步定位结果防止闪烁，并在真实浏览器布局下委托 `@floating-ui/dom` 精确修正变换与视口偏移。
  */
 export function observeDualOverlayGeometry(options: DualOverlayGeometryOptions): {
   recompute: () => void;
@@ -221,12 +262,95 @@ export function observeDualOverlayGeometry(options: DualOverlayGeometryOptions):
   }
 
   let disposed = false;
-  const recompute = (): void => {
+  let updateGeneration = 0;
+  let isBindingAutoUpdate = false;
+  let boundAnchor: HTMLElement | null = null;
+  let boundPopup: HTMLElement | null = null;
+  let cleanupAutoUpdate: (() => void) | null = null;
+  let lazyMountObserver: MutationObserver | null = null;
+
+  const stopLazyMountObserver = (): void => {
+    lazyMountObserver?.disconnect();
+    lazyMountObserver = null;
+  };
+
+  const ensureLazyMountObserver = (anchor: HTMLElement | null): void => {
+    if (disposed || lazyMountObserver || typeof MutationObserver === 'undefined' || typeof document === 'undefined') {
+      return;
+    }
+    const portalRoot = resolveShadowAwarePopupContainer(anchor) ?? document.body;
+    if (!portalRoot) return;
+    lazyMountObserver = new MutationObserver(() => {
+      if (disposed) return;
+      const nextPopup = options.getPopup() ?? null;
+      const nextAnchor = options.getAnchor() ?? null;
+      if (nextPopup !== boundPopup || nextAnchor !== boundAnchor) {
+        recompute();
+      }
+    });
+    lazyMountObserver.observe(portalRoot, { childList: true, subtree: true });
+    if (portalRoot !== document.body && document.body) {
+      lazyMountObserver.observe(document.body, { childList: true, subtree: true });
+    }
+  };
+
+  const syncFloatingBindings = (
+    anchor: HTMLElement | null,
+    popup: HTMLElement | null,
+    alignPoint: OverlayPoint | null | undefined,
+  ): void => {
+    if (isBindingAutoUpdate || (anchor === boundAnchor && popup === boundPopup && (cleanupAutoUpdate !== null || !popup))) {
+      if (!popup) ensureLazyMountObserver(anchor);
+      return;
+    }
+    cleanupAutoUpdate?.();
+    cleanupAutoUpdate = null;
+    boundAnchor = anchor;
+    boundPopup = popup;
+
+    const reference: ReferenceElement | null = alignPoint
+      ? createPointVirtualElement(alignPoint, anchor)
+      : anchor;
+
+    if (reference && popup) {
+      stopLazyMountObserver();
+      isBindingAutoUpdate = true;
+      try {
+        cleanupAutoUpdate = autoUpdate(
+          reference,
+          popup,
+          () => {
+            if (!isBindingAutoUpdate) recompute();
+          },
+          {
+            ancestorScroll: true,
+            ancestorResize: true,
+            elementResize: typeof ResizeObserver !== 'undefined',
+            layoutShift: typeof IntersectionObserver !== 'undefined',
+          },
+        );
+      } finally {
+        isBindingAutoUpdate = false;
+      }
+    } else {
+      ensureLazyMountObserver(anchor);
+    }
+  };
+
+  function recompute(): void {
     if (disposed) return;
-    const anchor = options.getAnchor();
-    const popup = options.getPopup();
+    const anchor = options.getAnchor() ?? null;
+    const popup = options.getPopup() ?? null;
     const alignPoint = options.getAlignPoint?.();
+
+    syncFloatingBindings(anchor, popup, alignPoint);
     if (!anchor && !alignPoint) return;
+
+    const gen = ++updateGeneration;
+    const preferredSide = options.side ?? 'bottom';
+    const preferredAlign = options.align ?? 'start';
+    const sideGap = options.sideOffset ?? 4;
+    const pad = options.viewportPadding ?? 8;
 
     const anchorBox = anchor?.getBoundingClientRect();
     const anchorRect: OverlayBoxRect = anchorBox
@@ -245,41 +369,60 @@ export function observeDualOverlayGeometry(options: DualOverlayGeometryOptions):
       return { top: r.top, left: r.left, width: r.width, height: r.height };
     });
 
-    const placement = computeOverlayPlacement({
+    const syncPlacement = computeOverlayPlacement({
       anchorRect,
       popupSize,
       viewportSize: { width: window.innerWidth, height: window.innerHeight },
-      side: options.side,
-      align: options.align,
-      sideOffset: options.sideOffset,
-      viewportPadding: options.viewportPadding,
+      side: preferredSide,
+      align: preferredAlign,
+      sideOffset: sideGap,
+      viewportPadding: pad,
       autoAlignPopupWidth: options.autoAlignPopupWidth,
       alignPoint,
       clipBounds,
       boundaryDistance: options.boundaryDistance,
     });
 
-    options.onUpdate(placement);
-    if (placement.referenceHidden) {
+    options.onUpdate(syncPlacement);
+    if (syncPlacement.referenceHidden) {
       options.onReferenceHidden?.();
     }
-  };
 
-  const anchor = options.getAnchor();
-  const popup = options.getPopup();
-  const scrollAncestors = collectScrollAncestors(anchor);
+    const hasMeasurablePopup =
+      Boolean(popup?.isConnected) &&
+      ((popupBox !== undefined && (popupBox.width > 0 || popupBox.height > 0)) ||
+        Boolean(popup && (popup.offsetWidth > 0 || popup.offsetHeight > 0)));
 
-  const ro =
-    typeof ResizeObserver !== 'undefined'
-      ? new ResizeObserver(() => {
-          recompute();
-        })
-      : null;
-
-  if (ro) {
-    if (anchor) ro.observe(anchor);
-    if (popup) ro.observe(popup);
-    for (const anc of scrollAncestors) ro.observe(anc);
+    if (popup && hasMeasurablePopup) {
+      const reference: ReferenceElement | null = alignPoint
+        ? createPointVirtualElement(alignPoint, anchor)
+        : anchor;
+      if (reference) {
+        void computePosition(reference, popup, {
+          strategy: 'fixed',
+          placement: toFloatingPlacement(preferredSide, preferredAlign),
+          middleware: [offset(sideGap), flip({ padding: pad }), shift({ padding: pad })],
+        }).then((floatingResult) => {
+          if (disposed || gen !== updateGeneration) return;
+          const nextSide = extractSideFromPlacement(floatingResult.placement);
+          const nextTop = Math.round(floatingResult.y * 100) / 100;
+          const nextLeft = Math.round(floatingResult.x * 100) / 100;
+          if (
+            nextTop !== syncPlacement.top ||
+            nextLeft !== syncPlacement.left ||
+            nextSide !== syncPlacement.resolvedSide
+          ) {
+            options.onUpdate({
+              ...syncPlacement,
+              top: nextTop,
+              left: nextLeft,
+              resolvedSide: nextSide,
+              flipped: nextSide !== preferredSide,
+            });
+          }
+        });
+      }
+    }
   }
 
   window.addEventListener('resize', recompute, { passive: true });
@@ -290,7 +433,12 @@ export function observeDualOverlayGeometry(options: DualOverlayGeometryOptions):
     recompute,
     destroy() {
       disposed = true;
-      ro?.disconnect();
+      updateGeneration += 1;
+      stopLazyMountObserver();
+      cleanupAutoUpdate?.();
+      cleanupAutoUpdate = null;
+      boundAnchor = null;
+      boundPopup = null;
       window.removeEventListener('resize', recompute);
       window.removeEventListener('scroll', recompute, true);
     },

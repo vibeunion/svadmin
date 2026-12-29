@@ -1,8 +1,9 @@
 /**
- * 零依赖企业级 OOXML `.xlsx` 样式化多工作表导出引擎（ECMA-376 PKZIP STORE + CRC32）。
+ * 企业级 OOXML `.xlsx` 样式化多工作表导出引擎（基于 `fflate` DEFLATE 压缩归档）。
  * 支持多 Sheet、表头冻结窗格、分组表头与数据单元格合并（rowSpan/colSpan）、列宽自适应、
  * 货币/百分比/日期数字格式、公式汇总行（含预计算缓存值）以及电子表格公式注入防护。
  */
+import { strToU8, zipSync, type Zippable } from 'fflate';
 import type { AutoTableColumnGroup, AutoTableCellSpanContext, AutoTableCellSpanResult } from './components/auto-table-enhancements.js';
 import { computeCellSpanMatrix } from './components/auto-table-enhancements.js';
 import type { AutoTableColumnStateValue } from './components/auto-table-types.js';
@@ -53,122 +54,20 @@ export interface BuildMultiSheetXlsxOptions {
   sheets: readonly TableXlsxSheetSpec[];
 }
 
-interface ZipFileEntry {
-  name: string;
-  data: Uint8Array;
-}
-
-const utf8Encoder = new TextEncoder();
-
-const CRC32_LOOKUP = (() => {
-  const table = new Uint32Array(256);
-  for (let i = 0; i < 256; i += 1) {
-    let c = i;
-    for (let k = 0; k < 8; k += 1) {
-      c = (c & 1) !== 0 ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
-    }
-    table[i] = c >>> 0;
-  }
-  return table;
-})();
-
-function crc32Bytes(bytes: Uint8Array): number {
-  let crc = 0xffffffff;
-  for (let i = 0; i < bytes.length; i += 1) {
-    const b = bytes[i] ?? 0;
-    crc = ((CRC32_LOOKUP[(crc ^ b) & 0xff] ?? 0) ^ (crc >>> 8)) >>> 0;
-  }
-  return (crc ^ 0xffffffff) >>> 0;
-}
-
-function packZipStore(entries: readonly ZipFileEntry[]): Uint8Array {
-  const locals: Uint8Array[] = [];
-  const centrals: Uint8Array[] = [];
-  let offset = 0;
-  let centralBytes = 0;
-
-  for (const entry of entries) {
-    const nameBytes = utf8Encoder.encode(entry.name);
-    const payload = entry.data;
-    const crc = crc32Bytes(payload);
-    const len = payload.byteLength;
-
-    const lh = new Uint8Array(30 + nameBytes.byteLength);
-    const lv = new DataView(lh.buffer);
-    lv.setUint32(0, 0x04034b50, true);
-    lv.setUint16(4, 20, true);
-    lv.setUint16(6, 0x0800, true);
-    lv.setUint16(8, 0, true);
-    lv.setUint16(10, 0, true);
-    lv.setUint16(12, 0x5421, true);
-    lv.setUint32(14, crc, true);
-    lv.setUint32(18, len, true);
-    lv.setUint32(22, len, true);
-    lv.setUint16(26, nameBytes.byteLength, true);
-    lv.setUint16(28, 0, true);
-    lh.set(nameBytes, 30);
-    locals.push(lh, payload);
-
-    const ch = new Uint8Array(46 + nameBytes.byteLength);
-    const cv = new DataView(ch.buffer);
-    cv.setUint32(0, 0x02014b50, true);
-    cv.setUint16(4, 20, true);
-    cv.setUint16(6, 20, true);
-    cv.setUint16(8, 0x0800, true);
-    cv.setUint16(10, 0, true);
-    cv.setUint16(12, 0, true);
-    cv.setUint16(14, 0x5421, true);
-    cv.setUint32(16, crc, true);
-    cv.setUint32(20, len, true);
-    cv.setUint32(24, len, true);
-    cv.setUint16(28, nameBytes.byteLength, true);
-    cv.setUint16(30, 0, true);
-    cv.setUint16(32, 0, true);
-    cv.setUint16(34, 0, true);
-    cv.setUint16(36, 0, true);
-    cv.setUint32(38, 0, true);
-    cv.setUint32(42, offset, true);
-    ch.set(nameBytes, 46);
-    centrals.push(ch);
-
-    offset += lh.byteLength + len;
-    centralBytes += ch.byteLength;
-  }
-
-  const eocd = new Uint8Array(22);
-  const ev = new DataView(eocd.buffer);
-  ev.setUint32(0, 0x06054b50, true);
-  ev.setUint16(8, entries.length, true);
-  ev.setUint16(10, entries.length, true);
-  ev.setUint32(12, centralBytes, true);
-  ev.setUint32(16, offset, true);
-
-  const out = new Uint8Array(offset + centralBytes + eocd.byteLength);
-  let pos = 0;
-  for (const part of locals) {
-    out.set(part, pos);
-    pos += part.byteLength;
-  }
-  for (const part of centrals) {
-    out.set(part, pos);
-    pos += part.byteLength;
-  }
-  out.set(eocd, pos);
-  return out;
-}
-
 function escapeXml(value: string): string {
   let cleaned = '';
-  for (let i = 0; i < value.length; i += 1) {
-    const code = value.charCodeAt(i);
+  // 按完整 Unicode 码点遍历，避免 UTF-16 代理对被截断导致 Emoji 与 CJK 扩展 B–I 汉字丢失
+  for (const ch of value) {
+    const code = ch.codePointAt(0) ?? 0;
     if (
       code === 0x09 ||
       code === 0x0a ||
       code === 0x0d ||
       (code >= 0x20 && code <= 0xd7ff) ||
-      (code >= 0xe000 && code <= 0xfffd)
+      (code >= 0xe000 && code <= 0xfffd) ||
+      (code >= 0x10000 && code <= 0x10ffff)
     ) {
-      cleaned += value[i] ?? '';
+      cleaned += ch;
     }
   }
   return cleaned
@@ -692,16 +591,19 @@ export function buildStyledMultiSheetXlsxBytes(options: BuildMultiSheetXlsxOptio
     `<Relationship Id="${stylesRelId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
     '</Relationships>';
 
-  const entries: ZipFileEntry[] = [
-    { name: '[Content_Types].xml', data: utf8Encoder.encode(contentTypesXml) },
-    { name: '_rels/.rels', data: utf8Encoder.encode(rootRelsXml) },
-    { name: 'xl/workbook.xml', data: utf8Encoder.encode(workbookXml) },
-    { name: 'xl/_rels/workbook.xml.rels', data: utf8Encoder.encode(workbookRelsXml) },
-    { name: 'xl/styles.xml', data: utf8Encoder.encode(buildWorkbookStylesXml()) },
-    ...resolvedSheets.map((s) => ({ name: s.partPath, data: utf8Encoder.encode(s.xml) })),
-  ];
+  // 使用 fflate DEFLATE (level 6) 生成标准压缩 PKZIP OOXML .xlsx 字节流
+  const zipEntries: Zippable = {
+    '[Content_Types].xml': [strToU8(contentTypesXml), { level: 6 }],
+    '_rels/.rels': [strToU8(rootRelsXml), { level: 6 }],
+    'xl/workbook.xml': [strToU8(workbookXml), { level: 6 }],
+    'xl/_rels/workbook.xml.rels': [strToU8(workbookRelsXml), { level: 6 }],
+    'xl/styles.xml': [strToU8(buildWorkbookStylesXml()), { level: 6 }],
+  };
+  for (const s of resolvedSheets) {
+    zipEntries[s.partPath] = [strToU8(s.xml), { level: 6 }];
+  }
 
-  return packZipStore(entries);
+  return zipSync(zipEntries);
 }
 
 /** 单工作表便捷序列化函数：直接输出样式化 `.xlsx` 二进制字节流。 */

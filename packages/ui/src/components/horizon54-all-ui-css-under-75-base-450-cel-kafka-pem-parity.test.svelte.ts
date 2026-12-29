@@ -109,8 +109,10 @@ describe('Horizon-54 Lane 1: base.css <= 450L, 100% (10/10) UI Hand-Authored Non
         .valid,
     ).toBe(false);
 
-    const leaf = 'MIIBkTCB+wIJAKHHIG5vcm1hbCBsZWFmIGNlcnRpZmljYXRlIGJsb2NrIGZvciBtdGxz';
-    const ca = 'MIIBlTCB/wIJAKHHIGludGVybWVkaWF0ZSBjYSBjZXJ0aWZpY2F0ZSBibG9jayBtdGxz';
+    const leaf =
+      'MIIBlTCCATugAwIBAgIUZUUIYQEB9/nv+gF6i5gec1o5JZAwCgYIKoZIzj0EAwIwIDEeMBwGA1UEAwwVbGVhZi5zdmFkbWluLmludGVybmFsMB4XDTI2MTIyODIzMzcxM1oXDTM2MTIyNTIzMzcxM1owIDEeMBwGA1UEAwwVbGVhZi5zdmFkbWluLmludGVybmFsMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEYvceNLvDQaH7JMXQ943rv19QQhxLTYlrdxtUjuo98BA3+TiqIeT9HOf4+tVCO2V0Zv0TnG4iFwavYDH+vvUb4KNTMFEwHQYDVR0OBBYEFIvZzxxip3MRPlQm2cbIPB+4+RXmMB8GA1UdIwQYMBaAFIvZzxxip3MRPlQm2cbIPB+4+RXmMA8GA1UdEwEB/wQFMAMBAf8wCgYIKoZIzj0EAwIDSAAwRQIgItiKmocQGg6sgM5ZPRL5EGWVw3CdkJBMEqEMJ6k3/MACIQCVFfI2/Y9LX9sCF04Z+3g/qhAeGax/oO+xTMkAfnisEg==';
+    const ca =
+      'MIIBkTCCATegAwIBAgIUEmzA1Id2CSk7y/i8i7q/6tEKCE4wCgYIKoZIzj0EAwIwHjEcMBoGA1UEAwwTY2Euc3ZhZG1pbi5pbnRlcm5hbDAeFw0yNjEyMjgyMzM3MTNaFw0zNjEyMjUyMzM3MTNaMB4xHDAaBgNVBAMME2NhLnN2YWRtaW4uaW50ZXJuYWwwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAS1qt4eql1zmlcMOvDAtvNnCDulzLBAWtaJyttKDMGZkBDj+O56tQDCULqXukLBZ3e+9f4mRBqZY76EMjzD7DuXo1MwUTAdBgNVHQ4EFgQUzRoJH8AplV8CsVZTShu/gJ4ty68wHwYDVR0jBBgwFoAUzRoJH8AplV8CsVZTShu/gJ4ty68wDwYDVR0TAQH/BAUwAwEB/zAKBggqhkjOPQQDAgNIADBFAiAyOxjXze7lAt+qBnnpTTUKqnHaBElKc8CKBmFOUMcO5gIhAPfFBrIgC1UA9iTKcHDyhDpO8foOrE2LaOAxPZIsOp8L';
     expect(
       inspectPemCertificateChainSpec(
         `-----BEGIN CERTIFICATE-----\n${leaf}\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\n${ca}\n-----END CERTIFICATE-----`,
@@ -121,6 +123,11 @@ describe('Horizon-54 Lane 1: base.css <= 450L, 100% (10/10) UI Hand-Authored Non
         `-----BEGIN CERTIFICATE-----\n${leaf}\n-----END CERTIFICATE-----`,
       ).posture,
     ).toBe('single-leaf-unchained-watch');
+    expect(
+      inspectPemCertificateChainSpec(
+        `-----BEGIN CERTIFICATE-----\n${'A'.repeat(64)}\n-----END CERTIFICATE-----`,
+      ).valid,
+    ).toBe(false);
     expect(
       inspectPemCertificateChainSpec(
         `-----BEGIN CERTIFICATE-----\n${leaf}\n-----END CERTIFICATE-----\n-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----`,

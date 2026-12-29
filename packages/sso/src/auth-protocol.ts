@@ -1,5 +1,43 @@
+import {
+  createRemoteJWKSet,
+  customFetch,
+  decodeJwt,
+  importJWK,
+  jwtVerify,
+  type CryptoKey as JoseCryptoKey,
+  type JWK,
+  type JWTPayload,
+  type JWTVerifyGetKey,
+} from 'jose';
+import { generateChallenge, generateRandomString, generateVerifier } from './auth-helpers';
 import { SSOAuthError } from './errors';
 import type { SSOSession } from './session-manager';
+
+export { generateRandomString };
+export type { JWK, JWTPayload, JWTVerifyGetKey };
+
+export type OIDCVerificationKey = JoseCryptoKey | Uint8Array | JWK | JWTVerifyGetKey;
+
+export interface OIDCIdTokenVerificationOptions {
+  /** 期望的 OIDC Issuer（iss 声明） */
+  issuer: string | string[];
+  /** 期望的受众客户端 ID（aud 声明） */
+  audience: string | string[];
+  /** 可选期望的 OIDC nonce 声明（防止 ID Token 重放或跨会话注入） */
+  nonce?: string;
+  /** 远程 JWKS 公钥集 URL（与 key 二选一） */
+  jwksUri?: string | URL;
+  /** 本地公钥、对称密钥、JWK 或自定义密钥解析函数（与 jwksUri 二选一） */
+  key?: OIDCVerificationKey;
+  /** 允许的时钟偏移秒数，默认 0 */
+  clockTolerance?: number;
+  /** 当前时间基准（用于测试或受控时钟） */
+  currentDate?: Date;
+  /** 允许的 JWS 算法白名单 */
+  algorithms?: string[];
+  /** 自定义 fetch 实现（供远程 JWKS 请求使用） */
+  fetcher?: typeof fetch;
+}
 
 export interface TokenStorage {
   getItem: (key: string) => string | null;
@@ -14,6 +52,7 @@ export interface OIDCConfig {
   token_endpoint: string;
   userinfo_endpoint: string;
   end_session_endpoint?: string;
+  jwks_uri?: string;
 }
 
 type TokenResponse = Record<string, unknown>;
@@ -36,7 +75,7 @@ export function isUnknownRecord(value: unknown): value is Record<string, unknown
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** 解析并校验 OIDC discovery 文档中的必需端点。 */
+/** 解析并校验 OIDC discovery 文档中的必需端点及可选 jwks_uri / end_session_endpoint。 */
 export function readOIDCConfig(body: unknown): OIDCConfig {
   const discovery = isUnknownRecord(body) ? body : {};
   const missingEndpoints = REQUIRED_OIDC_ENDPOINTS.filter((endpoint) => {
@@ -70,20 +109,165 @@ export function readOIDCConfig(body: unknown): OIDCConfig {
       && discovery['end_session_endpoint'].length > 0
       ? { end_session_endpoint: discovery['end_session_endpoint'] }
       : {}),
+    ...(typeof discovery['jwks_uri'] === 'string'
+      && discovery['jwks_uri'].length > 0
+      ? { jwks_uri: discovery['jwks_uri'] }
+      : {}),
   };
+}
+
+/** 使用 `jose.decodeJwt` 解码未验签的 JWT 载荷（仅用于读取非安全关键的过期时间提示或调试）。 */
+export function decodeOIDCIdToken(idToken: string): JWTPayload {
+  if (typeof idToken !== 'string' || idToken.trim().length === 0) {
+    throw new SSOAuthError('ID token must be a non-empty JWT string', 401, {
+      code: 'invalid_id_token',
+      retryable: false,
+    });
+  }
+  try {
+    return decodeJwt(idToken);
+  } catch (error) {
+    throw new SSOAuthError('Failed to decode ID token payload', 401, {
+      code: 'invalid_id_token',
+      retryable: false,
+      cause: error,
+    });
+  }
+}
+
+/** 创建支持注入自定义 fetcher 的远程 OIDC JWKS 解析器。 */
+export function createOIDCJWKSet(
+  jwksUri: string | URL,
+  fetcher?: typeof fetch,
+): JWTVerifyGetKey {
+  let url: URL;
+  try {
+    url = jwksUri instanceof URL ? jwksUri : new URL(jwksUri);
+  } catch (error) {
+    throw new SSOAuthError('Invalid OIDC jwksUri', 500, {
+      code: 'invalid_id_token_config',
+      retryable: false,
+      cause: error,
+    });
+  }
+  return createRemoteJWKSet(url, fetcher ? { [customFetch]: fetcher } : undefined);
+}
+
+function isJwkRecord(key: OIDCVerificationKey): key is JWK {
+  return (
+    typeof key === 'object'
+    && key !== null
+    && !(key instanceof Uint8Array)
+    && 'kty' in key
+    && typeof (key as { kty?: unknown }).kty === 'string'
+  );
+}
+
+/**
+ * 使用 `jose.jwtVerify` 对 OIDC `id_token` 执行完整的签名验证与声明校验（iss、aud、exp、sub、nonce）。
+ */
+export async function verifyOIDCIdToken(
+  idToken: string,
+  options: OIDCIdTokenVerificationOptions,
+): Promise<JWTPayload> {
+  if (typeof idToken !== 'string' || idToken.trim().length === 0) {
+    throw new SSOAuthError('ID token is missing or empty', 401, {
+      code: 'invalid_id_token',
+      retryable: false,
+    });
+  }
+
+  let verifyTarget: JoseCryptoKey | Uint8Array | JWTVerifyGetKey;
+  if (options.key !== undefined) {
+    if (typeof options.key === 'function') {
+      verifyTarget = options.key;
+    } else if (isJwkRecord(options.key)) {
+      try {
+        const alg = typeof options.key.alg === 'string'
+          ? options.key.alg
+          : options.algorithms?.[0];
+        verifyTarget = await importJWK(options.key, alg);
+      } catch (error) {
+        throw new SSOAuthError('Failed to import OIDC verification JWK', 500, {
+          code: 'invalid_id_token_config',
+          retryable: false,
+          cause: error,
+        });
+      }
+    } else {
+      verifyTarget = options.key;
+    }
+  } else if (options.jwksUri !== undefined) {
+    verifyTarget = createOIDCJWKSet(options.jwksUri, options.fetcher);
+  } else {
+    throw new SSOAuthError('ID token verification requires either jwksUri or key', 500, {
+      code: 'invalid_id_token_config',
+      retryable: false,
+    });
+  }
+
+  let payload: JWTPayload;
+  try {
+    if (typeof verifyTarget === 'function') {
+      const verified = await jwtVerify(idToken, verifyTarget, {
+        issuer: options.issuer,
+        audience: options.audience,
+        ...(options.clockTolerance !== undefined ? { clockTolerance: options.clockTolerance } : {}),
+        ...(options.currentDate !== undefined ? { currentDate: options.currentDate } : {}),
+        ...(options.algorithms !== undefined ? { algorithms: options.algorithms } : {}),
+      });
+      payload = verified.payload;
+    } else {
+      const verified = await jwtVerify(idToken, verifyTarget, {
+        issuer: options.issuer,
+        audience: options.audience,
+        ...(options.clockTolerance !== undefined ? { clockTolerance: options.clockTolerance } : {}),
+        ...(options.currentDate !== undefined ? { currentDate: options.currentDate } : {}),
+        ...(options.algorithms !== undefined ? { algorithms: options.algorithms } : {}),
+      });
+      payload = verified.payload;
+    }
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new SSOAuthError(`ID token verification failed: ${reason}`, 401, {
+      code: 'invalid_id_token',
+      retryable: false,
+      cause: error,
+    });
+  }
+
+  if (typeof payload.exp !== 'number' || !Number.isFinite(payload.exp)) {
+    throw new SSOAuthError('ID token verification failed: missing required exp claim', 401, {
+      code: 'invalid_id_token',
+      retryable: false,
+    });
+  }
+  if (typeof payload.sub !== 'string' || payload.sub.length === 0) {
+    throw new SSOAuthError('ID token verification failed: missing required sub claim', 401, {
+      code: 'invalid_id_token',
+      retryable: false,
+    });
+  }
+  if (options.nonce !== undefined) {
+    if (typeof payload['nonce'] !== 'string' || payload['nonce'] !== options.nonce) {
+      throw new SSOAuthError('ID token verification failed: nonce mismatch', 401, {
+        code: 'invalid_id_token',
+        retryable: false,
+      });
+    }
+  }
+
+  return payload;
 }
 
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
   if (!token) return null;
-  const parts = token.split('.');
-  if (parts.length < 2) return null;
-  const payloadStr = parts[1];
-  if (!payloadStr) return null;
-  const padded = payloadStr + '='.repeat((4 - (payloadStr.length % 4)) % 4);
-  const binString = atob(padded.replace(/-/g, '+').replace(/_/g, '/'));
-  const bytes = Uint8Array.from(binString, (value) => value.codePointAt(0) ?? 0);
-  const payload: unknown = JSON.parse(new TextDecoder().decode(bytes));
-  return isUnknownRecord(payload) ? payload : null;
+  try {
+    const decoded: unknown = decodeJwt(token);
+    return isUnknownRecord(decoded) ? decoded : null;
+  } catch {
+    return null;
+  }
 }
 
 function getAccessTokenExpiry(data: TokenResponse, accessToken: string): number | undefined {
@@ -91,12 +275,8 @@ function getAccessTokenExpiry(data: TokenResponse, accessToken: string): number 
     return Math.floor(Date.now() / 1000) + data['expires_in'];
   }
 
-  try {
-    const payload = decodeJwtPayload(accessToken);
-    return typeof payload?.['exp'] === 'number' ? payload['exp'] : undefined;
-  } catch {
-    return undefined;
-  }
+  const payload = decodeJwtPayload(accessToken);
+  return typeof payload?.['exp'] === 'number' ? payload['exp'] : undefined;
 }
 
 function createInvalidTokenResponseError(
@@ -171,22 +351,10 @@ export function normalizeTokenResponse(
   };
 }
 
-export function generateRandomString(length: number): string {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
-  const values = crypto.getRandomValues(new Uint8Array(length));
-  return Array.from(values, (value) => chars[value % chars.length]).join('');
-}
-
+/** 统一委托 auth-helpers（oauth4webapi）生成无偏差 PKCE verifier 与 S256 challenge。 */
 export async function createPKCEChallenge(): Promise<{ verifier: string; challenge: string }> {
-  const verifier = generateRandomString(64);
-  const hashed = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
-  const bytes = new Uint8Array(hashed);
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  const challenge = btoa(binary)
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
+  const verifier = generateVerifier();
+  const challenge = await generateChallenge(verifier);
   return { verifier, challenge };
 }
 

@@ -1,9 +1,10 @@
-import { Type, type TSchema } from 'typebox';
+import type { TSchema } from 'typebox';
 import { checkLiteJsonSchema } from './json-schema-lite.js';
 import { escapedJsonPointerToken, jsonValueIssue } from './json.js';
 import {
   surfaceFilterSchema, surfaceIdSchema, surfaceListSourceSchema,
   surfaceOneSourceSchema, surfaceSpecSchema, surfaceWidgetSchema,
+  tArray, tInteger, tLiteral, tNever, tObject, tOptional, tString, tUnion,
 } from './schema.js';
 import {
   SURFACE_LIMITS, SURFACE_SCHEMA_VERSION,
@@ -33,7 +34,7 @@ export interface SurfaceCatalogManifest {
 }
 
 /** Scalar TypeBox 1.x markers that are dropped when serializing a schema to JSON. */
-const SURFACE_MARKERS = new Set(['~kind', '~optional', '~readonly', '~immutable']);
+const SURFACE_MARKERS = /* @__PURE__ */ new Set(['~kind', '~optional', '~readonly', '~immutable']);
 
 /** 不把 Transform、函数或引用 schema 静默降级为宽松的 JSON schema。 */
 export function surfaceSchemaToJson(schema: TSchema): JsonObject {
@@ -161,7 +162,7 @@ export function createSurfaceCatalogManifest(catalog: SurfaceCatalog): SurfaceCa
 }
 
 function literals(values: readonly string[]): TSchema {
-  return values.length === 0 ? Type.Never() : Type.Union([...new Set(values)].map((value) => Type.Literal(value)));
+  return values.length === 0 ? tNever() : tUnion([...new Set(values)].map((value) => tLiteral(value)));
 }
 
 /** 生成约束缩小候选空间，不能代替绑定/字段关联校验，更不能代替后端授权。 */
@@ -172,65 +173,67 @@ export function createSurfaceGenerationSpecSchema(catalog: SurfaceCatalog, polic
   for (const [resource, rule] of Object.entries(policy.resources)) {
     const limit = Math.min(rule.maxPageSize ?? SURFACE_LIMITS.maxPageSize, SURFACE_LIMITS.maxPageSize);
     if (!Number.isSafeInteger(limit) || limit < 1) throw new Error(`Invalid page limit for resource "${resource}"`);
-    const filters = Type.Union(surfaceFilterSchema.anyOf.map((branch) => Type.Object({
+    const filters = tUnion(surfaceFilterSchema.anyOf.map((branch) => tObject({
       ...branch.properties,
       field: literals(rule.filterFields ?? []),
     }, { additionalProperties: false })));
-    sources.push(Type.Object({
+    sources.push(tObject({
       ...surfaceListSourceSchema.properties,
-      resource: Type.Literal(resource),
+      resource: tLiteral(resource),
       // 显式页大小避免宿主默认值 10 超过小于 10 的策略上限。
-      pageSize: Type.Integer({ minimum: 1, maximum: limit }),
-      sorters: Type.Optional(Type.Array(Type.Object({
+      pageSize: tInteger({ minimum: 1, maximum: limit }),
+      sorters: tOptional(tArray(tObject({
         field: literals(rule.sortFields ?? []),
-        order: Type.Union([Type.Literal('asc'), Type.Literal('desc')]),
+        order: tUnion([tLiteral('asc'), tLiteral('desc')]),
       }, { additionalProperties: false }), { maxItems: (rule.sortFields?.length ?? 0) > 0 ? SURFACE_LIMITS.maxSorters : 0 })),
-      filters: Type.Optional(Type.Array(filters, { maxItems: (rule.filterFields?.length ?? 0) > 0 ? SURFACE_LIMITS.maxFilters : 0 })),
+      filters: tOptional(tArray(filters, { maxItems: (rule.filterFields?.length ?? 0) > 0 ? SURFACE_LIMITS.maxFilters : 0 })),
     }, { additionalProperties: false }));
     if (rule.allowGetOne === true) {
-      sources.push(Type.Object({ ...surfaceOneSourceSchema.properties, resource: Type.Literal(resource) }, { additionalProperties: false }));
+      sources.push(tObject({ ...surfaceOneSourceSchema.properties, resource: tLiteral(resource) }, { additionalProperties: false }));
       for (const field of rule.readFields) scalarPointers.add(`/${escapedJsonPointerToken(field)}`);
     }
   }
   const widgets = catalog.widgets.map((widget) => {
     const { binding: _binding, ...properties } = surfaceWidgetSchema.properties;
-    return Type.Object({
+    return tObject({
       ...properties,
-      type: Type.Literal(widget.type),
+      type: tLiteral(widget.type),
       props: widget.propsSchema,
       ...(widget.dataKind === 'none' ? {} : {
-        binding: Type.Object({
+        binding: tObject({
           sourceId: surfaceIdSchema,
-          pointer: widget.dataKind === 'items' ? Type.Literal('/items')
-            : widget.dataKind === 'record' ? Type.Literal('') : literals([...scalarPointers]),
+          pointer: widget.dataKind === 'items' ? tLiteral('/items')
+            : widget.dataKind === 'record' ? tLiteral('') : literals([...scalarPointers]),
         }, { additionalProperties: false }),
       }),
     }, { additionalProperties: false, ...(widget.description ? { description: widget.description } : {}) });
   });
-  return Type.Object({
+  return tObject({
     ...surfaceSpecSchema.properties,
-    schemaVersion: Type.Literal(SURFACE_SCHEMA_VERSION),
-    catalogVersion: Type.Literal(catalog.version),
-    dataSources: Type.Array(sources.length ? Type.Union(sources) : Type.Never(), { maxItems: sources.length ? SURFACE_LIMITS.maxDataSources : 0 }),
-    widgets: Type.Array(widgets.length ? Type.Union(widgets) : Type.Never(), { maxItems: widgets.length ? SURFACE_LIMITS.maxWidgets : 0 }),
+    schemaVersion: tLiteral(SURFACE_SCHEMA_VERSION),
+    catalogVersion: tLiteral(catalog.version),
+    dataSources: tArray(sources.length ? tUnion(sources) : tNever(), { maxItems: sources.length ? SURFACE_LIMITS.maxDataSources : 0 }),
+    widgets: tArray(widgets.length ? tUnion(widgets) : tNever(), { maxItems: widgets.length ? SURFACE_LIMITS.maxWidgets : 0 }),
   }, { additionalProperties: false });
 }
 
 export function createSurfaceAgentResponseSchema(catalog: SurfaceCatalog, policy: SurfacePolicy): JsonObject {
-  const proposal = Type.Object({
-    schemaVersion: Type.Literal(SURFACE_AGENT_RESPONSE_SCHEMA_VERSION),
-    action: Type.Literal('propose'),
-    summary: Type.Optional(Type.String({ minLength: 1, maxLength: 240 })),
+  const proposal = tObject({
+    schemaVersion: tLiteral(SURFACE_AGENT_RESPONSE_SCHEMA_VERSION),
+    action: tLiteral('propose'),
+    summary: tOptional(tString({ minLength: 1, maxLength: 240 })),
     spec: createSurfaceGenerationSpecSchema(catalog, policy),
   }, { additionalProperties: false });
-  return surfaceSchemaToJson(Type.Union([proposal, surfaceCannotFulfillSchema]));
+  return surfaceSchemaToJson(tUnion([proposal, surfaceCannotFulfillSchema]));
 }
 
-export const surfaceCannotFulfillSchema = Type.Object({
-  schemaVersion: Type.Literal(SURFACE_AGENT_RESPONSE_SCHEMA_VERSION),
-  action: Type.Literal('cannot-fulfill'),
-  reason: Type.Union([
-    Type.Literal('unsupported_request'), Type.Literal('insufficient_permissions'), Type.Literal('insufficient_context'),
+export const surfaceCannotFulfillSchema = /* @__PURE__ */ tObject({
+  schemaVersion: /* @__PURE__ */ tLiteral(SURFACE_AGENT_RESPONSE_SCHEMA_VERSION),
+  action: /* @__PURE__ */ tLiteral('cannot-fulfill'),
+  reason: /* @__PURE__ */ tUnion([
+    /* @__PURE__ */ tLiteral('unsupported_request'),
+    /* @__PURE__ */ tLiteral('insufficient_permissions'),
+    /* @__PURE__ */ tLiteral('insufficient_context'),
   ]),
-  message: Type.String({ minLength: 1, maxLength: 480 }),
+  message: /* @__PURE__ */ tString({ minLength: 1, maxLength: 480 }),
 }, { additionalProperties: false });

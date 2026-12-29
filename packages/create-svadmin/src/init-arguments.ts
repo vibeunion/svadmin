@@ -82,26 +82,51 @@ function isAuthProviderChoice(value: string): value is AuthProviderChoice {
   return (AUTH_PROVIDER_CHOICES as readonly string[]).includes(value);
 }
 
-function takeValue(args: string[], index: number, option: string): string {
-  const value = args[index + 1];
-  if (value === undefined || value.startsWith('-')) {
-    throw new Error(`${option} requires a value`);
-  }
-  return value;
-}
-
-function splitLongFlag(argument: string): { flag: string; inlineValue?: string } {
-  const eqIndex = argument.indexOf('=');
-  if (eqIndex === -1) return { flag: argument };
-  const flag = argument.slice(0, eqIndex);
-  const inlineValue = argument.slice(eqIndex + 1);
-  if (!inlineValue) {
-    throw new Error(`${flag} requires a value`);
-  }
-  return { flag, inlineValue };
-}
+import { parseArgs } from 'node:util';
 
 export function parseInitArguments(args: string[]): InitArguments {
+  const terminatorIndex = args.indexOf('--');
+  const optionSlice = terminatorIndex === -1 ? args : args.slice(0, terminatorIndex);
+  for (let i = 0; i < optionSlice.length; i += 1) {
+    const token = optionSlice[i] ?? '';
+    if (token.startsWith('--') && token.endsWith('=')) {
+      throw new Error(`${token.slice(0, -1)} requires a value`);
+    }
+  }
+
+  let parsedResult: ReturnType<typeof parseArgs>;
+  try {
+    parsedResult = parseArgs({
+      args: [...args],
+      strict: true,
+      allowPositionals: true,
+      tokens: true,
+      options: {
+        preset: { type: 'string' },
+        template: { type: 'string' },
+        framework: { type: 'string' },
+        'from-openapi': { type: 'string' },
+        validator: { type: 'string' },
+        locale: { type: 'string' },
+        registry: { type: 'string' },
+        'data-provider': { type: 'string' },
+        'auth-provider': { type: 'string' },
+        install: { type: 'boolean' },
+        'no-install': { type: 'boolean' },
+        ssr: { type: 'boolean' },
+        'no-ssr': { type: 'boolean' },
+      },
+    });
+  } catch (error: unknown) {
+    const code = (error as { code?: string })?.code;
+    const msg = error instanceof Error ? error.message : String(error);
+    if (code === 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE') {
+      throw new Error(`${msg} (option requires a value)`);
+    }
+    throw new Error(msg);
+  }
+
+  const tokens = parsedResult.tokens ?? [];
   let projectName: string | undefined;
   let preset: PresetName | undefined;
   let framework: FrameworkChoice | undefined;
@@ -113,76 +138,94 @@ export function parseInitArguments(args: string[]): InitArguments {
   let validator: ValidatorChoice | undefined;
   let locale: string | undefined;
   let registry: string | undefined;
+  let pastTerminator = false;
 
-  for (let index = 0; index < args.length; index++) {
-    const argument = args[index];
-    if (argument === undefined) continue;
-
-    if (!argument.startsWith('-')) {
+  for (const token of tokens) {
+    if (token.kind === 'option-terminator') {
+      pastTerminator = true;
+      continue;
+    }
+    if (token.kind === 'positional') {
       if (projectName === undefined) {
-        projectName = argument;
+        projectName = token.value;
         continue;
       }
-      throw new Error(`Unexpected argument: ${argument}`);
+      throw new Error(`Unexpected argument: ${token.value}`);
     }
+    if (token.kind !== 'option') continue;
 
-    const { flag, inlineValue } = argument.startsWith('--')
-      ? splitLongFlag(argument)
-      : { flag: argument, inlineValue: undefined };
-
-    const consumeValue = (): string => {
-      if (inlineValue !== undefined) return inlineValue;
-      const value = takeValue(args, index, flag);
-      index++;
-      return value;
+    const requireNonFlagValue = (flag: string, val: string | undefined): string => {
+      if (val === undefined || val === '' || (!pastTerminator && !token.inlineValue && val.startsWith('-'))) {
+        throw new Error(`--${flag} requires a value`);
+      }
+      return val;
     };
 
-    if (flag === '--preset' || flag === '--template') {
-      const value = consumeValue();
-      if (!isPresetName(value)) {
-        throw new Error(`Unknown preset "${value}"; expected one of: ${PRESET_NAMES.join(', ')}`);
+    switch (token.name) {
+      case 'preset':
+      case 'template': {
+        const value = requireNonFlagValue(token.name, token.value);
+        if (!isPresetName(value)) {
+          throw new Error(`Unknown preset "${value}"; expected one of: ${PRESET_NAMES.join(', ')}`);
+        }
+        preset = value;
+        break;
       }
-      preset = value;
-    } else if (flag === '--framework') {
-      const value = consumeValue();
-      if (!isFrameworkChoice(value)) {
-        throw new Error(`Unknown framework "${value}"; expected one of: ${FRAMEWORK_CHOICES.join(', ')}`);
+      case 'framework': {
+        const value = requireNonFlagValue(token.name, token.value);
+        if (!isFrameworkChoice(value)) {
+          throw new Error(`Unknown framework "${value}"; expected one of: ${FRAMEWORK_CHOICES.join(', ')}`);
+        }
+        framework = value;
+        break;
       }
-      framework = value;
-    } else if (flag === '--from-openapi') {
-      fromOpenApi = consumeValue();
-    } else if (flag === '--validator') {
-      const value = consumeValue();
-      if (!isValidatorChoice(value)) {
-        throw new Error(`Unknown validator "${value}"; expected one of: ${VALIDATOR_CHOICES.join(', ')}`);
+      case 'from-openapi':
+        fromOpenApi = requireNonFlagValue(token.name, token.value);
+        break;
+      case 'validator': {
+        const value = requireNonFlagValue(token.name, token.value);
+        if (!isValidatorChoice(value)) {
+          throw new Error(`Unknown validator "${value}"; expected one of: ${VALIDATOR_CHOICES.join(', ')}`);
+        }
+        validator = value;
+        break;
       }
-      validator = value;
-    } else if (flag === '--locale') {
-      locale = consumeValue();
-    } else if (flag === '--registry') {
-      registry = consumeValue();
-    } else if (flag === '--data-provider') {
-      const value = consumeValue();
-      if (!isDataProviderChoice(value)) {
-        throw new Error(`Unknown data provider "${value}"; expected one of: ${DATA_PROVIDER_CHOICES.join(', ')}`);
+      case 'locale':
+        locale = requireNonFlagValue(token.name, token.value);
+        break;
+      case 'registry':
+        registry = requireNonFlagValue(token.name, token.value);
+        break;
+      case 'data-provider': {
+        const value = requireNonFlagValue(token.name, token.value);
+        if (!isDataProviderChoice(value)) {
+          throw new Error(`Unknown data provider "${value}"; expected one of: ${DATA_PROVIDER_CHOICES.join(', ')}`);
+        }
+        dataProvider = value;
+        break;
       }
-      dataProvider = value;
-    } else if (flag === '--auth-provider') {
-      const value = consumeValue();
-      if (!isAuthProviderChoice(value)) {
-        throw new Error(`Unknown auth provider "${value}"; expected one of: ${AUTH_PROVIDER_CHOICES.join(', ')}`);
+      case 'auth-provider': {
+        const value = requireNonFlagValue(token.name, token.value);
+        if (!isAuthProviderChoice(value)) {
+          throw new Error(`Unknown auth provider "${value}"; expected one of: ${AUTH_PROVIDER_CHOICES.join(', ')}`);
+        }
+        authProvider = value;
+        break;
       }
-      authProvider = value;
-    } else if (flag === '--install' && inlineValue === undefined) {
-      installDependencies = true;
-    } else if (flag === '--no-install' && inlineValue === undefined) {
-      installDependencies = false;
-    } else if (flag === '--ssr' && inlineValue === undefined) {
-      ssr = true;
-    } else if (flag === '--no-ssr' && inlineValue === undefined) {
-      ssr = false;
-    } else {
-      throw new Error(`Unknown option: ${argument}`);
+      case 'install':
+        installDependencies = true;
+        break;
+      case 'no-install':
+        installDependencies = false;
+        break;
+      case 'ssr':
+        ssr = true;
+        break;
+      case 'no-ssr':
+        ssr = false;
+        break;
+      default:
+        throw new Error(`Unknown option: ${token.rawName}`);
     }
   }
 

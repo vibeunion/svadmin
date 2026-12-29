@@ -6,16 +6,17 @@ import type {
   ChatContext,
   ChatMessage,
 } from '@svadmin/core';
+import { createParser, type ParseError } from 'eventsource-parser';
 import type { ChatUsageTelemetry } from './chat-input-triggers.js';
 
 /**
  * 标准 OpenAI Chat Completions / 兼容推理网关（vLLM / LiteLLM / DeepSeek / 企业私有网关）
- * 零依赖 SSE（`text/event-stream`）流式解析与 `AgentProvider` 适配器。
+ * SSE（`text/event-stream`）流式解析与 `AgentProvider` 适配器。
  *
  * 原生支持：
  * - `choices[0].delta.content` 增量文本流
  * - `choices[0].delta.reasoning_content` / `delta.reasoning` 深度思考流与自动收尾
- * - 多并发 `choices[0].delta.tool_calls[index]` 分片 JSON 参数重组与原型污染净化
+ * - 多并发 `choices[0].delta.tool_calls[index]` 分片 JSON 参数重组与深层原型污染净化
  * - `usage`（Token 消耗）+ 首字延迟（TTFT）遥测上报
  * - 可配置 `429 / 502 / 503 / 504` 首字节前指数退避重试与 `AbortSignal` 取消
  */
@@ -59,18 +60,37 @@ export interface OpenAiChatCompletionChunk {
 
 const MAX_OPENAI_SSE_BUFFER_CHARS = 262_144;
 const MAX_OPENAI_TOOL_ARGS_CHARS = 131_072;
+const MAX_SANITIZE_JSON_DEPTH = 64;
 const UNSAFE_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
 const RETRYABLE_HTTP_STATUSES = new Set([429, 502, 503, 504]);
 
-function sanitizeJsonRecord(raw: unknown): Record<string, unknown> {
+function sanitizeJsonValueDeep(value: unknown, depth: number): unknown {
+  if (depth > MAX_SANITIZE_JSON_DEPTH) {
+    throw new Error('OpenAI tool_calls arguments exceeded maximum JSON nesting depth');
+  }
+  if (value === null || typeof value !== 'object') {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((entry) => sanitizeJsonValueDeep(entry, depth + 1));
+  }
+  const clean: Record<string, unknown> = {};
+  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+    if (!UNSAFE_KEYS.has(key)) {
+      clean[key] = sanitizeJsonValueDeep(entry, depth + 1);
+    }
+  }
+  return clean;
+}
+
+/**
+ * 递归剥离任意嵌套层级中的 `__proto__`、`constructor`、`prototype` 危险键，防止深层工具参数原型污染。
+ */
+export function sanitizeJsonRecord(raw: unknown): Record<string, unknown> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new Error('OpenAI tool_calls arguments must decode to a JSON object');
   }
-  const clean: Record<string, unknown> = {};
-  for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
-    if (!UNSAFE_KEYS.has(key)) clean[key] = val;
-  }
-  return clean;
+  return sanitizeJsonValueDeep(raw, 0) as Record<string, unknown>;
 }
 
 async function* normalizeByteOrTextStream(
@@ -105,57 +125,65 @@ async function* normalizeByteOrTextStream(
 }
 
 /**
- * 解析标准 OpenAI `data: {...}\n\n` / `data: [DONE]` SSE 字节或文本流为强类型分片序列。
+ * 使用标准 WHATWG `eventsource-parser` 解析 OpenAI `data: {...}` / `data: [DONE]` SSE 流，
+ * 完整兼容 `\n`、`\r` 及跨分片 `\r\n` 边界。
  */
 export async function* parseOpenAiSseStream(
   stream: AsyncIterable<string | Uint8Array> | ReadableStream<Uint8Array | string>,
   options: { readonly signal?: AbortSignal } = {},
 ): AsyncGenerator<OpenAiChatCompletionChunk, void, unknown> {
-  let buffer = '';
-  let dataLines: string[] = [];
+  const pendingChunks: OpenAiChatCompletionChunk[] = [];
+  let doneMarker = false;
+  let fatalError: Error | null = null;
 
-  function flushDataLines(): { doneMarker: boolean; chunk: OpenAiChatCompletionChunk | null } {
-    if (dataLines.length === 0) return { doneMarker: false, chunk: null };
-    const joined = dataLines.join('\n').trim();
-    dataLines = [];
-    if (!joined) return { doneMarker: false, chunk: null };
-    if (joined === '[DONE]') return { doneMarker: true, chunk: null };
-    const parsed: unknown = JSON.parse(joined);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      throw new Error('Invalid OpenAI SSE JSON chunk');
-    }
-    return { doneMarker: false, chunk: parsed as OpenAiChatCompletionChunk };
-  }
+  const parser = createParser({
+    maxBufferSize: MAX_OPENAI_SSE_BUFFER_CHARS,
+    onEvent(event) {
+      if (doneMarker || fatalError) return;
+      const payload = event.data.trim();
+      if (!payload) return;
+      if (payload === '[DONE]') {
+        doneMarker = true;
+        return;
+      }
+      try {
+        const parsed: unknown = JSON.parse(payload);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          fatalError = new Error('Invalid OpenAI SSE JSON chunk');
+          return;
+        }
+        pendingChunks.push(parsed as OpenAiChatCompletionChunk);
+      } catch (err) {
+        fatalError = err instanceof Error ? err : new Error(String(err));
+      }
+    },
+    onError(err: ParseError) {
+      if (err.type === 'max-buffer-size-exceeded') {
+        fatalError = new Error('OpenAI SSE frame exceeded maximum buffer limit');
+      }
+    },
+  });
 
   for await (const textPart of normalizeByteOrTextStream(stream, options.signal)) {
     if (options.signal?.aborted) return;
-    buffer += textPart;
-    if (buffer.length > MAX_OPENAI_SSE_BUFFER_CHARS) {
-      throw new Error('OpenAI SSE frame exceeded maximum buffer limit');
+    parser.feed(textPart);
+    if (fatalError) throw fatalError;
+    while (pendingChunks.length > 0) {
+      const next = pendingChunks.shift();
+      if (next) yield next;
     }
-    let nl = buffer.indexOf('\n');
-    while (nl !== -1) {
-      const line = buffer.slice(0, nl).replace(/\r$/u, '');
-      buffer = buffer.slice(nl + 1);
-      if (line === '') {
-        const flushed = flushDataLines();
-        if (flushed.chunk) yield flushed.chunk;
-        if (flushed.doneMarker) return;
-      } else if (line.startsWith('data:')) {
-        dataLines.push(line.slice(5).replace(/^ /u, ''));
-      }
-      nl = buffer.indexOf('\n');
-    }
+    if (doneMarker) return;
   }
 
-  if (buffer.trim().length > 0) {
-    const tailLine = buffer.replace(/\r$/u, '');
-    if (tailLine.startsWith('data:')) {
-      dataLines.push(tailLine.slice(5).replace(/^ /u, ''));
+  if (!doneMarker && !options.signal?.aborted) {
+    // 冲刷流末尾未附带结尾空行的最后一帧 data: 事件
+    parser.feed('\n\n');
+    if (fatalError) throw fatalError;
+    while (pendingChunks.length > 0) {
+      const next = pendingChunks.shift();
+      if (next) yield next;
     }
   }
-  const trailing = flushDataLines();
-  if (trailing.chunk) yield trailing.chunk;
 }
 
 export interface OpenAiStreamConversionOptions {

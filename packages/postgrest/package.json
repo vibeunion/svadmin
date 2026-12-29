@@ -46,5 +46,8 @@
     "core": "^0.55.0",
     "stability": "stable",
     "migration": null
+  },
+  "dependencies": {
+    "@supabase/postgrest-js": "^2.119.0"
   }
 }

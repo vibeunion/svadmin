@@ -1,12 +1,25 @@
 /**
- * `@svadmin/core/big-decimal` — 零第三方依赖、基于原生 `BigInt` 的任意精度十进制字符串算术引擎。
+ * `@svadmin/core/big-decimal` — 基于 `decimal.js` 的任意精度十进制字符串算术引擎。
  *
- * 专为金融级高精金额、量化费率（18~36 位小数）及 64/128 位雪花 ID（超出 `Number.MAX_SAFE_INTEGER` $2^{53}-1$）
- * 的 `InputNumber` / `NumericInput` `stringMode` 步进、舍入与上下界截断设计，彻底消除 IEEE-754 浮点误差。
+ * 专为金融级高精金额、量化费率（18~64 位小数）、科学计数法（如 `1e-7`）及 64/128 位雪花 ID
+ * （超出 `Number.MAX_SAFE_INTEGER` $2^{53}-1$）的 `InputNumber` / `NumericInput` `stringMode`
+ * 步进、舍入与上下界截断设计，彻底消除 IEEE-754 浮点误差并严格限制指数展开上界。
  */
+import Decimal from 'decimal.js';
 
 const MAX_BIG_DECIMAL_SCALE = 64;
-const DECIMAL_PATTERN = /^([+-])?(?:(\d+)(?:\.(\d*))?|\.(\d+))(?:[eE]([+-]?\d+))?$/u;
+const MAX_ABS_EXPONENT = MAX_BIG_DECIMAL_SCALE * 2;
+const DECIMAL_SYNTAX_PATTERN = /^([+-])?(?:(\d+)(?:\.(\d*))?|\.(\d+))(?:[eE]([+-]?\d+))?$/u;
+
+/** 独立高精度 Decimal 构造器：128 位有效数字 + Half-Away-From-Zero 舍入，禁用自动科学计数法输出。 */
+const HighPrecisionDecimal = Decimal.clone({
+  precision: 128,
+  rounding: Decimal.ROUND_HALF_UP,
+  toExpNeg: -1000,
+  toExpPos: 1000,
+  maxE: MAX_ABS_EXPONENT,
+  minE: -MAX_ABS_EXPONENT,
+});
 
 export interface ParsedBigDecimal {
   /** 放大 `10^scale` 后的带符号精确整数值。 */
@@ -20,8 +33,44 @@ function pow10(exp: number): bigint {
   return 10n ** BigInt(exp);
 }
 
+function decimalToParsed(dec: Decimal, minScale = 0): ParsedBigDecimal | null {
+  if (!dec.isFinite()) return null;
+  if (dec.isZero()) {
+    return { unscaled: 0n, scale: Math.min(MAX_BIG_DECIMAL_SCALE, Math.max(0, minScale)) };
+  }
+  const dp = dec.decimalPlaces();
+  const clampedScale = Math.min(MAX_BIG_DECIMAL_SCALE, Math.max(minScale, dp));
+  const rounded = dp > MAX_BIG_DECIMAL_SCALE
+    ? dec.toDecimalPlaces(MAX_BIG_DECIMAL_SCALE, Decimal.ROUND_HALF_UP)
+    : dec;
+  const fixed = rounded.toFixed(clampedScale);
+  const negative = fixed.startsWith('-');
+  const unsigned = negative ? fixed.slice(1) : fixed;
+  const digits = unsigned.replace('.', '').replace(/^0+(?=\d)/u, '') || '0';
+  const unscaledAbs = BigInt(digits);
+  return {
+    unscaled: negative && unscaledAbs !== 0n ? -unscaledAbs : unscaledAbs,
+    scale: clampedScale,
+  };
+}
+
+function parsedToDecimal(parsed: ParsedBigDecimal): Decimal {
+  if (parsed.unscaled === 0n) return new HighPrecisionDecimal(0);
+  const negative = parsed.unscaled < 0n;
+  const absDigits = (negative ? -parsed.unscaled : parsed.unscaled).toString(10);
+  if (parsed.scale <= 0) {
+    return new HighPrecisionDecimal(`${negative ? '-' : ''}${absDigits}`);
+  }
+  const padded = absDigits.padStart(parsed.scale + 1, '0');
+  const splitIdx = padded.length - parsed.scale;
+  const intPart = padded.slice(0, splitIdx) || '0';
+  const fracPart = padded.slice(splitIdx);
+  return new HighPrecisionDecimal(`${negative ? '-' : ''}${intPart}.${fracPart}`);
+}
+
 /**
- * 将十进制字符串、有限数值或 `bigint` 解析为无损 `ParsedBigDecimal`；非法输入返回 `null`。
+ * 将十进制字符串（含科学计数法 `1e-7`）、有限数值或 `bigint` 解析为无损 `ParsedBigDecimal`；
+ * 非法输入或超出指数安全边界时返回 `null`。
  */
 export function parseBigDecimal(input: string | number | bigint | null | undefined): ParsedBigDecimal | null {
   if (input === null || input === undefined) return null;
@@ -33,49 +82,26 @@ export function parseBigDecimal(input: string | number | bigint | null | undefin
     if (Object.is(input, -0) || input === 0) return { unscaled: 0n, scale: 0 };
     return parseBigDecimal(String(input));
   }
+
   const trimmed = input.trim().replace(/^\u2212/u, '-');
   if (!trimmed || trimmed.length > 256) return null;
 
-  const match = DECIMAL_PATTERN.exec(trimmed);
+  const match = DECIMAL_SYNTAX_PATTERN.exec(trimmed);
   if (!match) return null;
 
-  const signChar = match[1];
-  const intPart = match[2] ?? '0';
   const fracPart = match[3] ?? match[4] ?? '';
   const expRaw = match[5];
   const exp = expRaw !== undefined ? Number.parseInt(expRaw, 10) : 0;
-  if (!Number.isFinite(exp) || Math.abs(exp) > MAX_BIG_DECIMAL_SCALE * 2) return null;
+  if (!Number.isFinite(exp) || Math.abs(exp) > MAX_ABS_EXPONENT) return null;
 
-  const rawDigits = `${intPart}${fracPart}`.replace(/^0+(?=\d)/u, '') || '0';
-  let scale = fracPart.length - exp;
-  let unscaled = BigInt(rawDigits);
-
-  if (scale < 0) {
-    unscaled *= pow10(-scale);
-    scale = 0;
-  } else if (scale > MAX_BIG_DECIMAL_SCALE) {
-    const drop = scale - MAX_BIG_DECIMAL_SCALE;
-    const divisor = pow10(drop);
-    const half = divisor / 2n;
-    unscaled = (unscaled + half) / divisor;
-    scale = MAX_BIG_DECIMAL_SCALE;
+  try {
+    const dec = new HighPrecisionDecimal(trimmed);
+    if (!dec.isFinite() || Math.abs(dec.e) > MAX_ABS_EXPONENT) return null;
+    const targetScale = Math.max(0, Math.min(MAX_BIG_DECIMAL_SCALE, fracPart.length - exp));
+    return decimalToParsed(dec, targetScale);
+  } catch {
+    return null;
   }
-
-  if (signChar === '-' && unscaled !== 0n) {
-    unscaled = -unscaled;
-  }
-
-  return { unscaled, scale };
-}
-
-function alignBigDecimals(
-  left: ParsedBigDecimal,
-  right: ParsedBigDecimal,
-): { readonly a: bigint; readonly b: bigint; readonly scale: number } {
-  const scale = Math.max(left.scale, right.scale);
-  const a = left.scale < scale ? left.unscaled * pow10(scale - left.scale) : left.unscaled;
-  const b = right.scale < scale ? right.unscaled * pow10(scale - right.scale) : right.unscaled;
-  return { a, b, scale };
 }
 
 /**
@@ -90,16 +116,8 @@ export function roundBigDecimal(parsed: ParsedBigDecimal, targetPrecision: numbe
       scale: precision,
     };
   }
-  const drop = parsed.scale - precision;
-  const divisor = pow10(drop);
-  const half = divisor / 2n;
-  const negative = parsed.unscaled < 0n;
-  const absVal = negative ? -parsed.unscaled : parsed.unscaled;
-  const roundedAbs = (absVal + half) / divisor;
-  return {
-    unscaled: negative && roundedAbs !== 0n ? -roundedAbs : roundedAbs,
-    scale: precision,
-  };
+  const rounded = parsedToDecimal(parsed).toDecimalPlaces(precision, Decimal.ROUND_HALF_UP);
+  return decimalToParsed(rounded, precision) ?? { unscaled: 0n, scale: precision };
 }
 
 /**
@@ -108,33 +126,17 @@ export function roundBigDecimal(parsed: ParsedBigDecimal, targetPrecision: numbe
  * - 未指定时自动裁掉末尾多余小数零（`-0` 归一化为 `"0"`）。
  */
 export function formatBigDecimal(parsed: ParsedBigDecimal, fixedPrecision?: number): string {
-  const normalized =
-    fixedPrecision !== undefined && Number.isFinite(fixedPrecision)
-      ? roundBigDecimal(parsed, fixedPrecision)
-      : parsed;
-
-  if (normalized.unscaled === 0n) {
-    if (fixedPrecision !== undefined && fixedPrecision > 0) {
-      return `0.${'0'.repeat(Math.min(MAX_BIG_DECIMAL_SCALE, Math.trunc(fixedPrecision)))}`;
+  const dec = parsedToDecimal(parsed);
+  if (fixedPrecision !== undefined && Number.isFinite(fixedPrecision)) {
+    const precision = Math.min(MAX_BIG_DECIMAL_SCALE, Math.max(0, Math.trunc(fixedPrecision)));
+    const rounded = dec.toDecimalPlaces(precision, Decimal.ROUND_HALF_UP);
+    if (rounded.isZero()) {
+      return precision > 0 ? `0.${'0'.repeat(precision)}` : '0';
     }
-    return '0';
+    return rounded.toFixed(precision);
   }
-
-  const negative = normalized.unscaled < 0n;
-  const absDigits = (negative ? -normalized.unscaled : normalized.unscaled).toString(10);
-  if (normalized.scale === 0) {
-    return `${negative ? '-' : ''}${absDigits}`;
-  }
-
-  const padded = absDigits.padStart(normalized.scale + 1, '0');
-  const splitIdx = padded.length - normalized.scale;
-  const intStr = padded.slice(0, splitIdx) || '0';
-  const rawFrac = padded.slice(splitIdx);
-  const fracStr = fixedPrecision !== undefined ? rawFrac : rawFrac.replace(/0+$/u, '');
-
-  return fracStr.length > 0
-    ? `${negative ? '-' : ''}${intStr}.${fracStr}`
-    : `${negative ? '-' : ''}${intStr}`;
+  if (dec.isZero()) return '0';
+  return dec.toFixed();
 }
 
 /**
@@ -147,9 +149,9 @@ export function compareBigDecimal(
   const parsedLeft = parseBigDecimal(left);
   const parsedRight = parseBigDecimal(right);
   if (!parsedLeft || !parsedRight) return null;
-  const { a, b } = alignBigDecimals(parsedLeft, parsedRight);
-  if (a < b) return -1;
-  if (a > b) return 1;
+  const cmp = parsedToDecimal(parsedLeft).comparedTo(parsedToDecimal(parsedRight));
+  if (cmp < 0) return -1;
+  if (cmp > 0) return 1;
   return 0;
 }
 
@@ -164,8 +166,9 @@ export function addBigDecimal(
   const parsedBase = parseBigDecimal(base);
   const parsedDelta = parseBigDecimal(delta);
   if (!parsedBase || !parsedDelta) return null;
-  const { a, b, scale } = alignBigDecimals(parsedBase, parsedDelta);
-  return formatBigDecimal({ unscaled: a + b, scale }, precision);
+  const sum = parsedToDecimal(parsedBase).plus(parsedToDecimal(parsedDelta));
+  const parsedSum = decimalToParsed(sum, Math.max(parsedBase.scale, parsedDelta.scale));
+  return parsedSum ? formatBigDecimal(parsedSum, precision) : null;
 }
 
 /**
@@ -177,20 +180,33 @@ export function clampBigDecimal(
   max?: string | number | bigint | null,
   precision?: number,
 ): string | null {
-  let current = parseBigDecimal(value);
-  if (!current) return null;
-  const parsedMin = min !== undefined && min !== null ? parseBigDecimal(min) : null;
-  const parsedMax = max !== undefined && max !== null ? parseBigDecimal(max) : null;
+  const parsedVal = parseBigDecimal(value);
+  if (!parsedVal) return null;
+  let current = parsedToDecimal(parsedVal);
+  let targetScale = parsedVal.scale;
 
-  if (parsedMin) {
-    const { a, b } = alignBigDecimals(current, parsedMin);
-    if (a < b) current = parsedMin;
+  if (min !== undefined && min !== null) {
+    const parsedMin = parseBigDecimal(min);
+    if (parsedMin) {
+      const minDec = parsedToDecimal(parsedMin);
+      if (current.lessThan(minDec)) {
+        current = minDec;
+        targetScale = parsedMin.scale;
+      }
+    }
   }
-  if (parsedMax) {
-    const { a, b } = alignBigDecimals(current, parsedMax);
-    if (a > b) current = parsedMax;
+  if (max !== undefined && max !== null) {
+    const parsedMax = parseBigDecimal(max);
+    if (parsedMax) {
+      const maxDec = parsedToDecimal(parsedMax);
+      if (current.greaterThan(maxDec)) {
+        current = maxDec;
+        targetScale = parsedMax.scale;
+      }
+    }
   }
-  return formatBigDecimal(current, precision);
+  const clamped = decimalToParsed(current, targetScale);
+  return clamped ? formatBigDecimal(clamped, precision) : null;
 }
 
 export interface StepBigDecimalOptions {
@@ -211,13 +227,13 @@ export function stepBigDecimal(
   const parsedBase = parseBigDecimal(base);
   const parsedStep = parseBigDecimal(step);
   if (!parsedBase || !parsedStep || parsedStep.unscaled <= 0n) return null;
-  const signedStep: ParsedBigDecimal = {
-    unscaled: direction === -1 ? -parsedStep.unscaled : parsedStep.unscaled,
-    scale: parsedStep.scale,
-  };
-  const { a, b, scale } = alignBigDecimals(parsedBase, signedStep);
-  const stepped = formatBigDecimal({ unscaled: a + b, scale });
-  return clampBigDecimal(stepped, options.min, options.max, options.precision);
+  const stepDec = parsedToDecimal(parsedStep);
+  const next = direction === -1
+    ? parsedToDecimal(parsedBase).minus(stepDec)
+    : parsedToDecimal(parsedBase).plus(stepDec);
+  const parsedNext = decimalToParsed(next, Math.max(parsedBase.scale, parsedStep.scale));
+  if (!parsedNext) return null;
+  return clampBigDecimal(formatBigDecimal(parsedNext), options.min, options.max, options.precision);
 }
 
 /**
@@ -230,14 +246,9 @@ export function scaleBigDecimalBy100(
 ): string | null {
   const parsed = parseBigDecimal(value);
   if (!parsed) return null;
-  if (direction === 'mul100') {
-    if (parsed.scale >= 2) {
-      return formatBigDecimal({ unscaled: parsed.unscaled, scale: parsed.scale - 2 }, precision);
-    }
-    return formatBigDecimal(
-      { unscaled: parsed.unscaled * pow10(2 - parsed.scale), scale: 0 },
-      precision,
-    );
-  }
-  return formatBigDecimal({ unscaled: parsed.unscaled, scale: parsed.scale + 2 }, precision);
+  const dec = parsedToDecimal(parsed);
+  const scaled = direction === 'mul100' ? dec.times(100) : dec.dividedBy(100);
+  const nextScale = direction === 'mul100' ? Math.max(0, parsed.scale - 2) : Math.min(MAX_BIG_DECIMAL_SCALE, parsed.scale + 2);
+  const parsedScaled = decimalToParsed(scaled, nextScale);
+  return parsedScaled ? formatBigDecimal(parsedScaled, precision) : null;
 }

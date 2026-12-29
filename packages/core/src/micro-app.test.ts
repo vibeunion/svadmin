@@ -596,4 +596,50 @@ describe('@svadmin/core micro-app runtime', () => {
     expect(actions.setGlobalState({ count: 2 })).toBe(true);
     expect(changes).toHaveLength(2);
   });
+
+  test('blocks eval/Function sandbox escapes, isolates fetch, supports strict-mode preambles, and scopes nested CSS & :where(body)', async () => {
+    const sandbox = createSandboxWindow({ appName: 'sec-test' });
+    expect(sandbox['fetch']).not.toBe(globalThis.fetch);
+    expect(() => (sandbox['eval'] as (code: string) => unknown)('1+1')).toThrow(/blocked/i);
+    expect(() => (sandbox['Function'] as (...args: string[]) => unknown)('return this')).toThrow(/blocked/i);
+
+    const strictAndEscapeHtml = `
+      <script>
+        'use strict';
+        window.__STRICT_PREAMBLE_OK__ = true;
+        try {
+          eval('globalThis.__SANDBOX_PWNED__ = true');
+        } catch (err) {
+          window.__EVAL_BLOCKED__ = String(err.message || err);
+        }
+        try {
+          Function('globalThis.__SANDBOX_PWNED__ = true')();
+        } catch (err) {
+          window.__FUNCTION_BLOCKED__ = String(err.message || err);
+        }
+        window.__FETCH_IS_RAW_HOST__ = (fetch === undefined ? true : false);
+        function mount() {}
+      </script>
+    `;
+    const handle = await mountRemoteMicroApp('https://sec.example.test/index.html', {
+      name: 'sec-app',
+      fetchImpl: (async () => new Response(strictAndEscapeHtml, {
+        status: 200,
+        headers: { 'content-type': 'text/html' },
+      })) as unknown as typeof fetch,
+    });
+
+    expect((globalThis as Record<string, unknown>)['__SANDBOX_PWNED__']).toBeUndefined();
+    expect(handle.sandbox?.['__STRICT_PREAMBLE_OK__']).toBe(true);
+    expect(String(handle.sandbox?.['__EVAL_BLOCKED__'])).toMatch(/blocked/i);
+    expect(String(handle.sandbox?.['__FUNCTION_BLOCKED__'])).toMatch(/blocked/i);
+    expect(handle.sandbox?.['__FETCH_IS_RAW_HOST__']).toBe(false);
+    await handle.unmount();
+
+    const modernCss = ':where(body) { margin: 0; } html body .shell { display: flex; } .card { color: red; &:hover { color: blue; } body.dark & { color: white; } }';
+    const scopedModern = scopeCss(modernCss, '[data-app="modern"]');
+    expect(scopedModern).toContain(':where([data-app="modern"]) { margin: 0; }');
+    expect(scopedModern).toContain('[data-app="modern"] .shell { display: flex; }');
+    expect(scopedModern).toContain('[data-app="modern"] .card { color: red; &:hover { color: blue; } [data-app="modern"].dark & { color: white; } }');
+  });
 });

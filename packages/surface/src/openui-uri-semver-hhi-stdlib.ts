@@ -5,6 +5,8 @@
  * — reaching 125 built-in extended zero-eval stdlib functions!
  */
 
+import semverParse from 'semver/functions/parse.js';
+import semverSatisfies from 'semver/functions/satisfies.js';
 import { defineOpenUIFunction, type CustomOpenUIFunctionSpec } from './openui-lang-v1.js';
 import type { JsonObject, JsonValue } from './types.js';
 
@@ -47,76 +49,36 @@ export function parseUriOpenUI(raw: unknown): JsonObject {
   return { scheme, host, path, query, fragment };
 }
 
-interface ParsedSemverTuple {
+export interface ParsedSemverTuple {
   readonly major: number;
   readonly minor: number;
   readonly patch: number;
+  readonly prerelease: readonly (string | number)[];
+  readonly build: readonly string[];
 }
 
-function parseSemverTuple(raw: string): ParsedSemverTuple | null {
-  const cleaned = raw.trim().replace(/^v/iu, '').split(/[-+]/u)[0] ?? '';
-  const parts = cleaned.split('.');
-  if (parts.length < 1 || parts.length > 3) return null;
-  const major = Number(parts[0] ?? '0');
-  const minor = Number(parts[1] ?? '0');
-  const patch = Number(parts[2] ?? '0');
-  if (!Number.isInteger(major) || !Number.isInteger(minor) || !Number.isInteger(patch)) return null;
-  if (major < 0 || minor < 0 || patch < 0) return null;
-  return { major, minor, patch };
-}
-
-function compareSemverTuples(a: ParsedSemverTuple, b: ParsedSemverTuple): number {
-  if (a.major !== b.major) return a.major > b.major ? 1 : -1;
-  if (a.minor !== b.minor) return a.minor > b.minor ? 1 : -1;
-  if (a.patch !== b.patch) return a.patch > b.patch ? 1 : -1;
-  return 0;
-}
-
-function matchesSingleConstraint(ver: ParsedSemverTuple, token: string): boolean {
-  if (token === '*' || token === '') return true;
-  if (token.startsWith('^')) {
-    const base = parseSemverTuple(token.slice(1));
-    if (!base) return false;
-    if (compareSemverTuples(ver, base) < 0) return false;
-    if (base.major > 0) return ver.major === base.major;
-    if (base.minor > 0) return ver.major === 0 && ver.minor === base.minor;
-    return ver.major === 0 && ver.minor === 0 && ver.patch === base.patch;
-  }
-  if (token.startsWith('~')) {
-    const base = parseSemverTuple(token.slice(1));
-    if (!base) return false;
-    return compareSemverTuples(ver, base) >= 0 && ver.major === base.major && ver.minor === base.minor;
-  }
-  for (const op of ['>=', '<=', '>', '<', '='] as const) {
-    if (token.startsWith(op)) {
-      const base = parseSemverTuple(token.slice(op.length));
-      if (!base) return false;
-      const cmp = compareSemverTuples(ver, base);
-      if (op === '>=') return cmp >= 0;
-      if (op === '<=') return cmp <= 0;
-      if (op === '>') return cmp > 0;
-      if (op === '<') return cmp < 0;
-      return cmp === 0;
-    }
-  }
-  const exact = parseSemverTuple(token);
-  if (!exact) return false;
-  return compareSemverTuples(ver, exact) === 0;
+export function parseSemverTuple(raw: string): ParsedSemverTuple | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  // 使用标准 SemVer 2.0.0 解析器保留预发布标签，拒绝 "v" 或残缺版本号
+  const parsed = semverParse(trimmed);
+  if (!parsed) return null;
+  return {
+    major: parsed.major,
+    minor: parsed.minor,
+    patch: parsed.patch,
+    prerelease: parsed.prerelease,
+    build: parsed.build,
+  };
 }
 
 export function semverSatisfiesOpenUI(versionRaw: unknown, rangeRaw: unknown): boolean {
-  const ver = parseSemverTuple(String(versionRaw ?? ''));
-  if (!ver) return false;
+  const versionStr = String(versionRaw ?? '').trim();
   const rangeStr = String(rangeRaw ?? '').trim();
-  if (!rangeStr) return false;
-  const orGroups = rangeStr.split('||').map((g) => g.trim()).filter(Boolean);
-  for (const group of orGroups) {
-    const tokens = group.split(/\s+/u).filter(Boolean);
-    if (tokens.length > 0 && tokens.every((tok) => matchesSingleConstraint(ver, tok))) {
-      return true;
-    }
-  }
-  return false;
+  if (!versionStr || !rangeStr) return false;
+  const parsed = semverParse(versionStr);
+  if (!parsed) return false;
+  return semverSatisfies(parsed.raw, rangeStr);
 }
 
 export function formatRatioOpenUI(

@@ -153,6 +153,23 @@ export function executeStandaloneDesignSystemMCPTool(
   return executeDesignSystemMCPTool(name, args);
 }
 
+import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import {
+  CallToolRequestSchema,
+  ErrorCode,
+  GetPromptRequestSchema,
+  ListPromptsRequestSchema,
+  ListToolsRequestSchema,
+  McpError,
+} from '@modelcontextprotocol/sdk/types.js';
+import {
+  isJsonRpcNotification,
+  negotiateMCPProtocolVersion,
+  validateMCPToolArguments,
+} from './schema-validation';
+
+export const DEFAULT_MAX_STDIO_FRAME_BYTES = 1024 * 1024;
+
 export interface StandaloneMCPJsonRpcRequest {
   readonly jsonrpc?: '2.0';
   readonly id?: string | number | null;
@@ -160,18 +177,36 @@ export interface StandaloneMCPJsonRpcRequest {
   readonly params?: Readonly<Record<string, unknown>>;
 }
 
+export interface StandaloneStdioServerOptions {
+  /** 单行 JSON-RPC 帧最大字节数（默认 1 MiB），超出时立即丢弃该帧并返回错误以防止无换行超长流导致 OOM */
+  readonly maxFrameBytes?: number;
+  readonly stdin?: {
+    setEncoding?: (enc: string) => void;
+    on?: (ev: string, cb: (chunk?: string | Uint8Array) => void) => void;
+  };
+  readonly stdout?: {
+    write?: (s: string) => void;
+  };
+}
+
 export function handleStandaloneDesignSystemJsonRpc(
   req: StandaloneMCPJsonRpcRequest,
   version = '1.0.0',
 ): Readonly<Record<string, unknown>> | null {
+  // JSON-RPC 2.0 通知（缺少 id 成员，如 notifications/initialized、notifications/cancelled 等）严禁返回任何响应
+  if (isJsonRpcNotification(req)) return null;
   const id = req.id ?? null;
-  if (req.method === 'notifications/initialized') return null;
+
+  if (req.method === 'ping') {
+    return { jsonrpc: '2.0', id, result: {} };
+  }
   if (req.method === 'initialize') {
+    const protocolVersion = negotiateMCPProtocolVersion(req.params?.['protocolVersion']);
     return {
       jsonrpc: '2.0',
       id,
       result: {
-        protocolVersion: '2024-11-05',
+        protocolVersion,
         capabilities: { tools: {}, prompts: {} },
         serverInfo: { name: 'svadmin-design-system', version },
       },
@@ -192,14 +227,34 @@ export function handleStandaloneDesignSystemJsonRpc(
   }
   if (req.method === 'tools/call') {
     const toolName = typeof req.params?.['name'] === 'string' ? req.params['name'] : '';
-    const toolArgs =
-      req.params?.['arguments'] && typeof req.params['arguments'] === 'object' && !Array.isArray(req.params['arguments'])
-        ? (req.params['arguments'] as Readonly<Record<string, unknown>>)
-        : {};
+    if (!toolName) {
+      return {
+        jsonrpc: '2.0',
+        id,
+        error: { code: ErrorCode.InvalidParams, message: 'Missing tool name' },
+      };
+    }
+    const tools = listStandaloneDesignSystemMCPTools();
+    const matchedTool = tools.find((t) => t.name === toolName);
+    if (!matchedTool) {
+      return {
+        jsonrpc: '2.0',
+        id,
+        error: { code: ErrorCode.InvalidParams, message: `Unknown tool: ${toolName}` },
+      };
+    }
+    const validation = validateMCPToolArguments(matchedTool, req.params?.['arguments']);
+    if (!validation.ok) {
+      return {
+        jsonrpc: '2.0',
+        id,
+        error: validation.error,
+      };
+    }
     return {
       jsonrpc: '2.0',
       id,
-      result: executeStandaloneDesignSystemMCPTool(toolName, toolArgs),
+      result: executeStandaloneDesignSystemMCPTool(toolName, validation.args),
     };
   }
   if (req.method === 'prompts/list') {
@@ -207,7 +262,18 @@ export function handleStandaloneDesignSystemJsonRpc(
   }
   if (req.method === 'prompts/get') {
     const pName = typeof req.params?.['name'] === 'string' ? req.params['name'] : 'svadmin-expert';
-    const pArgs = (req.params?.['arguments'] ?? {}) as Record<string, string>;
+    const knownPrompts = getDesignSystemMCPPrompts();
+    if (!knownPrompts.some((p) => p.name === pName)) {
+      return {
+        jsonrpc: '2.0',
+        id,
+        error: { code: ErrorCode.InvalidParams, message: `Unknown prompt: ${pName}` },
+      };
+    }
+    const pArgs =
+      req.params?.['arguments'] && typeof req.params['arguments'] === 'object' && !Array.isArray(req.params['arguments'])
+        ? (req.params['arguments'] as Record<string, string>)
+        : {};
     const task = pArgs['task'] ?? pArgs['resource'] ?? 'Build a compliant SVAdmin feature';
     return {
       jsonrpc: '2.0',
@@ -229,51 +295,196 @@ export function handleStandaloneDesignSystemJsonRpc(
   return {
     jsonrpc: '2.0',
     id,
-    error: { code: -32601, message: `Method not found: ${req.method}` },
+    error: { code: ErrorCode.MethodNotFound, message: `Method not found: ${req.method}` },
   };
 }
 
-export async function runStandaloneDesignSystemStdioServer(version = '1.0.0'): Promise<void> {
+/**
+ * 构建基于官方 `@modelcontextprotocol/sdk` 的独立设计系统 `Server` 实例（可直接连接 `StdioServerTransport` 或 `InMemoryTransport`）。
+ */
+export function createStandaloneDesignSystemSDKServer(version = '1.0.0'): Server {
+  const sdkServer = new Server(
+    { name: 'svadmin-design-system', version },
+    { capabilities: { tools: {}, prompts: {} } },
+  );
+  const tools = listStandaloneDesignSystemMCPTools();
+
+  sdkServer.setRequestHandler(ListToolsRequestSchema, () => ({
+    tools: tools.map((t) => ({
+      name: t.name,
+      description: t.description,
+      inputSchema: { ...t.inputSchema, additionalProperties: false },
+    })),
+  }));
+
+  sdkServer.setRequestHandler(CallToolRequestSchema, ({ params }) => {
+    const matched = tools.find((t) => t.name === params.name);
+    if (!matched) {
+      throw new McpError(ErrorCode.InvalidParams, `Unknown tool: ${params.name}`);
+    }
+    const validation = validateMCPToolArguments(matched, params.arguments);
+    if (!validation.ok) {
+      throw new McpError(ErrorCode.InvalidParams, validation.error.message);
+    }
+    const res = executeStandaloneDesignSystemMCPTool(params.name, validation.args);
+    return {
+      ...(res.isError ? { isError: true } : {}),
+      content: res.content.map((item) => ({ type: 'text' as const, text: item.text })),
+    };
+  });
+
+  sdkServer.setRequestHandler(ListPromptsRequestSchema, () => ({
+    prompts: [...getDesignSystemMCPPrompts()],
+  }));
+
+  sdkServer.setRequestHandler(GetPromptRequestSchema, ({ params }) => {
+    const knownPrompts = getDesignSystemMCPPrompts();
+    if (!knownPrompts.some((p) => p.name === params.name)) {
+      throw new McpError(ErrorCode.InvalidParams, `Unknown prompt: ${params.name}`);
+    }
+    const pArgs = params.arguments ?? {};
+    const task = pArgs['task'] ?? pArgs['resource'] ?? 'Build a compliant SVAdmin feature';
+    return {
+      description: `SVAdmin design-system prompt (${params.name})`,
+      messages: [
+        {
+          role: 'user' as const,
+          content: {
+            type: 'text' as const,
+            text: `${renderCanonicalLlmsSemanticMd()}\n${renderCanonicalDesignMd()}\nTask: ${task}`,
+          },
+        },
+      ],
+    };
+  });
+
+  return sdkServer;
+}
+
+export async function runStandaloneDesignSystemStdioServer(
+  version = '1.0.0',
+  options: StandaloneStdioServerOptions = {},
+): Promise<void> {
+  const maxFrameBytes = options.maxFrameBytes ?? DEFAULT_MAX_STDIO_FRAME_BYTES;
   const g = globalThis as {
     readonly process?: {
-      readonly stdin?: {
-        setEncoding?: (enc: string) => void;
-        on?: (ev: string, cb: (chunk?: string) => void) => void;
-      };
-      readonly stdout?: { write?: (s: string) => void };
+      readonly stdin?: StandaloneStdioServerOptions['stdin'];
+      readonly stdout?: StandaloneStdioServerOptions['stdout'];
     };
   };
-  const stdin = g.process?.stdin;
+  const stdin = options.stdin ?? g.process?.stdin;
+  const stdout = options.stdout ?? g.process?.stdout;
   const writeOut = (line: string): void => {
-    g.process?.stdout?.write?.(`${line}\n`);
+    stdout?.write?.(`${line}\n`);
   };
   if (!stdin?.on) return;
   stdin.setEncoding?.('utf8');
+
   await new Promise<void>((resolve) => {
     let buffer = '';
+    let bufferBytes = 0;
+    let discardingOversizedFrame = false;
+
+    const emitOversizedError = (): void => {
+      writeOut(
+        JSON.stringify({
+          jsonrpc: '2.0',
+          id: null,
+          error: {
+            code: ErrorCode.InvalidRequest,
+            message: `JSON-RPC frame exceeds maximum allowed buffer size (${maxFrameBytes} bytes)`,
+          },
+        }),
+      );
+    };
+
     const flushLine = (rawLine: string): void => {
       const trimmed = rawLine.trim();
       if (!trimmed) return;
-      try {
-        const parsed = JSON.parse(trimmed) as StandaloneMCPJsonRpcRequest;
-        const response = handleStandaloneDesignSystemJsonRpc(parsed, version);
-        if (response !== null) writeOut(JSON.stringify(response));
-      } catch {
-        writeOut(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }));
+      if (Buffer.byteLength(trimmed, 'utf8') > maxFrameBytes) {
+        emitOversizedError();
+        return;
       }
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(trimmed);
+      } catch {
+        writeOut(
+          JSON.stringify({
+            jsonrpc: '2.0',
+            id: null,
+            error: { code: ErrorCode.ParseError, message: 'Parse error' },
+          }),
+        );
+        return;
+      }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || typeof (parsed as { method?: unknown }).method !== 'string') {
+        writeOut(
+          JSON.stringify({
+            jsonrpc: '2.0',
+            id: null,
+            error: { code: ErrorCode.InvalidRequest, message: 'Invalid Request' },
+          }),
+        );
+        return;
+      }
+      const response = handleStandaloneDesignSystemJsonRpc(parsed as StandaloneMCPJsonRpcRequest, version);
+      if (response !== null) writeOut(JSON.stringify(response));
     };
-    stdin.on?.('data', (chunk = '') => {
-      buffer += chunk;
-      let idx = buffer.indexOf('\n');
-      while (idx >= 0) {
-        const line = buffer.slice(0, idx);
-        buffer = buffer.slice(idx + 1);
-        flushLine(line);
-        idx = buffer.indexOf('\n');
+
+    stdin.on?.('data', (rawChunk = '') => {
+      let text = typeof rawChunk === 'string' ? rawChunk : Buffer.from(rawChunk).toString('utf8');
+
+      while (text.length > 0) {
+        if (discardingOversizedFrame) {
+          const nlIdx = text.indexOf('\n');
+          if (nlIdx === -1) {
+            // 仍在同一超长无换行帧中，直接 O(1) 丢弃分片，防止内存增长
+            return;
+          }
+          discardingOversizedFrame = false;
+          text = text.slice(nlIdx + 1);
+          continue;
+        }
+
+        const nlIdx = text.indexOf('\n');
+        if (nlIdx === -1) {
+          const chunkBytes = Buffer.byteLength(text, 'utf8');
+          if (bufferBytes + chunkBytes > maxFrameBytes) {
+            buffer = '';
+            bufferBytes = 0;
+            discardingOversizedFrame = true;
+            emitOversizedError();
+            return;
+          }
+          buffer += text;
+          bufferBytes += chunkBytes;
+          return;
+        }
+
+        const segment = text.slice(0, nlIdx);
+        text = text.slice(nlIdx + 1);
+        const segmentBytes = Buffer.byteLength(segment, 'utf8');
+        if (bufferBytes + segmentBytes > maxFrameBytes) {
+          buffer = '';
+          bufferBytes = 0;
+          emitOversizedError();
+          continue;
+        }
+
+        const completeLine = buffer + segment;
+        buffer = '';
+        bufferBytes = 0;
+        flushLine(completeLine);
       }
     });
+
     stdin.on?.('end', () => {
-      if (buffer.trim()) flushLine(buffer);
+      if (!discardingOversizedFrame && buffer.trim()) {
+        flushLine(buffer);
+      }
+      buffer = '';
+      bufferBytes = 0;
       resolve();
     });
   });

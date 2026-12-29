@@ -78,6 +78,7 @@
   "dependencies": {
     "@embedpdf/svelte-pdf-viewer": "2.15.1",
     "@lucide/svelte": "^1.71.0",
+    "acorn": "^8.19.0",
     "clsx": "^2.1.1"
   },
   "peerDependencies": {

@@ -1,4 +1,6 @@
 <script module lang="ts">
+  import { X509Certificate } from '@peculiar/x509';
+
   export type PemCertificateChainPosture =
     | 'full-chain-public-pem'
     | 'single-leaf-unchained-watch'
@@ -19,10 +21,11 @@
     readonly error?: string | undefined;
   }
 
+  // 标准 RFC 5280 ASN.1 DER ECDSA P-256 X.509 v3 示例证书（CN=leaf.svadmin.internal / CN=ca.svadmin.internal）
   const SAMPLE_LEAF_B64 =
-    'MIIBkTCB+wIJAKHHIG5vcm1hbCBsZWFmIGNlcnRpZmljYXRlIGJsb2NrIGZvciBtdGxz';
+    'MIIBlTCCATugAwIBAgIUZUUIYQEB9/nv+gF6i5gec1o5JZAwCgYIKoZIzj0EAwIwIDEeMBwGA1UEAwwVbGVhZi5zdmFkbWluLmludGVybmFsMB4XDTI2MTIyODIzMzcxM1oXDTM2MTIyNTIzMzcxM1owIDEeMBwGA1UEAwwVbGVhZi5zdmFkbWluLmludGVybmFsMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEYvceNLvDQaH7JMXQ943rv19QQhxLTYlrdxtUjuo98BA3+TiqIeT9HOf4+tVCO2V0Zv0TnG4iFwavYDH+vvUb4KNTMFEwHQYDVR0OBBYEFIvZzxxip3MRPlQm2cbIPB+4+RXmMB8GA1UdIwQYMBaAFIvZzxxip3MRPlQm2cbIPB+4+RXmMA8GA1UdEwEB/wQFMAMBAf8wCgYIKoZIzj0EAwIDSAAwRQIgItiKmocQGg6sgM5ZPRL5EGWVw3CdkJBMEqEMJ6k3/MACIQCVFfI2/Y9LX9sCF04Z+3g/qhAeGax/oO+xTMkAfnisEg==';
   const SAMPLE_CA_B64 =
-    'MIIBlTCB/wIJAKHHIGludGVybWVkaWF0ZSBjYSBjZXJ0aWZpY2F0ZSBibG9jayBtdGxz';
+    'MIIBkTCCATegAwIBAgIUEmzA1Id2CSk7y/i8i7q/6tEKCE4wCgYIKoZIzj0EAwIwHjEcMBoGA1UEAwwTY2Euc3ZhZG1pbi5pbnRlcm5hbDAeFw0yNjEyMjgyMzM3MTNaFw0zNjEyMjUyMzM3MTNaMB4xHDAaBgNVBAMME2NhLnN2YWRtaW4uaW50ZXJuYWwwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAS1qt4eql1zmlcMOvDAtvNnCDulzLBAWtaJyttKDMGZkBDj+O56tQDCULqXukLBZ3e+9f4mRBqZY76EMjzD7DuXo1MwUTAdBgNVHQ4EFgQUzRoJH8AplV8CsVZTShu/gJ4ty68wHwYDVR0jBBgwFoAUzRoJH8AplV8CsVZTShu/gJ4ty68wDwYDVR0TAQH/BAUwAwEB/zAKBggqhkjOPQQDAgNIADBFAiAyOxjXze7lAt+qBnnpTTUKqnHaBElKc8CKBmFOUMcO5gIhAPfFBrIgC1UA9iTKcHDyhDpO8foOrE2LaOAxPZIsOp8L';
 
   export const DEFAULT_PEM_CERTIFICATE_CHAIN_PRESETS: readonly PemCertificateChainPresetOption[] =
     [
@@ -41,11 +44,15 @@
     ];
 
   const PRIVATE_KEY_RE =
-    /-----BEGIN (?:RSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY-----/u;
+    /-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----/u;
   const CERT_BLOCK_RE =
     /-----BEGIN CERTIFICATE-----([\s\S]*?)-----END CERTIFICATE-----/gu;
   const BASE64_CLEAN_RE = /^[A-Za-z0-9+/]+={0,2}$/u;
 
+  /**
+   * 基于 `@peculiar/x509` (`X509Certificate`) 解析真实 RFC 5280 ASN.1 DER X.509 证书结构，
+   * 拦截伪造/损坏 Base64 载荷与私钥泄露（`PRIVATE KEY`）。
+   */
   export function inspectPemCertificateChainSpec(
     rawInput: string,
   ): PemCertificateChainInspectResult {
@@ -89,19 +96,21 @@
 
     const beginCount = (trimmed.match(/-----BEGIN CERTIFICATE-----/gu) ?? []).length;
     const endCount = (trimmed.match(/-----END CERTIFICATE-----/gu) ?? []).length;
-    if (beginCount !== endCount || beginCount !== blocks.length) {
+    const anyArmorCount = (trimmed.match(/-----BEGIN [A-Z0-9 ]+-----/gu) ?? []).length;
+    if (beginCount !== endCount || beginCount !== blocks.length || anyArmorCount !== blocks.length) {
       return {
         valid: false,
         posture: 'invalid',
         certificateCount: blocks.length,
         totalBase64Bytes: 0,
         containsPrivateKey: false,
-        error: 'Mismatched PEM certificate BEGIN/END armor boundaries.',
+        error: 'Mismatched or unsupported PEM armor boundaries.',
       };
     }
 
     let totalBase64Bytes = 0;
     for (const blk of blocks) {
+      const fullPem = blk[0];
       const body = (blk[1] ?? '').replace(/\s+/gu, '');
       if (body.length < 32 || body.length % 4 !== 0 || !BASE64_CLEAN_RE.test(body)) {
         return {
@@ -114,8 +123,19 @@
             'Malformed Base64 payload inside PEM certificate block (must be >= 32 chars and 4-byte padded).',
         };
       }
-      const pad = body.endsWith('==') ? 2 : body.endsWith('=') ? 1 : 0;
-      totalBase64Bytes += (body.length * 3) / 4 - pad;
+      try {
+        const parsedCert = new X509Certificate(fullPem);
+        totalBase64Bytes += parsedCert.rawData.byteLength;
+      } catch {
+        return {
+          valid: false,
+          posture: 'invalid',
+          certificateCount: blocks.length,
+          totalBase64Bytes,
+          containsPrivateKey: false,
+          error: 'Invalid RFC 5280 ASN.1 DER X.509 certificate structure inside PEM block.',
+        };
+      }
     }
 
     const posture: PemCertificateChainPosture =

@@ -10,6 +10,7 @@ const RETRYABLE_STATUS_CODES = new Set([0, 408, 429, 500, 502, 503, 504]);
 const TERMINAL_OAUTH_CODES = new Set([
   'invalid_grant',
   'invalid_token',
+  'invalid_id_token',
   'session_not_found',
   'refresh_token_not_found',
   'refresh_token_already_used',

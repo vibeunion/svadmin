@@ -255,6 +255,8 @@ export function generateScaffoldSource(options: ScaffoldOptions): string {
 `;
 }
 
+import { parseArgs } from 'node:util';
+
 export function parseScaffoldArgs(argv: readonly string[]): {
   type: ScaffoldTemplateType;
   name: string;
@@ -262,31 +264,72 @@ export function parseScaffoldArgs(argv: readonly string[]): {
   title?: string | undefined;
   out?: string | undefined;
   dryRun: boolean;
+  help?: boolean;
 } {
-  const args = new Map<string, string>();
-  let dryRun = false;
-  for (let i = 0; i < argv.length; i += 1) {
-    const token = argv[i] ?? '';
-    if (token === '--dry-run') {
-      dryRun = true;
-    } else if (token.startsWith('--') && i + 1 < argv.length) {
-      args.set(token.slice(2), argv[i + 1] ?? '');
-      i += 1;
+  // 使用标准 `node:util` `parseArgs` 统一处理 `--flag=value`、`--flag value`、布尔开关与 `--` 分隔符
+  const { values, positionals } = parseArgs({
+    args: [...argv],
+    strict: true,
+    allowPositionals: true,
+    options: {
+      type: { type: 'string', short: 't' },
+      name: { type: 'string', short: 'n' },
+      resource: { type: 'string', short: 'r' },
+      title: { type: 'string' },
+      out: { type: 'string', short: 'o' },
+      'dry-run': { type: 'boolean' },
+      help: { type: 'boolean', short: 'h' },
+    },
+  });
+
+  let resolvedOut: string | undefined = values.out;
+  if (positionals.length > 0 && resolvedOut === undefined && positionals.length === 1) {
+    // 允许通过 `--` 分隔符后传入单个输出路径位置参数
+    resolvedOut = positionals[0];
+  } else if (positionals.length > 0) {
+    throw new Error(`Unexpected positional arguments: ${positionals.join(', ')}`);
+  }
+
+  for (const [optName, optVal] of [
+    ['--type', values.type],
+    ['--name', values.name],
+    ['--resource', values.resource],
+    ['--title', values.title],
+    ['--out', resolvedOut],
+  ] as const) {
+    if (optVal !== undefined && optVal.trim() === '') {
+      throw new Error(`${optName} requires a non-empty value`);
     }
   }
-  const rawType = (args.get('type') ?? 'search-table') as ScaffoldTemplateType;
+
+  const rawType = (values.type ?? 'search-table') as ScaffoldTemplateType;
   if (!VALID_TYPES.includes(rawType)) {
     throw new Error(`Invalid --type "${rawType}". Expected one of: ${VALID_TYPES.join(', ')}`);
   }
-  const resource = args.get('resource') ?? 'items';
-  const name = toPascalCase(args.get('name') ?? `${resource}-${rawType}-page`);
-  const title = args.get('title');
-  const out = args.get('out');
-  return { type: rawType, name, resource, title, out, dryRun };
+  const resource = values.resource ?? 'items';
+  const name = toPascalCase(values.name ?? `${resource}-${rawType}-page`);
+  const title = values.title;
+  const out = resolvedOut;
+  const dryRun = Boolean(values['dry-run']);
+  return {
+    type: rawType,
+    name,
+    resource,
+    title,
+    out,
+    dryRun,
+    ...(values.help ? { help: true } : {}),
+  };
 }
 
 if (import.meta.main) {
   const parsed = parseScaffoldArgs(process.argv.slice(2));
+  if (parsed.help) {
+    process.stdout.write(
+      'Usage: bun scripts/svadmin-scaffold.ts [--type <search-table|step-form|detail|workplace|crud>] [--name <Name>] [--resource <resource>] [--title <Title>] [--out <file.svelte>] [--dry-run]\n',
+    );
+    process.exit(0);
+  }
   const code = generateScaffoldSource(parsed);
   if (parsed.dryRun || !parsed.out) {
     process.stdout.write(code);

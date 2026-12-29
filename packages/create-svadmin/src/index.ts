@@ -142,25 +142,29 @@ function projectDirectoryFromArguments(positional: string[]): string {
   return path.resolve(process.cwd(), positional[0] ?? '.');
 }
 
+import { parseArgs } from 'node:util';
+import cac from 'cac';
+
 function doctorProjectDirectory(args: string[]): string {
-  const unknownOption = args.find((argument) => argument.startsWith('-'));
-  if (unknownOption !== undefined) throw new Error(`Unknown option: ${unknownOption}`);
-  return projectDirectoryFromArguments(args);
+  const { positionals } = parseArgs({
+    args: [...args],
+    strict: true,
+    allowPositionals: true,
+    options: {},
+  });
+  return projectDirectoryFromArguments(positionals);
 }
 
 function parseUpgradeArguments(args: string[]): UpgradeCommandArguments {
-  let write = false;
-  const positional: string[] = [];
-  for (const argument of args) {
-    if (argument === '--write') {
-      write = true;
-    } else if (argument.startsWith('-')) {
-      throw new Error(`Unknown option: ${argument}`);
-    } else {
-      positional.push(argument);
-    }
-  }
-  return { projectDirectory: projectDirectoryFromArguments(positional), write };
+  const { values, positionals } = parseArgs({
+    args: [...args],
+    strict: true,
+    allowPositionals: true,
+    options: {
+      write: { type: 'boolean' },
+    },
+  });
+  return { projectDirectory: projectDirectoryFromArguments(positionals), write: Boolean(values.write) };
 }
 
 function doctorIssueMessage(issue: DoctorIssue): string {
@@ -715,7 +719,25 @@ if (isCliEntrypoint()) {
       });
   };
 
-  if (subcommand === 'eject') {
+  if (subcommand === '--help' || subcommand === '-h' || subcommand === '--version' || subcommand === '-v') {
+    const cli = cac('create-svadmin');
+    cli.usage('[project-directory] [options] | <subcommand> [options]');
+    cli.command('init [dir]', 'Scaffold a new SVAdmin workspace');
+    cli.command('add <kind> <target>', 'Add resource, provider, auth, or block');
+    cli.command('infer', 'Infer resources and typed client from OpenAPI/GraphQL/REST');
+    cli.command('generate', 'Generate resource CRUD contracts and pages').alias('gen');
+    cli.command('mock', 'Start local Simple-REST & GraphQL mock server');
+    cli.command('doctor [dir]', 'Audit project dependencies, CSS entries, and health');
+    cli.command('upgrade [dir]', 'Upgrade SVAdmin dependencies to shipped manifest');
+    cli.command('migrate [dir]', 'Codemod legacy imports and Tailwind v4 entries');
+    cli.command('surface', 'Compile and validate OpenUI / Surface specs');
+    cli.command('vibe <action>', 'Inspect shipped Vibe blueprints or run Vibe MCP');
+    cli.command('mcp', 'Run standalone zero-DataProvider design-system MCP server');
+    cli.command('setup-agent', 'Install IDE MCP config and SVAdmin agent skills');
+    cli.help();
+    cli.version(shippedCliVersion());
+    cli.parse(process.argv, { run: false });
+  } else if (subcommand === 'eject') {
     runCommand(() => ejectCommand(rest));
   } else if (subcommand === 'doctor') {
     runCommand(() => doctor(rest));

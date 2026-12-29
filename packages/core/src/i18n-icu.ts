@@ -1,12 +1,12 @@
-import { getLocaleMetadata } from './locales/meta.js';
-
 /**
- * Lightweight zero-dependency ICU MessageFormat formatter.
- * Supports `{var}`, `{count, plural, offset:N =0 {...} one {...} other {...}}`,
- * `{rank, selectordinal, ...}`, `{key, select, ...}`, `{x, number}`, `{x, currency}`,
- * `{x, date}`, `{x, time}`, `{x, relativeTime}`, `{x, list}`,
- * nested expressions, `#` / `{#}` substitution, and `''` / `'...'` quoting.
+ * 基于 `intl-messageformat` 与有界 `LRUCache` 的 ICU MessageFormat 格式化引擎。
+ * 在保持标准 ICU AST 解析与复数/序数规则的同时，完整兼容 SVAdmin 扩展格式：
+ * `{x, currency}`, `{x, currency, CODE}`, `{x, number, currency/CODE}`,
+ * `{x, relativeTime}`, `{x, list}`, `{#}` 占位以及缺省参数安全回退。
  */
+import { IntlMessageFormat } from 'intl-messageformat';
+import { LRUCache } from 'lru-cache';
+import { getLocaleMetadata } from './locales/meta.js';
 
 export type IcuParamValue = string | number | boolean | Date | readonly string[];
 
@@ -14,24 +14,18 @@ export interface IcuFormatOptions {
   currency?: string;
 }
 
-const pluralRulesCache = new Map<string, Intl.PluralRules>();
-const numberFormatCache = new Map<string, Intl.NumberFormat>();
-const dateTimeFormatCache = new Map<string, Intl.DateTimeFormat>();
-const relativeTimeFormatCache = new Map<string, Intl.RelativeTimeFormat>();
-const listFormatCache = new Map<string, Intl.ListFormat>();
+const DEFAULT_CURRENCY_STYLE = '__svadmin_default_currency';
 
-function getPluralRules(locale: string, type: 'cardinal' | 'ordinal' = 'cardinal'): Intl.PluralRules {
-  const cacheKey = `${locale}::${type}`;
-  let cached = pluralRulesCache.get(cacheKey);
-  if (!cached) {
-    try {
-      cached = new Intl.PluralRules(locale, { type });
-    } catch {
-      cached = new Intl.PluralRules('en', { type });
-    }
-    pluralRulesCache.set(cacheKey, cached);
+const compiledMessageCache = new LRUCache<string, IntlMessageFormat>({ max: 512 });
+const relativeTimeFormatCache = new LRUCache<string, Intl.RelativeTimeFormat>({ max: 128 });
+const listFormatCache = new LRUCache<string, Intl.ListFormat>({ max: 128 });
+
+function resolveSafeLocale(locale: string): string {
+  try {
+    return Intl.getCanonicalLocales(locale)[0] ?? 'en';
+  } catch {
+    return 'en';
   }
-  return cached;
 }
 
 function resolveCurrencyCode(
@@ -48,83 +42,6 @@ function resolveCurrencyCode(
     return paramCurrency.trim().toUpperCase();
   }
   return getLocaleMetadata(locale).currency || 'USD';
-}
-
-function getNumberFormatter(
-  locale: string,
-  style?: string,
-  params?: Record<string, IcuParamValue>,
-  formatOptions?: IcuFormatOptions,
-): Intl.NumberFormat {
-  const normalizedStyle = (style ?? '').trim();
-  let resolvedCurrency: string | undefined;
-  let options: Intl.NumberFormatOptions | undefined;
-
-  if (normalizedStyle === 'integer') {
-    options = { maximumFractionDigits: 0 };
-  } else if (normalizedStyle === 'percent') {
-    options = { style: 'percent' };
-  } else if (normalizedStyle === 'currency') {
-    resolvedCurrency = resolveCurrencyCode(locale, undefined, params, formatOptions);
-    options = { style: 'currency', currency: resolvedCurrency };
-  } else if (normalizedStyle.startsWith('currency/') || normalizedStyle.startsWith('currency:')) {
-    const code = normalizedStyle.slice('currency/'.length).trim();
-    resolvedCurrency = resolveCurrencyCode(locale, code, params, formatOptions);
-    options = { style: 'currency', currency: resolvedCurrency };
-  }
-
-  const cacheKey = `${locale}::${normalizedStyle}::${resolvedCurrency ?? ''}`;
-  let formatter = numberFormatCache.get(cacheKey);
-  if (!formatter) {
-    try {
-      formatter = new Intl.NumberFormat(locale, options);
-    } catch {
-      formatter = new Intl.NumberFormat('en', options);
-    }
-    numberFormatCache.set(cacheKey, formatter);
-  }
-  return formatter;
-}
-
-function formatNumber(
-  locale: string,
-  value: number,
-  style?: string,
-  params?: Record<string, IcuParamValue>,
-  options?: IcuFormatOptions,
-): string {
-  return getNumberFormatter(locale, style, params, options).format(value);
-}
-
-function formatDateOrTime(
-  locale: string,
-  kind: 'date' | 'time',
-  raw: IcuParamValue,
-  style?: string,
-): string {
-  if (typeof raw === 'boolean' || Array.isArray(raw)) return String(raw);
-  const date = raw instanceof Date ? raw : new Date(raw as string | number);
-  if (Number.isNaN(date.getTime())) return String(raw);
-
-  const normalizedStyle = (style ?? '').trim();
-  const validStyles = new Set(['short', 'medium', 'long', 'full']);
-  const resolvedStyle = validStyles.has(normalizedStyle)
-    ? (normalizedStyle as 'short' | 'medium' | 'long' | 'full')
-    : undefined;
-  const cacheKey = `${locale}::${kind}::${resolvedStyle ?? 'default'}`;
-  let formatter = dateTimeFormatCache.get(cacheKey);
-  if (!formatter) {
-    const options: Intl.DateTimeFormatOptions = kind === 'date'
-      ? (resolvedStyle ? { dateStyle: resolvedStyle } : {})
-      : { timeStyle: resolvedStyle ?? 'medium' };
-    try {
-      formatter = new Intl.DateTimeFormat(locale, options);
-    } catch {
-      formatter = new Intl.DateTimeFormat('en', options);
-    }
-    dateTimeFormatCache.set(cacheKey, formatter);
-  }
-  return formatter.format(date);
 }
 
 const VALID_RTF_UNITS = new Set<Intl.RelativeTimeFormatUnit>([
@@ -198,14 +115,11 @@ function formatRelativeTime(locale: string, raw: IcuParamValue, styleSpec?: stri
     resolvedUnit = unit ?? 'day';
   }
 
-  const cacheKey = `${locale}::${style}::${numeric}`;
+  const safeLocale = resolveSafeLocale(locale);
+  const cacheKey = `${safeLocale}::${style}::${numeric}`;
   let formatter = relativeTimeFormatCache.get(cacheKey);
   if (!formatter) {
-    try {
-      formatter = new Intl.RelativeTimeFormat(locale, { style, numeric });
-    } catch {
-      formatter = new Intl.RelativeTimeFormat('en', { style, numeric });
-    }
+    formatter = new Intl.RelativeTimeFormat(safeLocale, { style, numeric });
     relativeTimeFormatCache.set(cacheKey, formatter);
   }
   return formatter.format(value, resolvedUnit);
@@ -236,14 +150,11 @@ function formatList(locale: string, raw: IcuParamValue, styleSpec?: string): str
     }
   }
 
-  const cacheKey = `${locale}::${type}::${style}`;
+  const safeLocale = resolveSafeLocale(locale);
+  const cacheKey = `${safeLocale}::${type}::${style}`;
   let formatter = listFormatCache.get(cacheKey);
   if (!formatter) {
-    try {
-      formatter = new Intl.ListFormat(locale, { type, style });
-    } catch {
-      formatter = new Intl.ListFormat('en', { type, style });
-    }
+    formatter = new Intl.ListFormat(safeLocale, { type, style });
     listFormatCache.set(cacheKey, formatter);
   }
   return formatter.format(items);
@@ -253,7 +164,6 @@ function isIcuSyntaxChar(ch: string | undefined): boolean {
   return ch === '{' || ch === '}' || ch === '#';
 }
 
-/** Find matching closing brace for `{` starting at `openIndex`, respecting ICU apostrophe quoting. */
 function findMatchingBrace(input: string, openIndex: number): number {
   let depth = 0;
   let inQuotes = false;
@@ -270,7 +180,6 @@ function findMatchingBrace(input: string, openIndex: number): number {
       }
       if (isIcuSyntaxChar(input[i + 1])) {
         inQuotes = true;
-        continue;
       }
       continue;
     }
@@ -318,48 +227,53 @@ function splitTopLevelCommas(body: string): string[] {
   return parts;
 }
 
-function parsePluralCases(casesSource: string): { offset: number; cases: Record<string, string> } {
-  let source = casesSource.trimStart();
-  let offset = 0;
-  const offsetMatch = /^offset\s*:\s*(-?\d+(?:\.\d+)?)\s*/.exec(source);
-  if (offsetMatch?.[1]) {
-    const parsed = Number(offsetMatch[1]);
-    if (Number.isFinite(parsed)) offset = parsed;
-    source = source.slice(offsetMatch[0].length);
-  }
-  return { offset, cases: parseIcuCases(source) };
+interface CustomIcuDirective {
+  placeholder: string;
+  key: string;
+  rawExpression: string;
+  kind: 'relativeTime' | 'list';
+  styleSpec: string;
 }
 
-function parseIcuCases(casesSource: string): Record<string, string> {
-  const result: Record<string, string> = {};
-  let index = 0;
-  const len = casesSource.length;
-
-  while (index < len) {
-    while (index < len && /\s/.test(casesSource[index] ?? '')) index += 1;
-    if (index >= len) break;
-
-    const keyStart = index;
-    while (index < len && !/\s|\{/.test(casesSource[index] ?? '')) index += 1;
-    const selector = casesSource.slice(keyStart, index);
-    while (index < len && /\s/.test(casesSource[index] ?? '')) index += 1;
-    if (!selector || casesSource[index] !== '{') break;
-
-    const closeIdx = findMatchingBrace(casesSource, index);
-    if (closeIdx === -1) break;
-    result[selector] = casesSource.slice(index + 1, closeIdx);
-    index = closeIdx + 1;
-  }
-
-  return result;
+interface NormalizedIcuTemplate {
+  icuPattern: string;
+  directives: CustomIcuDirective[];
 }
 
-function evaluatePattern(
+function rewritePluralCaseBodies(
+  casesSource: string,
+  state: { counter: number; directives: CustomIcuDirective[] },
+  inPlural: boolean,
+): string {
+  let out = '';
+  let i = 0;
+  while (i < casesSource.length) {
+    const openIdx = casesSource.indexOf('{', i);
+    if (openIdx === -1) {
+      out += casesSource.slice(i);
+      break;
+    }
+    out += casesSource.slice(i, openIdx);
+    const closeIdx = findMatchingBrace(casesSource, openIdx);
+    if (closeIdx === -1) {
+      out += casesSource.slice(openIdx);
+      break;
+    }
+    const body = casesSource.slice(openIdx + 1, closeIdx);
+    out += `{${normalizeIcuSegment(body, state, inPlural)}}`;
+    i = closeIdx + 1;
+  }
+  return out;
+}
+
+/**
+ * 将 SVAdmin 扩展语法（`{#}`、`currency`、`number, currency/CODE`、`relativeTime`、`list`）
+ * 归一化为标准 `IntlMessageFormat` 语法与预计算占位符。
+ */
+function normalizeIcuSegment(
   template: string,
-  locale: string,
-  params: Record<string, IcuParamValue>,
-  formatOptions?: IcuFormatOptions,
-  poundValue?: string,
+  state: { counter: number; directives: CustomIcuDirective[] },
+  inPlural: boolean,
 ): string {
   let out = '';
   let i = 0;
@@ -367,20 +281,21 @@ function evaluatePattern(
 
   while (i < template.length) {
     const ch = template[i];
-
     if (ch === '\'') {
       if (template[i + 1] === '\'') {
-        out += '\'';
+        out += '\'\'';
         i += 2;
         continue;
       }
       if (inQuotes) {
         inQuotes = false;
+        out += '\'';
         i += 1;
         continue;
       }
       if (isIcuSyntaxChar(template[i + 1])) {
         inQuotes = true;
+        out += '\'';
         i += 1;
         continue;
       }
@@ -389,18 +304,7 @@ function evaluatePattern(
       continue;
     }
 
-    if (inQuotes) {
-      out += ch;
-      i += 1;
-      continue;
-    }
-
-    if (ch === '#' && poundValue !== undefined) {
-      out += poundValue;
-      i += 1;
-      continue;
-    }
-    if (ch !== '{') {
+    if (inQuotes || ch !== '{') {
       out += ch;
       i += 1;
       continue;
@@ -413,127 +317,227 @@ function evaluatePattern(
     }
 
     const inner = template.slice(i + 1, closeIdx);
-    const trimmedInner = inner.trim();
-    if (trimmedInner === '#' && poundValue !== undefined) {
-      out += poundValue;
+    const trimmed = inner.trim();
+    if (trimmed === '#' && inPlural) {
+      out += '#';
       i = closeIdx + 1;
       continue;
     }
 
     const parts = splitTopLevelCommas(inner);
-    const firstPart = parts[0] ?? '';
     if (parts.length === 1) {
-      const key = firstPart.trim();
-      const val = params[key];
-      out += val === undefined ? `{${inner}}` : String(val);
+      out += `{${trimmed}}`;
       i = closeIdx + 1;
       continue;
     }
 
-    const key = firstPart.trim();
+    const key = (parts[0] ?? '').trim();
     const kind = (parts[1] ?? '').trim();
-    const rest = parts[2] ?? '';
+    const rest = (parts[2] ?? '').trim();
 
     if (kind === 'plural' || kind === 'selectordinal') {
-      const { offset, cases } = parsePluralCases(rest);
-      const raw = params[key];
-      if (raw === undefined) {
-        // Preserve `{key}` when parameter is omitted so legacy `.replace('{count}', ...)` callers work seamlessly.
-        const fallbackCase = cases['other'] ?? Object.values(cases)[0] ?? '';
-        out += evaluatePattern(fallbackCase, locale, params, formatOptions, `{${key}}`);
-        i = closeIdx + 1;
-        continue;
-      }
-      const num = typeof raw === 'number' ? raw : Number(raw);
-      const exactKey = `=${num}`;
-      const adjusted = Number.isFinite(num) ? num - offset : 0;
-      const ruleType = kind === 'selectordinal' ? 'ordinal' : 'cardinal';
-      const category = Number.isFinite(num)
-        ? getPluralRules(locale, ruleType).select(adjusted)
-        : 'other';
-      const chosen =
-        cases[exactKey] ?? cases[category] ?? cases['other'] ?? '';
-      const formattedNum = Number.isFinite(num)
-        ? formatNumber(locale, adjusted, undefined, params, formatOptions)
-        : String(raw);
-      out += evaluatePattern(chosen, locale, params, formatOptions, formattedNum);
+      const rewrittenCases = rewritePluralCaseBodies(parts[2] ?? '', state, true);
+      out += `{${key}, ${kind},${rewrittenCases}}`;
       i = closeIdx + 1;
       continue;
     }
 
     if (kind === 'select') {
-      const cases = parseIcuCases(rest);
-      const rawKey = String(params[key] ?? '');
-      const chosen = cases[rawKey] ?? cases['other'] ?? '';
-      out += evaluatePattern(chosen, locale, params, formatOptions, poundValue);
-      i = closeIdx + 1;
-      continue;
-    }
-
-    if (kind === 'number') {
-      const raw = params[key];
-      if (raw === undefined) {
-        out += `{${inner}}`;
-      } else if (typeof raw === 'boolean' || raw instanceof Date || Array.isArray(raw)) {
-        out += String(raw);
-      } else {
-        const num = typeof raw === 'number' ? raw : Number(raw);
-        out += Number.isFinite(num) ? formatNumber(locale, num, rest, params, formatOptions) : String(raw);
-      }
+      const rewrittenCases = rewritePluralCaseBodies(parts[2] ?? '', state, inPlural);
+      out += `{${key}, select,${rewrittenCases}}`;
       i = closeIdx + 1;
       continue;
     }
 
     if (kind === 'currency') {
-      const raw = params[key];
-      if (raw === undefined) {
-        out += `{${inner}}`;
-      } else if (typeof raw === 'boolean' || raw instanceof Date || Array.isArray(raw)) {
-        out += String(raw);
+      const cleanCode = rest.toUpperCase();
+      if (cleanCode && /^[A-Z]{3}$/.test(cleanCode)) {
+        out += `{${key}, number, ::currency/${cleanCode}}`;
       } else {
-        const num = typeof raw === 'number' ? raw : Number(raw);
-        const currencyCode = rest.trim();
-        const style = currencyCode ? `currency/${currencyCode}` : 'currency';
-        out += Number.isFinite(num) ? formatNumber(locale, num, style, params, formatOptions) : String(raw);
+        out += `{${key}, number, ${DEFAULT_CURRENCY_STYLE}}`;
+      }
+      i = closeIdx + 1;
+      continue;
+    }
+
+    if (kind === 'number') {
+      if (rest === 'currency') {
+        out += `{${key}, number, ${DEFAULT_CURRENCY_STYLE}}`;
+      } else if (rest.startsWith('currency/') || rest.startsWith('currency:')) {
+        const cleanCode = rest.slice('currency/'.length).trim().toUpperCase();
+        if (cleanCode && /^[A-Z]{3}$/.test(cleanCode)) {
+          out += `{${key}, number, ::currency/${cleanCode}}`;
+        } else {
+          out += `{${key}, number, ${DEFAULT_CURRENCY_STYLE}}`;
+        }
+      } else if (rest) {
+        out += `{${key}, number, ${rest}}`;
+      } else {
+        out += `{${key}, number}`;
       }
       i = closeIdx + 1;
       continue;
     }
 
     if (kind === 'date' || kind === 'time') {
-      const raw = params[key];
-      out += raw === undefined
-        ? `{${inner}}`
-        : formatDateOrTime(locale, kind, raw, rest);
+      const validStyles = new Set(['short', 'medium', 'long', 'full']);
+      if (rest && validStyles.has(rest)) {
+        out += `{${key}, ${kind}, ${rest}}`;
+      } else if (kind === 'time') {
+        out += `{${key}, time, medium}`;
+      } else {
+        out += `{${key}, date}`;
+      }
       i = closeIdx + 1;
       continue;
     }
 
-    if (kind === 'relativeTime') {
-      const raw = params[key];
-      out += raw === undefined
-        ? `{${inner}}`
-        : formatRelativeTime(locale, raw, rest);
+    if (kind === 'relativeTime' || kind === 'list') {
+      const placeholder = `__svadmin_ext_${state.counter}`;
+      state.counter += 1;
+      state.directives.push({
+        placeholder,
+        key,
+        rawExpression: `{${inner}}`,
+        kind,
+        styleSpec: rest,
+      });
+      out += `{${placeholder}}`;
       i = closeIdx + 1;
       continue;
     }
 
-    if (kind === 'list') {
-      const raw = params[key];
-      out += raw === undefined
-        ? `{${inner}}`
-        : formatList(locale, raw, rest);
-      i = closeIdx + 1;
-      continue;
-    }
-
-    // Fallback for plain placeholder if unrecognized formatter
-    const val = params[key];
-    out += val === undefined ? `{${inner}}` : String(val);
+    // 未识别的格式类型退化为普通变量占位
+    out += `{${key}}`;
     i = closeIdx + 1;
   }
 
   return out;
+}
+
+const normalizedTemplateCache = new LRUCache<string, NormalizedIcuTemplate>({ max: 512 });
+
+function getNormalizedTemplate(template: string): NormalizedIcuTemplate {
+  const cached = normalizedTemplateCache.get(template);
+  if (cached) return cached;
+  const state = { counter: 0, directives: [] as CustomIcuDirective[] };
+  const icuPattern = normalizeIcuSegment(template, state, false);
+  const entry: NormalizedIcuTemplate = { icuPattern, directives: state.directives };
+  normalizedTemplateCache.set(template, entry);
+  return entry;
+}
+
+function getCompiledMessage(
+  icuPattern: string,
+  safeLocale: string,
+  defaultCurrency: string,
+): IntlMessageFormat {
+  const cacheKey = `${safeLocale}::${defaultCurrency}::${icuPattern}`;
+  const cached = compiledMessageCache.get(cacheKey);
+  if (cached) return cached;
+  const compiled = new IntlMessageFormat(
+    icuPattern,
+    safeLocale,
+    {
+      number: {
+        [DEFAULT_CURRENCY_STYLE]: {
+          style: 'currency',
+          currency: defaultCurrency,
+        },
+      },
+    },
+    { ignoreTag: true },
+  );
+  compiledMessageCache.set(cacheKey, compiled);
+  return compiled;
+}
+
+interface IcuAstNodeLike {
+  type: number;
+  value?: string;
+  options?: Record<string, { value: IcuAstNodeLike[] }>;
+}
+
+function renderAstFallbackForMissingPlural(
+  nodes: readonly IcuAstNodeLike[],
+  missingKey: string,
+  values: Record<string, string | number | Date>,
+): string {
+  let out = '';
+  for (const node of nodes) {
+    if (node.type === 0 && typeof node.value === 'string') {
+      out += node.value;
+    } else if (node.type === 7) {
+      out += `{${missingKey}}`;
+    } else if (node.type === 1 && typeof node.value === 'string') {
+      const v = values[node.value];
+      out += v === undefined ? `{${node.value}}` : String(v);
+    }
+  }
+  return out;
+}
+
+function populateValuesFromAst(
+  nodes: readonly IcuAstNodeLike[],
+  rawParams: Record<string, IcuParamValue>,
+  target: Record<string, string | number | Date>,
+  missingPlurals: Set<string>,
+): void {
+  for (const node of nodes) {
+    const key = node.value;
+    if (!key) continue;
+
+    if (node.type === 1) {
+      const raw = rawParams[key];
+      if (!(key in target)) {
+        target[key] = raw === undefined ? `{${key}}` : raw instanceof Date ? raw : String(raw);
+      }
+    } else if (node.type === 2) {
+      const raw = rawParams[key];
+      if (raw === undefined) {
+        target[key] = 0;
+        missingPlurals.add(`__raw__:${key}`);
+      } else {
+        const num = typeof raw === 'number' ? raw : Number(raw);
+        target[key] = Number.isFinite(num) ? num : String(raw);
+      }
+    } else if (node.type === 3 || node.type === 4) {
+      const raw = rawParams[key];
+      if (raw === undefined) {
+        target[key] = new Date(0);
+        missingPlurals.add(`__raw__:${key}`);
+      } else if (raw instanceof Date) {
+        target[key] = Number.isNaN(raw.getTime()) ? String(raw) : raw;
+      } else if (typeof raw === 'number' || typeof raw === 'string') {
+        const parsed = new Date(raw);
+        target[key] = Number.isNaN(parsed.getTime()) ? String(raw) : parsed;
+      } else {
+        target[key] = String(raw);
+      }
+    } else if (node.type === 5) {
+      const raw = rawParams[key];
+      target[key] = raw === undefined ? '' : String(raw);
+      if (node.options) {
+        for (const opt of Object.values(node.options)) {
+          populateValuesFromAst(opt.value, rawParams, target, missingPlurals);
+        }
+      }
+    } else if (node.type === 6) {
+      const raw = rawParams[key];
+      if (raw === undefined) {
+        missingPlurals.add(key);
+        target[key] = 0;
+      } else {
+        const num = typeof raw === 'number' ? raw : Number(raw);
+        target[key] = Number.isFinite(num) ? num : 0;
+      }
+      if (node.options) {
+        for (const opt of Object.values(node.options)) {
+          populateValuesFromAst(opt.value, rawParams, target, missingPlurals);
+        }
+      }
+    }
+  }
 }
 
 /**
@@ -546,5 +550,55 @@ export function formatIcuMessage(
   options?: IcuFormatOptions,
 ): string {
   if (!template.includes('{') && !template.includes('\'')) return template;
-  return evaluatePattern(template, locale, params ?? {}, options);
+
+  const rawParams = params ?? {};
+  const safeLocale = resolveSafeLocale(locale);
+  const defaultCurrency = resolveCurrencyCode(locale, undefined, rawParams, options);
+
+  try {
+    const normalized = getNormalizedTemplate(template);
+    const compiled = getCompiledMessage(normalized.icuPattern, safeLocale, defaultCurrency);
+    const ast = compiled.getAst() as unknown as IcuAstNodeLike[];
+
+    const values: Record<string, string | number | Date> = {};
+    for (const directive of normalized.directives) {
+      const rawVal = rawParams[directive.key];
+      if (rawVal === undefined) {
+        values[directive.placeholder] = directive.rawExpression;
+      } else if (directive.kind === 'relativeTime') {
+        values[directive.placeholder] = formatRelativeTime(locale, rawVal, directive.styleSpec);
+      } else {
+        values[directive.placeholder] = formatList(locale, rawVal, directive.styleSpec);
+      }
+    }
+
+    const missingSpecial = new Set<string>();
+    populateValuesFromAst(ast, rawParams, values, missingSpecial);
+
+    // 若调用方省略了顶层 plural 参数（例如旧式 `t(key).replace('{count}', ...)`），保留 `{key}` 占位。
+    if (missingSpecial.size > 0 && ast.length === 1 && ast[0]?.type === 6 && ast[0].value && missingSpecial.has(ast[0].value)) {
+      const otherNodes = ast[0].options?.['other']?.value
+        ?? Object.values(ast[0].options ?? {})[0]?.value
+        ?? [];
+      return renderAstFallbackForMissingPlural(otherNodes, ast[0].value, values);
+    }
+
+    // 若带类型参数（number/date/time）缺失，原样保留 `{...}` 表达式。
+    if ([...missingSpecial].some((item) => item.startsWith('__raw__:'))) {
+      return template.replace(/\{([^{}]+)\}/g, (full, inner: string) => {
+        const key = (splitTopLevelCommas(inner)[0] ?? '').trim();
+        const val = rawParams[key];
+        return val === undefined ? full : formatIcuMessage(full, locale, rawParams, options);
+      });
+    }
+
+    const formatted = compiled.format(values);
+    return Array.isArray(formatted) ? formatted.map((part) => String(part)).join('') : String(formatted);
+  } catch {
+    // 非法或未闭合花括号文本安全降级为简单参数替换，防止异常中断页面渲染。
+    return template.replace(/\{([A-Za-z0-9_]+)\}/g, (full, key: string) => {
+      const val = rawParams[key];
+      return val === undefined ? full : String(val);
+    });
+  }
 }

@@ -1,4 +1,6 @@
 <script module lang="ts">
+  import { countrySpecs, electronicFormatIBAN, isValidIBAN } from 'ibantools';
+
   export type IbanValidationPosture =
     | 'mod97-verified'
     | 'country-length-mismatch'
@@ -39,40 +41,6 @@
       },
     ];
 
-  const IBAN_COUNTRY_LENGTHS: Readonly<Record<string, number>> = {
-    AE: 23,
-    AT: 20,
-    BE: 16,
-    BR: 29,
-    CH: 21,
-    CZ: 24,
-    DE: 22,
-    DK: 18,
-    EE: 20,
-    ES: 24,
-    FI: 18,
-    FR: 27,
-    GB: 22,
-    GR: 27,
-    HR: 21,
-    HU: 28,
-    IE: 22,
-    IT: 27,
-    LT: 20,
-    LU: 20,
-    LV: 21,
-    NL: 18,
-    NO: 15,
-    PL: 28,
-    PT: 25,
-    QA: 29,
-    RO: 24,
-    SA: 24,
-    SE: 24,
-    SG: 22,
-    TR: 26,
-  };
-
   function computeIso7064Mod97(compact: string): number {
     const rearranged = compact.slice(4) + compact.slice(0, 4);
     let remainder = 0;
@@ -81,7 +49,7 @@
       if (code >= 48 && code <= 57) {
         remainder = (remainder * 10 + (code - 48)) % 97;
       } else {
-        const val = code - 55; // 'A' (65) -> 10 .. 'Z' (90) -> 35
+        const val = code - 55;
         remainder = (remainder * 100 + val) % 97;
       }
     }
@@ -96,10 +64,15 @@
     return groups.join(' ');
   }
 
+  /**
+   * 基于 `ibantools`（`countrySpecs` / `electronicFormatIBAN` / `isValidIBAN`）覆盖全部 ~88 个 SWIFT ISO 13616 注册国家/地区，
+   * 校验国家代码注册表、定长位数、国家专属 BBAN 正则/校验位以及 ISO 7064 Mod-97-10 余数。
+   */
   export function validateIbanAccountSpec(
     rawInput: string,
   ): IbanAccountValidationResult {
-    const compact = rawInput.replace(/[\s-]+/gu, '').toUpperCase();
+    const normalizedInput = rawInput.replace(/-/gu, ' ');
+    const compact = (electronicFormatIBAN(normalizedInput) ?? rawInput.replace(/[\s-]+/gu, '')).toUpperCase();
     if (!compact || compact.length < 15 || compact.length > 34) {
       return {
         valid: false,
@@ -120,8 +93,22 @@
     const countryCode = compact.slice(0, 2);
     const checkDigits = compact.slice(2, 4);
     const bban = compact.slice(4);
-    const expectedLen = IBAN_COUNTRY_LENGTHS[countryCode];
-    if (expectedLen !== undefined && compact.length !== expectedLen) {
+    const spec = Object.hasOwn(countrySpecs, countryCode) ? countrySpecs[countryCode] : undefined;
+
+    if (!spec || typeof spec.chars !== 'number') {
+      return {
+        valid: false,
+        posture: 'invalid',
+        compactIban: compact,
+        formattedIban: formatIbanGroups(compact),
+        countryCode,
+        checkDigits,
+        bban,
+        error: `Country "${countryCode}" is not a registered SWIFT ISO 13616 IBAN country.`,
+      };
+    }
+
+    if (compact.length !== spec.chars) {
       return {
         valid: false,
         posture: 'country-length-mismatch',
@@ -130,22 +117,35 @@
         countryCode,
         checkDigits,
         bban,
-        error: `Country "${countryCode}" requires ${expectedLen} IBAN characters (got ${compact.length}).`,
+        error: `Country "${countryCode}" requires ${spec.chars} IBAN characters (got ${compact.length}).`,
       };
     }
 
-    const remainder = computeIso7064Mod97(compact);
-    if (remainder !== 1) {
+    if (!isValidIBAN(compact)) {
+      const remainder = computeIso7064Mod97(compact);
+      if (remainder !== 1) {
+        return {
+          valid: false,
+          posture: 'checksum-failed',
+          compactIban: compact,
+          formattedIban: formatIbanGroups(compact),
+          countryCode,
+          checkDigits,
+          bban,
+          mod97Remainder: remainder,
+          error: `ISO 7064 Mod-97-10 checksum failed (remainder=${remainder}, expected 1).`,
+        };
+      }
       return {
         valid: false,
-        posture: 'checksum-failed',
+        posture: 'invalid',
         compactIban: compact,
         formattedIban: formatIbanGroups(compact),
         countryCode,
         checkDigits,
         bban,
         mod97Remainder: remainder,
-        error: `ISO 7064 Mod-97-10 checksum failed (remainder=${remainder}, expected 1).`,
+        error: `Country "${countryCode}" BBAN structure or national check-digit validation failed.`,
       };
     }
 

@@ -57,6 +57,7 @@ interface StorageKeys {
   tokens: string;
   pkceVerifier: string;
   state: string;
+  nonce: string;
 }
 
 type RefreshRaceResolution =
@@ -71,9 +72,10 @@ export interface SessionManager {
   clearSession: () => void;
   beginAuthAttempt: () => void;
   beginSignOut: () => void;
-  setLoginState: (verifier: string, state: string) => void;
+  setLoginState: (verifier: string, state: string, nonce?: string) => void;
   getPKCEVerifier: () => string | null;
   getLoginState: () => string | null;
+  getLoginNonce: () => string | null;
   clearLoginState: (expectedState?: string) => void;
   runAuthMutation: <T>(operation: () => Promise<T>) => Promise<T>;
   refreshSession: () => Promise<SSOSession | null>;
@@ -87,6 +89,7 @@ function createStorageKeys(storageKey: string): StorageKeys {
     tokens: `${storageKey}_tokens`,
     pkceVerifier: `${storageKey}_pkce_verifier`,
     state: `${storageKey}_state`,
+    nonce: `${storageKey}_nonce`,
   };
 }
 
@@ -369,7 +372,7 @@ export function createSessionManager(options: SessionManagerOptions): SessionMan
   }
 
   function clearSession(): void {
-    const failures = [keys.tokens, keys.pkceVerifier, keys.state]
+    const failures = [keys.tokens, keys.pkceVerifier, keys.state, keys.nonce]
       .map((key) => clearStorageValue(options.storage, key));
     const persistenceFailure = failures.find((error) => error !== null);
     authGeneration += 1;
@@ -438,9 +441,14 @@ export function createSessionManager(options: SessionManagerOptions): SessionMan
     return { changed: true, session: currentSession };
   }
 
-  function setLoginState(verifier: string, state: string): void {
+  function setLoginState(verifier: string, state: string, nonce?: string): void {
     options.storage.setItem(keys.pkceVerifier, verifier);
     options.storage.setItem(keys.state, state);
+    if (nonce !== undefined) {
+      options.storage.setItem(keys.nonce, nonce);
+    } else {
+      options.storage.removeItem(keys.nonce);
+    }
     authGeneration += 1;
   }
 
@@ -460,6 +468,7 @@ export function createSessionManager(options: SessionManagerOptions): SessionMan
     }
     options.storage.removeItem(keys.pkceVerifier);
     options.storage.removeItem(keys.state);
+    options.storage.removeItem(keys.nonce);
   }
 
   async function runWithLock<T>(
@@ -695,6 +704,7 @@ export function createSessionManager(options: SessionManagerOptions): SessionMan
     setLoginState,
     getPKCEVerifier: () => options.storage.getItem(keys.pkceVerifier),
     getLoginState: () => options.storage.getItem(keys.state),
+    getLoginNonce: () => options.storage.getItem(keys.nonce),
     clearLoginState,
     runAuthMutation,
     refreshSession,

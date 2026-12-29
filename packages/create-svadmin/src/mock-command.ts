@@ -458,44 +458,35 @@ export async function createMockServer(options: MockServerOptions = {}): Promise
   };
 }
 
+import { parseArgs } from 'node:util';
+
 export function parseMockArguments(args: string[]): MockServerOptions {
-  const options: MockServerOptions = {};
-  for (let i = 0; i < args.length; i += 1) {
-    const arg = args[i];
-    if (arg === '--port' || arg === '-p') {
-      const next = Number(args[++i]);
-      if (!Number.isInteger(next) || next < 0) throw new Error('Invalid --port value');
-      options.port = next;
-    } else if (arg === '--schema' || arg === '-s') {
-      const next = args[++i];
-      if (!next) throw new Error('--schema requires a file path');
-      options.schemaPath = next;
-    } else if (arg === '--prefix') {
-      const next = args[++i];
-      if (!next) throw new Error('--prefix requires a path prefix');
-      options.prefix = next;
-    } else if (arg === '--delay') {
-      const next = Number(args[++i]);
-      if (!Number.isFinite(next) || next < 0) throw new Error('Invalid --delay value');
-      options.delay = next;
-    } else if (arg === '--error-rate') {
-      const next = Number(args[++i]);
-      if (!Number.isFinite(next) || next < 0 || next > 1) throw new Error('Invalid --error-rate value (0..1)');
-      options.errorRate = next;
-    } else if (arg === '--seed') {
-      const next = Number(args[++i]);
-      if (!Number.isFinite(next)) throw new Error('Invalid --seed value');
-      options.seed = next;
-    } else if (arg === '--persist') {
-      const next = args[++i];
-      if (!next) throw new Error('--persist requires a file path');
-      options.persistPath = next;
-    } else if (arg === '--watch' || arg === '-w') {
-      options.watch = true;
-    } else if (arg === '--envelope') {
-      options.envelope = true;
-    } else if (arg === '--help' || arg === '-h') {
-      console.log(`
+  let values: Record<string, string | boolean | undefined>;
+  try {
+    const parsed = parseArgs({
+      args: [...args],
+      strict: true,
+      allowPositionals: true,
+      options: {
+        port: { type: 'string', short: 'p' },
+        schema: { type: 'string', short: 's' },
+        prefix: { type: 'string' },
+        delay: { type: 'string' },
+        'error-rate': { type: 'string' },
+        seed: { type: 'string' },
+        persist: { type: 'string' },
+        watch: { type: 'boolean', short: 'w' },
+        envelope: { type: 'boolean' },
+        help: { type: 'boolean', short: 'h' },
+      },
+    });
+    values = parsed.values as Record<string, string | boolean | undefined>;
+  } catch (error: unknown) {
+    throw new Error(error instanceof Error ? error.message : String(error));
+  }
+
+  if (values['help']) {
+    console.log(`
 ${pc.bold('svadmin mock')} — Start a local Simple-REST mock API server from svadmin.schema.json.
 
 ${pc.bold('OPTIONS:')}
@@ -508,11 +499,46 @@ ${pc.bold('OPTIONS:')}
       --persist <path>      Persist mock mutations to JSON file
   -w, --watch               Watch svadmin.schema.json and mock/*.ts for changes
 `);
-      process.exit(0);
-    } else if (arg?.startsWith('-')) {
-      throw new Error(`Unknown option: ${arg}`);
-    }
+    process.exit(0);
   }
+
+  const options: MockServerOptions = {};
+  if (typeof values['port'] === 'string') {
+    const next = Number(values['port']);
+    if (!Number.isInteger(next) || next < 0) throw new Error('Invalid --port value');
+    options.port = next;
+  }
+  if (typeof values['schema'] === 'string') {
+    if (!values['schema']) throw new Error('--schema requires a file path');
+    options.schemaPath = values['schema'];
+  }
+  if (typeof values['prefix'] === 'string') {
+    if (!values['prefix']) throw new Error('--prefix requires a path prefix');
+    options.prefix = values['prefix'];
+  }
+  if (typeof values['delay'] === 'string') {
+    const next = Number(values['delay']);
+    if (!Number.isFinite(next) || next < 0) throw new Error('Invalid --delay value');
+    options.delay = next;
+  }
+  if (typeof values['error-rate'] === 'string') {
+    const next = Number(values['error-rate']);
+    if (!Number.isFinite(next) || next < 0 || next > 1) {
+      throw new Error('Invalid --error-rate value (0..1)');
+    }
+    options.errorRate = next;
+  }
+  if (typeof values['seed'] === 'string') {
+    const next = Number(values['seed']);
+    if (!Number.isFinite(next)) throw new Error('Invalid --seed value');
+    options.seed = next;
+  }
+  if (typeof values['persist'] === 'string') {
+    if (!values['persist']) throw new Error('--persist requires a file path');
+    options.persistPath = values['persist'];
+  }
+  if (values['watch'] === true) options.watch = true;
+  if (values['envelope'] === true) options.envelope = true;
   return options;
 }
 

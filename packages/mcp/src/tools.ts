@@ -33,8 +33,8 @@ export function generateMCPTools(options: MCPServerOptions): MCPTool[] {
       type: 'object',
       properties: {
         resource: buildResourceParam(resources),
-        page: { type: 'number', description: 'Page number (1-indexed)', default: 1 },
-        pageSize: { type: 'number', description: 'Number of records per page', default: 10 },
+        page: { type: 'number', description: 'Page number (1-indexed)', default: 1, minimum: 1 },
+        pageSize: { type: 'number', description: 'Number of records per page (1..1000)', default: 10, minimum: 1, maximum: 1000 },
         sortField: { type: 'string', description: 'Field to sort by' },
         sortOrder: { type: 'string', description: 'Sort direction', enum: ['asc', 'desc'] },
         filters: { type: 'string', description: 'JSON-encoded filter array: [{"field":"status","operator":"eq","value":"active"}]' },

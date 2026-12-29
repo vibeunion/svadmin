@@ -236,11 +236,84 @@ export async function recoverUnpublishedRelease({
   };
 }
 
+import { parseArgs } from 'node:util';
+
+export interface RecoverReleaseCliArguments {
+  dispatch: boolean;
+  maxHistoryDepth?: number;
+  lookupConcurrency?: number;
+  repo: string;
+  ref: string;
+  help: boolean;
+}
+
+/**
+ * 使用 `node:util` `parseArgs` 统一解析发布补偿脚本参数（支持 `--flag=value`、`--flag value`、布尔标志与 `--` 分隔符）。
+ */
+export function parseRecoverReleaseArgs(argv: readonly string[]): RecoverReleaseCliArguments {
+  const { values, positionals } = parseArgs({
+    args: [...argv],
+    strict: true,
+    allowPositionals: true,
+    options: {
+      dispatch: { type: 'boolean' },
+      'max-history-depth': { type: 'string' },
+      concurrency: { type: 'string' },
+      repo: { type: 'string' },
+      ref: { type: 'string' },
+      help: { type: 'boolean', short: 'h' },
+    },
+  });
+
+  if (positionals.length > 0) {
+    throw new Error(`Unexpected positional arguments: ${positionals.join(', ')}`);
+  }
+
+  let maxHistoryDepth: number | undefined;
+  if (values['max-history-depth'] !== undefined) {
+    const parsedDepth = Number(values['max-history-depth']);
+    if (!Number.isSafeInteger(parsedDepth) || parsedDepth < 1) {
+      throw new Error(`Invalid --max-history-depth "${values['max-history-depth']}" (expected positive integer)`);
+    }
+    maxHistoryDepth = parsedDepth;
+  }
+
+  let lookupConcurrency: number | undefined;
+  if (values.concurrency !== undefined) {
+    const parsedConcurrency = Number(values.concurrency);
+    if (!Number.isSafeInteger(parsedConcurrency) || parsedConcurrency < 1) {
+      throw new Error(`Invalid --concurrency "${values.concurrency}" (expected positive integer)`);
+    }
+    lookupConcurrency = parsedConcurrency;
+  }
+
+  const repo = values.repo?.trim() || 'vibeunion/svadmin';
+  const ref = values.ref?.trim() || 'main';
+
+  return {
+    dispatch: Boolean(values.dispatch),
+    ...(maxHistoryDepth !== undefined ? { maxHistoryDepth } : {}),
+    ...(lookupConcurrency !== undefined ? { lookupConcurrency } : {}),
+    repo,
+    ref,
+    help: Boolean(values.help),
+  };
+}
+
 if (import.meta.main) {
   const repositoryRoot = resolve(import.meta.dir, '..');
-  const args = process.argv.slice(2);
-  const shouldDispatch = args.includes('--dispatch');
-  const result = await recoverUnpublishedRelease({ repositoryRoot });
+  const cliArgs = parseRecoverReleaseArgs(process.argv.slice(2));
+  if (cliArgs.help) {
+    console.info(
+      'Usage: bun scripts/recover-unpublished-release.ts [--dispatch] [--max-history-depth <n>] [--concurrency <n>] [--repo <owner/repo>] [--ref <branch>]',
+    );
+    process.exit(0);
+  }
+  const result = await recoverUnpublishedRelease({
+    repositoryRoot,
+    ...(cliArgs.maxHistoryDepth !== undefined ? { maxHistoryDepth: cliArgs.maxHistoryDepth } : {}),
+    ...(cliArgs.lookupConcurrency !== undefined ? { lookupConcurrency: cliArgs.lookupConcurrency } : {}),
+  });
   if (!result.shouldRecover || !result.releaseSha) {
     console.info(
       result.releaseSha
@@ -263,8 +336,13 @@ if (import.meta.main) {
     );
   }
 
-  if (shouldDispatch) {
-    const ghArgs = buildGhWorkflowDispatchArgs(result.releaseSha, result.releaseManifest);
+  if (cliArgs.dispatch) {
+    const ghArgs = buildGhWorkflowDispatchArgs(
+      result.releaseSha,
+      result.releaseManifest,
+      cliArgs.repo,
+      cliArgs.ref,
+    );
     execFileSync('gh', ghArgs, { cwd: repositoryRoot, stdio: 'inherit' });
     console.info(`Dispatched ci.yml publish run for ${result.releaseSha}.`);
   }

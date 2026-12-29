@@ -16,7 +16,12 @@ export function completeJsxTags(source: string): string {
 
   while (index < source.length) {
     if (source[index] === '{') {
-      index = skipExpression(source, index);
+      const nextIndex = skipExpression(source, index);
+      if (nextIndex < 0) {
+        visibleEnd = index;
+        break;
+      }
+      index = nextIndex;
       continue;
     }
     if (source[index] !== '<') {
@@ -47,6 +52,11 @@ function scanTag(source: string, start: number): ScannedTag | null {
       else if (character === quote) quote = '';
     } else if (character === '"' || character === "'") {
       quote = character;
+    } else if (character === '{') {
+      const nextExpr = skipExpression(source, index);
+      if (nextExpr < 0) return null;
+      index = nextExpr;
+      continue;
     } else if (character === '>') {
       return describeTag(source.slice(start, index + 1), index + 1);
     }
@@ -86,7 +96,7 @@ function skipExpression(source: string, start: number): number {
     if (quote) {
       if (character === '\\') index += 1;
       else if (character === quote) quote = '';
-    } else if (character === '"' || character === "'") {
+    } else if (character === '"' || character === "'" || character === '`') {
       quote = character;
     } else if (character === '{') {
       depth += 1;
@@ -96,7 +106,7 @@ function skipExpression(source: string, start: number): number {
     }
     index += 1;
   }
-  return source.length;
+  return -1;
 }
 
 export function validateJsx(source: string): Error | null {
@@ -104,7 +114,9 @@ export function validateJsx(source: string): Error | null {
   let index = 0;
   while (index < source.length) {
     if (source[index] === '{') {
-      index = skipExpression(source, index);
+      const nextIndex = skipExpression(source, index);
+      if (nextIndex < 0) return new Error('JSX contains an unclosed expression');
+      index = nextIndex;
       continue;
     }
     if (source[index] !== '<') {

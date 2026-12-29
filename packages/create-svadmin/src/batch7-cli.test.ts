@@ -72,7 +72,7 @@ items:
     expect(service['timeout']).toBe(30);
     expect(service['retries']).toBe(2);
     expect(service['name']).toBe('billing');
-    expect(service['notes']).toBe('Line one\nLine two');
+    expect(service['notes']).toBe('Line one\nLine two\n');
     expect(service['summary']).toBe('Folded paragraph');
     const items = doc['items'] as Array<Record<string, unknown>>;
     expect(items[0]?.['retries']).toBe(2);

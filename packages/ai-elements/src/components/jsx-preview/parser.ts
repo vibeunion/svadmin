@@ -1,9 +1,12 @@
-import type { TObject } from 'typebox';
+import { Parser, type Node as AcornNode } from 'acorn';
+import jsx from 'acorn-jsx';
 import type { Component, Snippet } from 'svelte';
+import type { TObject } from 'typebox';
 import {
   decodeGeneratedObjectProps,
   type GeneratedComponentSchemaProps,
 } from '../../generated-components.js';
+import { completeJsxTags } from './completeJsxTags.js';
 
 export interface JSXPreviewComponentProps {
   children?: Snippet;
@@ -64,6 +67,8 @@ interface ParsedAttribute {
 export interface JSXPreviewParserOptions {
   bindings?: JSXPreviewBindings;
   components?: JSXPreviewComponents;
+  /** 流式模式下在交给 Acorn-JSX 解析前自动补齐未闭合标签与未完结属性/表达式。 */
+  isStreaming?: boolean;
 }
 
 const INTRINSIC_TAGS = new Set<keyof HTMLElementTagNameMap>([
@@ -95,9 +100,7 @@ const NEUTRALIZED_FORM_ATTRIBUTE_NAMES = new Set([
   'for', 'htmlfor',
 ]);
 
-const URL_ATTRIBUTE_NAMES = new Set([
-  'action', 'cite', 'href', 'poster', 'src',
-]);
+const URL_ATTRIBUTE_NAMES = new Set(['action', 'cite', 'href', 'poster', 'src']);
 
 const ATTRIBUTE_ALIASES: Record<string, string> = {
   autoComplete: 'autocomplete',
@@ -127,8 +130,20 @@ const ALLOWED_EVENTS = new Set([
 ]);
 
 const FORBIDDEN_PATH_PARTS = new Set(['__proto__', 'constructor', 'prototype']);
-const NAME_PATTERN = /[A-Za-z_$][A-Za-z0-9_$.-]*/y;
-const ATTRIBUTE_PATTERN = /[A-Za-z_$][A-Za-z0-9_$:.-]*/y;
+const MAX_AST_DEPTH = 64;
+
+let cachedAcornJsxParser: typeof Parser | null = null;
+
+function getAcornJsxParser(): typeof Parser {
+  if (cachedAcornJsxParser === null) {
+    cachedAcornJsxParser = Parser.extend(jsx());
+  }
+  return cachedAcornJsxParser;
+}
+
+interface EstreeNode extends AcornNode {
+  readonly [key: string]: unknown;
+}
 
 export function defineJSXPreviewComponent<const Schema extends TObject>(
   definition: JSXPreviewSvelteComponentDefinition<Schema>,
@@ -142,16 +157,109 @@ export function defineJSXPreviewSnippet<const Schema extends TObject>(
   return definition;
 }
 
+/**
+ * 将 HTML 风格未自闭合的 void 标签（如 `<br>`、`<input type="text">`）归一化为 `<br />`，
+ * 以便标准 `acorn-jsx` 解析器在非自闭合 HTML void 元素上保持与浏览器一致的容错行为。
+ */
+function normalizeBareVoidTags(input: string): string {
+  let out = '';
+  let i = 0;
+  while (i < input.length) {
+    const ch = input[i];
+    if (ch === '{') {
+      const exprEnd = skipBalancedBraces(input, i);
+      out += input.slice(i, exprEnd);
+      i = exprEnd;
+      continue;
+    }
+    if (ch !== '<' || input[i + 1] === '/' || input[i + 1] === '!' || input[i + 1] === '>') {
+      out += ch;
+      i += 1;
+      continue;
+    }
+    const nameMatch = /^<\s*([A-Za-z][A-Za-z0-9_$.-]*)/u.exec(input.slice(i));
+    if (!nameMatch) {
+      out += ch;
+      i += 1;
+      continue;
+    }
+    const tagName = (nameMatch[1] ?? '').toLowerCase();
+    const tagEnd = findTagCloseIndex(input, i + 1);
+    if (tagEnd < 0) {
+      out += input.slice(i);
+      break;
+    }
+    const rawTag = input.slice(i, tagEnd + 1);
+    if (VOID_TAGS.has(tagName) && !/\/\s*>$/u.test(rawTag)) {
+      const afterTag = input.slice(tagEnd + 1);
+      const hasExplicitClose = new RegExp(`^\\s*<\\/\\s*${tagName}\\s*>`, 'iu').test(afterTag);
+      if (!hasExplicitClose) {
+        out += `${rawTag.slice(0, -1)} />`;
+        i = tagEnd + 1;
+        continue;
+      }
+    }
+    out += rawTag;
+    i = tagEnd + 1;
+  }
+  return out;
+}
+
+function skipBalancedBraces(input: string, start: number): number {
+  let i = start + 1;
+  let depth = 0;
+  let quote = '';
+  while (i < input.length) {
+    const c = input[i] ?? '';
+    if (quote) {
+      if (c === '\\') i += 1;
+      else if (c === quote) quote = '';
+    } else if (c === '"' || c === "'" || c === '`') {
+      quote = c;
+    } else if (c === '{') {
+      depth += 1;
+    } else if (c === '}') {
+      if (depth === 0) return i + 1;
+      depth -= 1;
+    }
+    i += 1;
+  }
+  return input.length;
+}
+
+function findTagCloseIndex(input: string, start: number): number {
+  let i = start;
+  let quote = '';
+  while (i < input.length) {
+    const c = input[i] ?? '';
+    if (quote) {
+      if (c === '\\') i += 1;
+      else if (c === quote) quote = '';
+    } else if (c === '"' || c === "'") {
+      quote = c;
+    } else if (c === '{') {
+      i = skipBalancedBraces(input, i);
+      continue;
+    } else if (c === '>') {
+      return i;
+    }
+    i += 1;
+  }
+  return -1;
+}
+
 export function parseJSXPreview(
   source: string,
   options: JSXPreviewParserOptions = {},
 ): JSXPreviewParseResult {
   try {
+    const effectiveSource = options.isStreaming ? completeJsxTags(source) : source;
     return {
       ok: true,
-      nodes: new JSXParser(source, {
+      nodes: new JSXParser(effectiveSource, {
         bindings: options.bindings ?? {},
         components: options.components ?? {},
+        isStreaming: options.isStreaming ?? false,
       }).parse(),
     };
   } catch (error) {
@@ -162,150 +270,105 @@ export function parseJSXPreview(
   }
 }
 
-class JSXParser {
-  private index = 0;
-
+/**
+ * 基于 `acorn` + `acorn-jsx` 的零执行（Zero-Eval）JSX 预览 AST 解析器。
+ */
+export class JSXParser {
   constructor(
     private readonly source: string,
     private readonly options: Required<JSXPreviewParserOptions>,
   ) {}
 
   parse(): JSXPreviewNode[] {
-    const nodes = this.parseChildren();
-    if (this.index !== this.source.length) this.fail('Unexpected trailing JSX');
-    return nodes;
+    if (this.source.length === 0) return [];
+    const normalized = normalizeBareVoidTags(this.source);
+    const wrapped = `<>${normalized}</>`;
+    const AcornJsx = getAcornJsxParser();
+    const rootExpr = AcornJsx.parseExpressionAt(wrapped, 0, {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+    }) as EstreeNode;
+
+    if (rootExpr.type !== 'JSXFragment' || rootExpr.end !== wrapped.length) {
+      throw new Error('Unexpected trailing JSX');
+    }
+
+    return this.convertChildren((rootExpr['children'] as readonly EstreeNode[] | undefined) ?? [], 0);
   }
 
-  private parseChildren(closingName?: string): JSXPreviewNode[] {
+  private convertChildren(children: readonly EstreeNode[], depth: number): JSXPreviewNode[] {
+    if (depth > MAX_AST_DEPTH) throw new Error('JSX nesting depth exceeded limit');
     const nodes: JSXPreviewNode[] = [];
 
-    while (this.index < this.source.length) {
-      if (closingName !== undefined && this.isClosingTag(closingName)) break;
-      if (this.source.startsWith('</', this.index)) this.fail('Unexpected closing tag');
-
-      const character = this.source[this.index];
-      if (character === '<') {
-        nodes.push(...this.parseElement());
-      } else if (character === '{') {
-        this.appendExpressionChildren(nodes, this.parseExpressionContainer());
-      } else {
-        const text = this.parseText();
-        if (text) nodes.push({ type: 'text', value: text });
+    for (const child of children) {
+      if (child.type === 'JSXText') {
+        const text = typeof child['value'] === 'string' ? child['value'] : '';
+        if (text.length > 0) {
+          nodes.push({ type: 'text', value: text });
+        }
+        continue;
       }
+      if (child.type === 'JSXFragment') {
+        const inner = (child['children'] as readonly EstreeNode[] | undefined) ?? [];
+        nodes.push(...this.convertChildren(inner, depth + 1));
+        continue;
+      }
+      if (child.type === 'JSXElement') {
+        nodes.push(this.convertElement(child, depth + 1));
+        continue;
+      }
+      if (child.type === 'JSXExpressionContainer') {
+        const expr = child['expression'] as EstreeNode | undefined;
+        if (!expr || expr.type === 'JSXEmptyExpression') continue;
+        const evaluated = evaluateEstreeExpression(expr, this.options.bindings, depth + 1);
+        this.appendExpressionChildren(nodes, evaluated);
+        continue;
+      }
+      throw new Error(`Unsupported JSX child node: ${child.type}`);
     }
 
     return nodes;
   }
 
-  private parseElement(): JSXPreviewNode[] {
-    if (this.source.startsWith('<>', this.index)) {
-      this.index += 2;
-      const children = this.parseChildren('');
-      this.consume('</>');
-      return children;
-    }
-
-    this.consume('<');
-    const name = this.readName(NAME_PATTERN, 'element name');
+  private convertElement(elementNode: EstreeNode, depth: number): JSXPreviewElementNode {
+    const opening = elementNode['openingElement'] as EstreeNode;
+    const name = readJsxElementName(opening['name'] as EstreeNode);
     const target = this.resolveTarget(name);
-    const attributes: ParsedAttribute[] = [];
-    let selfClosing = false;
+    const rawAttributes = (opening['attributes'] as readonly EstreeNode[] | undefined) ?? [];
+    const parsedAttributes: ParsedAttribute[] = [];
 
-    while (this.index < this.source.length) {
-      this.skipWhitespace();
-      if (this.source.startsWith('/>', this.index)) {
-        this.index += 2;
-        selfClosing = true;
-        break;
+    for (const attrNode of rawAttributes) {
+      if (attrNode.type === 'JSXSpreadAttribute') {
+        throw new Error('JSX spread attributes are not supported');
       }
-      if (this.source[this.index] === '>') {
-        this.index += 1;
-        break;
+      if (attrNode.type !== 'JSXAttribute') {
+        throw new Error(`Unsupported JSX attribute node: ${attrNode.type}`);
       }
-      if (this.source.startsWith('{...', this.index)) {
-        this.fail('JSX spread attributes are not supported');
-      }
-      attributes.push(this.parseAttribute());
-    }
-
-    if (this.index > this.source.length) this.fail(`Unclosed opening tag: ${name}`);
-    const props = decodeTargetProps(target, sanitizeProps(target, attributes));
-    const intrinsicVoid = target.type === 'intrinsic' && VOID_TAGS.has(target.tag);
-
-    if (selfClosing || intrinsicVoid) {
-      return [{ type: 'element', name, target, props, children: [] }];
-    }
-
-    const children = this.parseChildren(name);
-    if (!this.isClosingTag(name)) this.fail(`Unclosed JSX tag: ${name}`);
-    this.consume(`</${name}`);
-    this.skipWhitespace();
-    this.consume('>');
-    return [{ type: 'element', name, target, props, children }];
-  }
-
-  private parseAttribute(): ParsedAttribute {
-    const name = this.readName(ATTRIBUTE_PATTERN, 'attribute name');
-    this.skipWhitespace();
-    if (this.source[this.index] !== '=') return { name, value: true, expression: false };
-
-    this.index += 1;
-    this.skipWhitespace();
-    const quote = this.source[this.index];
-    if (quote === '"' || quote === "'") {
-      this.index += 1;
-      const start = this.index;
-      while (this.index < this.source.length && this.source[this.index] !== quote) this.index += 1;
-      if (this.index >= this.source.length) this.fail(`Unclosed quoted attribute: ${name}`);
-      const value = decodeEntities(this.source.slice(start, this.index));
-      this.index += 1;
-      return { name, value, expression: false };
-    }
-    if (quote === '{') {
-      return { name, value: this.parseExpressionContainer(), expression: true };
-    }
-
-    this.fail(`Attribute ${name} must use a quoted or expression value`);
-  }
-
-  private parseExpressionContainer(): unknown {
-    this.consume('{');
-    if (this.source.startsWith('/*', this.index)) {
-      const commentEnd = this.source.indexOf('*/', this.index + 2);
-      if (commentEnd < 0) this.fail('Unclosed JSX comment');
-      this.index = commentEnd + 2;
-      this.skipWhitespace();
-      this.consume('}');
-      return null;
-    }
-
-    const start = this.index;
-    let nestedBraces = 0;
-    let quote: string | null = null;
-    let escaped = false;
-
-    while (this.index < this.source.length) {
-      const character = this.source[this.index] ?? '';
-      if (quote) {
-        if (escaped) escaped = false;
-        else if (character === '\\') escaped = true;
-        else if (character === quote) quote = null;
-      } else if (character === '"' || character === "'") {
-        quote = character;
-      } else if (character === '{') {
-        nestedBraces += 1;
-      } else if (character === '}') {
-        if (nestedBraces === 0) {
-          const expression = this.source.slice(start, this.index);
-          this.index += 1;
-          return new SafeExpressionParser(expression, this.options.bindings).parse();
+      const attrName = readJsxAttributeName(attrNode['name'] as EstreeNode);
+      const valNode = attrNode['value'] as EstreeNode | null | undefined;
+      if (valNode === null || valNode === undefined) {
+        parsedAttributes.push({ name: attrName, value: true, expression: false });
+      } else if (valNode.type === 'Literal') {
+        parsedAttributes.push({ name: attrName, value: valNode['value'], expression: false });
+      } else if (valNode.type === 'JSXExpressionContainer') {
+        const innerExpr = valNode['expression'] as EstreeNode | undefined;
+        if (!innerExpr || innerExpr.type === 'JSXEmptyExpression') {
+          throw new Error(`Attribute ${attrName} cannot use an empty JSX expression`);
         }
-        nestedBraces -= 1;
+        const evaluated = evaluateEstreeExpression(innerExpr, this.options.bindings, depth + 1);
+        parsedAttributes.push({ name: attrName, value: evaluated, expression: true });
+      } else {
+        throw new Error(`Attribute ${attrName} must use a quoted or expression value`);
       }
-      this.index += 1;
     }
 
-    this.fail('Unclosed JSX expression');
+    const props = decodeTargetProps(target, sanitizeProps(target, parsedAttributes));
+    const intrinsicVoid = target.type === 'intrinsic' && VOID_TAGS.has(target.tag);
+    const selfClosing = Boolean(opening['selfClosing']);
+    const rawChildren = (elementNode['children'] as readonly EstreeNode[] | undefined) ?? [];
+    const children = selfClosing || intrinsicVoid ? [] : this.convertChildren(rawChildren, depth);
+
+    return { type: 'element', name, target, props, children };
   }
 
   private appendExpressionChildren(nodes: JSXPreviewNode[], value: unknown): void {
@@ -318,246 +381,314 @@ class JSXParser {
       nodes.push({ type: 'text', value: String(value) });
       return;
     }
-    this.fail('JSX children bindings must resolve to text, numbers, or arrays of those values');
-  }
-
-  private parseText(): string {
-    const start = this.index;
-    while (this.index < this.source.length) {
-      const character = this.source[this.index];
-      if (character === '<' || character === '{') break;
-      this.index += 1;
-    }
-    return decodeEntities(this.source.slice(start, this.index));
+    throw new Error('JSX children bindings must resolve to text, numbers, or arrays of those values');
   }
 
   private resolveTarget(name: string): JSXPreviewElementTarget {
     if (name === name.toLowerCase()) {
       if (!INTRINSIC_TAGS.has(name as keyof HTMLElementTagNameMap)) {
-        this.fail(`Unsupported intrinsic element: ${name}`);
+        throw new Error(`Unsupported intrinsic element: ${name}`);
       }
       return { type: 'intrinsic', tag: name as keyof HTMLElementTagNameMap };
     }
 
-    if (!Object.prototype.hasOwnProperty.call(this.options.components, name)) {
-      this.fail(`Unknown JSX component: ${name}`);
+    if (!Object.hasOwn(this.options.components, name)) {
+      throw new Error(`Unknown JSX component: ${name}`);
     }
     const definition = this.options.components[name];
-    if (definition && typeof definition === 'object' && 'component' in definition
-      && typeof definition.component === 'function' && isObjectSchema(definition.schema)) {
+    if (
+      definition &&
+      typeof definition === 'object' &&
+      'component' in definition &&
+      typeof definition.component === 'function' &&
+      isObjectSchema(definition.schema)
+    ) {
       return {
         type: 'component',
         component: definition.component as Component<RuntimeJSXPreviewComponentProps>,
         schema: definition.schema,
       };
     }
-    if (definition && typeof definition === 'object' && 'snippet' in definition
-      && typeof definition.snippet === 'function' && isObjectSchema(definition.schema)) {
+    if (
+      definition &&
+      typeof definition === 'object' &&
+      'snippet' in definition &&
+      typeof definition.snippet === 'function' &&
+      isObjectSchema(definition.schema)
+    ) {
       return {
         type: 'snippet',
         snippet: definition.snippet as Snippet<[RuntimeJSXPreviewComponentProps]>,
         schema: definition.schema,
       };
     }
-    this.fail(`Invalid JSX component definition: ${name}`);
-  }
-
-  private isClosingTag(name: string): boolean {
-    if (name === '') return this.source.startsWith('</>', this.index);
-    if (!this.source.startsWith(`</${name}`, this.index)) return false;
-    const next = this.source[this.index + name.length + 2];
-    return next === '>' || /\s/.test(next ?? '');
-  }
-
-  private readName(pattern: RegExp, label: string): string {
-    pattern.lastIndex = this.index;
-    const match = pattern.exec(this.source);
-    if (!match) this.fail(`Expected ${label}`);
-    this.index = pattern.lastIndex;
-    return match[0];
-  }
-
-  private consume(expected: string): void {
-    if (!this.source.startsWith(expected, this.index)) this.fail(`Expected ${expected}`);
-    this.index += expected.length;
-  }
-
-  private skipWhitespace(): void {
-    while (/\s/.test(this.source[this.index] ?? '')) this.index += 1;
-  }
-
-  private fail(message: string): never {
-    throw new Error(`${message} at character ${this.index}`);
+    throw new Error(`Invalid JSX component definition: ${name}`);
   }
 }
 
-class SafeExpressionParser {
-  private index = 0;
+function readJsxElementName(node: EstreeNode): string {
+  if (node.type === 'JSXIdentifier') {
+    return String(node['name'] ?? '');
+  }
+  if (node.type === 'JSXMemberExpression') {
+    const obj = readJsxElementName(node['object'] as EstreeNode);
+    const prop = readJsxElementName(node['property'] as EstreeNode);
+    if (FORBIDDEN_PATH_PARTS.has(obj) || FORBIDDEN_PATH_PARTS.has(prop)) {
+      throw new Error(`Unsafe JSX element name: ${obj}.${prop}`);
+    }
+    return `${obj}.${prop}`;
+  }
+  if (node.type === 'JSXNamespacedName') {
+    const ns = readJsxElementName(node['namespace'] as EstreeNode);
+    const local = readJsxElementName(node['name'] as EstreeNode);
+    throw new Error(`JSX namespaced elements are not supported: ${ns}:${local}`);
+  }
+  throw new Error(`Unsupported JSX element name node: ${node.type}`);
+}
 
+function readJsxAttributeName(node: EstreeNode): string {
+  if (node.type === 'JSXIdentifier') {
+    return String(node['name'] ?? '');
+  }
+  if (node.type === 'JSXNamespacedName') {
+    const ns = readJsxElementName(node['namespace'] as EstreeNode);
+    const local = readJsxElementName(node['name'] as EstreeNode);
+    return `${ns}:${local}`;
+  }
+  throw new Error(`Unsupported JSX attribute name node: ${node.type}`);
+}
+
+/**
+ * 基于 `acorn` ESTree 严格白名单的数据绑定表达式求值器：禁止函数调用、赋值、原型链遍历及隐式 `toString` 小工具触发。
+ */
+export class SafeExpressionParser {
   constructor(
     private readonly source: string,
     private readonly bindings: JSXPreviewBindings,
   ) {}
 
   parse(): unknown {
-    const value = this.parseValue();
-    this.skipWhitespace();
-    if (this.index !== this.source.length) this.fail('Unsupported JSX expression');
-    return value;
-  }
-
-  private parseValue(): unknown {
-    this.skipWhitespace();
-    const character = this.source[this.index];
-    if (character === '"' || character === "'") return this.parseString();
-    if (character === '[') return this.parseArray();
-    if (character === '{') return this.parseObject();
-    if (character === '(') {
-      this.index += 1;
-      const value = this.parseValue();
-      this.skipWhitespace();
-      this.consume(')');
-      return value;
+    const trimmed = this.source.trim();
+    if (!trimmed) throw new Error('Empty JSX expression');
+    const AcornJsx = getAcornJsxParser();
+    const expr = AcornJsx.parseExpressionAt(trimmed, 0, {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+    }) as EstreeNode;
+    if (expr.end !== trimmed.length) {
+      throw new Error('Unsupported trailing tokens in JSX expression');
     }
-    if (character === '-' || /[0-9]/.test(character ?? '')) return this.parseNumber();
-    return this.parseIdentifierValue();
-  }
-
-  private parseIdentifierValue(): unknown {
-    const name = this.readIdentifier();
-    if (name === 'true') return true;
-    if (name === 'false') return false;
-    if (name === 'null') return null;
-    if (name === 'undefined') return undefined;
-    if (!Object.prototype.hasOwnProperty.call(this.bindings, name)) this.fail(`Unknown binding: ${name}`);
-
-    let value = this.bindings[name];
-    while (true) {
-      this.skipWhitespace();
-      if (this.source[this.index] === '.') {
-        this.index += 1;
-        value = readOwnProperty(value, this.readIdentifier(), () => this.fail('Unsafe binding path'));
-        continue;
-      }
-      if (this.source[this.index] === '[') {
-        this.index += 1;
-        this.skipWhitespace();
-        const key = this.source[this.index] === '"' || this.source[this.index] === "'"
-          ? this.parseString()
-          : this.parseNumber();
-        this.skipWhitespace();
-        this.consume(']');
-        value = readOwnProperty(value, String(key), () => this.fail('Unsafe binding path'));
-        continue;
-      }
-      break;
-    }
-    return value;
-  }
-
-  private parseArray(): unknown[] {
-    const result: unknown[] = [];
-    this.consume('[');
-    this.skipWhitespace();
-    while (this.source[this.index] !== ']') {
-      result.push(this.parseValue());
-      this.skipWhitespace();
-      if (this.source[this.index] !== ',') break;
-      this.index += 1;
-      this.skipWhitespace();
-    }
-    this.consume(']');
-    return result;
-  }
-
-  private parseObject(): Record<string, unknown> {
-    const result: Record<string, unknown> = {};
-    this.consume('{');
-    this.skipWhitespace();
-    while (this.source[this.index] !== '}') {
-      const key = this.source[this.index] === '"' || this.source[this.index] === "'"
-        ? this.parseString()
-        : this.readIdentifier();
-      if (FORBIDDEN_PATH_PARTS.has(key)) this.fail(`Unsafe object key: ${key}`);
-      this.skipWhitespace();
-      this.consume(':');
-      result[key] = this.parseValue();
-      this.skipWhitespace();
-      if (this.source[this.index] !== ',') break;
-      this.index += 1;
-      this.skipWhitespace();
-    }
-    this.consume('}');
-    return result;
-  }
-
-  private parseString(): string {
-    const quote = this.source[this.index] ?? '';
-    this.index += 1;
-    let result = '';
-    while (this.index < this.source.length) {
-      const character = this.source[this.index] ?? '';
-      this.index += 1;
-      if (character === quote) return result;
-      if (character !== '\\') {
-        result += character;
-        continue;
-      }
-      const escaped = this.source[this.index] ?? '';
-      this.index += 1;
-      result += ({ n: '\n', r: '\r', t: '\t', b: '\b', f: '\f', v: '\v' } as Record<string, string>)[escaped] ?? escaped;
-    }
-    this.fail('Unclosed string literal');
-  }
-
-  private parseNumber(): number {
-    const match = /^-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/i.exec(this.source.slice(this.index));
-    if (!match) this.fail('Invalid number literal');
-    this.index += match[0].length;
-    const value = Number(match[0]);
-    if (!Number.isFinite(value)) this.fail('Number literal must be finite');
-    return value;
-  }
-
-  private readIdentifier(): string {
-    const match = /^[A-Za-z_$][A-Za-z0-9_$]*/.exec(this.source.slice(this.index));
-    if (!match) this.fail('Expected identifier');
-    this.index += match[0].length;
-    return match[0];
-  }
-
-  private consume(expected: string): void {
-    if (!this.source.startsWith(expected, this.index)) this.fail(`Expected ${expected}`);
-    this.index += expected.length;
-  }
-
-  private skipWhitespace(): void {
-    while (/\s/.test(this.source[this.index] ?? '')) this.index += 1;
-  }
-
-  private fail(message: string): never {
-    throw new Error(`${message} in expression at character ${this.index}`);
+    return evaluateEstreeExpression(expr, this.bindings, 0);
   }
 }
 
-function decodeTargetProps(
-  target: JSXPreviewElementTarget,
-  props: Record<string, unknown>,
-): Record<string, unknown> {
+function isSafePrimitive(val: unknown): val is string | number | boolean | null | undefined {
+  return (
+    val === null ||
+    val === undefined ||
+    typeof val === 'string' ||
+    typeof val === 'boolean' ||
+    (typeof val === 'number' && Number.isFinite(val))
+  );
+}
+
+function evaluateEstreeExpression(node: EstreeNode, bindings: JSXPreviewBindings, depth: number): unknown {
+  if (depth > MAX_AST_DEPTH) {
+    throw new Error('JSX expression exceeded maximum AST depth');
+  }
+
+  switch (node.type) {
+    case 'Literal': {
+      if ('regex' in node && node['regex']) {
+        throw new Error('RegExp literals are not supported in JSX expressions');
+      }
+      const val = node['value'];
+      if (typeof val === 'number' && !Number.isFinite(val)) {
+        throw new Error('Number literal must be finite');
+      }
+      return val;
+    }
+
+    case 'Identifier': {
+      const name = String(node['name'] ?? '');
+      if (name === 'undefined') return undefined;
+      if (FORBIDDEN_PATH_PARTS.has(name) || !Object.hasOwn(bindings, name)) {
+        throw new Error(`Unknown binding: ${name}`);
+      }
+      return bindings[name];
+    }
+
+    case 'ChainExpression':
+      return evaluateEstreeExpression(node['expression'] as EstreeNode, bindings, depth + 1);
+
+    case 'MemberExpression': {
+      const targetObj = evaluateEstreeExpression(node['object'] as EstreeNode, bindings, depth + 1);
+      if (Boolean(node['optional']) && (targetObj === null || targetObj === undefined)) {
+        return undefined;
+      }
+      let keyStr: string;
+      if (Boolean(node['computed'])) {
+        const keyVal = evaluateEstreeExpression(node['property'] as EstreeNode, bindings, depth + 1);
+        if (typeof keyVal !== 'string' && !(typeof keyVal === 'number' && Number.isFinite(keyVal))) {
+          throw new Error('Computed JSX member key must be a string or finite number');
+        }
+        keyStr = String(keyVal);
+      } else {
+        const propNode = node['property'] as EstreeNode;
+        if (propNode.type !== 'Identifier') {
+          throw new Error('Unsupported member property node');
+        }
+        keyStr = String(propNode['name'] ?? '');
+      }
+      return readOwnProperty(targetObj, keyStr);
+    }
+
+    case 'UnaryExpression': {
+      const op = String(node['operator'] ?? '');
+      const arg = evaluateEstreeExpression(node['argument'] as EstreeNode, bindings, depth + 1);
+      if (op === '!') return !arg;
+      if (op === '-' || op === '+') {
+        if (typeof arg !== 'number' || !Number.isFinite(arg)) {
+          throw new Error(`Unary ${op} requires a finite number operand`);
+        }
+        const num = op === '-' ? -arg : +arg;
+        if (!Number.isFinite(num)) throw new Error('Number literal must be finite');
+        return num;
+      }
+      throw new Error(`Unsupported unary operator in JSX expression: ${op}`);
+    }
+
+    case 'ArrayExpression': {
+      const elements = (node['elements'] as readonly (EstreeNode | null)[] | undefined) ?? [];
+      return elements.map((el) => {
+        if (!el) return undefined;
+        if (el.type === 'SpreadElement') {
+          throw new Error('Spread elements are not supported in JSX array expressions');
+        }
+        return evaluateEstreeExpression(el, bindings, depth + 1);
+      });
+    }
+
+    case 'ObjectExpression': {
+      const properties = (node['properties'] as readonly EstreeNode[] | undefined) ?? [];
+      const result: Record<string, unknown> = {};
+      for (const prop of properties) {
+        if (prop.type !== 'Property' || prop['kind'] !== 'init' || Boolean(prop['method'])) {
+          throw new Error('Unsupported property syntax in JSX object expression');
+        }
+        let key: string;
+        const keyNode = prop['key'] as EstreeNode;
+        if (Boolean(prop['computed'])) {
+          const evaluatedKey = evaluateEstreeExpression(keyNode, bindings, depth + 1);
+          if (typeof evaluatedKey !== 'string' && !(typeof evaluatedKey === 'number' && Number.isFinite(evaluatedKey))) {
+            throw new Error('Unsafe computed object key');
+          }
+          key = String(evaluatedKey);
+        } else if (keyNode.type === 'Identifier') {
+          key = String(keyNode['name'] ?? '');
+        } else if (keyNode.type === 'Literal' && (typeof keyNode['value'] === 'string' || typeof keyNode['value'] === 'number')) {
+          key = String(keyNode['value']);
+        } else {
+          throw new Error('Unsupported object key in JSX expression');
+        }
+        if (FORBIDDEN_PATH_PARTS.has(key)) {
+          throw new Error(`Unsafe object key: ${key}`);
+        }
+        result[key] = evaluateEstreeExpression(prop['value'] as EstreeNode, bindings, depth + 1);
+      }
+      return result;
+    }
+
+    case 'TemplateLiteral': {
+      const quasis = (node['quasis'] as readonly EstreeNode[] | undefined) ?? [];
+      const expressions = (node['expressions'] as readonly EstreeNode[] | undefined) ?? [];
+      let out = '';
+      for (let i = 0; i < quasis.length; i += 1) {
+        const cooked = (quasis[i]?.['value'] as { cooked?: string | null } | undefined)?.cooked ?? '';
+        out += cooked;
+        if (i < expressions.length) {
+          const val = evaluateEstreeExpression(expressions[i]!, bindings, depth + 1);
+          if (!isSafePrimitive(val)) {
+            throw new Error('Template literal interpolations must resolve to primitive values');
+          }
+          out += String(val ?? '');
+        }
+      }
+      return out;
+    }
+
+    case 'LogicalExpression': {
+      const op = String(node['operator'] ?? '');
+      const left = evaluateEstreeExpression(node['left'] as EstreeNode, bindings, depth + 1);
+      if (op === '&&') return left ? evaluateEstreeExpression(node['right'] as EstreeNode, bindings, depth + 1) : left;
+      if (op === '||') return left ? left : evaluateEstreeExpression(node['right'] as EstreeNode, bindings, depth + 1);
+      if (op === '??') {
+        return left !== null && left !== undefined
+          ? left
+          : evaluateEstreeExpression(node['right'] as EstreeNode, bindings, depth + 1);
+      }
+      throw new Error(`Unsupported logical operator: ${op}`);
+    }
+
+    case 'ConditionalExpression': {
+      const test = evaluateEstreeExpression(node['test'] as EstreeNode, bindings, depth + 1);
+      const branch = test ? (node['consequent'] as EstreeNode) : (node['alternate'] as EstreeNode);
+      return evaluateEstreeExpression(branch, bindings, depth + 1);
+    }
+
+    case 'BinaryExpression': {
+      const op = String(node['operator'] ?? '');
+      const left = evaluateEstreeExpression(node['left'] as EstreeNode, bindings, depth + 1);
+      const right = evaluateEstreeExpression(node['right'] as EstreeNode, bindings, depth + 1);
+      if (!isSafePrimitive(left) || !isSafePrimitive(right)) {
+        throw new Error('Binary operators in JSX expressions require primitive operands');
+      }
+      if (op === '===') return left === right;
+      if (op === '!==') return left !== right;
+      if (op === '==') return left == right;
+      if (op === '!=') return left != right;
+      if (op === '+' && (typeof left === 'string' || typeof right === 'string')) {
+        return `${String(left ?? '')}${String(right ?? '')}`;
+      }
+      if (typeof left === 'number' && typeof right === 'number') {
+        if (op === '+') return left + right;
+        if (op === '-') return left - right;
+        if (op === '*') return left * right;
+        if (op === '/') {
+          if (right === 0) throw new Error('Division by zero in JSX expression');
+          return left / right;
+        }
+        if (op === '%') {
+          if (right === 0) throw new Error('Modulo by zero in JSX expression');
+          return left % right;
+        }
+        if (op === '<') return left < right;
+        if (op === '<=') return left <= right;
+        if (op === '>') return left > right;
+        if (op === '>=') return left >= right;
+      }
+      throw new Error(`Unsupported binary operator or operand types: ${op}`);
+    }
+
+    default:
+      throw new Error(`Executable or unsupported JSX expression node: ${node.type}`);
+  }
+}
+
+function decodeTargetProps(target: JSXPreviewElementTarget, props: Record<string, unknown>): Record<string, unknown> {
   return target.type === 'intrinsic' ? props : decodeGeneratedObjectProps(target.schema, props);
 }
 
 function isObjectSchema(value: unknown): value is TObject {
-  return Boolean(value && typeof value === 'object'
-    && (value as { type?: unknown }).type === 'object'
-    && (value as { properties?: unknown }).properties
-    && typeof (value as { properties?: unknown }).properties === 'object');
+  return Boolean(
+    value && typeof value === 'object' &&
+    (value as { type?: unknown }).type === 'object' &&
+    typeof (value as { properties?: unknown }).properties === 'object' &&
+    (value as { properties?: unknown }).properties !== null,
+  );
 }
 
-function sanitizeProps(
-  target: JSXPreviewElementTarget,
-  attributes: ParsedAttribute[],
-): Record<string, unknown> {
+function sanitizeProps(target: JSXPreviewElementTarget, attributes: ParsedAttribute[]): Record<string, unknown> {
   const props: Record<string, unknown> = {};
   const intrinsic = target.type === 'intrinsic';
 
@@ -566,9 +697,7 @@ function sanitizeProps(
     if (attribute.name.includes(':') || attribute.name.includes('.')) {
       throw new Error(`JSX directives and namespaced attributes are not supported: ${attribute.name}`);
     }
-    if (BLOCKED_ATTRIBUTE_NAMES.has(lowerName)) {
-      throw new Error(`Unsafe JSX attribute: ${attribute.name}`);
-    }
+    if (BLOCKED_ATTRIBUTE_NAMES.has(lowerName)) throw new Error(`Unsafe JSX attribute: ${attribute.name}`);
     if (intrinsic && NEUTRALIZED_FORM_ATTRIBUTE_NAMES.has(lowerName)) continue;
 
     const eventName = intrinsic ? normalizeEventName(attribute.name) : null;
@@ -583,88 +712,59 @@ function sanitizeProps(
     if (intrinsic && typeof attribute.value === 'function') {
       throw new Error(`Function bindings are only allowed for event attributes: ${attribute.name}`);
     }
-    if (intrinsic && attribute.value !== null && attribute.value !== undefined
-      && !['string', 'number', 'boolean'].includes(typeof attribute.value)) {
+    if (intrinsic && attribute.value !== null && attribute.value !== undefined && !['string', 'number', 'boolean'].includes(typeof attribute.value)) {
       throw new Error(`Intrinsic attribute ${attribute.name} must resolve to a primitive value`);
     }
 
     const normalizedName = intrinsic ? (ATTRIBUTE_ALIASES[attribute.name] ?? attribute.name) : attribute.name;
-    if (Object.prototype.hasOwnProperty.call(props, normalizedName)) {
-      throw new Error(`Duplicate JSX attribute: ${normalizedName}`);
-    }
+    if (Object.hasOwn(props, normalizedName)) throw new Error(`Duplicate JSX attribute: ${normalizedName}`);
     props[normalizedName] = URL_ATTRIBUTE_NAMES.has(normalizedName.toLowerCase())
       ? sanitizeUrlAttribute(normalizedName, attribute.value)
       : attribute.value;
   }
 
   if (intrinsic && target.tag === 'button') props['type'] = 'button';
-  if (intrinsic && target.tag === 'input' && typeof props['type'] === 'string'
-    && ['submit', 'reset', 'image'].includes(props['type'].toLowerCase())) {
+  if (intrinsic && target.tag === 'input' && typeof props['type'] === 'string' && ['submit', 'reset', 'image'].includes(props['type'].toLowerCase())) {
     props['type'] = 'text';
   }
   if (intrinsic && target.tag === 'img' && props['alt'] === undefined) props['alt'] = '';
-  if (intrinsic && target.tag === 'a' && props['target'] === '_blank') {
-    props['rel'] = mergeRel(props['rel']);
-  }
+  if (intrinsic && target.tag === 'a' && props['target'] === '_blank') props['rel'] = mergeRel(props['rel']);
   if (intrinsic && target.tag === 'form') {
     delete props['onsubmit'];
     delete props['action'];
   }
-
   return props;
 }
 
 function normalizeEventName(name: string): string | null {
   if (EVENT_ALIASES[name]) return EVENT_ALIASES[name];
-  if (!/^on[A-Z]/.test(name) && !/^on[a-z]/.test(name)) return null;
-  return `on${name.slice(2).toLowerCase()}`;
+  return /^on[A-Za-z]/u.test(name) ? `on${name.slice(2).toLowerCase()}` : null;
 }
 
 function sanitizeUrlAttribute(name: string, value: unknown): unknown {
   if (value === undefined || value === null || value === '') return value;
   if (typeof value !== 'string') throw new Error(`URL attribute ${name} must resolve to a string`);
-
   let normalizedUrl = '';
-  for (const character of value.trim()) {
-    if (character.charCodeAt(0) > 0x20) normalizedUrl += character;
+  for (const ch of value.trim()) {
+    if (ch.charCodeAt(0) > 0x20) normalizedUrl += ch;
   }
-  if (/^(?:javascript|vbscript|data):/i.test(normalizedUrl)) {
-    throw new Error(`Unsafe URL in JSX attribute: ${name}`);
-  }
-  if (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(normalizedUrl)
-    && !/^(?:https?|mailto|tel|blob):/i.test(normalizedUrl)) {
+  if (/^(?:javascript|vbscript|data):/iu.test(normalizedUrl)) throw new Error(`Unsafe URL in JSX attribute: ${name}`);
+  if (/^[A-Za-z][A-Za-z0-9+.-]*:/u.test(normalizedUrl) && !/^(?:https?|mailto|tel|blob):/iu.test(normalizedUrl)) {
     throw new Error(`Unsupported URL protocol in JSX attribute: ${name}`);
   }
   return value.trim();
 }
 
 function mergeRel(value: unknown): string {
-  const values = new Set(typeof value === 'string' ? value.split(/\s+/).filter(Boolean) : []);
+  const values = new Set(typeof value === 'string' ? value.split(/\s+/u).filter(Boolean) : []);
   values.add('noopener');
   values.add('noreferrer');
   return [...values].join(' ');
 }
 
-function readOwnProperty(value: unknown, key: string, fail: () => never): unknown {
-  if (FORBIDDEN_PATH_PARTS.has(key) || (typeof value !== 'object' && typeof value !== 'function') || value === null) {
-    return fail();
+function readOwnProperty(value: unknown, key: string): unknown {
+  if (FORBIDDEN_PATH_PARTS.has(key) || (typeof value !== 'object' && typeof value !== 'function') || value === null || !Object.hasOwn(value, key)) {
+    throw new Error('Unsafe binding path');
   }
-  if (!Object.prototype.hasOwnProperty.call(value, key)) return fail();
   return (value as Record<string, unknown>)[key];
-}
-
-function decodeEntities(value: string): string {
-  return value.replace(/&(?:#(\d+)|#x([\dA-Fa-f]+)|([A-Za-z]+));/g, (entity, decimal, hex, name) => {
-    if (decimal) return safeCodePoint(Number.parseInt(decimal, 10), entity);
-    if (hex) return safeCodePoint(Number.parseInt(hex, 16), entity);
-    return ({ amp: '&', apos: "'", gt: '>', lt: '<', nbsp: '\u00a0', quot: '"' } as Record<string, string>)[name] ?? entity;
-  });
-}
-
-function safeCodePoint(value: number, fallback: string): string {
-  try {
-    return String.fromCodePoint(value);
-  } catch {
-    return fallback;
-  }
 }

@@ -1,4 +1,7 @@
 <script module lang="ts">
+  import semverInc from 'semver/functions/inc.js';
+  import semverParse from 'semver/functions/parse.js';
+
   export type SemverReleaseChannel = 'stable' | 'prerelease';
   export type SemverBumpPart = 'major' | 'minor' | 'patch';
 
@@ -14,91 +17,31 @@
     readonly error?: string | undefined;
   }
 
-  function isNumericIdentifier(segment: string): boolean {
-    if (!segment) return false;
-    for (let i = 0; i < segment.length; i += 1) {
-      const c = segment.charCodeAt(i);
-      if (c < 48 || c > 57) return false;
-    }
-    return true;
-  }
-
-  function isAsciiIdentSegment(segment: string, forbidLeadingZeroNumeric: boolean): boolean {
-    if (!segment || segment.length > 64) return false;
-    for (let i = 0; i < segment.length; i += 1) {
-      const c = segment.charCodeAt(i);
-      const ok =
-        (c >= 48 && c <= 57) ||
-        (c >= 65 && c <= 90) ||
-        (c >= 97 && c <= 122) ||
-        c === 45;
-      if (!ok) return false;
-    }
-    if (
-      forbidLeadingZeroNumeric &&
-      segment.length > 1 &&
-      segment.startsWith('0') &&
-      isNumericIdentifier(segment)
-    ) {
-      return false;
-    }
-    return true;
-  }
-
+  /** 基于 `semver` 标准解析器校验 SemVer 2.0.0 版本号（兼容可选前导 `v`/`V` 标签，拒绝前导零与非法预发布段）。 */
   export function parseSemverTag(raw: string): SemverValidationResult {
     const trimmed = raw.trim();
     if (!trimmed) {
       return { valid: false, error: 'Semantic version is required (e.g. 1.4.0).' };
     }
     const clean = trimmed.startsWith('v') || trimmed.startsWith('V') ? trimmed.slice(1) : trimmed;
-    const plusIdx = clean.indexOf('+');
-    const buildMetadata = plusIdx >= 0 ? clean.slice(plusIdx + 1) : undefined;
-    const withoutBuild = plusIdx >= 0 ? clean.slice(0, plusIdx) : clean;
-
-    const dashIdx = withoutBuild.indexOf('-');
-    const prerelease = dashIdx >= 0 ? withoutBuild.slice(dashIdx + 1) : undefined;
-    const core = dashIdx >= 0 ? withoutBuild.slice(0, dashIdx) : withoutBuild;
-
-    const coreParts = core.split('.');
-    if (coreParts.length !== 3) {
+    if (!clean || clean.startsWith('v') || clean.startsWith('V') || clean.startsWith('=')) {
       return { valid: false, error: 'Expected MAJOR.MINOR.PATCH semantic version.' };
     }
-    const parsedNums: number[] = [];
-    for (const seg of coreParts) {
-      if (!isNumericIdentifier(seg) || (seg.length > 1 && seg.startsWith('0'))) {
-        return { valid: false, error: 'Version numbers must be non-negative integers without leading zeros.' };
-      }
-      const val = Number(seg);
-      if (!Number.isSafeInteger(val)) {
-        return { valid: false, error: 'Version segment exceeds safe integer bounds.' };
-      }
-      parsedNums.push(val);
+
+    const parsed = semverParse(clean);
+    if (!parsed) {
+      return { valid: false, error: 'Invalid SemVer 2.0.0 version tag (e.g. 1.4.0 or v2.1.0-rc.1).' };
     }
 
-    if (prerelease !== undefined) {
-      const preSegs = prerelease.split('.');
-      if (preSegs.some((s) => !isAsciiIdentSegment(s, true))) {
-        return { valid: false, error: 'Invalid SemVer 2.0.0 prerelease identifier.' };
-      }
-    }
-
-    if (buildMetadata !== undefined) {
-      const buildSegs = buildMetadata.split('.');
-      if (buildSegs.some((s) => !isAsciiIdentSegment(s, false))) {
-        return { valid: false, error: 'Invalid SemVer 2.0.0 build metadata identifier.' };
-      }
-    }
-
-    const major = parsedNums[0] ?? 0;
-    const minor = parsedNums[1] ?? 0;
-    const patch = parsedNums[2] ?? 0;
-    const normalized = `${major}.${minor}.${patch}${prerelease ? `-${prerelease}` : ''}${buildMetadata ? `+${buildMetadata}` : ''}`;
+    const prerelease = parsed.prerelease.length > 0 ? parsed.prerelease.join('.') : undefined;
+    const buildMetadata = parsed.build.length > 0 ? parsed.build.join('.') : undefined;
+    const normalized = `${parsed.version}${buildMetadata ? `+${buildMetadata}` : ''}`;
 
     return {
       valid: true,
-      major,
-      minor,
-      patch,
+      major: parsed.major,
+      minor: parsed.minor,
+      patch: parsed.patch,
       ...(prerelease !== undefined ? { prerelease } : {}),
       ...(buildMetadata !== undefined ? { buildMetadata } : {}),
       normalized,
@@ -107,19 +50,13 @@
   }
 
   export function bumpSemverTag(raw: string, part: SemverBumpPart): string {
-    const hasPrefixV = raw.trim().startsWith('v');
+    const hasPrefixV = raw.trim().startsWith('v') || raw.trim().startsWith('V');
+    const prefix = raw.trim().startsWith('V') ? 'V' : hasPrefixV ? 'v' : '';
     const parsed = parseSemverTag(raw);
-    if (!parsed.valid) return hasPrefixV ? 'v1.0.0' : '1.0.0';
-    const maj = parsed.major ?? 0;
-    const min = parsed.minor ?? 0;
-    const pat = parsed.patch ?? 0;
-    const nextCore =
-      part === 'major'
-        ? `${maj + 1}.0.0`
-        : part === 'minor'
-          ? `${maj}.${min + 1}.0`
-          : `${maj}.${min}.${pat + 1}`;
-    return hasPrefixV ? `v${nextCore}` : nextCore;
+    if (!parsed.valid) return `${prefix}1.0.0`;
+    const baseVersion = `${parsed.major ?? 0}.${parsed.minor ?? 0}.${parsed.patch ?? 0}`;
+    const bumped = semverInc(baseVersion, part) ?? '1.0.0';
+    return `${prefix}${bumped}`;
   }
 
   export interface SemverInputProps {

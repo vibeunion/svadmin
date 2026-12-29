@@ -468,7 +468,11 @@ describe('createS3DataProvider', () => {
 });
 
 describe('signAwsV4', () => {
-  it('matches the AWS Signature Version 4 GET Object example', () => {
+  it('matches the AWS Signature Version 4 GET Object example and uses zero node:crypto or Buffer', () => {
+    const sigv4Source = readFileSync(new URL('./sigv4.ts', import.meta.url), 'utf8');
+    expect(sigv4Source.includes('node:crypto')).toBe(false);
+    expect(/\bBuffer\b/u.test(sigv4Source)).toBe(false);
+
     const signed = signAwsV4({
       method: 'GET',
       host: 'examplebucket.s3.amazonaws.com',
@@ -495,18 +499,216 @@ describe('signAwsV4', () => {
     expect(signed.signature).toBe('f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41');
     expect(signed.headers['authorization']).not.toContain(SECRET);
   });
+
+  it('hashes raw binary Uint8Array and ArrayBuffer payloads without UTF-8 corruption and preserves UNSIGNED-PAYLOAD', async () => {
+    // 非法 UTF-8 字节序列：若先用 TextDecoder 解码会因 U+FFFD 替换导致 SHA-256 错误
+    const rawBinary = new Uint8Array([0xff, 0xfe, 0x00, 0x80, 0xc3, 0x28]);
+    const corruptedUtf8 = new TextDecoder().decode(rawBinary);
+
+    const binarySigned = signAwsV4({
+      method: 'PUT',
+      host: 'examplebucket.s3.amazonaws.com',
+      canonicalUri: '/binary.bin',
+      query: [],
+      region: 'us-east-1',
+      accessKeyId: ACCESS_KEY,
+      secretAccessKey: SECRET,
+      now: NOW,
+      payload: rawBinary,
+    });
+
+    const bufferSigned = signAwsV4({
+      method: 'PUT',
+      host: 'examplebucket.s3.amazonaws.com',
+      canonicalUri: '/binary.bin',
+      query: [],
+      region: 'us-east-1',
+      accessKeyId: ACCESS_KEY,
+      secretAccessKey: SECRET,
+      now: NOW,
+      payload: rawBinary.buffer.slice(0),
+    });
+
+    const corruptedStringSigned = signAwsV4({
+      method: 'PUT',
+      host: 'examplebucket.s3.amazonaws.com',
+      canonicalUri: '/binary.bin',
+      query: [],
+      region: 'us-east-1',
+      accessKeyId: ACCESS_KEY,
+      secretAccessKey: SECRET,
+      now: NOW,
+      payload: corruptedUtf8,
+    });
+
+    // SHA-256([0xff, 0xfe, 0x00, 0x80, 0xc3, 0x28]) = 42350226f5a301ec1172a0cc2c3504bb5c5048a284fb518fc6483033720e4a0d
+    const digestBuf = await crypto.subtle.digest('SHA-256', rawBinary);
+    const expectedHex = Array.from(new Uint8Array(digestBuf), (b) => b.toString(16).padStart(2, '0')).join('');
+
+    expect(binarySigned.headers['x-amz-content-sha256']).toBe(expectedHex);
+    expect(bufferSigned.signature).toBe(binarySigned.signature);
+    expect(binarySigned.headers['x-amz-content-sha256']).not.toBe(
+      corruptedStringSigned.headers['x-amz-content-sha256'],
+    );
+
+    const unsignedPayloadSigned = signAwsV4({
+      method: 'PUT',
+      host: 'examplebucket.s3.amazonaws.com',
+      canonicalUri: '/stream.bin',
+      query: [],
+      region: 'us-east-1',
+      accessKeyId: ACCESS_KEY,
+      secretAccessKey: SECRET,
+      now: NOW,
+      payload: 'UNSIGNED-PAYLOAD',
+    });
+    expect(unsignedPayloadSigned.headers['x-amz-content-sha256']).toBe('UNSIGNED-PAYLOAD');
+    expect(unsignedPayloadSigned.canonicalRequest.endsWith('\nUNSIGNED-PAYLOAD')).toBe(true);
+  });
+
+  it('comma-joins duplicate case-folded headers after whitespace normalization per AWS SigV4 spec', () => {
+    const signedFromRecord = signAwsV4({
+      method: 'GET',
+      host: 'examplebucket.s3.amazonaws.com',
+      canonicalUri: '/meta.txt',
+      query: [],
+      region: 'us-east-1',
+      accessKeyId: ACCESS_KEY,
+      secretAccessKey: SECRET,
+      now: NOW,
+      extraHeaders: {
+        'X-Amz-Meta-Foo': '  alpha   one ',
+        'x-amz-meta-foo': '\tbeta  two  ',
+      },
+    });
+
+    expect(signedFromRecord.headers['x-amz-meta-foo']).toBe('alpha one,beta two');
+    expect(signedFromRecord.canonicalRequest).toContain('\nx-amz-meta-foo:alpha one,beta two\n');
+
+    const signedFromTuples = signAwsV4({
+      method: 'GET',
+      host: 'examplebucket.s3.amazonaws.com',
+      canonicalUri: '/meta.txt',
+      query: [],
+      region: 'us-east-1',
+      accessKeyId: ACCESS_KEY,
+      secretAccessKey: SECRET,
+      now: NOW,
+      extraHeaders: [
+        ['X-Amz-Meta-Foo', 'alpha   one'],
+        ['x-amz-meta-foo', 'beta   two'],
+      ],
+    });
+    expect(signedFromTuples.signature).toBe(signedFromRecord.signature);
+  });
+
+  it('exposes createAwsFetchClient backed by aws4fetch for async Request signing', async () => {
+    const { createAwsFetchClient } = await import('./sigv4.js');
+    const client = createAwsFetchClient({
+      accessKeyId: ACCESS_KEY,
+      secretAccessKey: SECRET,
+      region: 'us-east-1',
+    });
+    const signedReq = await client.sign('https://examplebucket.s3.us-east-1.amazonaws.com/test.bin', {
+      method: 'PUT',
+      body: new Uint8Array([1, 2, 3, 4]),
+    });
+    expect(signedReq.headers.get('authorization')).toContain(`Credential=${ACCESS_KEY}/`);
+  });
 });
 
-describe('parseListBucketResult', () => {
-  it('decodes xml entities when the listing is not url-encoded', () => {
-    const page = parseListBucketResult('<ListBucketResult><IsTruncated>false</IsTruncated><Contents><Key>a&amp;b.txt</Key><Size>2</Size><ETag>W/&quot;etag&quot;</ETag></Contents></ListBucketResult>');
+describe('S3 XML parsers (fast-xml-parser)', () => {
+  it('decodes xml entities once without double-unescaping &#x26;lt; into <', async () => {
+    const {
+      parseCompleteMultipartUploadResult,
+      parseCopyObjectResult,
+      parseDeleteResult,
+      parseInitiateMultipartUploadResult,
+      parseS3Error,
+    } = await import('./xml.js');
+
+    const page = parseListBucketResult([
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">',
+      '<IsTruncated>false</IsTruncated>',
+      '<Contents>',
+      '<Key>a&amp;b/&#x26;lt;tag&gt;/&#38;quot;00123&quot;.txt</Key>',
+      '<Size>2</Size>',
+      '<ETag>W/&quot;etag&quot;</ETag>',
+      '</Contents>',
+      '<CommonPrefixes><Prefix>dir&#x26;amp;1/</Prefix></CommonPrefixes>',
+      '</ListBucketResult>',
+    ].join(''));
+
     expect(page.objects).toEqual([{
-      key: 'a&b.txt',
+      key: 'a&b/&lt;tag>/&quot;00123".txt',
       size: 2,
       lastModified: null,
       etag: 'etag',
       storageClass: null,
     }]);
+    expect(page.prefixes).toEqual(['dir&amp;1/']);
     expect(page.isTruncated).toBe(false);
+
+    // CopyObjectResult
+    expect(parseCopyObjectResult(
+      '<CopyObjectResult><LastModified>2026-01-01T00:00:00.000Z</LastModified><ETag>&quot;copy-etag&quot;</ETag></CopyObjectResult>',
+    )).toEqual({
+      etag: 'copy-etag',
+      lastModified: '2026-01-01T00:00:00.000Z',
+    });
+
+    // InitiateMultipartUploadResult
+    expect(parseInitiateMultipartUploadResult(
+      '<InitiateMultipartUploadResult><Bucket>fixtures</Bucket><Key>uploads/&#x26;lt;part&gt;.bin</Key><UploadId>up_123</UploadId></InitiateMultipartUploadResult>',
+    )).toEqual({
+      bucket: 'fixtures',
+      key: 'uploads/&lt;part>.bin',
+      uploadId: 'up_123',
+    });
+
+    // CompleteMultipartUploadResult
+    expect(parseCompleteMultipartUploadResult(
+      '<CompleteMultipartUploadResult><Location>https://s3.amazonaws.com/fixtures/k</Location><Bucket>fixtures</Bucket><Key>a&amp;b/&#x26;lt;done&gt;</Key><ETag>&quot;mp-etag-3&quot;</ETag></CompleteMultipartUploadResult>',
+    )).toEqual({
+      location: 'https://s3.amazonaws.com/fixtures/k',
+      bucket: 'fixtures',
+      key: 'a&b/&lt;done>',
+      etag: 'mp-etag-3',
+    });
+
+    // DeleteResult (single & multiple <Deleted> and <Error> elements)
+    const singleDelete = parseDeleteResult(
+      '<DeleteResult><Deleted><Key>one&#x26;lt;1&gt;.txt</Key><DeleteMarker>true</DeleteMarker></Deleted><Error><Key>err&amp;1.txt</Key><Code>AccessDenied</Code><Message>Access Denied</Message></Error></DeleteResult>',
+    );
+    expect(singleDelete.deleted).toEqual([{
+      key: 'one&lt;1>.txt',
+      versionId: null,
+      deleteMarker: true,
+      deleteMarkerVersionId: null,
+    }]);
+    expect(singleDelete.errors).toEqual([{
+      key: 'err&1.txt',
+      versionId: null,
+      code: 'AccessDenied',
+      message: 'Access Denied',
+    }]);
+
+    const multiDelete = parseDeleteResult(
+      '<DeleteResult><Deleted><Key>k1</Key></Deleted><Deleted><Key>k2</Key><VersionId>v2</VersionId></Deleted></DeleteResult>',
+    );
+    expect(multiDelete.deleted.map((d) => d.key)).toEqual(['k1', 'k2']);
+    expect(multiDelete.errors).toEqual([]);
+
+    // S3 <Error> & <ErrorResponse><Error>
+    expect(parseS3Error('<Error><Code>NoSuchKey</Code><Message>Key &#x26;lt;x&gt; missing</Message></Error>')).toEqual({
+      code: 'NoSuchKey',
+      message: 'Key &lt;x> missing',
+    });
+    expect(parseS3Error('<ErrorResponse><Error><Code>InvalidToken</Code><Message>Expired</Message></Error></ErrorResponse>')).toEqual({
+      code: 'InvalidToken',
+      message: 'Expired',
+    });
+    expect(parseS3Error('')).toEqual({ code: null, message: null });
   });
 });

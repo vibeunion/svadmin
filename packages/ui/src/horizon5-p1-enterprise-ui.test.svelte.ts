@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { flushSync, mount, unmount } from 'svelte';
+import { strFromU8, unzipSync } from 'fflate';
 import type { FieldDefinition } from '@svadmin/core';
 import RichSelect from './components/RichSelect.svelte';
 import ProForm from './components/pro-form/ProForm.svelte';
@@ -20,8 +21,6 @@ import {
   utcIsoToZonedDateTime,
   zonedDateTimeToUtcIso,
 } from './v6-exports.js';
-
-const utf8Decoder = new TextDecoder();
 
 describe('Horizon-5 P1 enterprise UI capabilities', () => {
   it('generates styled multi-sheet OOXML .xlsx bytes with frozen grouped headers, merged cells, number formats, formulas, and formula-injection protection', () => {
@@ -58,7 +57,7 @@ describe('Horizon-5 P1 enterprise UI capabilities', () => {
         },
         {
           sheetName: 'Q2 Revenue', // duplicate name auto-deduplicated to Q2 Revenue_2
-          rows: [{ note: 'Audit trail clean' }],
+          rows: [{ note: 'Audit trail clean 🚀 𠮷' }],
           fields: [{ key: 'note', label: 'Audit Note', type: 'text' }],
         },
       ],
@@ -70,8 +69,12 @@ describe('Horizon-5 P1 enterprise UI capabilities', () => {
     expect(bytes[2]).toBe(0x03);
     expect(bytes[3]).toBe(0x04);
 
-    // Since archive uses uncompressed STORE, inspect XML payloads directly
-    const archiveText = utf8Decoder.decode(bytes);
+    // Decompress DEFLATE PKZIP archive via fflate to inspect OOXML parts
+    const entries = unzipSync(bytes);
+    const archiveText = Object.values(entries)
+      .map((part) => strFromU8(part))
+      .join('\n');
+    expect(archiveText).toContain('Audit trail clean 🚀 𠮷');
     expect(archiveText).toContain('name="Q2 Revenue" sheetId="1"');
     expect(archiveText).toContain('name="Q2 Revenue_2" sheetId="2"');
     expect(archiveText).toContain('formatCode="#,##0.00"');

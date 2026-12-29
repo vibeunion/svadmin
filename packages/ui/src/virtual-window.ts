@@ -1,8 +1,10 @@
 /**
  * 无头一维/二维（行 + 列）虚拟滚动窗口、动态行高前缀和二分检索与网格键盘选区漫游原语。
  *
- * 用于支撑 10,000+ 行 × 50~200+ 列超宽中后台数据表、动态高度行虚拟化及方向键单元格焦点漫游与区域 TSV 复制。
+ * 基于 `@tanstack/virtual-core`（`memo` / `defaultRangeExtractor`）与 `WeakMap` 前缀和索引缓存，
+ * 消除滚动帧上的 O(N) `Float64Array` 重复分配及 [16, 2000] px 硬截断。
  */
+import { defaultRangeExtractor, memo } from '@tanstack/virtual-core';
 
 export interface VirtualRangeInput {
   readonly count: number;
@@ -10,7 +12,7 @@ export interface VirtualRangeInput {
   readonly viewportSize: number;
   readonly defaultItemSize: number;
   readonly overscan?: number;
-  /** 可选动态行高函数；未提供时走 O(1) 等高计算，提供时走 O(log N) 前缀和二分检索。 */
+  /** 可选动态行高函数；未提供时走 O(1) 等高计算，提供时走缓存前缀和 + O(log N) 二分检索。 */
   readonly getItemSize?: ((index: number) => number) | undefined;
 }
 
@@ -30,60 +32,62 @@ export interface VirtualRangeResult {
   readonly items: readonly VirtualRangeItem[];
 }
 
-function clampSize(raw: number, fallback: number, min = 16, max = 2000): number {
+/** 仅过滤非正数或 NaN/Infinity，不再施加 [16, 2000] 硬上限/下限截断。 */
+function sanitizePositiveSize(raw: number, fallback: number): number {
   if (!Number.isFinite(raw) || raw <= 0) return fallback;
-  return Math.min(max, Math.max(min, Math.floor(raw)));
+  return raw;
 }
 
-export function computeVirtualRange(input: VirtualRangeInput): VirtualRangeResult {
-  const count = Math.max(0, Math.trunc(input.count));
-  if (count === 0) {
-    return {
-      totalSize: 0,
-      startIndex: 0,
-      endIndex: 0,
-      beforeSpacer: 0,
-      afterSpacer: 0,
-      items: [],
+type PrefixResolver = (count: number, baseSize: number) => Float64Array;
+
+const itemSizePrefixCache = new WeakMap<(index: number) => number, PrefixResolver>();
+
+function resolvePrefixOffsets(
+  getItemSize: (index: number) => number,
+  count: number,
+  baseSize: number,
+): Float64Array {
+  let getMemoized = itemSizePrefixCache.get(getItemSize);
+  if (!getMemoized) {
+    let latestCount = count;
+    let latestBase = baseSize;
+    const memoFn = memo(
+      () => [latestCount, latestBase] as [number, number],
+      (c: number, base: number) => {
+        const offsets = new Float64Array(c + 1);
+        for (let i = 0; i < c; i += 1) {
+          offsets[i + 1] = (offsets[i] ?? 0) + sanitizePositiveSize(getItemSize(i), base);
+        }
+        return offsets;
+      },
+      { key: false },
+    );
+    getMemoized = (c: number, base: number) => {
+      latestCount = c;
+      latestBase = base;
+      return memoFn();
     };
+    itemSizePrefixCache.set(getItemSize, getMemoized);
   }
+  return getMemoized(count, baseSize);
+}
 
-  const baseSize = clampSize(input.defaultItemSize, 40);
-  const viewport = clampSize(input.viewportSize, 360, 16, 8000);
-  const overscan = Math.max(0, Math.min(100, Math.trunc(input.overscan ?? 4)));
-
-  if (!input.getItemSize) {
-    const totalSize = count * baseSize;
-    const scroll = Math.min(Math.max(0, Number.isFinite(input.scrollOffset) ? input.scrollOffset : 0), Math.max(0, totalSize - viewport));
-    const startIndex = Math.max(0, Math.floor(scroll / baseSize) - overscan);
-    const endIndex = Math.min(count, Math.ceil((scroll + viewport) / baseSize) + overscan);
-    const items: VirtualRangeItem[] = [];
-    for (let i = startIndex; i < endIndex; i += 1) {
-      const start = i * baseSize;
-      items.push({ index: i, start, size: baseSize, end: start + baseSize });
-    }
-    const firstStart = startIndex * baseSize;
-    const lastEnd = endIndex * baseSize;
-    return {
-      totalSize,
-      startIndex,
-      endIndex,
-      beforeSpacer: firstStart,
-      afterSpacer: Math.max(0, totalSize - lastEnd),
-      items,
-    };
-  }
-
-  const offsets = new Float64Array(count + 1);
-  for (let i = 0; i < count; i += 1) {
-    const sz = clampSize(input.getItemSize(i), baseSize);
-    offsets[i + 1] = (offsets[i] ?? 0) + sz;
-  }
+function computeRangeFromOffsets(
+  offsets: Float64Array,
+  count: number,
+  baseSize: number,
+  scrollOffset: number,
+  viewport: number,
+  overscan: number,
+): VirtualRangeResult {
   const totalSize = offsets[count] ?? 0;
-  const scroll = Math.min(Math.max(0, Number.isFinite(input.scrollOffset) ? input.scrollOffset : 0), Math.max(0, totalSize - viewport));
+  const scroll = Math.min(
+    Math.max(0, Number.isFinite(scrollOffset) ? scrollOffset : 0),
+    Math.max(0, totalSize - viewport),
+  );
   const targetEnd = scroll + viewport;
 
-  // 二分查找首个 end > scroll 的索引
+  // 二分查找首个 end > scroll 的可见起始索引
   let lo = 0;
   let hi = count - 1;
   while (lo < hi) {
@@ -91,8 +95,8 @@ export function computeVirtualRange(input: VirtualRangeInput): VirtualRangeResul
     if ((offsets[mid + 1] ?? 0) <= scroll) lo = mid + 1;
     else hi = mid;
   }
-  const startIndex = Math.max(0, lo - overscan);
 
+  // 二分查找首个 start >= targetEnd 的可见上界索引
   let endLo = lo;
   let endHi = count;
   while (endLo < endHi) {
@@ -100,7 +104,16 @@ export function computeVirtualRange(input: VirtualRangeInput): VirtualRangeResul
     if ((offsets[mid] ?? 0) < targetEnd) endLo = mid + 1;
     else endHi = mid;
   }
-  const endIndex = Math.min(count, endLo + overscan);
+
+  const indices = defaultRangeExtractor({
+    startIndex: lo,
+    endIndex: Math.max(lo, endLo - 1),
+    overscan,
+    count,
+  });
+  const startIndex = indices[0] ?? Math.max(0, lo - overscan);
+  const lastInclusive = indices[indices.length - 1];
+  const endIndex = lastInclusive !== undefined ? lastInclusive + 1 : Math.min(count, endLo + overscan);
 
   const items: VirtualRangeItem[] = [];
   for (let i = startIndex; i < endIndex; i += 1) {
@@ -120,6 +133,65 @@ export function computeVirtualRange(input: VirtualRangeInput): VirtualRangeResul
   };
 }
 
+export function computeVirtualRange(input: VirtualRangeInput): VirtualRangeResult {
+  const count = Math.max(0, Math.trunc(input.count));
+  if (count === 0) {
+    return {
+      totalSize: 0,
+      startIndex: 0,
+      endIndex: 0,
+      beforeSpacer: 0,
+      afterSpacer: 0,
+      items: [],
+    };
+  }
+
+  const baseSize = sanitizePositiveSize(input.defaultItemSize, 40);
+  const viewport = sanitizePositiveSize(input.viewportSize, 360);
+  const overscan = Math.max(0, Math.min(100, Math.trunc(input.overscan ?? 4)));
+
+  if (!input.getItemSize) {
+    const totalSize = count * baseSize;
+    const scroll = Math.min(
+      Math.max(0, Number.isFinite(input.scrollOffset) ? input.scrollOffset : 0),
+      Math.max(0, totalSize - viewport),
+    );
+    const visibleStart = Math.min(count - 1, Math.max(0, Math.floor(scroll / baseSize)));
+    const visibleEnd = Math.min(
+      count - 1,
+      Math.max(visibleStart, Math.ceil((scroll + viewport) / baseSize) - 1),
+    );
+    const indices = defaultRangeExtractor({
+      startIndex: visibleStart,
+      endIndex: visibleEnd,
+      overscan,
+      count,
+    });
+    const startIndex = indices[0] ?? 0;
+    const lastInclusive = indices[indices.length - 1];
+    const endIndex = lastInclusive !== undefined ? lastInclusive + 1 : 0;
+
+    const items: VirtualRangeItem[] = [];
+    for (let i = startIndex; i < endIndex; i += 1) {
+      const start = i * baseSize;
+      items.push({ index: i, start, size: baseSize, end: start + baseSize });
+    }
+    const firstStart = startIndex * baseSize;
+    const lastEnd = endIndex * baseSize;
+    return {
+      totalSize,
+      startIndex,
+      endIndex,
+      beforeSpacer: firstStart,
+      afterSpacer: Math.max(0, totalSize - lastEnd),
+      items,
+    };
+  }
+
+  const offsets = resolvePrefixOffsets(input.getItemSize, count, baseSize);
+  return computeRangeFromOffsets(offsets, count, baseSize, input.scrollOffset, viewport, overscan);
+}
+
 export interface VirtualizableColumnLike {
   readonly key: string;
   readonly fixed?: 'left' | 'right' | undefined;
@@ -134,6 +206,20 @@ export interface VirtualColumnWindow<TCol extends VirtualizableColumnLike> {
   readonly rightSpacerPx: number;
   readonly totalWidthPx: number;
 }
+
+interface CachedColumnPartition {
+  readonly pinnedLeft: VirtualizableColumnLike[];
+  readonly center: VirtualizableColumnLike[];
+  readonly pinnedRight: VirtualizableColumnLike[];
+  readonly leftPinnedBaseWidth: number;
+  readonly rightPinnedWidth: number;
+  readonly centerOffsets: Float64Array;
+}
+
+const columnLayoutCache = new WeakMap<
+  readonly VirtualizableColumnLike[],
+  WeakMap<object, CachedColumnPartition>
+>();
 
 export function computeVirtualColumns<TCol extends VirtualizableColumnLike>(options: {
   readonly columns: readonly TCol[];
@@ -154,37 +240,57 @@ export function computeVirtualColumns<TCol extends VirtualizableColumnLike>(opti
     leadingFixedOffsetPx = 0,
   } = options;
 
-  const pinnedLeft: TCol[] = [];
-  const center: TCol[] = [];
-  const pinnedRight: TCol[] = [];
-
-  let leftPinnedWidth = Math.max(0, leadingFixedOffsetPx);
-  let rightPinnedWidth = 0;
-
-  for (const col of columns) {
-    const w = clampSize(getColumnWidthPx(col), 140, 32, 2400);
-    if (col.fixed === 'left') {
-      pinnedLeft.push(col);
-      leftPinnedWidth += w;
-    } else if (col.fixed === 'right') {
-      pinnedRight.push(col);
-      rightPinnedWidth += w;
-    } else {
-      center.push(col);
-    }
+  let byWidthFn = columnLayoutCache.get(columns);
+  if (!byWidthFn) {
+    byWidthFn = new WeakMap();
+    columnLayoutCache.set(columns, byWidthFn);
   }
 
-  const centerRange = computeVirtualRange({
-    count: center.length,
-    scrollOffset: Math.max(0, scrollLeft),
-    viewportSize: Math.max(120, viewportWidth - leftPinnedWidth - rightPinnedWidth),
-    defaultItemSize: 140,
-    overscan,
-    getItemSize: (idx) => {
-      const c = center[idx];
-      return c ? clampSize(getColumnWidthPx(c), 140, 32, 2400) : 140;
-    },
-  });
+  let partition = byWidthFn.get(getColumnWidthPx);
+  if (!partition) {
+    const pinnedLeftInit: VirtualizableColumnLike[] = [];
+    const centerInit: VirtualizableColumnLike[] = [];
+    const pinnedRightInit: VirtualizableColumnLike[] = [];
+    let leftBase = 0;
+    let rightW = 0;
+
+    for (const col of columns) {
+      const w = sanitizePositiveSize(getColumnWidthPx(col), 140);
+      if (col.fixed === 'left') {
+        pinnedLeftInit.push(col);
+        leftBase += w;
+      } else if (col.fixed === 'right') {
+        pinnedRightInit.push(col);
+        rightW += w;
+      } else {
+        centerInit.push(col);
+      }
+    }
+
+    const centerOffsets = new Float64Array(centerInit.length + 1);
+    for (let i = 0; i < centerInit.length; i += 1) {
+      const col = centerInit[i] as TCol | undefined;
+      const w = col ? sanitizePositiveSize(getColumnWidthPx(col), 140) : 140;
+      centerOffsets[i + 1] = (centerOffsets[i] ?? 0) + w;
+    }
+
+    partition = {
+      pinnedLeft: pinnedLeftInit,
+      center: centerInit,
+      pinnedRight: pinnedRightInit,
+      leftPinnedBaseWidth: leftBase,
+      rightPinnedWidth: rightW,
+      centerOffsets,
+    };
+    byWidthFn.set(getColumnWidthPx, partition);
+  }
+
+  const pinnedLeft = partition.pinnedLeft as TCol[];
+  const center = partition.center as TCol[];
+  const pinnedRight = partition.pinnedRight as TCol[];
+  const leftPinnedWidth = Math.max(0, leadingFixedOffsetPx) + partition.leftPinnedBaseWidth;
+  const rightPinnedWidth = partition.rightPinnedWidth;
+  const centerTotalWidth = partition.centerOffsets[center.length] ?? 0;
 
   if (!enabled || center.length <= 12) {
     return {
@@ -194,9 +300,18 @@ export function computeVirtualColumns<TCol extends VirtualizableColumnLike>(opti
       renderColumns: [...pinnedLeft, ...center, ...pinnedRight],
       leftSpacerPx: 0,
       rightSpacerPx: 0,
-      totalWidthPx: leftPinnedWidth + centerRange.totalSize + rightPinnedWidth,
+      totalWidthPx: leftPinnedWidth + centerTotalWidth + rightPinnedWidth,
     };
   }
+
+  const centerRange = computeRangeFromOffsets(
+    partition.centerOffsets,
+    center.length,
+    140,
+    Math.max(0, scrollLeft),
+    Math.max(1, sanitizePositiveSize(viewportWidth, 360) - leftPinnedWidth - rightPinnedWidth),
+    Math.max(0, Math.min(100, Math.trunc(overscan))),
+  );
 
   const visibleCenter = center.slice(centerRange.startIndex, centerRange.endIndex);
   return {

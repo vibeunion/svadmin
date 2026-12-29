@@ -42,9 +42,13 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
-    "typebox": "^1.4.6",
+    "cac": "^7.1.1",
+    "picocolors": "^1.1.1",
+    "pluralize": "^8.0.0",
     "prompts": "^2.4.2",
-    "picocolors": "^1.1.1"
+    "rou3": "^1.0.0",
+    "typebox": "^1.4.6",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

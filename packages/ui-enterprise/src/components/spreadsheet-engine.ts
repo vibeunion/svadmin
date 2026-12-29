@@ -3,6 +3,10 @@ import {
   type SpreadsheetCellFormat,
   type SpreadsheetWorkbook,
 } from '@svadmin/core';
+import {
+  evaluateSafeFormulaAst,
+  type SpreadsheetCellRef,
+} from './safe-formula-ast.js';
 
 export interface SheetData {
   id: string;
@@ -114,11 +118,6 @@ interface EvaluationState {
   cache: Map<string, number | string>;
 }
 
-interface SpreadsheetReference {
-  sheet?: string;
-  cell: string;
-}
-
 function normalizeCellReference(value: string): string {
   const match = value.match(/^\$?([A-Z]+)\$?([1-9]\d*)$/);
   if (!match || !match[1] || !match[2]) throw new Error('reference');
@@ -143,61 +142,13 @@ export function evaluateFormula(options: {
     return '#LIMIT!';
   }
 
-  // 空白是分隔符，不能把 “1 2” 拼成 “12”。
   const source = formula.slice(1);
-  let cursor = 0;
-  const consumeStep = (cost = 1) => {
+  const consumeStep = (cost = 1): void => {
     state.steps += cost;
     if (state.steps > limits.maxFormulaSteps) throw new Error('limit');
   };
-  const skipSpace = () => {
-    while (cursor < source.length && /\s/.test(source[cursor] ?? '')) cursor++;
-  };
 
-  function readNumber(): number {
-    const start = cursor;
-    while (cursor < source.length && /[\d.]/.test(source[cursor] ?? '')) cursor += 1;
-    const result = Number(source.slice(start, cursor));
-    if (!Number.isFinite(result) || !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(source.slice(start, cursor))) throw new Error('number');
-    return result;
-  }
-
-  function readCellReference(): SpreadsheetReference {
-    const start = cursor;
-    if (source[cursor] === "'") {
-      cursor += 1;
-      const sheetStart = cursor;
-      while (cursor < source.length && source[cursor] !== "'") cursor += 1;
-      if (source[cursor] !== "'" || source[cursor + 1] !== '!') throw new Error('reference');
-      const sheet = source.slice(sheetStart, cursor);
-      cursor += 2;
-      const cellStart = cursor;
-      if (source[cursor] === '$') cursor += 1;
-      while (cursor < source.length && /[A-Za-z]/.test(source[cursor] ?? '')) cursor += 1;
-      if (source[cursor] === '$') cursor += 1;
-      while (cursor < source.length && /\d/.test(source[cursor] ?? '')) cursor += 1;
-      return { sheet, cell: source.slice(cellStart, cursor).toUpperCase() };
-    }
-    const sheetMatch = source.slice(cursor).match(/^([A-Za-z_][A-Za-z0-9_]*)!/);
-    if (sheetMatch) {
-      const sheet = sheetMatch[1];
-      if (!sheet) throw new Error('reference');
-      cursor += sheetMatch[0].length;
-      const cellStart = cursor;
-      if (source[cursor] === '$') cursor += 1;
-      while (cursor < source.length && /[A-Za-z]/.test(source[cursor] ?? '')) cursor += 1;
-      if (source[cursor] === '$') cursor += 1;
-      while (cursor < source.length && /\d/.test(source[cursor] ?? '')) cursor += 1;
-      return { sheet, cell: source.slice(cellStart, cursor).toUpperCase() };
-    }
-    if (source[cursor] === '$') cursor += 1;
-    while (cursor < source.length && /[A-Za-z]/.test(source[cursor] ?? '')) cursor += 1;
-    if (source[cursor] === '$') cursor += 1;
-    while (cursor < source.length && /\d/.test(source[cursor] ?? '')) cursor += 1;
-    return { cell: source.slice(start, cursor).toUpperCase() };
-  }
-
-  function cellValue(reference: SpreadsheetReference): number {
+  function cellValue(reference: SpreadsheetCellRef): number {
     consumeStep();
     const targetCells = resolveSheet(reference.sheet);
     const key = normalizeCellReference(reference.cell);
@@ -222,7 +173,7 @@ export function evaluateFormula(options: {
       throw new Error('reference');
     }
     if (visiting.has(visitKey)) throw new Error('cycle');
-    const raw = targetCells[key] ?? '';
+    const raw = Object.hasOwn(targetCells, key) ? (targetCells[key] ?? '') : '';
     if (raw.startsWith('=')) {
       const next = new Set(visiting);
       next.add(visitKey);
@@ -249,15 +200,9 @@ export function evaluateFormula(options: {
     return Number.isFinite(result) ? result : 0;
   }
 
-  function readRange(): number[] {
-    skipSpace();
-    const start = readCellReference();
-    skipSpace();
-    if (source[cursor] !== ':') throw new Error('range');
-    cursor += 1;
-    skipSpace();
-    const end = readCellReference();
-    if (start.sheet !== end.sheet) throw new Error('range');
+  function resolveRange(start: SpreadsheetCellRef, end: SpreadsheetCellRef): number[] {
+    if (end.sheet !== undefined && start.sheet !== end.sheet) throw new Error('range');
+    if (start.sheet !== undefined && end.sheet === undefined) throw new Error('range');
     const startCell = parseCellKey(normalizeCellReference(start.cell));
     const endCell = parseCellKey(normalizeCellReference(end.cell));
     if (!startCell || !endCell) throw new Error('range');
@@ -292,101 +237,18 @@ export function evaluateFormula(options: {
     return values;
   }
 
-  function readPrimary(): number {
-    consumeStep();
-    skipSpace();
-    state.depth += 1;
-    try {
-      if (state.depth > limits.maxFormulaDepth) throw new Error('limit');
-      return readAtom();
-    } finally {
-      state.depth -= 1;
-    }
-  }
-
-  function readAtom(): number {
-    if (source[cursor] === '(') {
-      cursor += 1;
-      const result = readExpression();
-      skipSpace();
-      if (source[cursor] !== ')') throw new Error('parenthesis');
-      cursor += 1;
-      return result;
-    }
-    if (source[cursor] === '-' || source[cursor] === '+') {
-      const sign = source[cursor++] === '-' ? -1 : 1;
-      return sign * readPrimary();
-    }
-    if (/[0-9.]/.test(source[cursor] ?? '')) return readNumber();
-
-    const identifier = readCellReference();
-    skipSpace();
-    if (identifier.cell === 'IF' && identifier.sheet === undefined && source[cursor] === '(') {
-      cursor += 1;
-      const condition = readExpression();
-      skipSpace();
-      if (source[cursor] !== ',') throw new Error('function');
-      cursor += 1;
-      const whenTrue = readExpression();
-      skipSpace();
-      if (source[cursor] !== ',') throw new Error('function');
-      cursor += 1;
-      const whenFalse = readExpression();
-      skipSpace();
-      if (source[cursor] !== ')') throw new Error('function');
-      cursor += 1;
-      return condition !== 0 ? whenTrue : whenFalse;
-    }
-    if (
-      ['SUM', 'AVG', 'COUNT', 'MIN', 'MAX'].includes(identifier.cell) &&
-      source[cursor] === '(' &&
-      identifier.sheet === undefined
-    ) {
-      cursor += 1;
-      const values = readRange();
-      skipSpace();
-      if (source[cursor] !== ')') throw new Error('function');
-      cursor += 1;
-      if (identifier.cell === 'SUM') return values.reduce((sum, value) => sum + value, 0);
-      if (identifier.cell === 'AVG') return values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
-      if (identifier.cell === 'COUNT') return values.length;
-      if (identifier.cell === 'MIN') return values.length > 0 ? Math.min(...values) : 0;
-      return values.length > 0 ? Math.max(...values) : 0;
-    }
-    return cellValue(identifier);
-  }
-
-  function readTerm(): number {
-    let result = readPrimary();
-    skipSpace();
-    while (source[cursor] === '*' || source[cursor] === '/') {
-      const operator = source[cursor++];
-      const next = readPrimary();
-      if (operator === '/' && next === 0) throw new Error('division');
-      result = operator === '*' ? result * next : result / next;
-      skipSpace();
-    }
-    return result;
-  }
-
-  function readExpression(): number {
-    let result = readTerm();
-    skipSpace();
-    while (source[cursor] === '+' || source[cursor] === '-') {
-      const operator = source[cursor++];
-      const next = readTerm();
-      result = operator === '+' ? result + next : result - next;
-      skipSpace();
-    }
-    return result;
-  }
-
   try {
     state.steps += formula.length;
     if (state.steps > limits.maxFormulaSteps) throw new Error('limit');
-    const result = readExpression();
-    if (cursor !== source.length || !Number.isFinite(result)) return '#VALUE!';
-    return result;
+    const result = evaluateSafeFormulaAst(source, {
+      spreadsheetMode: true,
+      maxDepth: limits.maxFormulaDepth,
+      initialDepth: state.depth,
+      consumeStep,
+      resolveCell: cellValue,
+      resolveRange,
+    });
+    return Number.isFinite(result) ? result : '#VALUE!';
   } catch (error) {
     return error instanceof Error && error.message === 'cycle'
       ? '#CYCLE!'

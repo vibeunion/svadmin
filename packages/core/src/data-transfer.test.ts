@@ -286,4 +286,69 @@ describe('toPdfBytes (PDF 1.4)', () => {
     expect(emptyPdf.startsWith('%PDF-1.4\n')).toBe(true);
     expect(emptyPdf).toContain('No records to export');
   });
+
+  test('renders CJK text with STSong-Light UniGB-UTF16-H <FEFF...> hex strings and derives union of sparse row keys', () => {
+    const records: Record<string, unknown>[] = [
+      { id: 1, title: '中文报表测试' },
+      { id: 2, extraCol: '扩展列长文本用于触发省略号截断验证…' },
+    ];
+    const bytes = toPdfBytes(records, { title: '季度财务汇总 2026' });
+    const pdfText = new TextDecoder('latin1').decode(bytes);
+
+    expect(pdfText.startsWith('%PDF-1.4\n')).toBe(true);
+    expect(pdfText).toContain('/STSong-Light');
+    expect(pdfText).toContain('/UniGB-UTF16-H');
+    // "中文报表测试" UTF-16BE with BOM: FEFF 4E2D 6587 62A5 8868 6D4B 8BD5
+    expect(pdfText).toContain('<FEFF4E2D658762A588686D4B8BD5>');
+    expect(pdfText).toContain('extraCol');
+    expect(pdfText).not.toContain('(??????)');
+  });
+});
+
+describe('Wave 1C CSV & OOXML regressions', () => {
+  test('parseCSV strips leading UTF-8 BOM and hardens formula injection while keeping numeric negatives raw', () => {
+    expect(parseCSV('\uFEFFid,name\n1,Alice')).toEqual([
+      ['id', 'name'],
+      ['1', 'Alice'],
+    ]);
+    expect(escapeCsvField('  =HYPERLINK("http://evil")')).toBe('"\'  =HYPERLINK(""http://evil"")"');
+    expect(escapeCsvField('-SUM(A1:A2)')).toBe("'-SUM(A1:A2)");
+    expect(escapeCsvField('  +cmd')).toBe("'  +cmd");
+    expect(escapeCsvField('\tcmd')).toBe("'\tcmd");
+
+    const csv = toCsv([
+      { id: 1, balance: -42.5, formula: '  -1+1' },
+      { id: 2, lateKey: 'present' },
+    ]);
+    expect(parseCSV('\uFEFF' + csv)).toEqual([
+      ['id', 'balance', 'formula', 'lateKey'],
+      ['1', '-42.5', "'  -1+1", ''],
+      ['2', '', '', 'present'],
+    ]);
+  });
+
+  test('toXlsx and toXlsxBytes preserve Emoji & CJK Extension B surrogate pairs, DEFLATE compress, and union sparse keys', async () => {
+    const records: Record<string, unknown>[] = [
+      { id: 1, label: 'Launch 🚀 & CJK Ext-B 𠀀' },
+      { id: 2, extra: '𪚥🌟' },
+    ];
+    const xml = toXlsx(records);
+    expect(xml).toContain('Launch 🚀 &amp; CJK Ext-B 𠀀');
+    expect(xml).toContain('extra');
+    expect(xml).toContain('𪚥🌟');
+
+    const bytes = toXlsxBytes(records);
+    // PKZIP local file header offset 8 = compression method (8 = DEFLATE)
+    const compressionMethod = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint16(8, true);
+    expect(compressionMethod).toBe(8);
+
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(bytes.slice().buffer as ArrayBuffer);
+    const sheet = wb.worksheets[0];
+    expect(sheet?.getCell('A1').value).toBe('id');
+    expect(sheet?.getCell('B1').value).toBe('label');
+    expect(sheet?.getCell('C1').value).toBe('extra');
+    expect(sheet?.getCell('B2').value).toBe('Launch 🚀 & CJK Ext-B 𠀀');
+    expect(sheet?.getCell('C3').value).toBe('𪚥🌟');
+  });
 });

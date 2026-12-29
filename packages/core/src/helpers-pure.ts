@@ -1,6 +1,7 @@
 // Pure utility functions — no Svelte runtime dependency
 // Extracted to enable unit testing with bun test
 
+import Papa from 'papaparse';
 import type { Filter, Sort, CrudOperator } from './types';
 import { schemaIssues } from './schema-validation';
 
@@ -111,59 +112,78 @@ export function file2Base64(file: File | { uid?: string } & Blob): Promise<strin
   });
 }
 
-/** Parse full CSV text respecting quoted multi-line fields */
-export function parseCSV(text: string): string[][] {
-  const rows: string[][] = [];
-  let currentRow: string[] = [];
-  let currentVal = '';
-  let inQuotes = false;
-  let wasQuoted = false;
-
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (inQuotes) {
-      if (ch === '"') {
-        if (i + 1 < text.length && text[i + 1] === '"') {
-          currentVal += '"';
-          i++;
-        } else {
-          inQuotes = false;
+/**
+ * 清理未加引号 CSV 单元格两侧的 ASCII 空格，同时完整保留引号字段内部的空白与制表符。
+ */
+function normalizeUnquotedCsvPadding(csv: string): string {
+  let out = '';
+  let i = 0;
+  const n = csv.length;
+  while (i < n) {
+    while (i < n && csv[i] === ' ') {
+      i += 1;
+    }
+    if (i < n && csv[i] === '"') {
+      out += '"';
+      i += 1;
+      while (i < n) {
+        const ch = csv[i] ?? '';
+        out += ch;
+        i += 1;
+        if (ch === '"') {
+          if (i < n && csv[i] === '"') {
+            out += '"';
+            i += 1;
+          } else {
+            break;
+          }
         }
-      } else {
-        currentVal += ch;
+      }
+      while (i < n && csv[i] === ' ') {
+        i += 1;
+      }
+      if (i < n && (csv[i] === ',' || csv[i] === '\n' || csv[i] === '\r')) {
+        const sep = csv[i] ?? '';
+        out += sep;
+        i += 1;
+        if (sep === '\r' && i < n && csv[i] === '\n') {
+          out += '\n';
+          i += 1;
+        }
       }
     } else {
-      if (ch === '"') {
-        inQuotes = true;
-        wasQuoted = true;
-      } else if (ch === ',') {
-        currentRow.push(wasQuoted ? currentVal : currentVal.trim());
-        currentVal = '';
-        wasQuoted = false;
-      } else if (ch === '\n' || ch === '\r') {
-        currentRow.push(wasQuoted ? currentVal : currentVal.trim());
-        if (currentRow.some(v => v !== '')) {
-          rows.push(currentRow);
+      let raw = '';
+      while (i < n && csv[i] !== ',' && csv[i] !== '\n' && csv[i] !== '\r') {
+        raw += csv[i] ?? '';
+        i += 1;
+      }
+      out += raw.replace(/^ +| +$/g, '');
+      if (i < n) {
+        const sep = csv[i] ?? '';
+        out += sep;
+        i += 1;
+        if (sep === '\r' && i < n && csv[i] === '\n') {
+          out += '\n';
+          i += 1;
         }
-        currentRow = [];
-        currentVal = '';
-        wasQuoted = false;
-        if (ch === '\r' && i + 1 < text.length && text[i + 1] === '\n') {
-          i++;
-        }
-      } else {
-        currentVal += ch;
       }
     }
   }
-  
-  if (currentVal || currentRow.length > 0) {
-    currentRow.push(wasQuoted ? currentVal : currentVal.trim());
-    if (currentRow.some(v => v !== '')) {
-      rows.push(currentRow);
-    }
-  }
-  return rows;
+  return out;
+}
+
+/** Parse full CSV text via PapaParse, stripping leading UTF-8 BOM and respecting quoted multi-line fields. */
+export function parseCSV(text: string): string[][] {
+  const withoutBom = text.startsWith('\uFEFF') ? text.slice(1) : text;
+  if (withoutBom === '') return [];
+  const normalized = normalizeUnquotedCsvPadding(withoutBom);
+  const parsed = Papa.parse<string[]>(normalized, {
+    delimiter: ',',
+    quoteChar: '"',
+    escapeChar: '"',
+    skipEmptyLines: false,
+  });
+  return parsed.data.filter((row) => row.some((v) => v !== ''));
 }
 
 // ─── TypeBox Validator Helper ───────────────────────────────────

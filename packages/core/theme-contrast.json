@@ -18,8 +18,8 @@
           "pair": "primary hover text",
           "mode": "light",
           "foreground": "#FFFFFF",
-          "background": "#4480FF",
-          "ratio": 3.63,
+          "background": "#3A7DFF",
+          "ratio": 3.78,
           "aa": true,
           "aaa": false
         },
@@ -27,8 +27,8 @@
           "pair": "primary pressed text",
           "mode": "light",
           "foreground": "#FFFFFF",
-          "background": "#0044DC",
-          "ratio": 7.34,
+          "background": "#0040E3",
+          "ratio": 7.39,
           "aa": true,
           "aaa": true
         },
@@ -71,9 +71,9 @@
         {
           "pair": "chart-3 on surface",
           "mode": "light",
-          "foreground": "#007CA6",
+          "foreground": "#007DB0",
           "background": "#FFFFFF",
-          "ratio": 4.74,
+          "ratio": 4.6,
           "aa": true,
           "aaa": true
         },
@@ -89,9 +89,9 @@
         {
           "pair": "chart-5 on surface",
           "mode": "light",
-          "foreground": "#008186",
+          "foreground": "#00848A",
           "background": "#FFFFFF",
-          "ratio": 4.68,
+          "ratio": 4.5,
           "aa": true,
           "aaa": true
         },
@@ -99,8 +99,8 @@
           "pair": "primary text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#5A90FF",
-          "ratio": 6.18,
+          "background": "#518DFF",
+          "ratio": 5.94,
           "aa": true,
           "aaa": false
         },
@@ -108,8 +108,8 @@
           "pair": "primary hover text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#3E7BFF",
-          "ratio": 4.93,
+          "background": "#3478FF",
+          "ratio": 4.74,
           "aa": true,
           "aaa": true
         },
@@ -117,17 +117,17 @@
           "pair": "primary pressed text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#7EAAFF",
-          "ratio": 8.17,
+          "background": "#76A8FF",
+          "ratio": 7.93,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "primary on surface",
           "mode": "dark",
-          "foreground": "#5A90FF",
+          "foreground": "#518DFF",
           "background": "#111111",
-          "ratio": 6.18,
+          "ratio": 5.94,
           "aa": true,
           "aaa": true
         },
@@ -135,35 +135,35 @@
           "pair": "sidebar primary text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#5A90FF",
-          "ratio": 6.18,
+          "background": "#518DFF",
+          "ratio": 5.94,
           "aa": true,
           "aaa": false
         },
         {
           "pair": "chart-1 on surface",
           "mode": "dark",
-          "foreground": "#5A90FF",
+          "foreground": "#518DFF",
           "background": "#111111",
-          "ratio": 6.18,
+          "ratio": 5.94,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "chart-2 on surface",
           "mode": "dark",
-          "foreground": "#A075FF",
+          "foreground": "#A36EFF",
           "background": "#111111",
-          "ratio": 5.83,
+          "ratio": 5.6,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "chart-3 on surface",
           "mode": "dark",
-          "foreground": "#00A2D8",
+          "foreground": "#00A4E3",
           "background": "#111111",
-          "ratio": 6.44,
+          "ratio": 6.67,
           "aa": true,
           "aaa": true
         },
@@ -179,9 +179,9 @@
         {
           "pair": "chart-5 on surface",
           "mode": "dark",
-          "foreground": "#00AAAF",
+          "foreground": "#00ACB4",
           "background": "#111111",
-          "ratio": 6.63,
+          "ratio": 6.8,
           "aa": true,
           "aaa": true
         }
@@ -195,8 +195,8 @@
           "pair": "primary text",
           "mode": "light",
           "foreground": "#FFFFFF",
-          "background": "#007CB2",
-          "ratio": 4.64,
+          "background": "#007ABB",
+          "ratio": 4.67,
           "aa": true,
           "aaa": false
         },
@@ -204,8 +204,8 @@
           "pair": "primary hover text",
           "mode": "light",
           "foreground": "#FFFFFF",
-          "background": "#0095D4",
-          "ratio": 3.36,
+          "background": "#0093D6",
+          "ratio": 3.42,
           "aa": true,
           "aaa": false
         },
@@ -213,17 +213,17 @@
           "pair": "primary pressed text",
           "mode": "light",
           "foreground": "#FFFFFF",
-          "background": "#006490",
-          "ratio": 6.51,
+          "background": "#006299",
+          "ratio": 6.55,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "primary on surface",
           "mode": "light",
-          "foreground": "#007CB2",
+          "foreground": "#007ABB",
           "background": "#FFFFFF",
-          "ratio": 4.64,
+          "ratio": 4.67,
           "aa": true,
           "aaa": true
         },
@@ -231,17 +231,17 @@
           "pair": "sidebar primary text",
           "mode": "light",
           "foreground": "#FFFFFF",
-          "background": "#007CB2",
-          "ratio": 4.64,
+          "background": "#007ABB",
+          "ratio": 4.67,
           "aa": true,
           "aaa": false
         },
         {
           "pair": "chart-1 on surface",
           "mode": "light",
-          "foreground": "#009BDC",
+          "foreground": "#009BDE",
           "background": "#FFFFFF",
-          "ratio": 3.12,
+          "ratio": 3.11,
           "aa": true,
           "aaa": false
         },
@@ -257,7 +257,7 @@
         {
           "pair": "chart-3 on surface",
           "mode": "light",
-          "foreground": "#00A0AE",
+          "foreground": "#00A0B0",
           "background": "#FFFFFF",
           "ratio": 3.16,
           "aa": true,
@@ -275,9 +275,9 @@
         {
           "pair": "chart-5 on surface",
           "mode": "light",
-          "foreground": "#00A587",
+          "foreground": "#00A381",
           "background": "#FFFFFF",
-          "ratio": 3.12,
+          "ratio": 3.2,
           "aa": true,
           "aaa": false
         },
@@ -285,8 +285,8 @@
           "pair": "primary text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#74CAFF",
-          "ratio": 10.46,
+          "background": "#5BCCFF",
+          "ratio": 10.36,
           "aa": true,
           "aaa": true
         },
@@ -294,8 +294,8 @@
           "pair": "primary hover text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#3CBBFF",
-          "ratio": 8.76,
+          "background": "#38BBFF",
+          "ratio": 8.74,
           "aa": true,
           "aaa": true
         },
@@ -303,17 +303,17 @@
           "pair": "primary pressed text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#ACDEFF",
-          "ratio": 13.17,
+          "background": "#9AE0FF",
+          "ratio": 13.02,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "primary on surface",
           "mode": "dark",
-          "foreground": "#74CAFF",
+          "foreground": "#5BCCFF",
           "background": "#111111",
-          "ratio": 10.46,
+          "ratio": 10.36,
           "aa": true,
           "aaa": true
         },
@@ -321,44 +321,44 @@
           "pair": "sidebar primary text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#74CAFF",
-          "ratio": 10.46,
+          "background": "#5BCCFF",
+          "ratio": 10.36,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "chart-1 on surface",
           "mode": "dark",
-          "foreground": "#74CAFF",
+          "foreground": "#5BCCFF",
           "background": "#111111",
-          "ratio": 10.46,
+          "ratio": 10.36,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "chart-2 on surface",
           "mode": "dark",
-          "foreground": "#A6BDFF",
+          "foreground": "#A0BCFF",
           "background": "#111111",
-          "ratio": 10.2,
+          "ratio": 10.01,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "chart-3 on surface",
           "mode": "dark",
-          "foreground": "#00D8EA",
+          "foreground": "#00DBEF",
           "background": "#111111",
-          "ratio": 10.8,
+          "ratio": 11.13,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "chart-4 on surface",
           "mode": "dark",
-          "foreground": "#CCADFF",
+          "foreground": "#D0A8FF",
           "background": "#111111",
-          "ratio": 9.88,
+          "ratio": 9.65,
           "aa": true,
           "aaa": true
         },
@@ -381,8 +381,8 @@
           "pair": "primary text",
           "mode": "light",
           "foreground": "#FFFFFF",
-          "background": "#00853A",
-          "ratio": 4.76,
+          "background": "#008628",
+          "ratio": 4.73,
           "aa": true,
           "aaa": false
         },
@@ -390,8 +390,8 @@
           "pair": "primary hover text",
           "mode": "light",
           "foreground": "#FFFFFF",
-          "background": "#00A147",
-          "ratio": 3.39,
+          "background": "#00A13B",
+          "ratio": 3.41,
           "aa": true,
           "aaa": false
         },
@@ -399,17 +399,17 @@
           "pair": "primary pressed text",
           "mode": "light",
           "foreground": "#FFFFFF",
-          "background": "#006B2D",
-          "ratio": 6.69,
+          "background": "#006C1B",
+          "ratio": 6.64,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "primary on surface",
           "mode": "light",
-          "foreground": "#00853A",
+          "foreground": "#008628",
           "background": "#FFFFFF",
-          "ratio": 4.76,
+          "ratio": 4.73,
           "aa": true,
           "aaa": true
         },
@@ -417,53 +417,53 @@
           "pair": "sidebar primary text",
           "mode": "light",
           "foreground": "#FFFFFF",
-          "background": "#00853A",
-          "ratio": 4.76,
+          "background": "#008628",
+          "ratio": 4.73,
           "aa": true,
           "aaa": false
         },
         {
           "pair": "chart-1 on surface",
           "mode": "light",
-          "foreground": "#00A74A",
-          "background": "#FFFFFF",
-          "ratio": 3.17,
-          "aa": true,
-          "aaa": false
-        },
-        {
-          "pair": "chart-2 on surface",
-          "mode": "light",
-          "foreground": "#00A392",
-          "background": "#FFFFFF",
-          "ratio": 3.16,
-          "aa": true,
-          "aaa": false
-        },
-        {
-          "pair": "chart-3 on surface",
-          "mode": "light",
-          "foreground": "#899B00",
+          "foreground": "#00A943",
           "background": "#FFFFFF",
           "ratio": 3.11,
           "aa": true,
           "aaa": false
         },
         {
+          "pair": "chart-2 on surface",
+          "mode": "light",
+          "foreground": "#00A490",
+          "background": "#FFFFFF",
+          "ratio": 3.13,
+          "aa": true,
+          "aaa": false
+        },
+        {
+          "pair": "chart-3 on surface",
+          "mode": "light",
+          "foreground": "#889B00",
+          "background": "#FFFFFF",
+          "ratio": 3.12,
+          "aa": true,
+          "aaa": false
+        },
+        {
           "pair": "chart-4 on surface",
           "mode": "light",
-          "foreground": "#009EB6",
+          "foreground": "#00A0BD",
           "background": "#FFFFFF",
-          "ratio": 3.2,
+          "ratio": 3.11,
           "aa": true,
           "aaa": false
         },
         {
           "pair": "chart-5 on surface",
           "mode": "light",
-          "foreground": "#B78A00",
+          "foreground": "#BC8800",
           "background": "#FFFFFF",
-          "ratio": 3.16,
+          "ratio": 3.15,
           "aa": true,
           "aaa": false
         },
@@ -524,9 +524,9 @@
         {
           "pair": "chart-2 on surface",
           "mode": "dark",
-          "foreground": "#00E2CB",
+          "foreground": "#00E6CB",
           "background": "#111111",
-          "ratio": 11.46,
+          "ratio": 11.85,
           "aa": true,
           "aaa": true
         },
@@ -542,18 +542,18 @@
         {
           "pair": "chart-4 on surface",
           "mode": "dark",
-          "foreground": "#00DBFC",
+          "foreground": "#00DEFF",
           "background": "#111111",
-          "ratio": 11.27,
+          "ratio": 11.59,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "chart-5 on surface",
           "mode": "dark",
-          "foreground": "#F5BA00",
+          "foreground": "#FAB800",
           "background": "#111111",
-          "ratio": 10.71,
+          "ratio": 10.72,
           "aa": true,
           "aaa": true
         }
@@ -567,8 +567,8 @@
           "pair": "primary text",
           "mode": "light",
           "foreground": "#FFFFFF",
-          "background": "#BD5300",
-          "ratio": 4.77,
+          "background": "#CB4B00",
+          "ratio": 4.62,
           "aa": true,
           "aaa": false
         },
@@ -576,8 +576,8 @@
           "pair": "primary hover text",
           "mode": "light",
           "foreground": "#FFFFFF",
-          "background": "#E16400",
-          "ratio": 3.49,
+          "background": "#E86300",
+          "ratio": 3.38,
           "aa": true,
           "aaa": false
         },
@@ -585,17 +585,17 @@
           "pair": "primary pressed text",
           "mode": "light",
           "foreground": "#FFFFFF",
-          "background": "#9B4200",
-          "ratio": 6.62,
+          "background": "#A73A00",
+          "ratio": 6.46,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "primary on surface",
           "mode": "light",
-          "foreground": "#BD5300",
+          "foreground": "#CB4B00",
           "background": "#FFFFFF",
-          "ratio": 4.77,
+          "ratio": 4.62,
           "aa": true,
           "aaa": true
         },
@@ -603,26 +603,26 @@
           "pair": "sidebar primary text",
           "mode": "light",
           "foreground": "#FFFFFF",
-          "background": "#BD5300",
-          "ratio": 4.77,
+          "background": "#CB4B00",
+          "ratio": 4.62,
           "aa": true,
           "aaa": false
         },
         {
           "pair": "chart-1 on surface",
           "mode": "light",
-          "foreground": "#ED6A00",
+          "foreground": "#EE6900",
           "background": "#FFFFFF",
-          "ratio": 3.15,
+          "ratio": 3.16,
           "aa": true,
           "aaa": false
         },
         {
           "pair": "chart-2 on surface",
           "mode": "light",
-          "foreground": "#C08800",
+          "foreground": "#C28300",
           "background": "#FFFFFF",
-          "ratio": 3.11,
+          "ratio": 3.21,
           "aa": true,
           "aaa": false
         },
@@ -638,9 +638,9 @@
         {
           "pair": "chart-4 on surface",
           "mode": "light",
-          "foreground": "#929600",
+          "foreground": "#939700",
           "background": "#FFFFFF",
-          "ratio": 3.19,
+          "ratio": 3.15,
           "aa": true,
           "aaa": false
         },
@@ -657,8 +657,8 @@
           "pair": "primary text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#FFAE85",
-          "ratio": 10.47,
+          "background": "#FFA874",
+          "ratio": 9.99,
           "aa": true,
           "aaa": true
         },
@@ -666,8 +666,8 @@
           "pair": "primary hover text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#FF935A",
-          "ratio": 8.61,
+          "background": "#FF8C43",
+          "ratio": 8.17,
           "aa": true,
           "aaa": true
         },
@@ -675,17 +675,17 @@
           "pair": "primary pressed text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#FFD0B9",
-          "ratio": 13.47,
+          "background": "#FFCBAA",
+          "ratio": 12.93,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "primary on surface",
           "mode": "dark",
-          "foreground": "#FFAE85",
+          "foreground": "#FFA874",
           "background": "#111111",
-          "ratio": 10.47,
+          "ratio": 9.99,
           "aa": true,
           "aaa": true
         },
@@ -693,53 +693,53 @@
           "pair": "sidebar primary text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#FFAE85",
-          "ratio": 10.47,
+          "background": "#FFA874",
+          "ratio": 9.99,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "chart-1 on surface",
           "mode": "dark",
-          "foreground": "#FFAE85",
+          "foreground": "#FFA874",
           "background": "#111111",
-          "ratio": 10.47,
+          "ratio": 9.99,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "chart-2 on surface",
           "mode": "dark",
-          "foreground": "#FDB500",
+          "foreground": "#FFB200",
           "background": "#111111",
-          "ratio": 10.6,
+          "ratio": 10.45,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "chart-3 on surface",
           "mode": "dark",
-          "foreground": "#FFA9AE",
+          "foreground": "#FFA1A9",
           "background": "#111111",
-          "ratio": 10.38,
+          "ratio": 9.82,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "chart-4 on surface",
           "mode": "dark",
-          "foreground": "#C9CE00",
+          "foreground": "#CACE00",
           "background": "#111111",
-          "ratio": 11.07,
+          "ratio": 11.1,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "chart-5 on surface",
           "mode": "dark",
-          "foreground": "#FFA1D9",
+          "foreground": "#FF97DE",
           "background": "#111111",
-          "ratio": 10.21,
+          "ratio": 9.65,
           "aa": true,
           "aaa": true
         }
@@ -771,8 +771,8 @@
           "pair": "primary pressed text",
           "mode": "light",
           "foreground": "#FFFFFF",
-          "background": "#BF003B",
-          "ratio": 6.41,
+          "background": "#C20038",
+          "ratio": 6.27,
           "aa": true,
           "aaa": true
         },
@@ -806,9 +806,9 @@
         {
           "pair": "chart-2 on surface",
           "mode": "light",
-          "foreground": "#DE6500",
+          "foreground": "#E85B00",
           "background": "#FFFFFF",
-          "ratio": 3.52,
+          "ratio": 3.54,
           "aa": true,
           "aaa": false
         },
@@ -824,9 +824,9 @@
         {
           "pair": "chart-4 on surface",
           "mode": "light",
-          "foreground": "#B78300",
+          "foreground": "#BD8100",
           "background": "#FFFFFF",
-          "ratio": 3.35,
+          "ratio": 3.33,
           "aa": true,
           "aaa": false
         },
@@ -843,8 +843,8 @@
           "pair": "primary text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#FF8B93",
-          "ratio": 8.42,
+          "background": "#FF828E",
+          "ratio": 7.94,
           "aa": true,
           "aaa": true
         },
@@ -852,8 +852,8 @@
           "pair": "primary hover text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#FF6A7A",
-          "ratio": 6.83,
+          "background": "#FF5D74",
+          "ratio": 6.36,
           "aa": true,
           "aaa": true
         },
@@ -861,17 +861,17 @@
           "pair": "primary pressed text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#FFB2B5",
-          "ratio": 11.05,
+          "background": "#FFABB0",
+          "ratio": 10.52,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "primary on surface",
           "mode": "dark",
-          "foreground": "#FF8B93",
+          "foreground": "#FF828E",
           "background": "#111111",
-          "ratio": 8.42,
+          "ratio": 7.94,
           "aa": true,
           "aaa": true
         },
@@ -879,53 +879,53 @@
           "pair": "sidebar primary text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#FF8B93",
-          "ratio": 8.42,
+          "background": "#FF828E",
+          "ratio": 7.94,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "chart-1 on surface",
           "mode": "dark",
-          "foreground": "#FF8B93",
+          "foreground": "#FF828E",
           "background": "#111111",
-          "ratio": 8.42,
+          "ratio": 7.94,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "chart-2 on surface",
           "mode": "dark",
-          "foreground": "#FF9255",
+          "foreground": "#FF8A3C",
           "background": "#111111",
-          "ratio": 8.54,
+          "ratio": 8.05,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "chart-3 on surface",
           "mode": "dark",
-          "foreground": "#FF7FCE",
+          "foreground": "#FF72D2",
           "background": "#111111",
-          "ratio": 8.25,
+          "ratio": 7.72,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "chart-4 on surface",
           "mode": "dark",
-          "foreground": "#E6A500",
+          "foreground": "#ECA300",
           "background": "#111111",
-          "ratio": 8.76,
+          "ratio": 8.82,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "chart-5 on surface",
           "mode": "dark",
-          "foreground": "#D790FF",
+          "foreground": "#DD87FF",
           "background": "#111111",
-          "ratio": 8.38,
+          "ratio": 8.08,
           "aa": true,
           "aaa": true
         }
@@ -948,8 +948,8 @@
           "pair": "primary hover text",
           "mode": "light",
           "foreground": "#FFFFFF",
-          "background": "#9A74FF",
-          "ratio": 3.32,
+          "background": "#9B6EFF",
+          "ratio": 3.46,
           "aa": true,
           "aaa": false
         },
@@ -1001,9 +1001,9 @@
         {
           "pair": "chart-3 on surface",
           "mode": "light",
-          "foreground": "#2B79FF",
+          "foreground": "#2878FF",
           "background": "#FFFFFF",
-          "ratio": 3.98,
+          "ratio": 4.02,
           "aa": true,
           "aaa": false
         },
@@ -1019,9 +1019,9 @@
         {
           "pair": "chart-5 on surface",
           "mode": "light",
-          "foreground": "#008EBA",
+          "foreground": "#0090C5",
           "background": "#FFFFFF",
-          "ratio": 3.76,
+          "ratio": 3.62,
           "aa": true,
           "aaa": false
         },
@@ -1029,8 +1029,8 @@
           "pair": "primary text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#AB91FF",
-          "ratio": 7.4,
+          "background": "#AC8CFF",
+          "ratio": 7.15,
           "aa": true,
           "aaa": true
         },
@@ -1038,8 +1038,8 @@
           "pair": "primary hover text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#9D7AFF",
-          "ratio": 5.99,
+          "background": "#9F73FF",
+          "ratio": 5.73,
           "aa": true,
           "aaa": true
         },
@@ -1047,17 +1047,17 @@
           "pair": "primary pressed text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#BFB0FF",
-          "ratio": 9.77,
+          "background": "#C0ACFF",
+          "ratio": 9.52,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "primary on surface",
           "mode": "dark",
-          "foreground": "#AB91FF",
+          "foreground": "#AC8CFF",
           "background": "#111111",
-          "ratio": 7.4,
+          "ratio": 7.15,
           "aa": true,
           "aaa": true
         },
@@ -1065,17 +1065,17 @@
           "pair": "sidebar primary text",
           "mode": "dark",
           "foreground": "#111111",
-          "background": "#AB91FF",
-          "ratio": 7.4,
+          "background": "#AC8CFF",
+          "ratio": 7.15,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "chart-1 on surface",
           "mode": "dark",
-          "foreground": "#AB91FF",
+          "foreground": "#AC8CFF",
           "background": "#111111",
-          "ratio": 7.4,
+          "ratio": 7.15,
           "aa": true,
           "aaa": true
         },
@@ -1091,27 +1091,27 @@
         {
           "pair": "chart-3 on surface",
           "mode": "dark",
-          "foreground": "#72A6FF",
+          "foreground": "#68A4FF",
           "background": "#111111",
-          "ratio": 7.75,
+          "ratio": 7.5,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "chart-4 on surface",
           "mode": "dark",
-          "foreground": "#FF6AA9",
+          "foreground": "#FF5CA9",
           "background": "#111111",
-          "ratio": 7.09,
+          "ratio": 6.61,
           "aa": true,
           "aaa": true
         },
         {
           "pair": "chart-5 on surface",
           "mode": "dark",
-          "foreground": "#00B6ED",
+          "foreground": "#00B8F8",
           "background": "#111111",
-          "ratio": 8.02,
+          "ratio": 8.28,
           "aa": true,
           "aaa": true
         }

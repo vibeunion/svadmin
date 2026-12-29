@@ -7,6 +7,7 @@ import {
   createScopedOutboxStore,
   defineDraftContract,
   defineOutboxContract,
+  fnv1a64Hex,
   notifyExplicitLogout,
   notifyIdentityVerified,
   notifySessionExpired,
@@ -1017,5 +1018,19 @@ describe('3-Trigger Auth Wipe & Shared-Terminal Multi-Tab Lifecycle', () => {
     expect(readScopedOwnerRegistry(harness.localStorage)).toEqual([]);
 
     tab2Channel.close();
+  });
+
+  test('fnv1a64Hex hashes UTF-8 octets per standard 64-bit FNV-1a vectors including multi-byte CJK and Emoji', () => {
+    expect(fnv1a64Hex('')).toBe('cbf29ce484222325');
+    expect(fnv1a64Hex('foobar')).toBe('85944171f73967e8');
+    // UTF-8 encoding of "🚀" is [0xF0, 0x9F, 0x9A, 0x80]
+    const rocketBytes = new TextEncoder().encode('🚀');
+    let expected = 0xcbf29ce484222325n;
+    for (const byte of rocketBytes) {
+      expected ^= BigInt(byte);
+      expected = (expected * 0x100000001b3n) & 0xffffffffffffffffn;
+    }
+    expect(fnv1a64Hex('🚀')).toBe(expected.toString(16).padStart(16, '0'));
+    expect(scopedActorDatabaseName('租户A', '操作员🚀')).not.toBe(scopedActorDatabaseName('租户B', '操作员🚀'));
   });
 });

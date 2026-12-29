@@ -1,94 +1,150 @@
-import { Type } from 'typebox';
+import type {
+  TArray,
+  TBoolean,
+  TInteger,
+  TLiteral,
+  TLiteralValue,
+  TNever,
+  TNull,
+  TNumber,
+  TObject,
+  TOptional,
+  TProperties,
+  TRecord,
+  TSchema,
+  TString,
+  TUnion,
+  TUnknown,
+} from 'typebox';
 import { SURFACE_LIMITS } from './types.js';
 
+// 轻量级 TypeBox 1.x 描述符纯函数构造器：直接函数调用配合 @__PURE__ 让打包器完整 Tree-Shake 未引用模式。
+function withKind<T>(kind: string, target: Record<string, unknown>): T {
+  Object.defineProperty(target, '~kind', { value: kind, writable: true, enumerable: false, configurable: true });
+  return target as unknown as T;
+}
+
+export const tString = (o: Record<string, unknown> = {}): TString => withKind('String', { type: 'string', ...o });
+export const tNumber = (o: Record<string, unknown> = {}): TNumber => withKind('Number', { type: 'number', ...o });
+export const tInteger = (o: Record<string, unknown> = {}): TInteger => withKind('Integer', { type: 'integer', ...o });
+export const tBoolean = (): TBoolean => withKind('Boolean', { type: 'boolean' });
+export const tNull = (): TNull => withKind('Null', { type: 'null' });
+export const tUnknown = (): TUnknown => withKind('Unknown', {});
+export const tNever = (): TNever => withKind('Never', { not: {} });
+export const tLiteral = <V extends TLiteralValue>(v: V): TLiteral<V> => withKind('Literal', { type: typeof v, const: v });
+export function tOptional<S extends TSchema>(s: S): TOptional<S> {
+  const c = { ...(s as Record<string, unknown>) };
+  const k = (s as Record<string, unknown>)['~kind'];
+  if (typeof k === 'string') withKind(k, c);
+  Object.defineProperty(c, '~optional', { value: true, writable: true, enumerable: false, configurable: true });
+  return c as unknown as TOptional<S>;
+}
+export const tArray = <S extends TSchema>(items: S, o: Record<string, unknown> = {}): TArray<S> =>
+  withKind('Array', { type: 'array', items, ...o });
+export const tUnion = <S extends TSchema[]>(anyOf: [...S]): TUnion<S> => withKind('Union', { anyOf });
+export const tRecord = <K extends TSchema, V extends TSchema>(_k: K, v: V): TRecord<string, V> =>
+  withKind('Record', { type: 'object', patternProperties: { '^.*$': v } });
+export function tObject<P extends TProperties>(properties: P, o: Record<string, unknown> = {}): TObject<P> {
+  const required = Object.keys(properties).filter((k) => !(properties[k] as Record<string, unknown> | undefined)?.['~optional']);
+  return withKind('Object', { type: 'object', ...(required.length ? { required } : {}), properties, ...o });
+}
+
 // 结构定义只维护一份：运行时校验与 AI 输出 schema 共用，策略校验仍在 validation.ts。
-export const surfaceIdSchema = Type.String({
+export const surfaceIdSchema = /* @__PURE__ */ tString({
   minLength: 1,
   maxLength: SURFACE_LIMITS.maxIdLength,
   pattern: '^[A-Za-z][A-Za-z0-9_-]*$',
 });
-const fieldSchema = Type.String({ minLength: 1, maxLength: SURFACE_LIMITS.maxIdLength });
-const jsonPrimitiveSchema = Type.Union([Type.String(), Type.Number(), Type.Boolean(), Type.Null()]);
+const fieldSchema = /* @__PURE__ */ tString({ minLength: 1, maxLength: SURFACE_LIMITS.maxIdLength });
+const jsonPrimitiveSchema = /* @__PURE__ */ tUnion([
+  /* @__PURE__ */ tString(),
+  /* @__PURE__ */ tNumber(),
+  /* @__PURE__ */ tBoolean(),
+  /* @__PURE__ */ tNull(),
+]);
 
-export const surfaceFilterSchema = Type.Union([
-  Type.Object({
+const tLits = <S extends TSchema[]>(spaceSeparated: string): TUnion<S> =>
+  withKind('Union', { anyOf: spaceSeparated.split(' ').map((v) => tLiteral(v)) }) as unknown as TUnion<S>;
+
+export const surfaceFilterSchema = /* @__PURE__ */ tUnion([
+  /* @__PURE__ */ tObject({
     field: fieldSchema,
-    operator: Type.Union([
-      Type.Literal('eq'), Type.Literal('ne'), Type.Literal('lt'), Type.Literal('lte'),
-      Type.Literal('gt'), Type.Literal('gte'), Type.Literal('contains'),
-      Type.Literal('startswith'), Type.Literal('endswith'),
-    ]),
+    operator: /* @__PURE__ */ tLits<
+      [
+        TLiteral<'eq'>, TLiteral<'ne'>, TLiteral<'lt'>, TLiteral<'lte'>, TLiteral<'gt'>,
+        TLiteral<'gte'>, TLiteral<'contains'>, TLiteral<'startswith'>, TLiteral<'endswith'>,
+      ]
+    >('eq ne lt lte gt gte contains startswith endswith'),
     value: jsonPrimitiveSchema,
   }, { additionalProperties: false }),
-  Type.Object({
+  /* @__PURE__ */ tObject({
     field: fieldSchema,
-    operator: Type.Union([Type.Literal('in'), Type.Literal('nin')]),
-    value: Type.Array(jsonPrimitiveSchema),
+    operator: /* @__PURE__ */ tLits<[TLiteral<'in'>, TLiteral<'nin'>]>('in nin'),
+    value: /* @__PURE__ */ tArray(jsonPrimitiveSchema),
   }, { additionalProperties: false }),
-  Type.Object({
+  /* @__PURE__ */ tObject({
     field: fieldSchema,
-    operator: Type.Union([Type.Literal('null'), Type.Literal('nnull')]),
+    operator: /* @__PURE__ */ tLits<[TLiteral<'null'>, TLiteral<'nnull'>]>('null nnull'),
   }, { additionalProperties: false }),
 ]);
 
-export const surfaceListSourceSchema = Type.Object({
+export const surfaceListSourceSchema = /* @__PURE__ */ tObject({
   id: surfaceIdSchema,
-  type: Type.Literal('resource-list'),
+  type: /* @__PURE__ */ tLiteral('resource-list'),
   resource: surfaceIdSchema,
-  pageSize: Type.Optional(Type.Integer({ minimum: 1 })),
-  sorters: Type.Optional(Type.Array(Type.Object({
+  pageSize: /* @__PURE__ */ tOptional(/* @__PURE__ */ tInteger({ minimum: 1 })),
+  sorters: /* @__PURE__ */ tOptional(/* @__PURE__ */ tArray(/* @__PURE__ */ tObject({
     field: fieldSchema,
-    order: Type.Union([Type.Literal('asc'), Type.Literal('desc')]),
+    order: /* @__PURE__ */ tLits<[TLiteral<'asc'>, TLiteral<'desc'>]>('asc desc'),
   }, { additionalProperties: false }))),
-  filters: Type.Optional(Type.Array(surfaceFilterSchema)),
+  filters: /* @__PURE__ */ tOptional(/* @__PURE__ */ tArray(surfaceFilterSchema)),
 }, { additionalProperties: false });
 
-export const surfaceOneSourceSchema = Type.Object({
+export const surfaceOneSourceSchema = /* @__PURE__ */ tObject({
   id: surfaceIdSchema,
-  type: Type.Literal('resource-one'),
+  type: /* @__PURE__ */ tLiteral('resource-one'),
   resource: surfaceIdSchema,
-  recordId: Type.Union([Type.String(), Type.Number()]),
+  recordId: /* @__PURE__ */ tUnion([/* @__PURE__ */ tString(), /* @__PURE__ */ tNumber()]),
 }, { additionalProperties: false });
 
-export const surfaceLayoutSchema = Type.Object({
-  type: Type.Literal('grid'),
-  columns: Type.Literal(12),
-  gap: Type.Optional(Type.Union([Type.Literal('sm'), Type.Literal('md'), Type.Literal('lg')])),
+export const surfaceLayoutSchema = /* @__PURE__ */ tObject({
+  type: /* @__PURE__ */ tLiteral('grid'),
+  columns: /* @__PURE__ */ tLiteral(12),
+  gap: /* @__PURE__ */ tOptional(/* @__PURE__ */ tLits<[TLiteral<'sm'>, TLiteral<'md'>, TLiteral<'lg'>]>('sm md lg')),
 }, { additionalProperties: false });
 
-export const surfaceVisibilityConditionSchema = Type.Object({
+export const surfaceVisibilityConditionSchema = /* @__PURE__ */ tObject({
   param: surfaceIdSchema,
-  operator: Type.Union([
-    Type.Literal('eq'), Type.Literal('neq'),
-    Type.Literal('gt'), Type.Literal('gte'),
-    Type.Literal('lt'), Type.Literal('lte'),
-    Type.Literal('truthy'), Type.Literal('falsy'),
-    Type.Literal('in'), Type.Literal('notIn'),
-  ]),
-  value: Type.Optional(Type.Union([jsonPrimitiveSchema, Type.Array(jsonPrimitiveSchema, { maxItems: 32 })])),
-  expression: Type.Optional(Type.String({ minLength: 1, maxLength: 512 })),
+  operator: /* @__PURE__ */ tLits<
+    [
+      TLiteral<'eq'>, TLiteral<'neq'>, TLiteral<'gt'>, TLiteral<'gte'>, TLiteral<'lt'>,
+      TLiteral<'lte'>, TLiteral<'truthy'>, TLiteral<'falsy'>, TLiteral<'in'>, TLiteral<'notIn'>,
+    ]
+  >('eq neq gt gte lt lte truthy falsy in notIn'),
+  value: /* @__PURE__ */ tOptional(/* @__PURE__ */ tUnion([jsonPrimitiveSchema, /* @__PURE__ */ tArray(jsonPrimitiveSchema, { maxItems: 32 })])),
+  expression: /* @__PURE__ */ tOptional(/* @__PURE__ */ tString({ minLength: 1, maxLength: 512 })),
 }, { additionalProperties: false });
 
-export const surfaceWidgetSchema = Type.Object({
+export const surfaceWidgetSchema = /* @__PURE__ */ tObject({
   id: surfaceIdSchema,
   type: surfaceIdSchema,
-  props: Type.Record(Type.String(), Type.Unknown()),
-  binding: Type.Optional(Type.Object({
+  props: /* @__PURE__ */ tRecord(/* @__PURE__ */ tString(), /* @__PURE__ */ tUnknown()),
+  binding: /* @__PURE__ */ tOptional(/* @__PURE__ */ tObject({
     sourceId: surfaceIdSchema,
-    pointer: Type.Optional(Type.String()),
+    pointer: /* @__PURE__ */ tOptional(/* @__PURE__ */ tString()),
   }, { additionalProperties: false })),
-  placement: Type.Optional(Type.Object({
-    columnSpan: Type.Optional(Type.Integer({ minimum: 1, maximum: 12 })),
+  placement: /* @__PURE__ */ tOptional(/* @__PURE__ */ tObject({
+    columnSpan: /* @__PURE__ */ tOptional(/* @__PURE__ */ tInteger({ minimum: 1, maximum: 12 })),
   }, { additionalProperties: false })),
-  visibleWhen: Type.Optional(surfaceVisibilityConditionSchema),
+  visibleWhen: /* @__PURE__ */ tOptional(surfaceVisibilityConditionSchema),
 }, { additionalProperties: false });
 
-export const surfaceSpecSchema = Type.Object({
-  schemaVersion: Type.String(),
-  catalogVersion: Type.String({ minLength: 1 }),
+export const surfaceSpecSchema = /* @__PURE__ */ tObject({
+  schemaVersion: /* @__PURE__ */ tString(),
+  catalogVersion: /* @__PURE__ */ tString({ minLength: 1 }),
   surfaceId: surfaceIdSchema,
-  title: Type.String({ minLength: 1, maxLength: SURFACE_LIMITS.maxTitleLength }),
+  title: /* @__PURE__ */ tString({ minLength: 1, maxLength: SURFACE_LIMITS.maxTitleLength }),
   layout: surfaceLayoutSchema,
-  dataSources: Type.Array(Type.Union([surfaceListSourceSchema, surfaceOneSourceSchema])),
-  widgets: Type.Array(surfaceWidgetSchema),
+  dataSources: /* @__PURE__ */ tArray(/* @__PURE__ */ tUnion([surfaceListSourceSchema, surfaceOneSourceSchema])),
+  widgets: /* @__PURE__ */ tArray(surfaceWidgetSchema),
 }, { additionalProperties: false });

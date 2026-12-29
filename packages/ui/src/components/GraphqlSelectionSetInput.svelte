@@ -1,4 +1,15 @@
 <script module lang="ts">
+  import {
+    Kind,
+    parse as parseGraphqlDocument,
+    type ASTNode,
+    type DocumentNode,
+    type FragmentDefinitionNode,
+    type OperationDefinitionNode,
+    type SelectionSetNode,
+    visit,
+  } from 'graphql';
+
   export type GraphqlSelectionSetPosture =
     | 'bounded-persisted-query'
     | 'alias-batch-amplification-watch'
@@ -39,10 +50,14 @@
       },
     ];
 
-  const FORBIDDEN_GRAPHQL_TOKENS = ['__proto__', 'constructor', 'prototype'];
-  const INTROSPECTION_RE = /\b__(?:schema|type)\b/u;
-  const ALIAS_RE = /\b[A-Za-z_][A-Za-z0-9_]*\s*:\s*[A-Za-z_][A-Za-z0-9_]*\s*(?:\(|\{)/gu;
+  const FORBIDDEN_GRAPHQL_NAMES = new Set(['__proto__', 'constructor', 'prototype']);
 
+  /**
+   * 基于 `graphql` 官方语法解析器构建真实 AST：
+   * - 自动跳过 GraphQL 注释行，不再被注释内的花括号欺骗；
+   * - 区分参数 Input Object 字面量 `{ filter: { ... } }` 与真实字段 `SelectionSet`，消除误报别名与虚高深度；
+   * - 严格拦截非法词法标记（如 `query { !@$ }`）、SDL 类型定义与原型污染标识符。
+   */
   export function parseGraphqlSelectionSetSpec(
     rawInput: string,
   ): GraphqlSelectionSetParseResult {
@@ -72,8 +87,52 @@
       };
     }
 
-    for (const bad of FORBIDDEN_GRAPHQL_TOKENS) {
-      if (trimmed.includes(bad)) {
+    let doc: DocumentNode;
+    try {
+      doc = parseGraphqlDocument(trimmed, { noLocation: true });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Invalid GraphQL syntax.';
+      return {
+        valid: false,
+        posture: 'invalid',
+        operationType: 'anonymous',
+        maxSelectionDepth: 0,
+        aliasCount: 0,
+        hasIntrospection: false,
+        error: msg,
+      };
+    }
+
+    let forbiddenHit: string | null = null;
+    visit(doc, {
+      Name(node: ASTNode & { readonly value: string }) {
+        if (FORBIDDEN_GRAPHQL_NAMES.has(node.value)) {
+          forbiddenHit = node.value;
+          return false;
+        }
+        return undefined;
+      },
+    });
+    if (forbiddenHit) {
+      return {
+        valid: false,
+        posture: 'invalid',
+        operationType: 'anonymous',
+        maxSelectionDepth: 0,
+        aliasCount: 0,
+        hasIntrospection: false,
+        error: `Unsafe prototype identifier "${forbiddenHit}" rejected in GraphQL selection set.`,
+      };
+    }
+
+    const operations: OperationDefinitionNode[] = [];
+    const fragments = new Map<string, FragmentDefinitionNode>();
+    for (const def of doc.definitions) {
+      if (def.kind === Kind.OPERATION_DEFINITION) {
+        operations.push(def);
+      } else if (def.kind === Kind.FRAGMENT_DEFINITION) {
+        fragments.set(def.name.value, def);
+      } else {
         return {
           valid: false,
           posture: 'invalid',
@@ -81,13 +140,13 @@
           maxSelectionDepth: 0,
           aliasCount: 0,
           hasIntrospection: false,
-          error: `Unsafe prototype identifier "${bad}" rejected in GraphQL selection set.`,
+          error: 'Only executable GraphQL operations and fragments are permitted (SDL definitions rejected).',
         };
       }
     }
 
-    const opMatch = /^\s*(?:(query|mutation|subscription)\b|\{)/u.exec(trimmed);
-    if (!opMatch) {
+    const primaryOp = operations[0];
+    if (!primaryOp) {
       return {
         valid: false,
         posture: 'invalid',
@@ -100,92 +159,56 @@
       };
     }
 
-    const operationType = (opMatch[1] ?? 'anonymous') as
-      | 'query'
-      | 'mutation'
-      | 'subscription'
-      | 'anonymous';
+    // 剥离前导注释与空白以准确识别匿名 `{ ... }` 简写查询与显式 `query { ... }`
+    const strippedComments = trimmed.replace(/^(?:\s|#[^\r\n]*(?:\r?\n|$))+/u, '');
+    const operationType: GraphqlSelectionSetParseResult['operationType'] =
+      primaryOp.operation === 'query' && !primaryOp.name && strippedComments.startsWith('{')
+        ? 'anonymous'
+        : primaryOp.operation;
 
-    let braceDepth = 0;
-    let parenDepth = 0;
-    let maxDepth = 0;
-    let sawBrace = false;
-    let inString = false;
-    let escaped = false;
+    let maxSelectionDepth = 0;
+    let aliasCount = 0;
+    let hasIntrospection = false;
 
-    for (const ch of trimmed) {
-      if (escaped) {
-        escaped = false;
-        continue;
-      }
-      if (ch === '\\') {
-        escaped = true;
-        continue;
-      }
-      if (ch === '"') {
-        inString = !inString;
-        continue;
-      }
-      if (inString) continue;
-      if (ch === '{') {
-        sawBrace = true;
-        braceDepth += 1;
-        if (braceDepth > maxDepth) maxDepth = braceDepth;
-      } else if (ch === '}') {
-        braceDepth -= 1;
-        if (braceDepth < 0) {
-          return {
-            valid: false,
-            posture: 'invalid',
-            operationType,
-            maxSelectionDepth: maxDepth,
-            aliasCount: 0,
-            hasIntrospection: false,
-            error: 'Unbalanced closing brace "}" in GraphQL selection set.',
-          };
-        }
-      } else if (ch === '(') {
-        parenDepth += 1;
-      } else if (ch === ')') {
-        parenDepth -= 1;
-        if (parenDepth < 0) {
-          return {
-            valid: false,
-            posture: 'invalid',
-            operationType,
-            maxSelectionDepth: maxDepth,
-            aliasCount: 0,
-            hasIntrospection: false,
-            error: 'Unbalanced closing parenthesis ")" in GraphQL arguments.',
-          };
+    function walkSelectionSet(
+      selSet: SelectionSetNode,
+      depth: number,
+      activeFragments: Set<string>,
+    ): void {
+      if (depth > maxSelectionDepth) maxSelectionDepth = depth;
+      for (const sel of selSet.selections) {
+        if (sel.kind === Kind.FIELD) {
+          if (sel.alias) aliasCount += 1;
+          if (sel.name.value === '__schema' || sel.name.value === '__type') {
+            hasIntrospection = true;
+          }
+          if (sel.selectionSet) {
+            walkSelectionSet(sel.selectionSet, depth + 1, activeFragments);
+          }
+        } else if (sel.kind === Kind.INLINE_FRAGMENT) {
+          walkSelectionSet(sel.selectionSet, depth, activeFragments);
+        } else if (sel.kind === Kind.FRAGMENT_SPREAD) {
+          const fragName = sel.name.value;
+          if (!activeFragments.has(fragName)) {
+            const frag = fragments.get(fragName);
+            if (frag) {
+              const nextVisited = new Set(activeFragments);
+              nextVisited.add(fragName);
+              walkSelectionSet(frag.selectionSet, depth, nextVisited);
+            }
+          }
         }
       }
     }
 
-    if (inString || !sawBrace || braceDepth !== 0 || parenDepth !== 0) {
-      return {
-        valid: false,
-        posture: 'invalid',
-        operationType,
-        maxSelectionDepth: maxDepth,
-        aliasCount: 0,
-        hasIntrospection: false,
-        error: inString
-          ? 'Unterminated string literal in GraphQL operation.'
-          : 'Unbalanced braces or missing selection set "{ ... }" in GraphQL operation.',
-      };
+    for (const op of operations) {
+      walkSelectionSet(op.selectionSet, 1, new Set());
     }
-
-    // Strip variable header ($id: ID!) before counting field aliases
-    const bodyStart = trimmed.indexOf('{');
-    const selectionBody = bodyStart >= 0 ? trimmed.slice(bodyStart) : trimmed;
-    const aliasCount = (selectionBody.match(ALIAS_RE) ?? []).length;
-    const hasIntrospection = INTROSPECTION_RE.test(selectionBody);
 
     let posture: GraphqlSelectionSetPosture = 'bounded-persisted-query';
-    if (hasIntrospection || maxDepth >= 6 || aliasCount >= 8) {
+    if (hasIntrospection || maxSelectionDepth >= 6 || aliasCount >= 8) {
       posture = 'introspection-or-depth-bomb-risk';
-    } else if (aliasCount >= 4 || maxDepth >= 4) {
+    } else if (aliasCount >= 4 || maxSelectionDepth >= 4) {
       posture = 'alias-batch-amplification-watch';
     }
 
@@ -193,7 +216,7 @@
       valid: true,
       posture,
       operationType,
-      maxSelectionDepth: maxDepth,
+      maxSelectionDepth,
       aliasCount,
       hasIntrospection,
     };

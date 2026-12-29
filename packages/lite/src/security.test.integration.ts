@@ -75,6 +75,17 @@ describe('lite safe links', () => {
     expect(toSafeHref('data:text/html,<script>alert(1)</script>')).toBeUndefined();
     expect(toSafeHref('vbscript:msgbox(1)')).toBeUndefined();
     expect(toSafeHref('file:///etc/passwd')).toBeUndefined();
+    expect(toSafeHref('//attacker.tld/phish')).toBeUndefined();
+    expect(toSafeHref('  //attacker.tld/phish  ')).toBeUndefined();
+    expect(toSafeHref('/\\attacker.tld/phish')).toBeUndefined();
+    expect(toSafeHref('\\\\attacker.tld\\phish')).toBeUndefined();
+    expect(toSafeHref('https:/\\attacker.tld/phish')).toBeUndefined();
+    expect(toSafeHref('http:attacker.tld/phish')).toBeUndefined();
+
+    const safePng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+    expect(toSafeHref(safePng)).toBeUndefined();
+    expect(toSafeHref(safePng, { allowDataImage: true })).toBe(safePng);
+    expect(toSafeHref('data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=', { allowDataImage: true })).toBeUndefined();
   });
 
   it('renders unsafe LiteUrlField values as text without a clickable link', () => {

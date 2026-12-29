@@ -4,6 +4,7 @@
  * Parses a GraphQL introspection JSON result or schema definition and generates
  * ResourceDefinition[] by analyzing entity types, fields, enums, queries, and mutations.
  */
+import { Kind, parse, type TypeNode } from 'graphql';
 import type { FieldDefinition, ResourceDefinition } from './types';
 
 // ─── GraphQL Introspection Types ─────────────────────────────
@@ -194,86 +195,180 @@ function mapGraphQLTypeToFieldType(
   return 'text';
 }
 
-// ─── GraphQL SDL Parser (Fallback for raw .graphql schemas) ──
+// ─── GraphQL SDL Parser (Official `graphql` AST walker) ──────
 
+function convertAstTypeRef(
+  node: TypeNode,
+  kindByTypeName: ReadonlyMap<string, GraphQLTypeRef['kind']>,
+): GraphQLTypeRef {
+  if (node.kind === Kind.NON_NULL_TYPE) {
+    return {
+      kind: 'NON_NULL',
+      ofType: convertAstTypeRef(node.type, kindByTypeName),
+    };
+  }
+  if (node.kind === Kind.LIST_TYPE) {
+    return {
+      kind: 'LIST',
+      ofType: convertAstTypeRef(node.type, kindByTypeName),
+    };
+  }
+  const typeName = node.name.value;
+  return {
+    kind: kindByTypeName.get(typeName) ?? 'SCALAR',
+    name: typeName,
+  };
+}
+
+/**
+ * 使用官方 `graphql` AST 解析器遍历 SDL，彻底避免 `"""..."""` 文档字符串内的 `{}` / `#`、
+ * 多行字段参数、接口实现、指令与 `schema` 自定义根类型导致的正则误切分。
+ */
 function parseGraphQLSDL(sdl: string): GraphQLSchemaBody {
-  const types: GraphQLTypeDescriptor[] = [];
-  const queryType: { name: string } = { name: 'Query' };
-  const mutationType: { name: string } = { name: 'Mutation' };
-
-  // Remove comments
-  const cleanSDL = sdl.replace(/#[^\n\r]*/g, '');
-
-  // Extract enums: enum Status { DRAFT PUBLISHED ARCHIVED }
-  const enumRegex = /enum\s+([A-Za-z0-9_]+)\s*\{([^}]+)\}/g;
-  let match: RegExpExecArray | null;
-  while ((match = enumRegex.exec(cleanSDL)) !== null) {
-    const [, enumName, enumBody] = match;
-    if (enumName === undefined || enumBody === undefined) continue;
-    const rawValues = enumBody.split(/\s+/).filter(Boolean);
-    types.push({
-      kind: 'ENUM',
-      name: enumName,
-      enumValues: rawValues.map(v => ({ name: v })),
-    });
+  if (!sdl.trim()) {
+    return {
+      queryType: { name: 'Query' },
+      mutationType: { name: 'Mutation' },
+      subscriptionType: { name: 'Subscription' },
+      types: [],
+    };
   }
 
-  // Extract types: type Post { id: ID! title: String ... }
-  const typeRegex = /type\s+([A-Za-z0-9_]+)\s*(?:implements\s+[A-Za-z0-9_&,\s]+)?\s*\{([^}]+)\}/g;
-  while ((match = typeRegex.exec(cleanSDL)) !== null) {
-    const [, typeName, fieldsBody] = match;
-    if (typeName === undefined || fieldsBody === undefined) continue;
-    const fieldLines = fieldsBody.split('\n').map(l => l.trim()).filter(Boolean);
-    const fields: GraphQLFieldDescriptor[] = [];
+  let document;
+  try {
+    document = parse(sdl, { noLocation: true });
+  } catch {
+    return {
+      queryType: { name: 'Query' },
+      mutationType: { name: 'Mutation' },
+      subscriptionType: { name: 'Subscription' },
+      types: [],
+    };
+  }
 
-    for (const line of fieldLines) {
-      // fieldName(args): TypeName!
-      const fieldMatch = /^([A-Za-z0-9_]+)(?:\([^)]*\))?\s*:\s*([[\]A-Za-z0-9_!]+)/.exec(line);
-      if (!fieldMatch) continue;
+  let queryTypeName = 'Query';
+  let mutationTypeName = 'Mutation';
+  let subscriptionTypeName = 'Subscription';
 
-      const [, fName, rawType] = fieldMatch;
-      if (fName === undefined || rawType === undefined) continue;
-
-      const isNonNullable = rawType.endsWith('!');
-      const cleanType = isNonNullable ? rawType.slice(0, -1) : rawType;
-      const isList = cleanType.startsWith('[') && cleanType.endsWith(']');
-      const innerType = isList ? cleanType.slice(1, -1).replace(/!$/, '') : cleanType;
-
-      let typeRef: GraphQLTypeRef = {
-        kind: 'SCALAR',
-        name: innerType,
-      };
-
-      if (isList) {
-        typeRef = {
-          kind: 'LIST',
-          ofType: typeRef,
-        };
-      }
-
-      if (isNonNullable) {
-        typeRef = {
-          kind: 'NON_NULL',
-          ofType: typeRef,
-        };
-      }
-
-      fields.push({
-        name: fName,
-        type: typeRef,
-      });
+  const kindByTypeName = new Map<string, GraphQLTypeRef['kind']>();
+  for (const def of document.definitions) {
+    switch (def.kind) {
+      case Kind.OBJECT_TYPE_DEFINITION:
+      case Kind.OBJECT_TYPE_EXTENSION:
+        kindByTypeName.set(def.name.value, 'OBJECT');
+        break;
+      case Kind.ENUM_TYPE_DEFINITION:
+      case Kind.ENUM_TYPE_EXTENSION:
+        kindByTypeName.set(def.name.value, 'ENUM');
+        break;
+      case Kind.INTERFACE_TYPE_DEFINITION:
+      case Kind.INTERFACE_TYPE_EXTENSION:
+        kindByTypeName.set(def.name.value, 'INTERFACE');
+        break;
+      case Kind.UNION_TYPE_DEFINITION:
+      case Kind.UNION_TYPE_EXTENSION:
+        kindByTypeName.set(def.name.value, 'UNION');
+        break;
+      case Kind.INPUT_OBJECT_TYPE_DEFINITION:
+      case Kind.INPUT_OBJECT_TYPE_EXTENSION:
+        kindByTypeName.set(def.name.value, 'INPUT_OBJECT');
+        break;
+      case Kind.SCALAR_TYPE_DEFINITION:
+      case Kind.SCALAR_TYPE_EXTENSION:
+        kindByTypeName.set(def.name.value, 'SCALAR');
+        break;
+      case Kind.SCHEMA_DEFINITION:
+      case Kind.SCHEMA_EXTENSION:
+        for (const op of def.operationTypes ?? []) {
+          if (op.operation === 'query') queryTypeName = op.type.name.value;
+          else if (op.operation === 'mutation') mutationTypeName = op.type.name.value;
+          else if (op.operation === 'subscription') subscriptionTypeName = op.type.name.value;
+        }
+        break;
+      default:
+        break;
     }
+  }
 
+  const enumMap = new Map<string, { description: string | null; values: Array<{ name: string; description?: string | null }> }>();
+  const objectMap = new Map<string, {
+    description: string | null;
+    interfaces: GraphQLTypeRef[];
+    fields: GraphQLFieldDescriptor[];
+  }>();
+
+  for (const def of document.definitions) {
+    if (def.kind === Kind.ENUM_TYPE_DEFINITION || def.kind === Kind.ENUM_TYPE_EXTENSION) {
+      const name = def.name.value;
+      const existing = enumMap.get(name) ?? { description: null, values: [] };
+      if (def.kind === Kind.ENUM_TYPE_DEFINITION && def.description?.value) {
+        existing.description = def.description.value;
+      }
+      for (const valNode of def.values ?? []) {
+        if (!existing.values.some((v) => v.name === valNode.name.value)) {
+          existing.values.push({
+            name: valNode.name.value,
+            description: valNode.description?.value ?? null,
+          });
+        }
+      }
+      enumMap.set(name, existing);
+    } else if (def.kind === Kind.OBJECT_TYPE_DEFINITION || def.kind === Kind.OBJECT_TYPE_EXTENSION) {
+      const name = def.name.value;
+      const existing = objectMap.get(name) ?? { description: null, interfaces: [], fields: [] };
+      if (def.kind === Kind.OBJECT_TYPE_DEFINITION && def.description?.value) {
+        existing.description = def.description.value;
+      }
+      for (const iface of def.interfaces ?? []) {
+        if (!existing.interfaces.some((i) => i.name === iface.name.value)) {
+          existing.interfaces.push({ kind: 'INTERFACE', name: iface.name.value });
+        }
+      }
+      for (const fieldNode of def.fields ?? []) {
+        const args: GraphQLInputValueDescriptor[] = (fieldNode.arguments ?? []).map((arg) => ({
+          name: arg.name.value,
+          description: arg.description?.value ?? null,
+          type: convertAstTypeRef(arg.type, kindByTypeName),
+        }));
+        const isDeprecated = (fieldNode.directives ?? []).some((d) => d.name.value === 'deprecated');
+        const nextField: GraphQLFieldDescriptor = {
+          name: fieldNode.name.value,
+          description: fieldNode.description?.value ?? null,
+          args,
+          type: convertAstTypeRef(fieldNode.type, kindByTypeName),
+          isDeprecated,
+        };
+        const existingIdx = existing.fields.findIndex((f) => f.name === nextField.name);
+        if (existingIdx >= 0) existing.fields[existingIdx] = nextField;
+        else existing.fields.push(nextField);
+      }
+      objectMap.set(name, existing);
+    }
+  }
+
+  const types: GraphQLTypeDescriptor[] = [];
+  for (const [name, entry] of enumMap) {
+    types.push({
+      kind: 'ENUM',
+      name,
+      description: entry.description,
+      enumValues: entry.values,
+    });
+  }
+  for (const [name, entry] of objectMap) {
     types.push({
       kind: 'OBJECT',
-      name: typeName,
-      fields,
+      name,
+      description: entry.description,
+      interfaces: entry.interfaces,
+      fields: entry.fields,
     });
   }
 
   return {
-    queryType,
-    mutationType,
+    queryType: { name: queryTypeName },
+    mutationType: { name: mutationTypeName },
+    subscriptionType: { name: subscriptionTypeName },
     types,
   };
 }

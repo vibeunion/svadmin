@@ -1,4 +1,6 @@
 <script module lang="ts">
+  import { Address4, Address6 } from 'ip-address';
+
   export type WireGuardPeerPosture =
     | 'psk-scoped-keepalive-hardened'
     | 'no-psk-or-keepalive-drift-watch'
@@ -42,169 +44,242 @@
     ];
 
   const FORBIDDEN_TOKENS = ['__proto__', 'constructor', 'prototype'];
-  const WG_PUBKEY_RE = /^[A-Za-z0-9+/]{43}=$/u;
+  const WG_KEY_BASE64_RE = /^[A-Za-z0-9+/]{43}=$/u;
+  const DNS_HOSTNAME_RE =
+    /^(?![0-9.]+$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/u;
 
+  function invalidWgResult(
+    error: string,
+    publicKeyPrefix = '',
+    endpoint = '',
+    persistentKeepaliveSec = 0,
+  ): WireGuardPeerInspectResult {
+    return {
+      valid: false,
+      posture: 'invalid',
+      publicKeyPrefix,
+      endpoint,
+      allowedCidrCount: 0,
+      hasPresharedKey: false,
+      persistentKeepaliveSec,
+      hasDefaultRouteWildcard: false,
+      error,
+    };
+  }
+
+  function isValidWireGuardEndpoint(endpoint: string): boolean {
+    if (!endpoint || /\s/u.test(endpoint)) return false;
+    let hostPart = '';
+    let portStr = '';
+
+    if (endpoint.startsWith('[')) {
+      const closeIdx = endpoint.indexOf(']:');
+      if (closeIdx <= 1) return false;
+      const ipv6Raw = endpoint.slice(1, closeIdx);
+      portStr = endpoint.slice(closeIdx + 2);
+      if (ipv6Raw.includes('/') || ipv6Raw.includes('%')) return false;
+      try {
+        new Address6(ipv6Raw);
+      } catch {
+        return false;
+      }
+    } else {
+      const firstColon = endpoint.indexOf(':');
+      const lastColon = endpoint.lastIndexOf(':');
+      // 未加方括号的多冒号 IPv6 地址必须拒绝，避免歧义端口切分
+      if (firstColon <= 0 || firstColon !== lastColon) return false;
+      hostPart = endpoint.slice(0, lastColon);
+      portStr = endpoint.slice(lastColon + 1);
+      if (hostPart.includes('/')) return false;
+      let validHost = DNS_HOSTNAME_RE.test(hostPart);
+      if (!validHost) {
+        try {
+          new Address4(hostPart);
+          validHost = true;
+        } catch {
+          validHost = false;
+        }
+      }
+      if (!validHost) return false;
+    }
+
+    if (!/^\d{1,5}$/u.test(portStr)) return false;
+    const portNum = Number(portStr);
+    return Number.isInteger(portNum) && portNum >= 1 && portNum <= 65535;
+  }
+
+  function validateAllowedCidr(cidr: string): { valid: boolean; prefixLen: number; error?: string } {
+    const slashParts = cidr.split('/');
+    if (slashParts.length !== 2) {
+      return { valid: false, prefixLen: -1, error: `Invalid AllowedIPs CIDR "${cidr}"; expected prefix/length.` };
+    }
+    const addrRaw = (slashParts[0] ?? '').trim();
+    const prefixRaw = (slashParts[1] ?? '').trim();
+    if (!addrRaw || !/^\d{1,3}$/u.test(prefixRaw) || (prefixRaw.length > 1 && prefixRaw.startsWith('0'))) {
+      return { valid: false, prefixLen: -1, error: `CIDR prefix length out of bounds in "${cidr}".` };
+    }
+    const prefixLen = Number(prefixRaw);
+    const isV6 = addrRaw.includes(':');
+    const maxBits = isV6 ? 128 : 32;
+    if (!Number.isInteger(prefixLen) || prefixLen < 0 || prefixLen > maxBits) {
+      return { valid: false, prefixLen: -1, error: `CIDR prefix length out of bounds in "${cidr}".` };
+    }
+    try {
+      if (isV6) {
+        new Address6(`${addrRaw}/${prefixLen}`);
+      } else {
+        new Address4(`${addrRaw}/${prefixLen}`);
+      }
+      return { valid: true, prefixLen };
+    } catch {
+      return { valid: false, prefixLen: -1, error: `Malformed IP address in AllowedIPs CIDR "${cidr}".` };
+    }
+  }
+
+  /**
+   * 校验 WireGuard Peer 配置规格：
+   * 支持单行 `;` 分隔指令格式与官方多行 `[Peer]` INI 配置块格式，
+   * 基于 `ip-address` 严格校验 `AllowedIPs` IPv4/IPv6 CIDR 八位组/十六位组及 `[IPv6]:port` 端点。
+   */
   export function inspectWireGuardPeerEndpointSpec(
     rawInput: string,
   ): WireGuardPeerInspectResult {
     const trimmed = rawInput.trim();
     if (!trimmed) {
-      return {
-        valid: false,
-        posture: 'invalid',
-        publicKeyPrefix: '',
-        endpoint: '',
-        allowedCidrCount: 0,
-        hasPresharedKey: false,
-        persistentKeepaliveSec: 0,
-        hasDefaultRouteWildcard: false,
-        error:
-          'WireGuard peer spec is required (publicKey, endpoint, allowedIPs, psk, keepaliveSec).',
-      };
+      return invalidWgResult(
+        'WireGuard peer spec is required (publicKey, endpoint, allowedIPs, psk, keepaliveSec).',
+      );
     }
 
-    if (/[\r\n]/u.test(rawInput) || trimmed.length > 2048) {
-      return {
-        valid: false,
-        posture: 'invalid',
-        publicKeyPrefix: '',
-        endpoint: '',
-        allowedCidrCount: 0,
-        hasPresharedKey: false,
-        persistentKeepaliveSec: 0,
-        hasDefaultRouteWildcard: false,
-        error: 'WireGuard peer spec rejects CRLF and >2,048 characters.',
-      };
+    if (trimmed.length > 2048) {
+      return invalidWgResult('WireGuard peer spec exceeds 2,048 characters.');
     }
 
     for (const bad of FORBIDDEN_TOKENS) {
       if (trimmed.toLowerCase().includes(bad)) {
-        return {
-          valid: false,
-          posture: 'invalid',
-          publicKeyPrefix: '',
-          endpoint: '',
-          allowedCidrCount: 0,
-          hasPresharedKey: false,
-          persistentKeepaliveSec: 0,
-          hasDefaultRouteWildcard: false,
-          error: `Unsafe prototype token "${bad}" rejected in WireGuard peer spec.`,
-        };
+        return invalidWgResult(`Unsafe prototype token "${bad}" rejected in WireGuard peer spec.`);
       }
     }
 
     const kv = new Map<string, string>();
-    for (const clause of trimmed
-      .split(';')
-      .map((s) => s.trim())
-      .filter((s) => s.length > 0)) {
-      const eq = clause.indexOf('=');
-      if (eq <= 0) {
-        return {
-          valid: false,
-          posture: 'invalid',
-          publicKeyPrefix: '',
-          endpoint: '',
-          allowedCidrCount: 0,
-          hasPresharedKey: false,
-          persistentKeepaliveSec: 0,
-          hasDefaultRouteWildcard: false,
-          error: `Malformed WireGuard peer directive "${clause}"; expected key=value.`,
-        };
+    const isIniPeerBlock = /^\[peer\]\s*(?:\r?\n|$)/iu.test(trimmed);
+    const hasNewlines = /[\r\n]/u.test(rawInput);
+
+    if (hasNewlines && !isIniPeerBlock) {
+      return invalidWgResult(
+        'Multiline WireGuard config must start with a [Peer] section header, or use single-line ";" directives.',
+      );
+    }
+
+    if (isIniPeerBlock) {
+      const lines = trimmed.split(/\r?\n/u);
+      let peerSections = 0;
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith(';')) continue;
+        if (/^\[.*\]$/u.test(line)) {
+          if (line.toLowerCase() !== '[peer]') {
+            return invalidWgResult(`Unsupported INI section "${line}"; expected single [Peer] block.`);
+          }
+          peerSections += 1;
+          if (peerSections > 1) {
+            return invalidWgResult('Only a single [Peer] section may be inspected per input.');
+          }
+          continue;
+        }
+        const eq = line.indexOf('=');
+        if (eq <= 0) {
+          return invalidWgResult(`Malformed WireGuard INI directive "${line}"; expected Key = Value.`);
+        }
+        const rawKey = line.slice(0, eq).trim().toLowerCase();
+        const val = line.slice(eq + 1).trim();
+        if (!val) {
+          return invalidWgResult(`Empty value in WireGuard INI directive "${line}".`);
+        }
+        if (rawKey === 'publickey') kv.set('publicKey', val);
+        else if (rawKey === 'endpoint') kv.set('endpoint', val);
+        else if (rawKey === 'allowedips') {
+          const prev = kv.get('allowedIPs');
+          kv.set('allowedIPs', prev ? `${prev},${val}` : val);
+        } else if (rawKey === 'presharedkey' || rawKey === 'psk') {
+          if (WG_KEY_BASE64_RE.test(val) || val.toLowerCase() === 'enabled' || val.toLowerCase() === 'required') {
+            kv.set('psk', 'enabled');
+          } else if (val.toLowerCase() === 'none') {
+            kv.set('psk', 'none');
+          } else {
+            return invalidWgResult('Invalid PresharedKey; expected 44-char base64 key or enabled|none.');
+          }
+        } else if (rawKey === 'persistentkeepalive' || rawKey === 'keepalivesec') {
+          kv.set('keepaliveSec', val.toLowerCase() === 'off' ? '0' : val);
+        } else {
+          return invalidWgResult(`Unknown WireGuard [Peer] directive "${line.slice(0, eq).trim()}".`);
+        }
       }
-      const key = clause.slice(0, eq).trim();
-      const val = clause.slice(eq + 1).trim();
-      if (!/^[A-Za-z][A-Za-z0-9]{1,32}$/u.test(key) || !val) {
-        return {
-          valid: false,
-          posture: 'invalid',
-          publicKeyPrefix: '',
-          endpoint: '',
-          allowedCidrCount: 0,
-          hasPresharedKey: false,
-          persistentKeepaliveSec: 0,
-          hasDefaultRouteWildcard: false,
-          error: `Invalid WireGuard directive key or empty value in "${clause}".`,
-        };
+      if (!kv.has('keepaliveSec')) kv.set('keepaliveSec', '0');
+    } else {
+      for (const clause of trimmed
+        .split(';')
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0)) {
+        const eq = clause.indexOf('=');
+        if (eq <= 0) {
+          return invalidWgResult(`Malformed WireGuard peer directive "${clause}"; expected key=value.`);
+        }
+        const key = clause.slice(0, eq).trim();
+        const val = clause.slice(eq + 1).trim();
+        if (!/^[A-Za-z][A-Za-z0-9]{1,32}$/u.test(key) || !val) {
+          return invalidWgResult(`Invalid WireGuard directive key or empty value in "${clause}".`);
+        }
+        kv.set(key, val);
       }
-      kv.set(key, val);
     }
 
     const pubKey = kv.get('publicKey') ?? '';
     const endpoint = kv.get('endpoint') ?? '';
     const allowedRaw = kv.get('allowedIPs') ?? '';
-    const pskMode = (kv.get('psk') ?? 'none').toLowerCase();
-    const keepaliveSec = Number(kv.get('keepaliveSec') ?? NaN);
-
-    const lastColon = endpoint.lastIndexOf(':');
-    const hostPart = lastColon > 0 ? endpoint.slice(0, lastColon) : '';
-    const portNum = lastColon > 0 ? Number(endpoint.slice(lastColon + 1)) : NaN;
+    const pskRaw = kv.get('psk') ?? 'none';
+    const pskMode = WG_KEY_BASE64_RE.test(pskRaw) ? 'enabled' : pskRaw.toLowerCase();
+    const keepaliveStr = kv.get('keepaliveSec') ?? '';
+    const keepaliveSec = /^\d{1,4}$/u.test(keepaliveStr) ? Number(keepaliveStr) : NaN;
 
     if (
-      !WG_PUBKEY_RE.test(pubKey) ||
-      !hostPart ||
-      /\s/u.test(hostPart) ||
-      !Number.isInteger(portNum) ||
-      portNum < 1 ||
-      portNum > 65535 ||
+      !WG_KEY_BASE64_RE.test(pubKey) ||
+      !isValidWireGuardEndpoint(endpoint) ||
       !allowedRaw ||
       !['enabled', 'required', 'none'].includes(pskMode) ||
       !Number.isInteger(keepaliveSec) ||
       keepaliveSec < 0 ||
       keepaliveSec > 3600
     ) {
-      return {
-        valid: false,
-        posture: 'invalid',
-        publicKeyPrefix: pubKey.slice(0, 8),
+      return invalidWgResult(
+        'WireGuard peer requires 44-char base64 Curve25519 publicKey, valid host:port or [ipv6]:port endpoint, allowedIPs CIDRs, psk=enabled|none, and keepaliveSec (0..3600).',
+        pubKey.slice(0, 8),
         endpoint,
-        allowedCidrCount: 0,
-        hasPresharedKey: false,
-        persistentKeepaliveSec: 0,
-        hasDefaultRouteWildcard: false,
-        error:
-          'WireGuard peer requires 44-char base64 Curve25519 publicKey, host:port endpoint, allowedIPs CIDRs, psk=enabled|none, and keepaliveSec (0..3600).',
-      };
+      );
     }
 
-    const cidrs = allowedRaw
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    let hasDefaultRouteWildcard = false;
+    const cidrs = allowedRaw.split(',').map((s) => s.trim());
+    if (cidrs.length === 0 || cidrs.some((c) => c.length === 0)) {
+      return invalidWgResult(
+        'AllowedIPs contains an empty CIDR segment.',
+        pubKey.slice(0, 8),
+        endpoint,
+        keepaliveSec,
+      );
+    }
 
+    let hasDefaultRouteWildcard = false;
     for (const cidr of cidrs) {
-      const slash = cidr.indexOf('/');
-      if (slash <= 0) {
-        return {
-          valid: false,
-          posture: 'invalid',
-          publicKeyPrefix: pubKey.slice(0, 8),
+      const check = validateAllowedCidr(cidr);
+      if (!check.valid) {
+        return invalidWgResult(
+          check.error ?? `Invalid AllowedIPs CIDR "${cidr}".`,
+          pubKey.slice(0, 8),
           endpoint,
-          allowedCidrCount: 0,
-          hasPresharedKey: false,
-          persistentKeepaliveSec: keepaliveSec,
-          hasDefaultRouteWildcard: false,
-          error: `Invalid AllowedIPs CIDR "${cidr}"; expected prefix/length.`,
-        };
+          keepaliveSec,
+        );
       }
-      const prefixLen = Number(cidr.slice(slash + 1));
-      const isV6 = cidr.includes(':');
-      const maxBits = isV6 ? 128 : 32;
-      if (!Number.isInteger(prefixLen) || prefixLen < 0 || prefixLen > maxBits) {
-        return {
-          valid: false,
-          posture: 'invalid',
-          publicKeyPrefix: pubKey.slice(0, 8),
-          endpoint,
-          allowedCidrCount: 0,
-          hasPresharedKey: false,
-          persistentKeepaliveSec: keepaliveSec,
-          hasDefaultRouteWildcard: false,
-          error: `CIDR prefix length out of bounds in "${cidr}".`,
-        };
-      }
-      if (prefixLen === 0) hasDefaultRouteWildcard = true;
+      if (check.prefixLen === 0) hasDefaultRouteWildcard = true;
     }
 
     const hasPresharedKey = pskMode === 'enabled' || pskMode === 'required';

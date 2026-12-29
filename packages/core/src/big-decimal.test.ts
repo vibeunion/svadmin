@@ -37,4 +37,12 @@ describe('@svadmin/core/big-decimal arbitrary-precision financial & Snowflake de
     expect(scaleBigDecimalBy100('12.3456789012345678', 'div100')).toBe('0.123456789012345678');
     expect(parseBigDecimal('not-a-number')).toBeNull();
   });
+
+  it('parses scientific notation accurately and rejects out-of-bounds exponents safely', () => {
+    expect(addBigDecimal('1e-7', '2.5e-7')).toBe('0.00000035');
+    expect(addBigDecimal(1e-7, '9e-7')).toBe('0.000001');
+    expect(compareBigDecimal('1.5E+4', '15000')).toBe(0);
+    expect(parseBigDecimal('1e999')).toBeNull();
+    expect(parseBigDecimal('1e-999')).toBeNull();
+  });
 });

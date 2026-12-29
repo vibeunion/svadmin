@@ -44,4 +44,14 @@ describe('ICU MessageFormat pure engine', () => {
 
     expect(formatIcuMessage("It''s '{notVar}' for {name}", 'en', { name: 'Ada' })).toBe("It's {notVar} for Ada");
   });
+
+  test('preserves SVAdmin currency, relativeTime, list styles, locale currency fallback, and missing param placeholders', () => {
+    expect(formatIcuMessage('{price, currency, EUR}', 'en-US', { price: 42.5 })).toContain('42.50');
+    expect(formatIcuMessage('{price, number, currency/USD}', 'en-US', { price: 19.9 })).toBe('$19.90');
+    expect(formatIcuMessage('{price, currency}', 'zh-CN', { price: 88 })).toContain('88.00');
+    expect(formatIcuMessage('{delta, relativeTime, day/long/always}', 'en', { delta: -2 })).toBe('2 days ago');
+    expect(formatIcuMessage('{members, list, disjunction}', 'en', { members: ['Ada', 'Grace'] })).toBe('Ada or Grace');
+    expect(formatIcuMessage('Hello {missingUser}', 'en', {})).toBe('Hello {missingUser}');
+    expect(formatIcuMessage('{count, plural, one {# row} other {# rows}}', 'en')).toBe('{count} rows');
+  });
 });

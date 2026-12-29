@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import { readResolvedCssFile } from '../packages/ui/test/read-resolved-css.js';
 import path from 'node:path';
+import postcss from 'postcss';
 import { COMPONENT_TOKEN_REGISTRY, normalizeComponentTokenVar } from '../packages/ui/src/component-tokens.ts';
 import { DEFAULT_SEMANTIC_COLORS, exportFullComponentTokensDTCG } from '../packages/ui/src/theme-token-export.ts';
 
@@ -32,39 +33,65 @@ const LITE_BASELINE_HEX = Object.freeze({
   darkSurface: '#232324',
 });
 
-function parseRootSemanticTokens(cssSource: string): Record<string, { $type: string; $value: string }> {
-  const rootBlockMatch = /:root,\s*\.svadmin-theme\s*\{([\s\S]*?)\}/u.exec(cssSource);
-  if (!rootBlockMatch?.[1]) {
-    throw new Error('Failed to locate :root, .svadmin-theme block in packages/ui/src/styles/tokens.css');
+function classifySemanticTokenType(varName: string): string {
+  if (varName.startsWith('--color-')) return 'color';
+  if (
+    varName.startsWith('--radius-') ||
+    varName.startsWith('--font-size-') ||
+    varName.includes('offset') ||
+    varName.includes('size')
+  ) {
+    return 'dimension';
   }
+  if (
+    varName.includes('duration') ||
+    varName.includes('motion-fast') ||
+    varName.includes('motion-standard') ||
+    varName.includes('motion-slow')
+  ) {
+    return 'duration';
+  }
+  if (varName.includes('shadow')) return 'shadow';
+  return 'string';
+}
+
+/**
+ * 基于 PostCSS AST 遍历顶层规则与 `--*` 自定义属性声明（支持 `:root` / 暗色主题选择器），
+ * 替代易受多行属性与注释干扰的正则切片解析。
+ */
+export function parseCssThemeCustomProperties(
+  cssSource: string,
+  matchesRule: (selectors: readonly string[]) => boolean,
+): Record<string, { $type: string; $value: string }> {
+  const ast = postcss.parse(cssSource);
   const out: Record<string, { $type: string; $value: string }> = {};
-  const declRe = /^\s*(--[a-zA-Z0-9-]+)\s*:\s*([^;]+);/gmu;
-  let match: RegExpExecArray | null = declRe.exec(rootBlockMatch[1]);
-  while (match !== null) {
-    const varName = match[1];
-    const rawValue = match[2]?.trim();
-    if (varName && rawValue) {
-      const tokenType = varName.startsWith('--color-')
-        ? 'color'
-        : varName.startsWith('--radius-') ||
-            varName.startsWith('--font-size-') ||
-            varName.includes('offset') ||
-            varName.includes('size')
-          ? 'dimension'
-          : varName.includes('duration') ||
-              varName.includes('motion-fast') ||
-              varName.includes('motion-standard') ||
-              varName.includes('motion-slow')
-            ? 'duration'
-            : varName.includes('shadow')
-              ? 'shadow'
-              : 'string';
+
+  ast.walkRules((rule) => {
+    if (rule.parent !== ast) return;
+    const selectors = rule.selectors.map((selector) => selector.trim());
+    if (!matchesRule(selectors)) return;
+
+    rule.walkDecls(/^--[a-zA-Z0-9-]+$/u, (decl) => {
+      const varName = decl.prop.trim();
+      const rawValue = decl.value.replace(/\s*\n\s*/gu, ' ').trim();
+      if (!varName || !rawValue) return;
       out[varName] = {
-        $type: tokenType,
+        $type: classifySemanticTokenType(varName),
         $value: rawValue,
       };
-    }
-    match = declRe.exec(rootBlockMatch[1]);
+    });
+  });
+
+  return out;
+}
+
+function parseRootSemanticTokens(cssSource: string): Record<string, { $type: string; $value: string }> {
+  const out = parseCssThemeCustomProperties(
+    cssSource,
+    (selectors) => selectors.includes(':root') && selectors.includes('.svadmin-theme'),
+  );
+  if (Object.keys(out).length === 0) {
+    throw new Error('Failed to locate :root, .svadmin-theme block in packages/ui/src/styles/tokens.css');
   }
   return out;
 }

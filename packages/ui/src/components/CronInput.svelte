@@ -1,4 +1,6 @@
 <script module lang="ts">
+  import { Cron } from 'croner';
+
   export interface CronPresetOption {
     readonly label: string;
     readonly expression: string;
@@ -18,42 +20,12 @@
     { label: 'Monthly 1st', expression: '0 0 1 * *' },
   ];
 
-  const FIELD_BOUNDS: readonly [string, number, number][] = [
-    ['minute', 0, 59],
-    ['hour', 0, 23],
-    ['day-of-month', 1, 31],
-    ['month', 1, 12],
-    ['day-of-week', 0, 7],
-  ];
+  const POSIX_CRON_FIELD_RE = /^[A-Za-z0-9*,/-]+$/u;
 
-  function isValidCronToken(token: string, min: number, max: number): boolean {
-    if (token === '*') return true;
-    const segments = token.split(',');
-    for (const seg of segments) {
-      if (!seg) return false;
-      const [rangePart, stepPart, extra] = seg.split('/');
-      if (extra !== undefined || !rangePart) return false;
-      if (stepPart !== undefined) {
-        if (!/^\d+$/u.test(stepPart) || Number(stepPart) <= 0) return false;
-      }
-      if (rangePart === '*') continue;
-      if (rangePart.includes('-')) {
-        const [loStr, hiStr, extraRange] = rangePart.split('-');
-        if (extraRange !== undefined || !loStr || !hiStr || !/^\d+$/u.test(loStr) || !/^\d+$/u.test(hiStr)) {
-          return false;
-        }
-        const lo = Number(loStr);
-        const hi = Number(hiStr);
-        if (lo < min || hi > max || lo > hi) return false;
-      } else {
-        if (!/^\d+$/u.test(rangePart)) return false;
-        const n = Number(rangePart);
-        if (n < min || n > max) return false;
-      }
-    }
-    return true;
-  }
-
+  /**
+   * 基于 `croner` 校验 5 段式 POSIX Cron 表达式语法（支持 `JAN-DEC` / `MON-SUN` 别名）并执行下一次真实日历触发探测，
+   * 拦截 `0 0 31 2 *`（2 月 31 日）等语法看似合法但永远无法触发的无效日期。
+   */
   export function validatePosixCron5(expressionRaw: string): CronValidationResult {
     const clean = expressionRaw.trim();
     if (!clean) {
@@ -67,16 +39,32 @@
         error: `Expected 5 cron fields (min hour dom mon dow), received ${parts.length}`,
       };
     }
-    for (let i = 0; i < 5; i += 1) {
-      const bound = FIELD_BOUNDS[i];
-      const part = parts[i];
-      if (!bound || !part || !isValidCronToken(part, bound[1], bound[2])) {
+    for (const part of parts) {
+      if (!part || !POSIX_CRON_FIELD_RE.test(part)) {
         return {
           valid: false,
-          summary: `Invalid ${bound?.[0] ?? 'field'}`,
-          error: `Out-of-range or malformed ${bound?.[0] ?? 'field'} token "${part ?? ''}"`,
+          summary: 'Invalid cron token',
+          error: `Unsupported POSIX cron character in token "${part ?? ''}"`,
         };
       }
+    }
+    try {
+      const job = new Cron(clean, { paused: true });
+      const next = job.nextRun();
+      if (!next) {
+        return {
+          valid: false,
+          summary: 'Impossible calendar date',
+          error: `Cron schedule "${clean}" never matches any valid calendar date`,
+        };
+      }
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : 'Invalid cron expression';
+      return {
+        valid: false,
+        summary: 'Invalid cron expression',
+        error: detail,
+      };
     }
     return {
       valid: true,

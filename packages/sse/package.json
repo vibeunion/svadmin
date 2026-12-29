@@ -47,5 +47,8 @@
     "core": "^0.82.0",
     "stability": "stable",
     "migration": null
+  },
+  "dependencies": {
+    "eventsource-parser": "^3.1.1"
   }
 }

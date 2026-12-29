@@ -3,9 +3,18 @@
  */
 import { ok } from 'node:assert/strict';
 import { describe, test, expect } from 'bun:test';
-import { hashPassword, verifyPassword } from './password';
+import {
+  hashArgon2id,
+  hashArgon2idSync,
+  hashPassword,
+  hashPbkdf2Phc,
+  verifyArgon2id,
+  verifyArgon2idSync,
+  verifyPassword,
+  verifyPbkdf2Phc,
+} from './password';
 import { createSessionManager } from './session';
-import { generateSecret, generateTOTP, verifyTOTP, generateQRUri } from './totp';
+import { generateSecret, generateTOTP, verifyTOTP, generateQRUri, parseQRUri } from './totp';
 
 const SESSION_SECRET = 'test-secret-key-at-least-32-chars!!';
 
@@ -71,14 +80,40 @@ describe('password', () => {
     expect(h1).not.toBe(h2); // different salt each time
   });
 
-  test('explicit Bun-only algorithms fail when Bun.password is unavailable', async () => {
+  test('supports cross-runtime Argon2id PHC hashing & verification when Bun.password is unavailable, while bcrypt fails explicitly', async () => {
+    const bunNativeArgonHash = await hashPassword('cross-runtime-pass', {
+      algorithm: 'argon2id',
+      memoryCost: 4096,
+      timeCost: 2,
+    });
+    expect(bunNativeArgonHash.startsWith('$argon2id$v=19$')).toBe(true);
+
+    // 直接使用 @noble/hashes 验证 Bun.password 生成的 PHC 字符串
+    expect(await verifyArgon2id('cross-runtime-pass', bunNativeArgonHash)).toBe(true);
+    expect(verifyArgon2idSync('cross-runtime-pass', bunNativeArgonHash)).toBe(true);
+    expect(await verifyArgon2id('wrong-pass', bunNativeArgonHash)).toBe(false);
+
     const bunRuntime: unknown = Reflect.get(globalThis, 'Bun');
     ok(typeof bunRuntime === 'object' && bunRuntime !== null);
     const originalPasswordApi: unknown = Reflect.get(bunRuntime, 'password');
     Reflect.set(bunRuntime, 'password', undefined);
 
+    let nobleArgonHash = '';
     try {
-      await expect(hashPassword('test', { algorithm: 'argon2id' })).rejects.toThrow('requires Bun.password');
+      // Bun.password 不可用时，argon2id 自动走 @noble/hashes 生成与验证 PHC 哈希
+      nobleArgonHash = await hashPassword('noble-only-pass', {
+        algorithm: 'argon2id',
+        memoryCost: 4096,
+        timeCost: 2,
+      });
+      expect(nobleArgonHash.startsWith('$argon2id$v=19$m=4096,t=2,p=1$')).toBe(true);
+      expect(await verifyPassword('noble-only-pass', nobleArgonHash)).toBe(true);
+      expect(await verifyPassword('wrong', nobleArgonHash)).toBe(false);
+
+      // 在无 Bun.password 环境下同样可验证此前由 Bun.password 生成的 $argon2id$ 哈希
+      expect(await verifyPassword('cross-runtime-pass', bunNativeArgonHash)).toBe(true);
+
+      // bcrypt 仍要求 Bun.password
       await expect(hashPassword('test', { algorithm: 'bcrypt' })).rejects.toThrow('requires Bun.password');
 
       const fallbackHash = await hashPassword('test', { algorithm: 'auto' });
@@ -86,6 +121,21 @@ describe('password', () => {
     } finally {
       Reflect.set(bunRuntime, 'password', originalPasswordApi);
     }
+
+    // 恢复 Bun.password 后，原生验证器同样可以验证 @noble/hashes 生成的 PHC 哈希
+    expect(await verifyPassword('noble-only-pass', nobleArgonHash)).toBe(true);
+
+    const syncArgon = hashArgon2idSync('sync-pass', { memoryCost: 1024, timeCost: 1 });
+    expect(await verifyPassword('sync-pass', syncArgon)).toBe(true);
+    expect(await hashArgon2id('async-pass', { memoryCost: 1024, timeCost: 1 })).toMatch(/^\$argon2id\$v=19\$/);
+  });
+
+  test('supports PBKDF2-SHA256 PHC hashes via @noble/hashes', async () => {
+    const phc = await hashPbkdf2Phc('pbkdf2-phc-secret', 5_000);
+    expect(phc.startsWith('$pbkdf2-sha256$i=5000$')).toBe(true);
+    expect(await verifyPbkdf2Phc('pbkdf2-phc-secret', phc)).toBe(true);
+    expect(await verifyPassword('pbkdf2-phc-secret', phc)).toBe(true);
+    expect(await verifyPassword('wrong-secret', phc)).toBe(false);
   });
 
   test('rejects malformed native password results at the runtime boundary', async () => {
@@ -101,7 +151,7 @@ describe('password', () => {
     }
   });
 
-  test('malformed PBKDF2 hashes are rejected without throwing', async () => {
+  test('malformed PBKDF2 and Argon2id PHC hashes are rejected without throwing', async () => {
     const malformedHashes = [
       'pbkdf2:',
       'pbkdf2:abc:00:00',
@@ -113,6 +163,16 @@ describe('password', () => {
     for (const hash of malformedHashes) {
       await expect(verifyPassword('test', hash)).resolves.toBe(false);
     }
+
+    const malformedArgonPhc = [
+      '$argon2id$',
+      '$argon2id$v=99$m=4096,t=2,p=1$c2FsdHNhbHQ$aGFzaGhhc2hoYXNoaGFzaA',
+      '$argon2id$v=19$m=999999999,t=2,p=1$c2FsdHNhbHQ$aGFzaGhhc2hoYXNoaGFzaA',
+      '$argon2id$v=19$m=4096,t=2$c2FsdHNhbHQ$aGFzaGhhc2hoYXNoaGFzaA',
+    ];
+    for (const badPhc of malformedArgonPhc) {
+      expect(await verifyArgon2id('test', badPhc)).toBe(false);
+    }
   });
 });
 
@@ -121,16 +181,41 @@ describe('password', () => {
 describe('session', () => {
   const sessions = createSessionManager(SESSION_SECRET);
 
-  test('create and verify session', async () => {
+  test('create produces 3-part HS256 compact JWS and verify decodes claims', async () => {
     const token = await sessions.create({ userId: 'user-123', role: 'admin' });
     expect(typeof token).toBe('string');
-    expect(token).toContain('.');
+    expect(token.split('.')).toHaveLength(3);
 
     const payload = await sessions.verify(token);
     expect(payload).not.toBeNull();
     ok(payload);
     expect(payload.sub).toBe('user-123');
     expect(payload['role']).toBe('admin');
+  });
+
+  test('create rejects missing, empty, or whitespace-only userId / sub', async () => {
+    await expect(sessions.create({})).rejects.toThrow(/non-empty userId or sub/);
+    await expect(sessions.create({ userId: '' })).rejects.toThrow(/non-empty userId or sub/);
+    await expect(sessions.create({ userId: '   ' })).rejects.toThrow(/non-empty userId or sub/);
+    await expect(sessions.create({ sub: '\t\n' })).rejects.toThrow(/non-empty userId or sub/);
+    await expect(sessions.create({ userId: 123 })).rejects.toThrow(/non-empty userId or sub/);
+  });
+
+  test('verifies valid legacy 2-part <base64url>.<hex> tokens for backward compatibility', async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const legacyToken = await signSessionPayload({
+      sub: 'legacy-user-42',
+      role: 'editor',
+      iat: now,
+      exp: now + 3600,
+    });
+    expect(legacyToken.split('.')).toHaveLength(2);
+
+    const verified = await sessions.verify(legacyToken);
+    expect(verified).not.toBeNull();
+    ok(verified);
+    expect(verified.sub).toBe('legacy-user-42');
+    expect(verified['role']).toBe('editor');
   });
 
   test('verify rejects tampered token', async () => {
@@ -154,6 +239,7 @@ describe('session', () => {
     expect(await sessions.verify('.')).toBeNull();
     expect(await sessions.verify('a.')).toBeNull();
     expect(await sessions.verify('.b')).toBeNull();
+    expect(await sessions.verify('a.b.c.d')).toBeNull();
   });
 
   test('generateId produces hex string', () => {
@@ -186,6 +272,7 @@ describe('session', () => {
       { sub: 'user-123', iat: now, exp: 'never' },
       { sub: 'user-123', iat: 'now', exp: now + 60 },
       { sub: 123, iat: now, exp: now + 60 },
+      { sub: '   ', iat: now, exp: now + 60 },
       { sub: 'user-123', iat: now },
       null,
       [],
@@ -208,10 +295,27 @@ describe('totp', () => {
     expect(secret.length).toBeGreaterThan(20);
   });
 
-  test('generateTOTP produces 6-digit string', async () => {
+  test('generateTOTP produces 6-digit string and matches RFC 6238 Appendix B test vector', async () => {
     const secret = generateSecret();
     const code = await generateTOTP(secret);
     expect(code).toMatch(/^\d{6}$/);
+
+    // RFC 6238 Appendix B: ASCII "12345678901234567890" -> Base32 "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
+    const rfcSecret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+    const rfcCode = await generateTOTP(rfcSecret, {
+      digits: 8,
+      period: 30,
+      algorithm: 'SHA-1',
+      timestamp: 59_000,
+    });
+    expect(rfcCode).toBe('94287082');
+    expect(await verifyTOTP('94287082', rfcSecret, {
+      digits: 8,
+      period: 30,
+      algorithm: 'SHA-1',
+      window: 0,
+      timestamp: 59_000,
+    })).toBe(true);
   });
 
   test('verifyTOTP validates correct code', async () => {
@@ -224,18 +328,53 @@ describe('totp', () => {
   test('verifyTOTP rejects wrong code', async () => {
     const secret = generateSecret();
     const valid = await verifyTOTP('000000', secret);
-    // Might be true by coincidence, but extremely unlikely
-    // Just check it doesn't throw
     expect(typeof valid).toBe('boolean');
+    expect(await verifyTOTP('notdigits', secret)).toBe(false);
   });
 
-  test('generateQRUri produces otpauth:// URI', () => {
+  test('strictly rejects invalid Base32 secrets instead of silently stripping characters', async () => {
+    const invalidSecrets = [
+      '',
+      '!@#$',
+      '0189',
+      'JBSWY3DP!@#$',
+      'JBSWY3DP0189',
+      'JBSW Y3DP',
+      'JBSW-Y3DP',
+      '====',
+      'JBSWY2==',
+      'JBSWY=',
+      'A',
+    ];
+
+    for (const badSecret of invalidSecrets) {
+      await expect(generateTOTP(badSecret)).rejects.toThrow(/Invalid Base32 secret/);
+      await expect(verifyTOTP('123456', badSecret)).rejects.toThrow(/Invalid Base32 secret/);
+      expect(() => generateQRUri(badSecret, 'user@example.com', 'MyApp')).toThrow(/Invalid Base32 secret/);
+    }
+  });
+
+  test('generateQRUri and parseQRUri round-trip otpauth:// URI via otpauth', () => {
     const secret = generateSecret();
-    const uri = generateQRUri(secret, 'user@example.com', 'MyApp');
+    const uri = generateQRUri(secret, 'user@example.com', 'MyApp', {
+      digits: 6,
+      period: 30,
+      algorithm: 'SHA-256',
+    });
     expect(uri).toContain('otpauth://totp/');
     expect(uri).toContain('MyApp');
     expect(uri).toContain('user%40example.com');
     expect(uri).toContain(secret);
+
+    const parsed = parseQRUri(uri);
+    expect(parsed).toEqual({
+      secret,
+      accountName: 'user@example.com',
+      issuer: 'MyApp',
+      digits: 6,
+      period: 30,
+      algorithm: 'SHA-256',
+    });
   });
 
   test('different secrets produce independently valid codes', async () => {

@@ -14,6 +14,7 @@ import {
   validateHeadersRecord,
   validateOfflineQueueLimit,
 } from './live-transport';
+import { createParser } from 'eventsource-parser';
 import { Type } from 'typebox';
 import { checkExact } from './schema-validation';
 import { snapshotPlainData } from './plain-data';
@@ -248,48 +249,45 @@ export function createSSELiveProvider(options: SSELiveProviderOptions): LiveProv
       resetHeartbeatWatchdog(current, abortController);
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
-      let buffer = '';
-      let eventName = 'message';
-      let dataLines: string[] = [];
-      const processLine = (line: string) => {
-        if (line === '') {
-          dispatchSseFrame(eventName, dataLines, current);
-          eventName = 'message';
-          dataLines = [];
-          return;
-        }
-        if (line.startsWith(':')) return;
-        const colon = line.indexOf(':');
-        const field = colon === -1 ? line : line.slice(0, colon);
-        let value = colon === -1 ? '' : line.slice(colon + 1);
-        if (value.startsWith(' ')) value = value.slice(1);
-        if (field === 'event') eventName = value || 'message';
-        else if (field === 'data') dataLines.push(value);
-        else if (field === 'id' && !value.includes('\0')) lastEventId = value;
-        else if (field === 'retry' && /^\d+$/.test(value)) {
-          const parsedRetry = Number(value);
-          if (Number.isSafeInteger(parsedRetry) && parsedRetry >= 0 && parsedRetry <= 2_147_483_647) {
-            serverRetryMs = parsedRetry;
+      let isFirstChunk = true;
+      // 使用 eventsource-parser 状态机解析流式分片，消除跨 chunk `\r` + `\n` 被拆成双换行提前触发事件的缺陷。
+      const parser = createParser({
+        onEvent(ev) {
+          if (ev.id !== undefined) {
+            lastEventId = ev.id;
           }
-        }
-      };
+          const resolvedEventName = ev.event || 'message';
+          dispatchSseFrame(resolvedEventName, [ev.data], current);
+        },
+        onRetry(retryMs) {
+          if (Number.isSafeInteger(retryMs) && retryMs >= 0 && retryMs <= 2_147_483_647) {
+            serverRetryMs = retryMs;
+          }
+        },
+      });
       while (current()) {
         const { done, value } = await reader.read();
         if (!current()) break;
         resetHeartbeatWatchdog(current, abortController);
         if (done) {
-          buffer += decoder.decode();
-          if (buffer.length > 0) {
-            for (const line of buffer.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n')) processLine(line);
+          const tail = decoder.decode();
+          if (tail.length > 0) {
+            parser.feed(isFirstChunk && tail.startsWith('\uFEFF') ? tail.slice(1) : tail);
           }
-          dispatchSseFrame(eventName, dataLines, current);
+          // 刷新流末尾尚未跟随空行的最后一条事件块（兼容无尾随空行的 EOF 帧）。
+          parser.feed('\n\n');
           break;
         }
-        buffer += decoder.decode(value, { stream: true });
-        const normalized = buffer.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
-        const lines = normalized.split('\n');
-        buffer = lines.pop() ?? '';
-        for (const line of lines) processLine(line);
+        let chunkText = decoder.decode(value, { stream: true });
+        if (isFirstChunk && chunkText.length > 0) {
+          isFirstChunk = false;
+          if (chunkText.startsWith('\uFEFF')) {
+            chunkText = chunkText.slice(1);
+          }
+        }
+        if (chunkText.length > 0) {
+          parser.feed(chunkText);
+        }
       }
       clearHeartbeat();
       if (current()) {

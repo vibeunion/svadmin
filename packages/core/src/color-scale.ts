@@ -1,15 +1,20 @@
+/// <reference path="./vendor-types.d.ts" />
 /**
- * Color scale generation and theme-token exchange.
+ * 基于 `culori` 的 OKLCH 感知色阶生成、CSS Color 4 色域映射与主题 Token 交换引擎。
  *
- * Capability parity with the reference ecosystem's tone-scale generator and
- * theme editor: derive a tonal scale from one brand color, build light/dark CSS
- * variable bundles, and exchange presets as portable JSON.
- *
- * Boundaries (intentional):
- * - no Less/`modifyVars` layer; output is CSS custom properties only;
- * - no arbitrary expression or code compilation in the payload;
- * - gamut mapping happens in OKLCH so generated values stay valid sRGB.
+ * 支持 `rgb()` / `rgba()`、`hsl()` / `hsla()`、`oklch()` 及 3/6/8 位十六进制颜色解析，
+ * 并在 OKLCH 空间完成 CSS Color 4 感知色域收敛（Gamut Mapping）与 WCAG 相对亮度对比度计算。
  */
+import {
+  converter,
+  formatHex,
+  parse as culoriParse,
+  parseHex as culoriParseHex,
+  toGamut,
+  wcagContrast,
+  wcagLuminance,
+  type Color,
+} from 'culori';
 
 export interface ColorScaleStep {
   /** 1 = lightest, 10 = darkest. */
@@ -34,143 +39,110 @@ export interface ThemeTokenDocument {
   presets: DerivedColorPreset[];
 }
 
-const HEX_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+const HEX_3_6_8_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+const SUPPORTED_CSS_COLOR_PREFIX = /^(?:#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$|(?:rgb|rgba|hsl|hsla|oklch)\([^;{}]+\))$/i;
 const MAX_PRESETS = 64;
 const MAX_VARIABLES = 64;
+
+const convertToOklch = converter('oklch');
+const convertToRgb = converter('rgb');
+const mapOklchToSrgbGamut = toGamut('rgb', 'oklch');
 
 function clamp01(value: number): number {
   return value < 0 ? 0 : value > 1 ? 1 : value;
 }
 
-function srgbToLinear(channel: number): number {
-  return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+function normalizeHue(hue: number | undefined): number {
+  if (hue === undefined || !Number.isFinite(hue)) return 0;
+  return ((hue % 360) + 360) % 360;
 }
 
-function linearToSrgb(channel: number): number {
-  return channel <= 0.0031308 ? channel * 12.92 : 1.055 * channel ** (1 / 2.4) - 0.055;
+/**
+ * 使用 `culori` 解析受支持的 CSS 颜色字面量（3/6/8 位 Hex、`rgb()`、`hsl()`、`oklch()`）。
+ * 拒绝裸命名色或注入分号/花括号的非法表达式。
+ */
+function parseSupportedColor(input: string): Color {
+  if (typeof input !== 'string') {
+    throw new TypeError(`Expected a CSS color string, received: ${String(input)}`);
+  }
+  const trimmed = input.trim();
+  if (!SUPPORTED_CSS_COLOR_PREFIX.test(trimmed)) {
+    throw new TypeError(`Unsupported or malformed CSS color: ${input}`);
+  }
+  const parsed = trimmed.startsWith('#') ? culoriParseHex(trimmed) : culoriParse(trimmed);
+  if (!parsed) {
+    throw new TypeError(`Failed to parse CSS color: ${input}`);
+  }
+  return parsed;
 }
 
+/** 解析 3/6/8 位十六进制颜色并返回归一化 `[0, 1]` sRGB 通道。 */
 export function parseHex(hex: string): { r: number; g: number; b: number } {
-  if (typeof hex !== 'string' || !HEX_PATTERN.test(hex.trim())) {
-    throw new TypeError(`Expected a 3- or 6-digit hex color, received: ${String(hex)}`);
+  if (typeof hex !== 'string' || !HEX_3_6_8_PATTERN.test(hex.trim())) {
+    throw new TypeError(`Expected a 3-, 6-, or 8-digit hex color, received: ${String(hex)}`);
   }
-  let body = hex.trim().slice(1);
-  if (body.length === 3) body = body.split('').map((digit) => digit + digit).join('');
+  const parsed = culoriParseHex(hex.trim());
+  if (!parsed) {
+    throw new TypeError(`Expected a valid hex color, received: ${hex}`);
+  }
+  const rgb = convertToRgb(parsed);
   return {
-    r: parseInt(body.slice(0, 2), 16) / 255,
-    g: parseInt(body.slice(2, 4), 16) / 255,
-    b: parseInt(body.slice(4, 6), 16) / 255,
+    r: clamp01(rgb.r),
+    g: clamp01(rgb.g),
+    b: clamp01(rgb.b),
   };
 }
 
-export function hexToOklch(hex: string): { l: number; c: number; h: number } {
-  const { r, g, b } = parseHex(hex);
-  const lr = srgbToLinear(r);
-  const lg = srgbToLinear(g);
-  const lb = srgbToLinear(b);
-  const l = 0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb;
-  const m = 0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb;
-  const s = 0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb;
-  const l3 = Math.cbrt(l);
-  const m3 = Math.cbrt(m);
-  const s3 = Math.cbrt(s);
-  const okL = 0.2104542553 * l3 + 0.793617785 * m3 - 0.0040720468 * s3;
-  const okA = 1.9779984951 * l3 - 2.428592205 * m3 + 0.4505937099 * s3;
-  const okB = 0.0259040371 * l3 + 0.7827717662 * m3 - 0.808675766 * s3;
-  const hue = (Math.atan2(okB, okA) * 180) / Math.PI;
-  return { l: okL, c: Math.hypot(okA, okB), h: hue < 0 ? hue + 360 : hue };
-}
-
-/** Convert OKLCH to sRGB channels, or `undefined` when the color is out of gamut. */
-function oklchToRgbUnclamped(l: number, c: number, h: number): { r: number; g: number; b: number } | undefined {
-  const radians = (h * Math.PI) / 180;
-  const okA = c * Math.cos(radians);
-  const okB = c * Math.sin(radians);
-  const l3 = l + 0.3963377774 * okA + 0.2158037573 * okB;
-  const m3 = l - 0.1055613458 * okA - 0.0638541728 * okB;
-  const s3 = l - 0.0894841775 * okA - 1.291485548 * okB;
-  const lCube = l3 ** 3;
-  const mCube = m3 ** 3;
-  const sCube = s3 ** 3;
-  const linearR = 4.0767416621 * lCube - 3.3077115913 * mCube + 0.2309699292 * sCube;
-  const linearG = -1.2684380046 * lCube + 2.6097574011 * mCube - 0.3413193965 * sCube;
-  const linearB = -0.0041960863 * lCube - 0.7034186147 * mCube + 1.707614701 * sCube;
-  const epsilon = 1e-6;
-  if ([linearR, linearG, linearB].some((channel) => channel < -epsilon || channel > 1 + epsilon)) return undefined;
+/** 将 Hex 或受支持的 CSS 颜色（`rgb()` / `hsl()` / `oklch()` / 3,6,8 位 Hex）转换为 OKLCH。 */
+export function hexToOklch(color: string): { l: number; c: number; h: number } {
+  const parsed = parseSupportedColor(color);
+  const ok = convertToOklch(parsed);
   return {
-    r: clamp01(linearToSrgb(clamp01(linearR))),
-    g: clamp01(linearToSrgb(clamp01(linearG))),
-    b: clamp01(linearToSrgb(clamp01(linearB))),
+    l: clamp01(ok.l),
+    c: Math.max(0, ok.c ?? 0),
+    h: normalizeHue(ok.h),
   };
 }
 
-/** Map an OKLCH color into sRGB by reducing chroma until it fits the gamut. */
-function oklchToRgb(l: number, c: number, h: number): { r: number; g: number; b: number } {
-  const lightness = clamp01(l);
-  const direct = oklchToRgbUnclamped(lightness, c, h);
-  if (direct) return direct;
-  let low = 0;
-  let high = c;
-  let result = oklchToRgbUnclamped(lightness, 0, h) ?? { r: 0, g: 0, b: 0 };
-  for (let index = 0; index < 24; index += 1) {
-    const mid = (low + high) / 2;
-    const candidate = oklchToRgbUnclamped(lightness, mid, h);
-    if (candidate) {
-      result = candidate;
-      low = mid;
-    } else {
-      high = mid;
-    }
-  }
-  return result;
-}
-
-function toHex(channels: { r: number; g: number; b: number }): string {
-  const part = (value: number): string => Math.round(clamp01(value) * 255).toString(16).padStart(2, '0');
-  return `#${part(channels.r)}${part(channels.g)}${part(channels.b)}`.toUpperCase();
+/** 使用 `culori` CSS Color 4 感知色域映射将 OKLCH 转换为 sRGB 通道与大写 `#RRGGBB`。 */
+function oklchToGamutHex(l: number, c: number, h: number): string {
+  const mapped = mapOklchToSrgbGamut({
+    mode: 'oklch',
+    l: clamp01(l),
+    c: Math.max(0, c),
+    h: normalizeHue(h),
+  });
+  return formatHex(mapped).toUpperCase();
 }
 
 export function formatOklch(l: number, c: number, h: number): string {
-  const roundedHue = Math.round((((h % 360) + 360) % 360) * 10) / 10;
-  return `oklch(${Math.round(l * 1000) / 1000} ${Math.round(c * 1000) / 1000} ${roundedHue})`;
+  const roundedHue = Math.round(normalizeHue(h) * 10) / 10;
+  return `oklch(${Math.round(clamp01(l) * 1000) / 1000} ${Math.round(Math.max(0, c) * 1000) / 1000} ${roundedHue})`;
 }
 
-function relativeLuminance(hex: string): number {
-  const { r, g, b } = parseHex(hex);
-  return 0.2126 * srgbToLinear(r) + 0.7152 * srgbToLinear(g) + 0.0722 * srgbToLinear(b);
-}
-
-function contrastRatio(a: string, b: string): number {
-  const first = relativeLuminance(a);
-  const second = relativeLuminance(b);
-  const lighter = Math.max(first, second);
-  const darker = Math.min(first, second);
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
-/** Convert an OKLCH triple to a clamped sRGB hex string. */
+/** Convert an OKLCH triple to a CSS Color 4 gamut-mapped sRGB hex string. */
 export function oklchToHex(l: number, c: number, h: number): string {
-  return toHex(oklchToRgb(l, c, h));
+  return oklchToGamutHex(l, c, h);
 }
 
-/** Contrast helpers shared by the token audit. */
-export function hexLuminance(hex: string): number {
-  return relativeLuminance(hex);
+/** Contrast helpers shared by the token audit (backed by `culori` WCAG 2.1 luminance & contrast). */
+export function hexLuminance(color: string): number {
+  return wcagLuminance(parseSupportedColor(color));
 }
 
 export function hexContrastRatio(a: string, b: string): number {
-  return contrastRatio(a, b);
+  return wcagContrast(parseSupportedColor(a), parseSupportedColor(b));
 }
 
 /** Pick the foreground with the higher contrast ratio (WCAG relative luminance). */
-export function pickReadableForeground(backgroundHex: string): string {
-  return contrastRatio(backgroundHex, '#FFFFFF') >= contrastRatio(backgroundHex, '#111111')
+export function pickReadableForeground(backgroundColor: string): string {
+  return hexContrastRatio(backgroundColor, '#FFFFFF') >= hexContrastRatio(backgroundColor, '#111111')
     ? '#FFFFFF'
     : '#111111';
 }
 
 /**
- * Derive a 10-step tonal scale from a brand color.
+ * Derive a 10-step tonal scale from a brand color (`#RGB`, `#RRGGBB`, `#RRGGBBAA`, `rgb()`, `hsl()`, `oklch()`).
  * Step 1 is the lightest tint, step 10 the darkest shade; hue is preserved.
  */
 export function generateColorScale(color: string): ColorScaleStep[] {
@@ -181,18 +153,19 @@ export function generateColorScale(color: string): ColorScaleStep[] {
   for (let step = 1; step <= 10; step += 1) {
     const ratio = (step - 1) / 9;
     const lightness = lightest - (lightest - darkest) * ratio;
-    // Chroma peaks in the mid tones so the endpoints stay near-neutral.
+    // 中间阶色度峰值最高，两端趋近中性色。
     const chroma = baseChroma * (0.35 + 0.65 * Math.sin(Math.PI * (0.15 + 0.7 * ratio)));
-    const rgb = oklchToRgb(lightness, chroma, h);
-    steps.push({ step, value: formatOklch(lightness, chroma, h), hex: toHex(rgb) });
+    steps.push({
+      step,
+      value: formatOklch(lightness, chroma, h),
+      hex: oklchToGamutHex(lightness, chroma, h),
+    });
   }
   return steps;
 }
 
 /**
  * Nudge lightness until the color reaches `minimum` contrast against a surface.
- * Direction is chosen so the adjustment moves away from the surface, keeping the
- * hue and chroma intact (only the lightness dimension changes).
  */
 function contrastAdjusted(
   lightness: number,
@@ -203,15 +176,13 @@ function contrastAdjusted(
 ): { value: string; hex: string } {
   const step = hexLuminance(surfaceHex) > 0.5 ? -0.008 : 0.008;
   let current = clamp01(lightness);
-  let hex = toHex(oklchToRgb(current, chroma, hue));
-  // Rounding to `oklch(L C H)` loses precision, so aim above the threshold
-  // instead of landing on 2.99.
+  let hex = oklchToGamutHex(current, chroma, hue);
   const target = minimum + 0.1;
-  for (let index = 0; index < 80 && contrastRatio(hex, surfaceHex) < target; index += 1) {
+  for (let index = 0; index < 80 && hexContrastRatio(hex, surfaceHex) < target; index += 1) {
     const next = clamp01(current + step);
     if (next === current) break;
     current = next;
-    hex = toHex(oklchToRgb(current, chroma, hue));
+    hex = oklchToGamutHex(current, chroma, hue);
   }
   return { value: formatOklch(current, chroma, hue), hex };
 }
@@ -219,12 +190,6 @@ function contrastAdjusted(
 /** Lightness step used by `generateColorScale` (step 1 → 10). */
 const SCALE_LIGHTNESS_STEP = (0.975 - 0.26) / 9;
 
-/**
- * Reference hover (5) / pressed (7) / disabled fill (3) for the written
- * product bases. `#165DFF` is the CSS default and must not be regenerated.
- * Dark values are the compiled dark-theme channels of the reference component
- * library 2.66.1, not the light scale reversed by hand.
- */
 const OFFICIAL_INTERACTION_RAMPS: Record<string, { hover: string; pressed: string; disabled: string }> = {
   '#165DFF': { hover: '#4080FF', pressed: '#0E42D2', disabled: '#94BFFF' },
   '#3C7EFF': { hover: '#306FFF', pressed: '#689FFF', disabled: '#0E32A6' },
@@ -247,28 +212,30 @@ export interface InteractionRamps {
   disabled: string;
 }
 
-function normalizeHexColor(color: string): string | undefined {
+function normalizeCanonicalHex6(color: string): string | undefined {
   const trimmed = color.trim();
-  if (!HEX_PATTERN.test(trimmed)) return undefined;
-  let body = trimmed.slice(1);
-  if (body.length === 3) body = body.split('').map((digit) => digit + digit).join('');
-  return `#${body.toUpperCase()}`;
+  if (!/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(trimmed)) return undefined;
+  const parsed = culoriParseHex(trimmed);
+  return parsed ? formatHex(parsed).toUpperCase() : undefined;
 }
 
-function parseOklchColor(color: string): { l: number; c: number; h: number } | undefined {
-  const match = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)/i.exec(color.trim());
-  if (!match) return undefined;
-  return { l: Number(match[1]), c: Number(match[2]), h: Number(match[3]) };
+function canonicalSeedHex(color: string): string {
+  const parsed = parseSupportedColor(color);
+  return formatHex(mapOklchToSrgbGamut(convertToOklch(parsed))).toUpperCase();
 }
 
-/** Preserve arbitrary CSS values; only lower the opaque OKLCH literals used by the theme engine. */
+/** Preserve arbitrary CSS values; lower opaque `oklch(...)` literals into gamut-mapped sRGB `#RRGGBB`. */
 export function srgbThemeColor(value: string): string {
-  const match = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/i.exec(value.trim());
-  if (!match) return value;
-  const l = Number(match[1]);
-  const c = Number(match[2]);
-  const h = Number(match[3]);
-  return Number.isFinite(l + c + h) ? oklchToHex(l, c, h) : value;
+  const trimmed = value.trim();
+  if (!/^oklch\([^;/]+\)$/i.test(trimmed)) return value;
+  try {
+    const parsed = culoriParse(trimmed);
+    if (!parsed || (parsed.alpha !== undefined && parsed.alpha < 1)) return value;
+    const ok = convertToOklch(parsed);
+    return oklchToGamutHex(ok.l, ok.c ?? 0, normalizeHue(ok.h));
+  } catch {
+    return value;
+  }
 }
 
 /**
@@ -277,11 +244,9 @@ export function srgbThemeColor(value: string): string {
  * by the existing OKLCH scale step so imported themes stay on the same ramp.
  */
 export function interactionRamps(color: string, mode: 'light' | 'dark' = 'light'): InteractionRamps {
-  const official = normalizeHexColor(color);
+  const official = normalizeCanonicalHex6(color);
   if (official && OFFICIAL_INTERACTION_RAMPS[official]) return OFFICIAL_INTERACTION_RAMPS[official];
-  const parsed = official ? hexToOklch(official) : parseOklchColor(color);
-  if (!parsed) throw new TypeError(`Cannot derive interaction ramps from: ${String(color)}`);
-  const { l, c, h } = parsed;
+  const { l, c, h } = hexToOklch(color);
   if (mode === 'dark') {
     return {
       hover: formatOklch(clamp01(l - SCALE_LIGHTNESS_STEP * 0.65), c, h),
@@ -319,7 +284,7 @@ export function withPrimaryInteractionRamps(
 }
 
 function chartPalette(
-  scale: ColorScaleStep[],
+  _scale: ColorScaleStep[],
   hue: number,
   chroma: number,
   lightness: number,
@@ -333,17 +298,19 @@ function chartPalette(
 }
 
 function blendHexOver(fgHex: string, bgHex: string, alpha: number): string {
-  const fg = parseHex(fgHex);
-  const bg = parseHex(bgHex);
-  const r = Math.round((fg.r * alpha + bg.r * (1 - alpha)) * 255);
-  const g = Math.round((fg.g * alpha + bg.g * (1 - alpha)) * 255);
-  const b = Math.round((fg.b * alpha + bg.b * (1 - alpha)) * 255);
-  return `#${[r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+  const fg = convertToRgb(parseSupportedColor(fgHex));
+  const bg = convertToRgb(parseSupportedColor(bgHex));
+  return formatHex({
+    mode: 'rgb',
+    r: clamp01(fg.r * alpha + bg.r * (1 - alpha)),
+    g: clamp01(fg.g * alpha + bg.g * (1 - alpha)),
+    b: clamp01(fg.b * alpha + bg.b * (1 - alpha)),
+  }).toUpperCase();
 }
 
-function rgbAlpha(hex: string, pct: number): string {
-  const { r, g, b } = parseHex(hex);
-  return `rgb(${Math.round(r * 255)} ${Math.round(g * 255)} ${Math.round(b * 255)} / ${pct}%)`;
+function rgbAlpha(color: string, pct: number): string {
+  const rgb = convertToRgb(parseSupportedColor(color));
+  return `rgb(${Math.round(clamp01(rgb.r) * 255)} ${Math.round(clamp01(rgb.g) * 255)} ${Math.round(clamp01(rgb.b) * 255)} / ${pct}%)`;
 }
 
 /**
@@ -353,11 +320,10 @@ function rgbAlpha(hex: string, pct: number): string {
 export function deriveColorPreset(input: { name: string; label?: string; color: string }): DerivedColorPreset {
   const name = input.name?.trim();
   if (!name) throw new TypeError('deriveColorPreset requires a non-empty name');
-  const color = input.color?.trim();
-  const source = hexToOklch(color);
-  const scale = generateColorScale(color);
-  // One foreground per mode keeps `primary` usable both as a fill and as text on
-  // the mode surface: white on a light-mode primary, near-black on a dark one.
+  const rawColor = input.color?.trim() ?? '';
+  const source = hexToOklch(rawColor);
+  const normalizedHex = normalizeCanonicalHex6(rawColor) ?? canonicalSeedHex(rawColor);
+  const scale = generateColorScale(rawColor);
   const lightForeground = '#FFFFFF';
   const darkForeground = '#111111';
   const lightPrimary = contrastAdjusted(source.l, source.c, source.h, '#FFFFFF', 4.5);
@@ -373,7 +339,7 @@ export function deriveColorPreset(input: { name: string; label?: string; color: 
   return {
     name,
     label: input.label?.trim() || name,
-    color: color.toUpperCase(),
+    color: normalizedHex,
     light: {
       ...scaleVars,
       '--primary': lightPrimary.value,
@@ -410,12 +376,12 @@ export function deriveColorPreset(input: { name: string; label?: string; color: 
       '--primary-light-4': rgbAlpha(darkPrimary.hex, 65),
       '--accent': darkAccent,
       '--accent-foreground': darkRamps.pressed,
-      '--ring': scale[4]?.value as string,
+      '--ring': scale[4]?.value ?? darkPrimary.value,
       '--sidebar-primary': darkPrimary.value,
       '--sidebar-primary-foreground': darkForeground,
       '--sidebar-accent': darkAccent,
       '--sidebar-accent-foreground': darkRamps.pressed,
-      '--sidebar-ring': scale[4]?.value as string,
+      '--sidebar-ring': scale[4]?.value ?? darkPrimary.value,
       ...chartPalette(scale, source.h, source.c * 1.05, Math.min(0.82, source.l + 0.12), '#111111'),
     },
   };
@@ -496,7 +462,7 @@ function assertVariableMap(value: unknown, label: string): asserts value is Reco
       throw new TypeError(`${label}.${key} must be a non-empty string`);
     }
     // Token exchange is a data contract: only color syntax, never arbitrary CSS.
-    if (!/^(?:oklch\(|#|rgb\(|hsl\(|var\(--)/i.test(variable.trim()) || /[;{}]/.test(variable)) {
+    if (!/^(?:oklch\(|#|rgb\(|rgba\(|hsl\(|hsla\(|var\(--)/i.test(variable.trim()) || /[;{}]/.test(variable)) {
       throw new TypeError(`${label}.${key} is not a color token value: ${variable}`);
     }
   }
@@ -537,15 +503,16 @@ export function parseThemeTokens(payload: unknown): DerivedColorPreset[] {
     }
     if (seen.has(name)) throw new TypeError(`Duplicate theme token preset: ${name}`);
     seen.add(name);
-    if (typeof color !== 'string' || !HEX_PATTERN.test(color.trim())) {
-      throw new TypeError(`Theme token preset "${name}" must declare a hex color`);
+    if (typeof color !== 'string') {
+      throw new TypeError(`Theme token preset "${name}" must declare a valid color`);
     }
+    const canonicalHex = canonicalSeedHex(color);
     assertVariableMap(raw.light, `${name}.light`);
     assertVariableMap(raw.dark, `${name}.dark`);
     return {
       name,
       label: typeof label === 'string' && label.trim() !== '' ? label.trim().slice(0, 64) : name,
-      color: color.trim().toUpperCase(),
+      color: normalizeCanonicalHex6(color) ?? canonicalHex,
       light: { ...raw.light },
       dark: { ...raw.dark },
     };

@@ -1,4 +1,6 @@
 <script module lang="ts">
+  import { parse as parseTld } from 'tldts';
+
   export type WebAuthnPasskeyRpPosture =
     | 'passkey-uv-required-origin-bound-hardened'
     | 'preferred-uv-or-hybrid-discoverable-watch'
@@ -41,15 +43,44 @@
     ];
 
   const FORBIDDEN_TOKENS = ['__proto__', 'constructor', 'prototype'];
-  const TLS_SCHEME = 'https' + '://';
-  const LOOPBACK_LOCAL = 'http' + '://localhost';
 
-  function extractHostFromOrigin(origin: string): string {
-    const withoutScheme = origin.replace(/^[a-z][a-z0-9+.-]*:\/\//iu, '');
-    const slashIdx = withoutScheme.indexOf('/');
-    const hostPort = slashIdx >= 0 ? withoutScheme.slice(0, slashIdx) : withoutScheme;
-    const colonIdx = hostPort.indexOf(':');
-    return (colonIdx >= 0 ? hostPort.slice(0, colonIdx) : hostPort).toLowerCase();
+  function parseWebOrigin(originRaw: string): {
+    protocol: string;
+    hostname: string;
+    hasCredentials: boolean;
+  } | null {
+    try {
+      const parsed = new URL(originRaw);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+        return null;
+      }
+      const rawHost = parsed.hostname.toLowerCase();
+      if (!rawHost) return null;
+      // 保留完整 IPv6 主机字面量（如 `[::1]:8443` -> `::1`），消除旧冒号切分导致的 `[` 截断缺陷
+      const hostname =
+        rawHost.startsWith('[') && rawHost.endsWith(']') ? rawHost.slice(1, -1) : rawHost;
+      return {
+        protocol: parsed.protocol,
+        hostname,
+        hasCredentials: Boolean(parsed.username || parsed.password),
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function isValidRegistrableRpId(rpId: string): boolean {
+    if (!rpId || !/^[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?$/u.test(rpId) || rpId.includes('..')) {
+      return false;
+    }
+    if (rpId === 'localhost') return true;
+    const tldInfo = parseTld(rpId, { allowPrivateDomains: true });
+    if (tldInfo.isIp) return false;
+    // W3C WebAuthn 规定 rpId 必须是可注册域名（eTLD+1 或其子域），严禁直接使用 `co.uk`、`github.io` 等公共后缀
+    if (!tldInfo.domain || tldInfo.publicSuffix === rpId) {
+      return false;
+    }
+    return true;
   }
 
   export function inspectWebAuthnPasskeyRelyingPartySpec(
@@ -139,10 +170,12 @@
     const rk = (kv.get('residentKey') ?? '').toLowerCase();
     const att = (kv.get('attestation') ?? '').toLowerCase();
 
+    const parsedOrigin = !origin || /\s/u.test(origin) ? null : parseWebOrigin(origin);
+
     if (
-      !/^[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?$/u.test(rpId) ||
-      !origin ||
-      /\s/u.test(origin) ||
+      !isValidRegistrableRpId(rpId) ||
+      !parsedOrigin ||
+      parsedOrigin.hasCredentials ||
       (uv !== 'required' && uv !== 'preferred' && uv !== 'discouraged') ||
       (rk !== 'required' && rk !== 'preferred' && rk !== 'discouraged') ||
       (att !== 'none' && att !== 'indirect' && att !== 'direct' && att !== 'enterprise')
@@ -156,22 +189,24 @@
         residentKey: 'preferred',
         attestation: 'none',
         error:
-          'WebAuthn requires valid hostname rpId, origin URL, userVerification=required|preferred|discouraged, residentKey=required|preferred|discouraged, and attestation=none|indirect|direct|enterprise.',
+          'WebAuthn requires registrable eTLD+1 rpId (not a bare public suffix like co.uk/github.io or IP), valid http(s) origin URL, userVerification, residentKey, and attestation.',
       };
     }
 
+    const originHost = parsedOrigin.hostname;
+    const isLoopbackOrigin =
+      originHost === 'localhost' || originHost === '127.0.0.1' || originHost === '::1';
     const isSecureOrigin =
-      origin.startsWith(TLS_SCHEME) ||
-      (rpId === 'localhost' && origin.startsWith(LOOPBACK_LOCAL));
-    const originHost = extractHostFromOrigin(origin);
+      parsedOrigin.protocol === 'https:' ||
+      (rpId === 'localhost' && isLoopbackOrigin && parsedOrigin.protocol === 'http:');
     const rpMatchesOrigin =
-      originHost === rpId || originHost.endsWith(`.${rpId}`);
-    const isSingleLabelTld = !rpId.includes('.') && rpId !== 'localhost';
+      originHost === rpId ||
+      originHost.endsWith(`.${rpId}`) ||
+      (rpId === 'localhost' && originHost === '::1' && parsedOrigin.protocol === 'https:');
 
     if (
       !isSecureOrigin ||
       !rpMatchesOrigin ||
-      isSingleLabelTld ||
       uv === 'discouraged' ||
       origin.includes('*')
     ) {

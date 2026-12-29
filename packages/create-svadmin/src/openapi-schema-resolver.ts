@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { FieldDefinition, ResourceDefinition } from '@svadmin/core';
+import { singularizeResourceName } from './mock-route-matcher';
 import { parseYamlLite } from './yaml-lite';
 
 export interface OpenApiSecuritySchemeConfig {
@@ -48,6 +49,7 @@ export interface OpenApiJsonSchema {
 
 export interface ResolveOpenApiRefsOptions {
   baseDir?: string;
+  rootDir?: string;
   externalDocs?: Record<string, Record<string, unknown>>;
   maxDepth?: number;
 }
@@ -75,6 +77,15 @@ export function resolveJsonPointer(doc: unknown, pointer: string): unknown {
   return current;
 }
 
+function toPascalSegment(raw: string): string {
+  return raw
+    .replace(/[^A-Za-z0-9]+/gu, ' ')
+    .trim()
+    .split(/\s+/u)
+    .map((part) => (part ? part.charAt(0).toUpperCase() + part.slice(1) : ''))
+    .join('');
+}
+
 function deriveSchemaNameFromRef(ref: string): string {
   const hashIdx = ref.indexOf('#');
   const filePart = hashIdx >= 0 ? ref.slice(0, hashIdx) : ref;
@@ -82,33 +93,107 @@ function deriveSchemaNameFromRef(ref: string): string {
   const tail = pointerPart
     ? pointerPart.split('/').filter(Boolean).pop()
     : path.basename(filePart, path.extname(filePart));
-  const cleaned = (tail ?? 'ExternalSchema').replace(/[^A-Za-z0-9_]/g, '');
+  const cleaned = (tail ?? 'ExternalSchema').replace(/[^A-Za-z0-9_]/gu, '');
   return cleaned || 'ExternalSchema';
+}
+
+function deriveDisambiguatedPrefix(relativeFilePath: string): string {
+  const normalized = relativeFilePath.replace(/\\/gu, '/');
+  const dirSegments = path.posix
+    .dirname(normalized)
+    .split('/')
+    .filter((seg) => seg.length > 0 && seg !== '.' && seg !== '..')
+    .map(toPascalSegment)
+    .filter(Boolean);
+  if (dirSegments.length > 0) {
+    return dirSegments.join('');
+  }
+  const stem = toPascalSegment(path.posix.basename(normalized, path.posix.extname(normalized)));
+  return stem || 'Ext';
+}
+
+/**
+ * 强制校验外部 `$ref` 文件路径必须包含在 `specBaseDir` 边界目录之内，防止 `../../etc/passwd` 目录穿越读取。
+ */
+function assertContainedRefPath(
+  rawFileRef: string,
+  anchorDir: string,
+  boundaryDir: string,
+): { resolvedPath: string; relativeToRoot: string } {
+  if (rawFileRef.includes('\0') || path.isAbsolute(rawFileRef) || /^[A-Za-z]:[\\/]/u.test(rawFileRef)) {
+    throw new Error(`OpenAPI $ref path traversal blocked: absolute path "${rawFileRef}" is not allowed.`);
+  }
+  const resolvedBoundary = path.resolve(boundaryDir);
+  const resolvedPath = path.resolve(anchorDir, rawFileRef);
+  const rel = path.relative(resolvedBoundary, resolvedPath);
+  if (
+    rel === '..' ||
+    rel.startsWith(`..${path.sep}`) ||
+    rel.startsWith('../') ||
+    path.isAbsolute(rel)
+  ) {
+    throw new Error(
+      `OpenAPI $ref path traversal blocked: "${rawFileRef}" escapes spec base directory "${resolvedBoundary}".`,
+    );
+  }
+
+  if (fs.existsSync(resolvedBoundary) && fs.existsSync(resolvedPath)) {
+    const realBoundary = fs.realpathSync(resolvedBoundary);
+    const realTarget = fs.realpathSync(resolvedPath);
+    const realRel = path.relative(realBoundary, realTarget);
+    if (
+      realRel === '..' ||
+      realRel.startsWith(`..${path.sep}`) ||
+      realRel.startsWith('../') ||
+      path.isAbsolute(realRel)
+    ) {
+      throw new Error(
+        `OpenAPI $ref symlink traversal blocked: "${rawFileRef}" escapes spec base directory "${realBoundary}".`,
+      );
+    }
+  }
+
+  return { resolvedPath, relativeToRoot: rel };
 }
 
 function loadExternalDocument(
   rawFileRef: string,
   currentDir: string | undefined,
+  boundaryDir: string | undefined,
   options: ResolveOpenApiRefsOptions,
   docCache: Map<string, Record<string, unknown>>,
-): { doc: Record<string, unknown>; dir?: string } | null {
+): { doc: Record<string, unknown>; dir?: string; relativeFileKey: string } | null {
+  if (/^https?:\/\//iu.test(rawFileRef)) return null;
+
+  // 即使未传入物理 baseDir，仍在虚拟根上执行相对路径穿越检查，确保 `../../etc/passwd` 始终快速失败
+  const virtualRoot = boundaryDir ?? '/__svadmin_openapi_spec_root__';
+  const virtualAnchor = currentDir ?? virtualRoot;
+  const { resolvedPath, relativeToRoot } = assertContainedRefPath(rawFileRef, virtualAnchor, virtualRoot);
+
   if (options.externalDocs && rawFileRef in options.externalDocs) {
     const provided = options.externalDocs[rawFileRef];
-    return provided ? { doc: provided, ...(currentDir ? { dir: currentDir } : {}) } : null;
+    return provided
+      ? {
+          doc: provided,
+          ...(boundaryDir ? { dir: path.dirname(resolvedPath) } : {}),
+          relativeFileKey: relativeToRoot,
+        }
+      : null;
   }
 
-  if (/^https?:\/\//i.test(rawFileRef)) return null;
-  const anchorDir = currentDir ?? options.baseDir;
-  if (!anchorDir) return null;
+  if (!boundaryDir) return null;
 
-  const resolvedPath = path.resolve(anchorDir, rawFileRef);
   if (options.externalDocs && resolvedPath in options.externalDocs) {
     const provided = options.externalDocs[resolvedPath];
-    return provided ? { doc: provided, dir: path.dirname(resolvedPath) } : null;
+    return provided
+      ? { doc: provided, dir: path.dirname(resolvedPath), relativeFileKey: relativeToRoot }
+      : null;
   }
 
   const cached = docCache.get(resolvedPath);
-  if (cached) return { doc: cached, dir: path.dirname(resolvedPath) };
+  if (cached) {
+    return { doc: cached, dir: path.dirname(resolvedPath), relativeFileKey: relativeToRoot };
+  }
 
   if (!fs.existsSync(resolvedPath) || !fs.statSync(resolvedPath).isFile()) return null;
   const rawText = fs.readFileSync(resolvedPath, 'utf8');
@@ -116,7 +201,7 @@ function loadExternalDocument(
   try {
     parsed = JSON.parse(rawText);
   } catch {
-    if (/\.ya?ml$/i.test(resolvedPath)) {
+    if (/\.ya?ml$/iu.test(resolvedPath)) {
       parsed = parseYamlLite(rawText);
     } else {
       return null;
@@ -124,14 +209,22 @@ function loadExternalDocument(
   }
   if (!isPlainObject(parsed)) return null;
   docCache.set(resolvedPath, parsed);
-  return { doc: parsed, dir: path.dirname(resolvedPath) };
+  return { doc: parsed, dir: path.dirname(resolvedPath), relativeFileKey: relativeToRoot };
+}
+
+interface ExternalSchemaSlot {
+  canonicalKey: string;
+  baseName: string;
+  preferredDisambiguatedName: string;
+  assignedName: string;
+  refTargets: Array<{ holder: Record<string, unknown>; prop: '$ref' | 'x-svadmin-ref' }>;
 }
 
 /**
  * Resolve local and external/relative `$ref` entries in an OpenAPI 3.0/3.1 document safely
- * without infinite recursion. Cyclic `$ref`s preserve a canonical `#/components/schemas/<Name>`
- * pointer marked with `x-svadmin-circular: true`, and resolved external component schemas are
- * materialized into `components.schemas` so downstream schema inference and codegen see them.
+ * without infinite recursion or path traversal outside `baseDir`. Colliding schema names from
+ * different subdirectories (e.g. `./v1/User.yaml` vs `./v2/User.yaml`) are deterministically
+ * disambiguated (`V1User`, `V2User`) instead of overwriting each other.
  */
 export function resolveOpenApiDocumentRefs(
   rootDoc: Record<string, unknown>,
@@ -142,6 +235,82 @@ export function resolveOpenApiDocumentRefs(
   const rootSchemas = isPlainObject(components['schemas']) ? components['schemas'] : {};
   components['schemas'] = rootSchemas;
   cloned['components'] = components;
+
+  const boundaryDir = options.rootDir
+    ? path.resolve(options.rootDir)
+    : options.baseDir
+      ? path.resolve(options.baseDir)
+      : undefined;
+  const startDir = options.baseDir ? path.resolve(options.baseDir) : boundaryDir;
+
+  const initialRootNames = new Set(Object.keys(rootSchemas));
+  const usedSchemaNames = new Set(Object.keys(rootSchemas));
+  const canonicalToSlot = new Map<string, ExternalSchemaSlot>();
+  const baseNameToSlots = new Map<string, ExternalSchemaSlot[]>();
+
+  const allocateUniqueName = (desired: string): string => {
+    if (!usedSchemaNames.has(desired)) {
+      usedSchemaNames.add(desired);
+      return desired;
+    }
+    let suffix = 2;
+    while (usedSchemaNames.has(`${desired}${suffix}`)) {
+      suffix += 1;
+    }
+    const candidate = `${desired}${suffix}`;
+    usedSchemaNames.add(candidate);
+    return candidate;
+  };
+
+  const getOrAllocateExternalSlot = (
+    canonicalKey: string,
+    baseName: string,
+    relativeFileKey: string,
+  ): ExternalSchemaSlot => {
+    const existing = canonicalToSlot.get(canonicalKey);
+    if (existing) return existing;
+
+    const prefix = deriveDisambiguatedPrefix(relativeFileKey);
+    const preferredDisambiguatedName = prefix && !baseName.startsWith(prefix)
+      ? `${prefix}${baseName}`
+      : `${prefix || 'Ext'}${baseName}`;
+
+    const peers = baseNameToSlots.get(baseName) ?? [];
+    let assignedName: string;
+
+    if (peers.length === 0 && !initialRootNames.has(baseName) && !usedSchemaNames.has(baseName)) {
+      usedSchemaNames.add(baseName);
+      assignedName = baseName;
+    } else {
+      // 若首个同名外部 schema 之前暂用了未加前缀的 `User`，在检测到多子目录冲突时将其同步重命名为 `V1User`
+      const firstPeer = peers[0];
+      if (firstPeer && firstPeer.assignedName === baseName) {
+        usedSchemaNames.delete(baseName);
+        const promotedName = allocateUniqueName(firstPeer.preferredDisambiguatedName);
+        if (baseName in rootSchemas) {
+          rootSchemas[promotedName] = rootSchemas[baseName];
+          delete rootSchemas[baseName];
+        }
+        firstPeer.assignedName = promotedName;
+        for (const target of firstPeer.refTargets) {
+          target.holder[target.prop] = `#/components/schemas/${promotedName}`;
+        }
+      }
+      assignedName = allocateUniqueName(preferredDisambiguatedName);
+    }
+
+    const slot: ExternalSchemaSlot = {
+      canonicalKey,
+      baseName,
+      preferredDisambiguatedName,
+      assignedName,
+      refTargets: [],
+    };
+    peers.push(slot);
+    baseNameToSlots.set(baseName, peers);
+    canonicalToSlot.set(canonicalKey, slot);
+    return slot;
+  };
 
   const docCache = new Map<string, Record<string, unknown>>();
   const maxDepth = options.maxDepth ?? 32;
@@ -167,22 +336,34 @@ export function resolveOpenApiDocumentRefs(
 
       let targetDoc = currentDoc;
       let targetDir = currentDir;
+      let relativeFileKey = '';
       if (filePart.length > 0) {
-        const loaded = loadExternalDocument(filePart, currentDir, options, docCache);
+        const loaded = loadExternalDocument(filePart, currentDir, boundaryDir, options, docCache);
         if (!loaded) return node;
         targetDoc = loaded.doc;
         targetDir = loaded.dir;
+        relativeFileKey = loaded.relativeFileKey;
       }
 
-      const canonicalKey = `${targetDir ?? '<root>'}::${filePart}::${pointerPart}`;
-      const localName = deriveSchemaNameFromRef(refValue);
+      const canonicalKey =
+        filePart.length > 0
+          ? `ext::${relativeFileKey}::${pointerPart}`
+          : `local::${currentDir ?? '<root>'}::${pointerPart}`;
+      const baseName = deriveSchemaNameFromRef(refValue);
+      const externalSlot =
+        filePart.length > 0
+          ? getOrAllocateExternalSlot(canonicalKey, baseName, relativeFileKey)
+          : undefined;
+      const effectiveSchemaName = externalSlot ? externalSlot.assignedName : baseName;
 
       if (activeRefs.has(canonicalKey)) {
-        return {
+        const circularNode: Record<string, unknown> = {
           ...node,
-          $ref: `#/components/schemas/${localName}`,
+          $ref: `#/components/schemas/${effectiveSchemaName}`,
           'x-svadmin-circular': true,
         };
+        externalSlot?.refTargets.push({ holder: circularNode, prop: '$ref' });
+        return circularNode;
       }
 
       const target = resolveJsonPointer(targetDoc, pointerPart);
@@ -193,12 +374,10 @@ export function resolveOpenApiDocumentRefs(
       const resolvedTarget = resolveNode(target, targetDoc, targetDir, nextActive, depth + 1);
       if (!isPlainObject(resolvedTarget)) return node;
 
-      // Materialize external schema into root `components.schemas` for unified TypeScript emission.
-      if (filePart.length > 0 && !(localName in rootSchemas)) {
-        rootSchemas[localName] = structuredClone(resolvedTarget);
+      if (externalSlot && !(externalSlot.assignedName in rootSchemas)) {
+        rootSchemas[externalSlot.assignedName] = structuredClone(resolvedTarget);
       }
 
-      // Preserve sibling OpenAPI 3.1 keywords (e.g. description, nullable) alongside resolved target.
       const siblings: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(node)) {
         if (k !== '$ref') {
@@ -213,15 +392,19 @@ export function resolveOpenApiDocumentRefs(
         };
       }
 
-      return {
+      const materialized: Record<string, unknown> = {
         ...resolvedTarget,
         ...siblings,
         ...(refValue.startsWith('#/components/schemas/')
           ? { 'x-svadmin-ref': refValue }
-          : filePart.length > 0
-            ? { 'x-svadmin-ref': `#/components/schemas/${localName}` }
+          : externalSlot
+            ? { 'x-svadmin-ref': `#/components/schemas/${externalSlot.assignedName}` }
             : {}),
       };
+      if (externalSlot) {
+        externalSlot.refTargets.push({ holder: materialized, prop: 'x-svadmin-ref' });
+      }
+      return materialized;
     }
 
     const out: Record<string, unknown> = {};
@@ -231,7 +414,7 @@ export function resolveOpenApiDocumentRefs(
     return out;
   };
 
-  const result = resolveNode(cloned, cloned, options.baseDir, new Set<string>(), 0) as Record<string, unknown>;
+  const result = resolveNode(cloned, cloned, startDir, new Set<string>(), 0) as Record<string, unknown>;
   const resultComponents = isPlainObject(result['components']) ? result['components'] : {};
   const resultSchemas = isPlainObject(resultComponents['schemas']) ? resultComponents['schemas'] : {};
   for (const [key, val] of Object.entries(rootSchemas)) {
@@ -387,7 +570,7 @@ function findMatchingResourceSchema(
   res: ResourceDefinition,
   specSchemas: Record<string, OpenApiJsonSchema>,
 ): OpenApiJsonSchema | undefined {
-  const singular = res.name.endsWith('s') ? res.name.slice(0, -1) : res.name;
+  const singular = singularizeResourceName(res.name);
   const candidates = [res.label, res.name, singular];
   for (const name of candidates) {
     if (name && specSchemas[name]) return specSchemas[name];

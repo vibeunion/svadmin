@@ -47,5 +47,8 @@
     "core": "^0.55.0",
     "stability": "stable",
     "migration": null
+  },
+  "dependencies": {
+    "@qdrant/js-client-rest": "^1.15.0"
   }
 }

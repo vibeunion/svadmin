@@ -1,9 +1,14 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, mock } from 'bun:test';
+import type { CrudOperator, Filter } from '@svadmin/core';
 import {
   createQdrantDataProvider,
+  createQdrantClient,
   buildQdrantFilter,
+  QdrantClient,
+  type QdrantClientLike,
+  type QdrantFilter,
   type FetchLike,
-} from './qdrant-data-provider';
+} from './index.js';
 
 describe('@svadmin/qdrant DataProvider', () => {
   it('translates svadmin filters into Qdrant filter structure', () => {
@@ -40,6 +45,157 @@ describe('@svadmin/qdrant DataProvider', () => {
     expect(filter?.should?.length).toBeGreaterThan(0);
   });
 
+  it('correctly distinguishes null vs nnull without inverting nnull to is_empty', () => {
+    const standaloneNull = buildQdrantFilter([
+      { field: 'deleted_at', operator: 'null', value: true },
+    ]);
+    expect(standaloneNull).toEqual({
+      should: [
+        { is_null: { key: 'deleted_at' } },
+        { is_empty: { key: 'deleted_at' } },
+      ],
+    });
+
+    const standaloneNotNull = buildQdrantFilter([
+      { field: 'published_at', operator: 'nnull', value: true },
+    ]);
+    expect(standaloneNotNull).toEqual({
+      must_not: [
+        { is_null: { key: 'published_at' } },
+        { is_empty: { key: 'published_at' } },
+      ],
+    });
+    expect(standaloneNotNull?.must).toBeUndefined();
+
+    // 组合场景：null 与 nnull 与其他过滤条件并存时不污染顶层 should
+    const combined = buildQdrantFilter([
+      { field: 'status', operator: 'eq', value: 'active' },
+      { field: 'deleted_at', operator: 'null', value: true },
+      { field: 'published_at', operator: 'nnull', value: true },
+    ]);
+    expect(combined).toEqual({
+      must: [
+        { key: 'status', match: { value: 'active' } },
+        {
+          should: [
+            { is_null: { key: 'deleted_at' } },
+            { is_empty: { key: 'deleted_at' } },
+          ],
+        },
+      ],
+      must_not: [
+        { is_null: { key: 'published_at' } },
+        { is_empty: { key: 'published_at' } },
+      ],
+    });
+  });
+
+  it('supports nin, between, nbetween, contains, startswith, and rejects invalid operators', () => {
+    const filter = buildQdrantFilter([
+      { field: 'role', operator: 'nin', value: ['banned', 'suspended'] },
+      { field: 'price', operator: 'between', value: [50, 500] },
+      { field: 'created_at', operator: 'nbetween', value: ['2025-01-01T00:00:00Z', '2025-12-31T23:59:59Z'] },
+      { field: 'summary', operator: 'contains', value: 'vector' },
+      { field: 'code', operator: 'startswith', value: 'PRD-' },
+    ]);
+
+    // 验证返回值可直接赋值给 @qdrant/js-client-rest Schemas['Filter']
+    const sdkTypedFilter: QdrantFilter | undefined = filter;
+    expect(sdkTypedFilter).toBeDefined();
+
+    expect(filter?.must).toContainEqual({ key: 'price', range: { gte: 50, lte: 500 } });
+    expect(filter?.must).toContainEqual({ key: 'summary', match: { text: 'vector' } });
+    expect(filter?.must).toContainEqual({ key: 'code', match: { prefix: 'PRD-' } });
+    expect(filter?.must_not).toContainEqual({ key: 'role', match: { any: ['banned', 'suspended'] } });
+    expect(filter?.must_not).toContainEqual({
+      key: 'created_at',
+      range: { gte: '2025-01-01T00:00:00Z', lte: '2025-12-31T23:59:59Z' },
+    });
+
+    // 非法操作符与畸形入参必须显式报错
+    expect(() =>
+      buildQdrantFilter([
+        { field: 'status', operator: 'unknown_op' as unknown as CrudOperator, value: 'x' },
+      ]),
+    ).toThrow('Unsupported Qdrant filter operator: unknown_op');
+
+    expect(() =>
+      buildQdrantFilter([{ field: 'price', operator: 'between', value: [10] }]),
+    ).toThrow('expected a [min, max] tuple of length 2');
+
+    expect(() =>
+      buildQdrantFilter([{ field: 'tags', operator: 'nin', value: [] }]),
+    ).toThrow('expected a non-empty array');
+
+    expect(() =>
+      buildQdrantFilter([{ operator: 'or', value: [] } as unknown as Filter]),
+    ).toThrow('expected a non-empty filter group');
+  });
+
+  it('integrates with @qdrant/js-client-rest QdrantClient and createQdrantClient', async () => {
+    const realClient = createQdrantClient({
+      host: 'https://qdrant.example.com',
+      apiKey: 'secret-token',
+    });
+    expect(realClient).toBeInstanceOf(QdrantClient);
+
+    const mockClient: QdrantClientLike = {
+      query: mock(async () => ({
+        points: [
+          { id: 'vec-1', version: 1, score: 0.99, payload: { title: 'SDK Vector Hit' } },
+        ],
+      })),
+      scroll: mock(async () => ({
+        points: [{ id: 'vec-2', payload: { title: 'SDK Scroll Point' } }],
+        next_page_offset: null,
+      })),
+      count: mock(async () => ({ count: 7 })),
+      retrieve: mock(async () => [{ id: 'vec-1', payload: { title: 'SDK Retrieved' } }]),
+      upsert: mock(async () => ({ operation_id: 10, status: 'completed' as const })),
+      setPayload: mock(async () => ({ operation_id: 11, status: 'completed' as const })),
+      updateVectors: mock(async () => ({ operation_id: 12, status: 'completed' as const })),
+      delete: mock(async () => ({ operation_id: 13, status: 'completed' as const })),
+    };
+
+    const provider = createQdrantDataProvider({
+      host: 'http://localhost:6333',
+      client: mockClient,
+    });
+
+    const vectorList = await provider.getList({
+      resource: 'docs',
+      meta: { vector: [0.1, 0.2] },
+      filters: [{ field: 'published_at', operator: 'nnull', value: true }],
+    });
+    expect(vectorList.total).toBe(7);
+    expect(vectorList.data[0]?.['title']).toBe('SDK Vector Hit');
+    expect(vectorList.data[0]?.['_score']).toBe(0.99);
+
+    const scrollList = await provider.getList({
+      resource: 'docs',
+    });
+    expect(scrollList.data[0]?.['title']).toBe('SDK Scroll Point');
+
+    const one = await provider.getOne({ resource: 'docs', id: 'vec-1' });
+    expect(one.data['title']).toBe('SDK Retrieved');
+
+    const created = await provider.create({
+      resource: 'docs',
+      variables: { id: 'vec-3', vector: [0.5, 0.6], title: 'New Point' },
+    });
+    expect(created.data['id']).toBe('vec-3');
+
+    const updated = await provider.update({
+      resource: 'docs',
+      id: 'vec-3',
+      variables: { title: 'Updated Point', vector: [0.7, 0.8] },
+    });
+    expect(updated.data['title']).toBe('Updated Point');
+
+    const deleted = await provider.deleteOne({ resource: 'docs', id: 'vec-3' });
+    expect(deleted.data['id']).toBe('vec-3');
+  });
+
   it('performs vector similarity search when meta.vector is provided', async () => {
     let capturedUrl = '';
     let capturedBody: Record<string, unknown> = {};
@@ -49,7 +205,7 @@ describe('@svadmin/qdrant DataProvider', () => {
       capturedUrl = String(input);
       capturedHeaders = (init?.headers as Record<string, string>) || {};
       if (capturedUrl.includes('/points/search')) {
-        capturedBody = init?.body ? JSON.parse(String(init.body)) : {};
+        capturedBody = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
         return new Response(
           JSON.stringify({
             result: [
@@ -123,7 +279,7 @@ describe('@svadmin/qdrant DataProvider', () => {
       const url = String(input);
       capturedUrls.push(url);
       if (url.includes('/points/scroll')) {
-        capturedBody = init?.body ? JSON.parse(String(init.body)) : {};
+        capturedBody = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
         return new Response(
           JSON.stringify({
             result: {

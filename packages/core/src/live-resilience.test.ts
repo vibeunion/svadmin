@@ -205,4 +205,35 @@ describe('R8-1 live transport resilience (SSE id/retry, offline publish queue, B
       else Reflect.deleteProperty(globalThis, 'BroadcastChannel');
     }
   });
+
+  test('SSE fetch stream does not prematurely dispatch multiline events when CRLF is split across chunks', async () => {
+    const encoder = new TextEncoder();
+    const fetchImpl = mock(async () => {
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          // Chunk 1 ends right after `\r`; Chunk 2 starts with `\n` followed by a second `data:` line!
+          controller.enqueue(encoder.encode('event: posts\r\ndata: {"type":"INSERT",\r'));
+          controller.enqueue(encoder.encode('\ndata: "payload":{"id":77}}\r\n\r\n'));
+          controller.close();
+        },
+      });
+      return new Response(stream, {
+        status: 200,
+        headers: { 'content-type': 'text/event-stream' },
+      });
+    });
+
+    const provider = createSSELiveProvider({
+      url: 'https://live.example.test/split-crlf',
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      reconnect: { maxRetries: 0 },
+    });
+    providers.push(provider);
+
+    const received: LiveEvent[] = [];
+    provider.subscribe({ resource: 'posts', callback: (ev) => { received.push(ev); } });
+
+    for (let i = 0; i < 6; i += 1) await Promise.resolve();
+    expect(received).toEqual([{ type: 'INSERT', resource: 'posts', payload: { id: 77 } }]);
+  });
 });

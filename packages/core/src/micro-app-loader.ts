@@ -499,10 +499,27 @@ export async function mountRemoteMicroApp(
             'window',
             'self',
             'globalThis',
+            'Function',
+            'fetch',
             '__esmExports',
             wrapped,
-          ) as (w: unknown, s: unknown, g: unknown, e: Record<string, unknown>) => void;
-          runner.call(globalScope, globalScope, globalScope, globalScope, esmExports);
+          ) as (
+            w: unknown,
+            s: unknown,
+            g: unknown,
+            fnCtor: unknown,
+            fetchFn: unknown,
+            e: Record<string, unknown>,
+          ) => void;
+          runner.call(
+            globalScope,
+            globalScope,
+            globalScope,
+            globalScope,
+            globalScope['Function'],
+            globalScope['fetch'],
+            esmExports,
+          );
           mergeLifecycles(lifecycles, esmExports);
         } else if (script.src || code.trim()) {
           const target = script.src ?? `data:text/javascript;charset=utf-8,${encodeURIComponent(code)}`;

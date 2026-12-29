@@ -386,6 +386,62 @@ export function createSandboxWindow(options: SandboxWindowOptions = {}): Sandbox
       })
     : undefined;
 
+  const activeFetchControllers = new Set<AbortController>();
+
+  // 阻断动态代码求值逃逸（`eval` / `Function`），绝不将宿主 `hostGlobal.eval` 或 `hostGlobal.Function` 透出到沙箱。
+  function blockedSandboxEval(): never {
+    throw new Error('Dynamic code evaluation (eval) is blocked in micro-app sandbox');
+  }
+  function blockedSandboxFunction(): never {
+    throw new Error('Dynamic code evaluation (Function) is blocked in micro-app sandbox');
+  }
+
+  // 沙箱受控 fetch：不暴露原始 `hostGlobal.fetch` 引用，禁止危险协议并在沙箱卸载时自动取消未完成请求。
+  const rawBaseFetch = typeof baseWindow['fetch'] === 'function'
+    ? (baseWindow['fetch'] as typeof fetch).bind(baseWindow)
+    : (typeof globalThis.fetch === 'function' ? globalThis.fetch.bind(globalThis) : undefined);
+
+  const sandboxedFetch: typeof fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    if (!active) {
+      throw new Error('Micro-app sandbox is inactive');
+    }
+    if (!rawBaseFetch) {
+      throw new Error('fetch is unavailable in micro-app sandbox');
+    }
+    const targetUrl = typeof input === 'string'
+      ? input
+      : input instanceof URL
+        ? input.href
+        : input.url;
+    const normalizedProtocol = targetUrl.trim().toLowerCase();
+    if (
+      normalizedProtocol.startsWith('javascript:')
+      || normalizedProtocol.startsWith('vbscript:')
+      || normalizedProtocol.startsWith('file:')
+    ) {
+      throw new Error(`Disallowed protocol in micro-app fetch: "${targetUrl}"`);
+    }
+
+    const controller = new AbortController();
+    activeFetchControllers.add(controller);
+    const upstreamSignal = init?.signal;
+    const onUpstreamAbort = () => controller.abort(upstreamSignal?.reason);
+    if (upstreamSignal) {
+      if (upstreamSignal.aborted) {
+        activeFetchControllers.delete(controller);
+        controller.abort(upstreamSignal.reason);
+      } else {
+        upstreamSignal.addEventListener('abort', onUpstreamAbort, { once: true });
+      }
+    }
+    try {
+      return await rawBaseFetch(input, { ...init, signal: controller.signal });
+    } finally {
+      activeFetchControllers.delete(controller);
+      upstreamSignal?.removeEventListener('abort', onUpstreamAbort);
+    }
+  }) as typeof fetch;
+
   const restoreTitleIfNeeded = () => {
     if (hasModifiedTitle && baseDocument && originalTitle !== undefined) {
       baseDocument['title'] = originalTitle;
@@ -420,6 +476,15 @@ export function createSandboxWindow(options: SandboxWindowOptions = {}): Sandbox
     activeIntervals.clear();
     for (const id of [...activeRafs]) rawCancelRaf?.(id);
     activeRafs.clear();
+
+    for (const controller of [...activeFetchControllers]) {
+      try {
+        controller.abort();
+      } catch {
+        // Ignore abort cleanup errors.
+      }
+    }
+    activeFetchControllers.clear();
 
     for (const node of [...mountedDomNodes]) {
       removeDomNode(node);
@@ -476,6 +541,10 @@ export function createSandboxWindow(options: SandboxWindowOptions = {}): Sandbox
         if (deletedProps.has(prop)) return undefined;
       }
 
+      if (prop === 'eval') return blockedSandboxEval;
+      if (prop === 'Function') return blockedSandboxFunction;
+      if (prop === 'fetch') return sandboxedFetch;
+
       const value = baseWindow[prop];
       if (typeof value === 'function' && shouldBindFunctionName(value.name)) {
         return value.bind(baseWindow);
@@ -495,6 +564,9 @@ export function createSandboxWindow(options: SandboxWindowOptions = {}): Sandbox
         || prop === 'window'
         || prop === 'self'
         || prop === 'globalThis'
+        || prop === 'eval'
+        || prop === 'Function'
+        || prop === 'fetch'
         || prop === 'localStorage'
         || prop === 'sessionStorage'
         || prop === 'setTimeout'
@@ -539,6 +611,15 @@ export function createSandboxWindow(options: SandboxWindowOptions = {}): Sandbox
         };
       }
       if (active && deletedProps.has(prop)) return undefined;
+      if (prop === 'eval') {
+        return { configurable: true, enumerable: false, writable: false, value: blockedSandboxEval };
+      }
+      if (prop === 'Function') {
+        return { configurable: true, enumerable: false, writable: false, value: blockedSandboxFunction };
+      }
+      if (prop === 'fetch') {
+        return { configurable: true, enumerable: true, writable: false, value: sandboxedFetch };
+      }
       const desc = Object.getOwnPropertyDescriptor(baseWindow, prop);
       if (desc && !desc.configurable) {
         return { ...desc, configurable: true };
@@ -555,19 +636,46 @@ const RESERVED_SCOPE_PARAMS = new Set<string | symbol>([
   'module',
   'exports',
   'arguments',
-  'eval',
 ]);
+
+function blockedScopeEval(): never {
+  throw new Error('Dynamic code evaluation (eval) is blocked in micro-app sandbox');
+}
+
+function blockedScopeFunction(): never {
+  throw new Error('Dynamic code evaluation (Function) is blocked in micro-app sandbox');
+}
+
+/**
+ * 剥离脚本顶层前导 `'use strict'` / `"use strict"` 指令序言（保留注释与行号对齐），
+ * 防止严格模式序言与外层 `with (__svadminSandboxScope__)` 组合引发 `SyntaxError`。
+ */
+function stripTopLevelUseStrictPreamble(source: string): string {
+  return source.replace(
+    /^(\s*(?:(?:\/\/[^\r\n]*\r?\n|\/\*[\s\S]*?\*\/)\s*)*)(?:'use strict'|"use strict")\s*;?/u,
+    '$1/* sandbox-strict */',
+  );
+}
 
 /**
  * 为非模块微应用脚本构造裸全局词法绑定代理（`with (__svadminSandboxScope__)`），
- * 确保 `foo = 1`、`document`、`setTimeout` 等裸标识符访问均路由至沙箱而不泄漏到宿主 `globalThis`。
+ * 确保 `foo = 1`、`document`、`setTimeout` 等裸标识符访问均路由至沙箱，
+ * 同时拦截裸 `eval`、`Function` 与原始 `hostGlobal.fetch` 防止逃逸到宿主 `globalThis`。
  */
 export function executeScriptInSandbox(
   code: string,
   sandbox: Record<string | symbol, unknown>,
   moduleObj: { exports: Record<string, unknown> },
 ): unknown {
-  const hostGlobal = globalThis as unknown as Record<string | symbol, unknown>;
+  const hostGlobal = globalThis as unknown as Record<string, symbol | unknown>;
+  const fallbackFetch: typeof fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const raw = globalThis.fetch;
+    if (typeof raw !== 'function') {
+      throw new Error('fetch is unavailable in micro-app sandbox');
+    }
+    return await raw.call(globalThis, input, init);
+  }) as typeof fetch;
+
   const scopeProxy = new Proxy<Record<string | symbol, unknown>>({}, {
     has(_target, prop) {
       if (prop === Symbol.unscopables || RESERVED_SCOPE_PARAMS.has(prop)) return false;
@@ -576,10 +684,32 @@ export function executeScriptInSandbox(
     get(_target, prop) {
       if (prop === Symbol.unscopables) return undefined;
       if (prop === 'window' || prop === 'self' || prop === 'globalThis') return sandbox;
+      if (prop === 'eval') {
+        const candidate = sandbox['eval'];
+        return typeof candidate === 'function' && candidate !== hostGlobal['eval']
+          ? candidate
+          : blockedScopeEval;
+      }
+      if (prop === 'Function') {
+        const candidate = sandbox['Function'];
+        return typeof candidate === 'function' && candidate !== hostGlobal['Function']
+          ? candidate
+          : blockedScopeFunction;
+      }
+      if (prop === 'fetch') {
+        const candidate = sandbox['fetch'];
+        return typeof candidate === 'function' && candidate !== hostGlobal['fetch']
+          ? candidate
+          : fallbackFetch;
+      }
       if (prop in sandbox) {
         return sandbox[prop];
       }
-      return hostGlobal[prop];
+      const hostVal = (globalThis as unknown as Record<string | symbol, unknown>)[prop];
+      if (typeof hostVal === 'function' && shouldBindFunctionName(hostVal.name)) {
+        return hostVal.bind(globalThis);
+      }
+      return hostVal;
     },
     set(_target, prop, value) {
       sandbox[prop] = value;
@@ -590,7 +720,8 @@ export function executeScriptInSandbox(
     },
   });
 
-  const wrappedCode = `with (__svadminSandboxScope__) {\n${code}\n}`;
+  const safeBody = stripTopLevelUseStrictPreamble(code);
+  const wrappedCode = `with (__svadminSandboxScope__) {\n${safeBody}\n}`;
   const runner = new Function('__svadminSandboxScope__', 'module', 'exports', wrappedCode) as (
     scope: Record<string | symbol, unknown>,
     mod: { exports: Record<string, unknown> },

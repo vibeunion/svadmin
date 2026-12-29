@@ -46,5 +46,10 @@
   },
   "devDependencies": {
     "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.0.0",
+    "jose": "^6.2.17",
+    "otpauth": "^9.4.0"
   }
 }

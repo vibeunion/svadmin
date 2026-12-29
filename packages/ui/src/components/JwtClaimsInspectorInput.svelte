@@ -1,4 +1,6 @@
 <script module lang="ts">
+  import { decodeJwt, decodeProtectedHeader } from 'jose';
+
   export type JwtSecurityPosture =
     | 'asymmetric-strong'
     | 'symmetric-hmac'
@@ -58,32 +60,15 @@
   const SYMMETRIC_ALGS = new Set(['HS256', 'HS384', 'HS512']);
   const FORBIDDEN_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
 
-  function decodeBase64UrlJson(segment: string): Record<string, unknown> | null {
-    if (!segment || !B64URL_RE.test(segment)) return null;
-    try {
-      const padded =
-        segment.replace(/-/gu, '+').replace(/_/gu, '/') +
-        '='.repeat((4 - (segment.length % 4)) % 4);
-      const binary =
-        typeof atob === 'function'
-          ? atob(padded)
-          : Buffer.from(padded, 'base64').toString('binary');
-      const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
-      const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-      const parsed: unknown = JSON.parse(text);
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        return null;
-      }
-      const safe = Object.create(null) as Record<string, unknown>;
-      for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
-        if (!FORBIDDEN_KEYS.has(k)) safe[k] = v;
-      }
-      return safe;
-    } catch {
-      return null;
+  function toNullProtoRecord(source: Record<string, unknown>): Record<string, unknown> {
+    const safe = Object.create(null) as Record<string, unknown>;
+    for (const [k, v] of Object.entries(source)) {
+      if (!FORBIDDEN_KEYS.has(k)) safe[k] = v;
     }
+    return safe;
   }
 
+  /** 基于 `jose` (`decodeProtectedHeader` / `decodeJwt`) 解码并审计紧凑型 JWS Header 与 Claims。 */
   export function inspectJwtStructureSpec(
     rawInput: string,
   ): JwtStructureInspectionResult {
@@ -110,19 +95,22 @@
     }
 
     const [hSeg = '', pSeg = '', sSeg = ''] = parts;
-    if (!B64URL_RE.test(sSeg)) {
+    if (!hSeg || !pSeg || !B64URL_RE.test(hSeg) || !B64URL_RE.test(pSeg) || !B64URL_RE.test(sSeg)) {
       return {
         valid: false,
         posture: 'invalid',
         claimKeys: Object.freeze([]),
         hasSignatureSegment: false,
-        error: 'JWT signature segment contains invalid non-base64url characters.',
+        error: 'JWT segment contains invalid non-base64url characters.',
       };
     }
 
-    const header = decodeBase64UrlJson(hSeg);
-    const payload = decodeBase64UrlJson(pSeg);
-    if (!header || !payload) {
+    let header: Record<string, unknown>;
+    let payload: Record<string, unknown>;
+    try {
+      header = toNullProtoRecord(decodeProtectedHeader(trimmed) as Record<string, unknown>);
+      payload = toNullProtoRecord(decodeJwt(trimmed) as Record<string, unknown>);
+    } catch {
       return {
         valid: false,
         posture: 'invalid',

@@ -25,8 +25,13 @@ describe('color scale generation', () => {
     }
   });
 
-  it('rejects non-hex input instead of emitting invalid CSS', () => {
-    expect(() => generateColorScale('rgb(1,2,3)')).toThrow(TypeError);
+  it('supports rgb(), hsl(), oklch(), and 3/6/8-digit hex via culori while rejecting malformed CSS', () => {
+    expect(generateColorScale('rgb(22, 93, 255)')).toHaveLength(10);
+    expect(generateColorScale('hsl(222, 100%, 54%)')).toHaveLength(10);
+    expect(generateColorScale('oklch(0.6 0.2 260)')).toHaveLength(10);
+    expect(generateColorScale('#165DFFCC')).toHaveLength(10);
+    expect(() => generateColorScale('not-a-color')).toThrow(TypeError);
+    expect(() => generateColorScale('rgb(1,2,3); background: url(x)')).toThrow(TypeError);
     expect(() => hexToOklch('#12345')).toThrow(TypeError);
   });
 

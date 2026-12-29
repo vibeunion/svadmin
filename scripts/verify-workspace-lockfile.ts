@@ -15,37 +15,36 @@ interface WorkspacePackageManifest {
   version: string;
 }
 
-const workspaceStartPattern = /^(?:\x20){4}("(?:[^"\\]|\\.)+"): \{\r?$/;
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 
 /**
- * bun.lock 不是严格 JSON（允许尾逗号），因此按行解析 workspaces 段的 name/version。
- * 这里只关心发布前的版本一致性，不做完整 lockfile 解析。
+ * 使用 `Bun.JSONC.parse` 解析 `bun.lock`（支持尾逗号与注释的 JSONC 格式），
+ * 安全遍历 `workspaces` 段提取各工作区包的 `name` 与 `version`。
  */
 export function readLockfileWorkspaceMetadata(
   lockfile: string,
 ): Map<string, { name?: string; version?: string }> {
-  const lines = lockfile.split('\n');
   const workspaces = new Map<string, { name?: string; version?: string }>();
-  let current: { name?: string; version?: string } | undefined;
+  if (!lockfile.trim()) return workspaces;
 
-  for (const line of lines) {
-    const workspaceMatch = line.match(workspaceStartPattern);
-    if (workspaceMatch) {
-      const workspacePath = JSON.parse(workspaceMatch[1]) as string;
-      current = {};
-      workspaces.set(workspacePath, current);
-      continue;
+  const parsed: unknown = Bun.JSONC.parse(lockfile);
+  if (!isPlainRecord(parsed)) return workspaces;
+
+  const rawWorkspaces = parsed['workspaces'];
+  if (!isPlainRecord(rawWorkspaces)) return workspaces;
+
+  for (const [workspacePath, rawEntry] of Object.entries(rawWorkspaces)) {
+    if (!isPlainRecord(rawEntry)) continue;
+    const entry: { name?: string; version?: string } = {};
+    if (typeof rawEntry['name'] === 'string') {
+      entry.name = rawEntry['name'];
     }
-    if (!current) continue;
-    const nameMatch = line.match(/^(?:\x20){6}"name": ("(?:[^"\\]|\\.)+"),?\r?$/);
-    if (nameMatch && current.name === undefined) {
-      current.name = JSON.parse(nameMatch[1]) as string;
-      continue;
+    if (typeof rawEntry['version'] === 'string') {
+      entry.version = rawEntry['version'];
     }
-    const versionMatch = line.match(/^(?:\x20){6}"version": ("(?:[^"\\]|\\.)+"),?\r?$/);
-    if (versionMatch && current.version === undefined) {
-      current.version = JSON.parse(versionMatch[1]) as string;
-    }
+    workspaces.set(workspacePath, entry);
   }
   return workspaces;
 }

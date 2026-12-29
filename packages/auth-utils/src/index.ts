@@ -11,13 +11,22 @@
  */
 
 // Password
-export { hashPassword, verifyPassword } from './password';
-export type { PasswordOptions } from './password';
+export {
+  hashPassword,
+  verifyPassword,
+  hashArgon2id,
+  hashArgon2idSync,
+  verifyArgon2id,
+  verifyArgon2idSync,
+  hashPbkdf2Phc,
+  verifyPbkdf2Phc,
+} from './password';
+export type { Argon2idOptions, PasswordOptions } from './password';
 
 // Session
 export { createSessionManager } from './session';
 export type { SessionManager, SessionPayload, SessionOptions } from './session';
 
 // TOTP
-export { generateSecret, generateTOTP, verifyTOTP, generateQRUri } from './totp';
-export type { TOTPOptions } from './totp';
+export { generateSecret, generateTOTP, verifyTOTP, generateQRUri, parseQRUri } from './totp';
+export type { ParsedQRUri, TOTPOptions } from './totp';
