@@ -123,7 +123,7 @@
   const isTopLevel = $derived(depth === 0);
   const indentPx = $derived(isTopLevel ? 10 : 10 + depth * 16);
   const menuBase = "sidebar-menu-item relative cursor-pointer [-webkit-tap-highlight-color:transparent] focus-visible:border-ring focus-visible:outline-offset-[var(--svadmin-focus-offset)] [&_svg.lucide]:stroke-[length:var(--svadmin-icon-stroke-width,1.6)] [.layout-clean-flat_&]:shadow-none [.layout-clean-flat_&:hover]:bg-[color-mix(in_oklch,var(--sidebar-accent)_72%,transparent)] [.layout-clean-flat_&:hover]:text-sidebar-foreground [.layout-clean-flat[data-theme=default]_&]:min-h-10 [.layout-clean-flat[data-theme=default]_&]:my-0.5 [.layout-clean-flat[data-theme=default]_&]:px-3 [.layout-clean-flat[data-theme=default]_&]:rounded-[2px] [.layout-clean-flat[data-theme=default]_&]:text-sidebar-foreground [.layout-clean-flat[data-theme=default]_&]:text-[length:var(--svadmin-text-body)] [.layout-clean-flat[data-theme=default]_&]:font-normal [.layout-clean-flat[data-theme=default]_&:hover]:bg-[var(--svadmin-fill-2,var(--muted))] [.layout-clean-flat[data-theme=default]_&:hover]:text-muted-foreground in-data-[svadmin-navigation-theme=dark]:text-sidebar-foreground in-data-[svadmin-navigation-theme=dark]:hover:bg-sidebar-accent in-data-[svadmin-navigation-theme=dark]:hover:text-sidebar-accent-foreground in-data-[svadmin-navigation-theme=dark-sider]:text-sidebar-foreground in-data-[svadmin-navigation-theme=dark-sider]:hover:bg-[var(--svadmin-menu-dark-hover)] in-data-[svadmin-navigation-theme=dark-sider]:hover:text-[var(--svadmin-text-white,Canvas)]";
-  const menuActiveBase = "sidebar-menu-item-active relative [.layout-clean-flat_&]:bg-sidebar-accent [.layout-clean-flat_&]:text-sidebar-primary [.layout-clean-flat_&]:font-semibold [.layout-clean-flat_&]:shadow-none [.layout-clean-flat_&>svg]:text-sidebar-primary [.layout-clean-flat_&>svg]:opacity-100 [.layout-clean-flat[data-theme=default]_&]:bg-[var(--svadmin-fill-2,var(--muted))] [.layout-clean-flat[data-theme=default]_&]:text-primary [.layout-clean-flat[data-theme=default]_&]:font-medium [.layout-clean-flat[data-theme=default]_&>svg]:text-primary [.layout-clean-flat[data-theme=default]_&]:before:w-0 [.layout-clean-flat[data-theme=default]_&]:before:content-none in-data-[svadmin-navigation-theme=dark]:bg-sidebar-accent in-data-[svadmin-navigation-theme=dark]:text-sidebar-accent-foreground in-data-[svadmin-navigation-theme=dark-sider]:bg-[color-mix(in_srgb,var(--primary)_24%,var(--svadmin-menu-dark-bg))] in-data-[svadmin-navigation-theme=dark-sider]:text-[var(--svadmin-text-white,Canvas)] in-data-[svadmin-navigation-theme=dark-sider]:font-medium in-data-[svadmin-navigation-theme=dark-sider]:[&>svg]:text-[var(--primary-5,var(--primary))]";
+  const menuActiveBase = "sidebar-menu-item-active relative [.layout-clean-flat_&]:before:content-none [.layout-clean-flat_&]:bg-sidebar-accent [.layout-clean-flat_&]:text-sidebar-primary [.layout-clean-flat_&]:font-semibold [.layout-clean-flat_&]:shadow-none [.layout-clean-flat_&>svg]:text-sidebar-primary [.layout-clean-flat_&>svg]:opacity-100 [.layout-clean-flat[data-theme=default]_&]:bg-[var(--svadmin-fill-2,var(--muted))] [.layout-clean-flat[data-theme=default]_&]:text-primary [.layout-clean-flat[data-theme=default]_&]:font-medium [.layout-clean-flat[data-theme=default]_&>svg]:text-primary [.layout-clean-flat[data-theme=default]_&]:before:w-0 [.layout-clean-flat[data-theme=default]_&]:before:content-none in-data-[svadmin-navigation-theme=dark]:bg-sidebar-accent in-data-[svadmin-navigation-theme=dark]:text-sidebar-accent-foreground in-data-[svadmin-navigation-theme=dark-sider]:bg-[color-mix(in_srgb,var(--primary)_24%,var(--svadmin-menu-dark-bg))] in-data-[svadmin-navigation-theme=dark-sider]:text-[var(--svadmin-text-white,Canvas)] in-data-[svadmin-navigation-theme=dark-sider]:font-medium in-data-[svadmin-navigation-theme=dark-sider]:[&>svg]:text-[var(--primary-5,var(--primary))]";
 </script>
 
 {#snippet flyoutMenuList(nodes: readonly MenuItem[], flyoutDepth: number)}
@@ -223,7 +223,7 @@
             <ChevronDown class="h-3.5 w-3.5 shrink-0 text-sidebar-foreground/40 transition-transform duration-200 {effectiveOpen ? 'rotate-180' : ''}" />
           </span>
         </Collapsible.Trigger>
-        <Collapsible.Content class="overflow-hidden data-[state=open]:animate-[svadmin-submenu-expand_var(--svadmin-duration-2)_var(--svadmin-easing-standard)] motion-reduce:data-[state=open]:animate-none">
+        <Collapsible.Content class="overflow-hidden data-[state=open]:animate-sv-submenu-expand motion-reduce:data-[state=open]:animate-none">
           <div class="relative mt-[2px]">
             <div class="absolute start-[19px] top-0 bottom-0 w-px bg-border/60"></div>
             <div class="space-y-[1px]">
@@ -255,7 +255,7 @@
         </span>
         <ChevronDown class="h-3 w-3 shrink-0 text-sidebar-foreground/35 transition-transform duration-200 {isOpen ? 'rotate-180' : ''}" />
       </Collapsible.Trigger>
-      <Collapsible.Content class="overflow-hidden data-[state=open]:animate-[svadmin-submenu-expand_var(--svadmin-duration-2)_var(--svadmin-easing-standard)] motion-reduce:data-[state=open]:animate-none">
+      <Collapsible.Content class="overflow-hidden data-[state=open]:animate-sv-submenu-expand motion-reduce:data-[state=open]:animate-none">
         <div class="space-y-[1px] mt-[1px]">
           {#each item.children as child, _i (_i)}
             <SidebarItem item={child} {currentPath} {collapsed} depth={depth + 1} {menuItemRender} {subMenuItemRender} />
@@ -381,7 +381,7 @@
       {active
         ? `${menuActiveBase} text-primary font-medium`
         : 'text-sidebar-foreground/65 hover:text-sidebar-foreground'}"
-        style="padding-inline-start: {indentPx}px; padding-inline-end: 10px"
+      style="padding-inline-start: {indentPx}px; padding-inline-end: 10px"
     >
       {#if menuItemRender}
         {@render menuItemRender({ item, isActive: active, collapsed })}

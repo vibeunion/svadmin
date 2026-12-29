@@ -166,3 +166,6 @@ export { default as ProFormOpenfgaTupleAuthorizationModelPolicy, type ProFormOpe
 export { default as ProFormVictoriaMetricsClusterRetentionDownsamplingPolicy, type ProFormVictoriaMetricsClusterRetentionDownsamplingPolicyProps } from './ProFormVictoriaMetricsClusterRetentionDownsamplingPolicy.svelte';
 export { default as ProFormLitellmProxyFallbackSpendBudgetPolicy, type ProFormLitellmProxyFallbackSpendBudgetPolicyProps } from './ProFormLitellmProxyFallbackSpendBudgetPolicy.svelte';
 export { default as ProFormSpicedbZanzibarCaveatQuantizationPolicy, type ProFormSpicedbZanzibarCaveatQuantizationPolicyProps } from './ProFormSpicedbZanzibarCaveatQuantizationPolicy.svelte';
+export { default as ProFormVllmPagedAttentionKvCachePolicy, type ProFormVllmPagedAttentionKvCachePolicyProps } from './ProFormVllmPagedAttentionKvCachePolicy.svelte';
+export { default as ProFormCockroachdbMultiRegionSurvivalGoalPolicy, type ProFormCockroachdbMultiRegionSurvivalGoalPolicyProps } from './ProFormCockroachdbMultiRegionSurvivalGoalPolicy.svelte';
+export { default as ProFormCiliumTetragonEbpfEnforcementPolicy, type ProFormCiliumTetragonEbpfEnforcementPolicyProps } from './ProFormCiliumTetragonEbpfEnforcementPolicy.svelte';

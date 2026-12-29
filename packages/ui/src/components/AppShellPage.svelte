@@ -101,7 +101,7 @@
 >{resolvedSkipLabel}</a>
 
 <div
-  class={cn('svadmin-app-shell data-[sidebar=true]:grid-cols-[var(--svadmin-shell-sidebar-w)_minmax(0,1fr)] data-[sidebar=true]:[grid-template-areas:"topbar_topbar"_"sidebar_main"_"sidebar_footer"] data-[scroll-owner=main]:h-dvh data-[scroll-owner=main]:overflow-hidden data-[width=narrow]:[--svadmin-shell-max:48rem] data-[width=wide]:[--svadmin-shell-max:92rem] data-[width=full]:[--svadmin-shell-max:none] data-[collapsed=true]:[--svadmin-shell-sidebar-w:var(--svadmin-shell-sidebar-w-collapsed)]', slotMap.classes.root, className)}
+  class={cn('svadmin-app-shell grid grid-rows-[auto_minmax(0,1fr)_auto] grid-cols-[minmax(0,1fr)] bg-background text-foreground text-sv-body leading-sv-body data-[sidebar=true]:grid-cols-[var(--svadmin-shell-sidebar-w)_minmax(0,1fr)] data-[sidebar=true]:[grid-template-areas:"topbar_topbar"_"sidebar_main"_"sidebar_footer"] data-[scroll-owner=main]:h-dvh data-[scroll-owner=main]:overflow-hidden data-[width=narrow]:[--svadmin-shell-max:48rem] data-[width=wide]:[--svadmin-shell-max:92rem] data-[width=full]:[--svadmin-shell-max:none] data-[collapsed=true]:[--svadmin-shell-sidebar-w:var(--svadmin-shell-sidebar-w-collapsed)]', slotMap.classes.root, className)}
   style={slotMap.styles.root}
   data-sidebar={sidebar ? 'true' : undefined}
   data-aside={aside ? 'true' : undefined}
