@@ -43,12 +43,12 @@ describe('Horizon-17 Lane 1A & 1B: Tailwind-first micro-pixel controls, ProList 
       expect(readFile(rel)).not.toContain('<style');
     }
 
-    const actionsCss = readFile('../styles/anatomy/actions-and-badges.css');
-    const pickersCss = readFile('../styles/anatomy/pickers-and-navigation.css');
-    expect(actionsCss).toContain('[data-slot="input"]:focus-visible');
-    expect(pickersCss).toContain('[data-state="open"]');
-    expect(pickersCss).toContain('--danger-light-1');
-    expect(pickersCss).toContain('--warning-light-1');
+    const recipesSrc = readFile('../recipes.ts');
+    const dateRangeInputSrc = readFile('./DateRangeInput.svelte');
+    expect(recipesSrc).toContain('focus-visible:outline-none');
+    expect(dateRangeInputSrc).toContain('data-[state=open]');
+    expect(dateRangeInputSrc).toContain('--danger-light-1');
+    expect(dateRangeInputSrc).toContain('--warning-light-1');
   });
 
   it('supports NumericInput embed & button modes, press-and-hold auto-repeat with click dedupe, status fills, and formatter/parser', async () => {

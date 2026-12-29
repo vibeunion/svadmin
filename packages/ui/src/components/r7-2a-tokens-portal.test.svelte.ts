@@ -104,7 +104,7 @@ describe('R7-2A: Styles, Tokens, ConfigProvider, PopupPortal & Primitives', () =
     expect(recipeSrc).toContain('data-[variant=outlined]:bg-card');
     expect(recipeSrc).toContain('data-[variant=outlined]:aria-invalid:border-destructive');
     const legacyCss = readUiFile('styles/anatomy.css');
-    expect(legacyCss).toContain('var(--warning-light-1)');
+    expect(recipeSrc).toContain('var(--warning-light-1)');
     expect(recipeSrc).toContain('data-[status=warning]:focus-visible:border-[var(--warning)]');
     expect(legacyCss).toContain('[data-svadmin-split-rail]');
     expect(legacyCss).toContain('.svadmin-top-navigation');
