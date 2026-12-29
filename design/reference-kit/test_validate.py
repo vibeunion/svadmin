@@ -440,7 +440,7 @@ class SourceMappingTests(unittest.TestCase):
         for old, new, error in [
             ('items-center justify-center gap-1', 'items-center justify-center gap-2', 'spacing.xs'),
             ('text-[length:var(--svadmin-badge-font-size,0.75rem)]', 'text-base', 'fontSizes.compact'),
-            ('svadmin-card flex flex-col gap-4', 'svadmin-card flex flex-col gap-6', 'spacing.md'),
+            ('flex flex-col gap-4', 'flex flex-col gap-6', 'spacing.md'),
             ('px-0 text-sm text-card-foreground', 'px-0 text-base text-card-foreground', 'fontSizes.body'),
         ]:
             with self.subTest(error=error):
