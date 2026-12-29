@@ -191,6 +191,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'kuberay-serve-gcs-autoscaling-health-card',
   'temporal-sticky-cache-nexus-backlog-card',
   'iceberg-v3-deletion-vector-manifest-health-card',
+  'k8s-dra-device-class-claim-allocation-card',
+  'nvidia-dynamo-disaggregated-kv-transfer-card',
+  'argo-rollouts-canary-analysis-run-health-card',
+  'clickhouse-keeper-raft-quorum-snapshot-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -420,6 +424,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'kuberay-serve-gcs-autoscaling-health-card',
   'temporal-sticky-cache-nexus-backlog-card',
   'iceberg-v3-deletion-vector-manifest-health-card',
+  'k8s-dra-device-class-claim-allocation-card',
+  'nvidia-dynamo-disaggregated-kv-transfer-card',
+  'argo-rollouts-canary-analysis-run-health-card',
+  'clickhouse-keeper-raft-quorum-snapshot-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(
