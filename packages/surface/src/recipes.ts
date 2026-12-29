@@ -8,7 +8,7 @@ export function surfaceMetric({
     root: 'svadmin-surface-metric__root min-w-0',
     card: `svadmin-surface-metric__card svadmin-surface-tone--${tone}`,
     description: 'svadmin-surface-metric__description text-muted-foreground',
-    state: `svadmin-surface-metric__state svadmin-surface-tone--${tone}`,
+    state: `svadmin-surface-metric__state svadmin-surface-tone--${tone} [--svadmin-metric-state-border-width:3px] [--svadmin-metric-state-accent:var(--svadmin-surface-accent)]`,
   };
 }
 
@@ -18,7 +18,7 @@ export function surfaceTable() {
     header: 'svadmin-surface-table__header px-4',
     content: 'svadmin-surface-table__content px-4',
     head: 'svadmin-surface-table__head',
-    cell: 'svadmin-surface-table__cell py-[var(--svadmin-surface-cell-padding)]',
+    cell: 'svadmin-surface-table__cell',
     state: 'svadmin-surface-table__state text-muted-foreground',
   };
 }
