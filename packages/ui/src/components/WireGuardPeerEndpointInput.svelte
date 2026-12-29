@@ -69,8 +69,8 @@
 
   function isValidWireGuardEndpoint(endpoint: string): boolean {
     if (!endpoint || /\s/u.test(endpoint)) return false;
-    let hostPart = '';
-    let portStr = '';
+    let hostPart: string;
+    let portStr: string;
 
     if (endpoint.startsWith('[')) {
       const closeIdx = endpoint.indexOf(']:');

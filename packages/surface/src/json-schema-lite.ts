@@ -64,7 +64,7 @@ export function isSafeRegexPattern(pattern: string): boolean {
   let stripped = '';
   let inClass = false;
   for (let i = 0; i < pattern.length; i += 1) {
-    const ch = pattern[i]!;
+    const ch = pattern.charAt(i);
     if (ch === '\\') {
       const nxt = pattern[i + 1];
       if (!nxt || (!inClass && ((nxt >= '1' && nxt <= '9') || nxt === 'k'))) return false;
@@ -84,7 +84,7 @@ export function isSafeRegexPattern(pattern: string): boolean {
   const stack: Array<{ rep: boolean; alt: boolean }> = [];
   let prevRep = false;
   for (let i = 0; i < stripped.length; i += 1) {
-    const c = stripped[i]!;
+    const c = stripped.charAt(i);
     if (c === '(') {
       if (stack.length >= 24) return false;
       stack.push({ rep: false, alt: false });
@@ -94,14 +94,17 @@ export function isSafeRegexPattern(pattern: string): boolean {
       if (!g) return false;
       const q = stripped.slice(i + 1).match(/^(?:[*+]|(?:\{\d*,?\d*\})|\?(?=[*+{]))/u);
       if (q && (g.rep || g.alt)) return false;
-      if (g.rep && stack[stack.length - 1]) stack[stack.length - 1]!.rep = true;
+      const top = stack[stack.length - 1];
+      if (g.rep && top) top.rep = true;
       prevRep = Boolean(g.rep);
     } else if (c === '|') {
-      if (stack[stack.length - 1]) stack[stack.length - 1]!.alt = true;
+      const top = stack[stack.length - 1];
+      if (top) top.alt = true;
       prevRep = false;
     } else if (c === '*' || c === '+' || (c === '{' && /^\{\d+(?:,\d*)?\}/u.test(stripped.slice(i)))) {
       if (prevRep) return false;
-      if (stack[stack.length - 1]) stack[stack.length - 1]!.rep = true;
+      const top = stack[stack.length - 1];
+      if (top) top.rep = true;
       if (c === '{') i = stripped.indexOf('}', i);
       if (stripped[i + 1] === '?') i += 1;
       prevRep = true;
@@ -120,7 +123,7 @@ function getCachedRegex(pattern: string): RegExp | null {
     regexCacheSet(pattern, { regex: null });
     return null;
   }
-  let compiled: RegExp | null = null;
+  let compiled: RegExp | null;
   try {
     compiled = new RegExp(pattern, 'u');
   } catch {
@@ -278,7 +281,11 @@ function locateSchemaFailures(
     const prefix = hasPrefix ? (ps['prefixItems'] as XSchema[]) : Array.isArray(ps['items']) ? (ps['items'] as XSchema[]) : null;
     if (prefix) {
       const rawPrefix = (rawSchema[hasPrefix ? 'prefixItems' : 'items'] as unknown[]) ?? [];
-      for (let i = 0; i < Math.min(value.length, prefix.length); i += 1) subErr(rawPrefix[i], prefix[i]!, value[i], `${path}/${i}`);
+      for (let i = 0; i < Math.min(value.length, prefix.length); i += 1) {
+        const prefixSchema = prefix[i];
+        if (prefixSchema === undefined) break;
+        subErr(rawPrefix[i], prefixSchema, value[i], `${path}/${i}`);
+      }
       const tailKey = hasPrefix ? 'items' : 'additionalItems';
       const tail = ps[tailKey] as XSchema | undefined;
       if (tail !== undefined) {
@@ -306,7 +313,8 @@ function locateSchemaFailures(
       let matched = false;
       if (props && Object.hasOwn(props, key)) {
         matched = true;
-        subErr(rawProps?.[key], props[key]!, cVal, cPath);
+        const propSchema = props[key];
+        if (propSchema !== undefined) subErr(rawProps?.[key], propSchema, cVal, cPath);
       }
       if (patProps) {
         for (const [pat, patSub] of Object.entries(patProps)) {

@@ -1,6 +1,5 @@
 <script module lang="ts">
-  import semverInc from 'semver/functions/inc.js';
-  import semverParse from 'semver/functions/parse.js';
+  import { incrementSemVer, parseSemVer } from '../semver-functions.js';
 
   export type SemverReleaseChannel = 'stable' | 'prerelease';
   export type SemverBumpPart = 'major' | 'minor' | 'patch';
@@ -28,7 +27,7 @@
       return { valid: false, error: 'Expected MAJOR.MINOR.PATCH semantic version.' };
     }
 
-    const parsed = semverParse(clean);
+    const parsed = parseSemVer(clean);
     if (!parsed) {
       return { valid: false, error: 'Invalid SemVer 2.0.0 version tag (e.g. 1.4.0 or v2.1.0-rc.1).' };
     }
@@ -55,7 +54,7 @@
     const parsed = parseSemverTag(raw);
     if (!parsed.valid) return `${prefix}1.0.0`;
     const baseVersion = `${parsed.major ?? 0}.${parsed.minor ?? 0}.${parsed.patch ?? 0}`;
-    const bumped = semverInc(baseVersion, part) ?? '1.0.0';
+    const bumped = incrementSemVer(baseVersion, part) ?? '1.0.0';
     return `${prefix}${bumped}`;
   }
 

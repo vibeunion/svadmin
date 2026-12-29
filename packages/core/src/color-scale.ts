@@ -1,3 +1,4 @@
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference -- ambient module declarations for strict-svelte builds
 /// <reference path="./vendor-types.d.ts" />
 /**
  * 基于 `culori` 的 OKLCH 感知色阶生成、CSS Color 4 色域映射与主题 Token 交换引擎。

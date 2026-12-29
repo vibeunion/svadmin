@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render } from '@testing-library/svelte';
 import { strFromU8, unzipSync } from 'fflate';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import CidrInput, { parseCidrBlock } from './components/CidrInput.svelte';
 import CronInput, { validatePosixCron5 } from './components/CronInput.svelte';
 import MarkdownField from './components/fields/MarkdownField.svelte';
@@ -67,7 +67,9 @@ describe('@svadmin/ui library replacements & security/correctness hardening', ()
     expect(bytes[8]).toBe(8);
 
     const unzipped = unzipSync(bytes);
-    const sheet1Xml = strFromU8(unzipped['xl/worksheets/sheet1.xml']!);
+    const sheetEntry = unzipped['xl/worksheets/sheet1.xml'];
+    if (!sheetEntry) throw new Error('XLSX worksheet entry is missing');
+    const sheet1Xml = strFromU8(sheetEntry);
     expect(sheet1Xml).toContain('Title 🎯');
     expect(sheet1Xml).toContain('Launch 🚀 𠮷野家 &amp; &lt;xml&gt;');
     expect(sheet1Xml).toContain('&apos;=SUM(1,2)');
@@ -77,7 +79,9 @@ describe('@svadmin/ui library replacements & security/correctness hardening', ()
       rows: [{ k: '🧪' }],
       fields: [{ key: 'k', label: 'Emoji', type: 'text' }],
     });
-    expect(strFromU8(unzipSync(single)['xl/worksheets/sheet1.xml']!)).toContain('🧪');
+    const singleSheet = unzipSync(single)['xl/worksheets/sheet1.xml'];
+    if (!singleSheet) throw new Error('XLSX worksheet entry is missing');
+    expect(strFromU8(singleSheet)).toContain('🧪');
   });
 
   it('dynamically observes lazily-mounted popups in observeDualOverlayGeometry', async () => {
@@ -176,9 +180,10 @@ describe('@svadmin/ui library replacements & security/correctness hardening', ()
     document.body.appendChild(toolbar);
 
     const action = focusgroup(toolbar, { orientation: 'horizontal', wrap: true });
-    const b1 = toolbar.querySelector<HTMLButtonElement>('#fg-1')!;
-    const b2 = toolbar.querySelector<HTMLButtonElement>('#fg-2')!;
-    const bHidden = toolbar.querySelector<HTMLButtonElement>('#fg-hidden')!;
+    const b1 = toolbar.querySelector<HTMLButtonElement>('#fg-1');
+    const b2 = toolbar.querySelector<HTMLButtonElement>('#fg-2');
+    const bHidden = toolbar.querySelector<HTMLButtonElement>('#fg-hidden');
+    if (!b1 || !b2 || !bHidden) throw new Error('Focusgroup fixture buttons are missing');
 
     expect(b1.getAttribute('tabindex')).toBe('0');
     expect(b2.getAttribute('tabindex')).toBe('-1');
@@ -332,7 +337,9 @@ describe('@svadmin/ui library replacements & security/correctness hardening', ()
     render(WebAuthnPasskeyRelyingPartyInput, {}).unmount();
 
     // 7. PemCertificateChainInput (@peculiar/x509): accepts real DER X.509 and rejects non-ASN.1 base64
-    expect(inspectPemCertificateChainSpec(DEFAULT_PEM_CERTIFICATE_CHAIN_PRESETS[0]!.pem).valid).toBe(true);
+    const pemPreset = DEFAULT_PEM_CERTIFICATE_CHAIN_PRESETS[0];
+    if (!pemPreset) throw new Error('PEM certificate chain preset is missing');
+    expect(inspectPemCertificateChainSpec(pemPreset.pem).valid).toBe(true);
     expect(
       inspectPemCertificateChainSpec(
         `-----BEGIN CERTIFICATE-----\n${btoa('not an asn1 x509 certificate payload at all!!')}\n-----END CERTIFICATE-----`,
@@ -341,7 +348,9 @@ describe('@svadmin/ui library replacements & security/correctness hardening', ()
     render(PemCertificateChainInput, {}).unmount();
 
     // 8. JwtClaimsInspectorInput (jose): decodes protected header & claims cleanly
-    const esJwt = inspectJwtStructureSpec(`Bearer ${DEFAULT_JWT_SAMPLE_PRESETS[0]!.token}`);
+    const jwtPreset = DEFAULT_JWT_SAMPLE_PRESETS[0];
+    if (!jwtPreset) throw new Error('JWT sample preset is missing');
+    const esJwt = inspectJwtStructureSpec(`Bearer ${jwtPreset.token}`);
     expect(esJwt.valid).toBe(true);
     expect(esJwt.alg).toBe('ES256');
     expect(esJwt.kid).toBe('kid-2026-01');

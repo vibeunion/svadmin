@@ -527,7 +527,7 @@ function evaluateEstreeExpression(node: EstreeNode, bindings: JSXPreviewBindings
         return undefined;
       }
       let keyStr: string;
-      if (Boolean(node['computed'])) {
+      if (node['computed']) {
         const keyVal = evaluateEstreeExpression(node['property'] as EstreeNode, bindings, depth + 1);
         if (typeof keyVal !== 'string' && !(typeof keyVal === 'number' && Number.isFinite(keyVal))) {
           throw new Error('Computed JSX member key must be a string or finite number');
@@ -578,7 +578,7 @@ function evaluateEstreeExpression(node: EstreeNode, bindings: JSXPreviewBindings
         }
         let key: string;
         const keyNode = prop['key'] as EstreeNode;
-        if (Boolean(prop['computed'])) {
+        if (prop['computed']) {
           const evaluatedKey = evaluateEstreeExpression(keyNode, bindings, depth + 1);
           if (typeof evaluatedKey !== 'string' && !(typeof evaluatedKey === 'number' && Number.isFinite(evaluatedKey))) {
             throw new Error('Unsafe computed object key');
@@ -607,7 +607,9 @@ function evaluateEstreeExpression(node: EstreeNode, bindings: JSXPreviewBindings
         const cooked = (quasis[i]?.['value'] as { cooked?: string | null } | undefined)?.cooked ?? '';
         out += cooked;
         if (i < expressions.length) {
-          const val = evaluateEstreeExpression(expressions[i]!, bindings, depth + 1);
+          const expression = expressions[i];
+          if (expression === undefined) throw new Error('Template literal interpolation is missing');
+          const val = evaluateEstreeExpression(expression, bindings, depth + 1);
           if (!isSafePrimitive(val)) {
             throw new Error('Template literal interpolations must resolve to primitive values');
           }

@@ -376,10 +376,10 @@ export function renderMarkdown(value: unknown, options?: MarkdownRenderOptions):
             el.properties['href'] = currentHref;
             if (renderOptions.externalLinks && EXTERNAL_HTTP_HREF.test(currentHref)) {
               el.properties['target'] = '_blank';
-              el.properties['rel'] = 'noopener noreferrer';
+              el.properties['rel'] = ['noopener', 'noreferrer'];
             } else {
               delete el.properties['target'];
-              el.properties['rel'] = 'noreferrer';
+              el.properties['rel'] = ['noreferrer'];
             }
           }
         }
@@ -560,7 +560,7 @@ export function sanitizeRichTextHtml(value: unknown): string {
           if (preserved) el.properties['href'] = preserved;
           delete el.properties['target'];
           if (typeof el.properties?.['href'] === 'string' && el.properties['href'].length > 0) {
-            el.properties['rel'] = 'noopener noreferrer';
+            el.properties['rel'] = ['noopener', 'noreferrer'];
           } else {
             delete el.properties['rel'];
           }

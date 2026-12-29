@@ -1,3 +1,4 @@
+import { strFromU8, unzipSync } from 'fflate';
 import {
   buildStyledMultiSheetXlsxBytes,
   createAutoRowSpanResolver,
@@ -66,7 +67,9 @@ export function buildV8XlsxArtifact(): V8XlsxArtifact {
       },
     ],
   });
-  const archiveText = new TextDecoder().decode(bytes);
+  const archiveText = Object.values(unzipSync(bytes))
+    .map((entry) => strFromU8(entry))
+    .join('\n');
   const magicHex = [bytes[0] ?? 0, bytes[1] ?? 0, bytes[2] ?? 0, bytes[3] ?? 0]
     .map((byte) => `0x${toHexByte(byte)}`)
     .join(' ');

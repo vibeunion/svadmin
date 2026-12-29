@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import pc from 'picocolors';
-import { scanDesignSystemCompliance, type DesignLintReport } from '@svadmin/mcp/design-system';
+import { scanDesignSystemCompliance, type DesignLintReport } from '@svadmin/mcp/design-system-tools';
 
 const IGNORED_DIRS = new Set(['node_modules', 'dist', '.svelte-kit', 'build', '.git', 'coverage']);
 

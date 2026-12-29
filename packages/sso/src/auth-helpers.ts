@@ -15,8 +15,14 @@ import {
 
 const BASE64URL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const DUMMY_RETURN_TO_ORIGIN = 'https://svadmin.local';
-// 匹配所有 ASCII 控制字符（含 \t \n \r \0 及 DEL 0x7F），防止 WHATWG URL 解析折叠导致开放重定向绕过
-const ASCII_CONTROL_CHAR_RE = /[\u0000-\u001F\u007F]/;
+// 检测所有 ASCII 控制字符（含 \t \n \r \0 及 DEL 0x7F），防止 WHATWG URL 解析折叠导致开放重定向绕过
+function hasAsciiControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
 
 export interface ForwardedOriginOptions {
   /** 是否显式信任反向代理转发头（X-Forwarded-Host / X-Forwarded-Proto），默认 false */
@@ -76,7 +82,7 @@ export async function generateChallenge(verifier: string): Promise<string> {
  */
 export function isValidReturnTo(url: string): boolean {
   if (typeof url !== 'string' || url.length === 0) return false;
-  if (ASCII_CONTROL_CHAR_RE.test(url)) return false;
+  if (hasAsciiControlChar(url)) return false;
   if (url.includes('\\')) return false;
   if (!url.startsWith('/') || url.startsWith('//')) return false;
 

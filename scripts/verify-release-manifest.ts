@@ -54,7 +54,7 @@ export function verifyReleaseManifest({
   }
 
   const releaseConfig = readJsonRecord(resolve(repositoryRoot, 'release-please-config.json'));
-  const configuredPackages = releaseConfig.packages;
+  const configuredPackages = releaseConfig['packages'];
   if (!configuredPackages || typeof configuredPackages !== 'object' || Array.isArray(configuredPackages)) {
     throw new Error('release-please-config.json has no package configuration');
   }
@@ -69,8 +69,8 @@ export function verifyReleaseManifest({
     }
 
     const release = rawRelease as JsonRecord;
-    const packagePath = release.path;
-    const tag = release.tag;
+    const packagePath = release['path'];
+    const tag = release['tag'];
     if (!isReleasePackagePath(packagePath)) {
       throw new Error(`Invalid release package path: ${String(packagePath)}`);
     }
@@ -90,13 +90,13 @@ export function verifyReleaseManifest({
     if (!packageReleaseConfig || typeof packageReleaseConfig !== 'object' || Array.isArray(packageReleaseConfig)) {
       throw new Error(`Package is not configured for release-please: ${packagePath}`);
     }
-    const component = (packageReleaseConfig as JsonRecord).component;
+    const component = (packageReleaseConfig as JsonRecord)['component'];
     if (typeof component !== 'string' || !/^[A-Za-z0-9._-]+$/.test(component)) {
       throw new Error(`Invalid release-please component for ${packagePath}: ${String(component)}`);
     }
 
     const packageManifest = readJsonRecord(resolve(repositoryRoot, packagePath, 'package.json'));
-    const version = packageManifest.version;
+    const version = packageManifest['version'];
     if (typeof version !== 'string' || version.length === 0) {
       throw new Error(`Invalid package version for ${packagePath}: ${String(version)}`);
     }
@@ -132,8 +132,8 @@ if (import.meta.main) {
   const repositoryRoot = resolve(import.meta.dir, '..');
   const releases = verifyReleaseManifest({
     repositoryRoot,
-    releaseSha: process.env.RELEASE_SHA ?? '',
-    releaseManifest: process.env.RELEASE_MANIFEST ?? '[]',
+    releaseSha: process.env['RELEASE_SHA'] ?? '',
+    releaseManifest: process.env['RELEASE_MANIFEST'] ?? '[]',
   });
-  console.info(`Verified ${releases.length} release tag(s) at ${process.env.RELEASE_SHA}`);
+  console.info(`Verified ${releases.length} release tag(s) at ${process.env['RELEASE_SHA']}`);
 }

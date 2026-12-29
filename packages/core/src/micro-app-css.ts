@@ -1,3 +1,4 @@
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference -- ambient module declarations for strict-svelte builds
 /// <reference path="./vendor-types.d.ts" />
 /**
  * 基于 `postcss` 与 `postcss-selector-parser` 的微应用 CSS AST 作用域隔离器。

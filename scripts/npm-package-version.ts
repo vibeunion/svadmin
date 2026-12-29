@@ -7,7 +7,7 @@ interface NpmViewCommandResult {
   status: number | null;
   stdout: string;
   stderr: string;
-  error?: Error;
+  error?: Error | undefined;
 }
 
 interface NpmPackageVersionStatusOptions {
