@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.15.0](https://github.com/vibeunion/svadmin/compare/sso-v0.14.9...sso-v0.15.0) (2026-12-29)
+
+
+### 🚀 Features
+
+* **horizon-74:** all-7 anatomy CSS, ProForm parity widgets and MCP DCR guard ([#1118](https://github.com/vibeunion/svadmin/issues/1118)) ([280a729](https://github.com/vibeunion/svadmin/commit/280a729370307b6c3c1660d2837045264deabcb1))
+
+
+### 💅 Elegance & Refactoring
+
+* **deps:** replace hand-rolled implementations with mature libs and harden security ([e424248](https://github.com/vibeunion/svadmin/commit/e424248b049d47822ea26a0c8af2a027251658be))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.96.0
+
 ## [0.14.9](https://github.com/vibeunion/svadmin/compare/sso-v0.14.8...sso-v0.14.9) (2026-12-26)
 
 

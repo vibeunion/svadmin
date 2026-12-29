@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/auth-utils",
-  "version": "0.9.3",
+  "version": "0.10.0",
   "type": "module",
   "description": "Zero-dependency auth utility functions — password hashing, session management, TOTP for svadmin",
   "license": "MIT",

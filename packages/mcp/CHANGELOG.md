@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.27.0](https://github.com/vibeunion/svadmin/compare/mcp-v0.26.0...mcp-v0.27.0) (2026-12-29)
+
+
+### 🚀 Features
+
+* **horizon-74:** all-7 anatomy CSS, ProForm parity widgets and MCP DCR guard ([#1118](https://github.com/vibeunion/svadmin/issues/1118)) ([280a729](https://github.com/vibeunion/svadmin/commit/280a729370307b6c3c1660d2837045264deabcb1))
+
+
+### 💅 Elegance & Refactoring
+
+* **deps:** replace hand-rolled implementations with mature libs and harden security ([e424248](https://github.com/vibeunion/svadmin/commit/e424248b049d47822ea26a0c8af2a027251658be))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.96.0
+    * @svadmin/devtools bumped to 0.9.3
+
 ## [0.26.0](https://github.com/vibeunion/svadmin/compare/mcp-v0.25.0...mcp-v0.26.0) (2026-12-28)
 
 

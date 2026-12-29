@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.15.0](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.14.0...ui-enterprise-v0.15.0) (2026-12-29)
+
+
+### 🚀 Features
+
+* **horizon-74:** all-7 anatomy CSS, ProForm parity widgets and MCP DCR guard ([#1118](https://github.com/vibeunion/svadmin/issues/1118)) ([280a729](https://github.com/vibeunion/svadmin/commit/280a729370307b6c3c1660d2837045264deabcb1))
+
+
+### 💅 Elegance & Refactoring
+
+* **deps:** replace hand-rolled implementations with mature libs and harden security ([e424248](https://github.com/vibeunion/svadmin/commit/e424248b049d47822ea26a0c8af2a027251658be))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/core bumped to 0.96.0
+    * @svadmin/ui bumped to 0.170.0
+  * peerDependencies
+    * @svadmin/core bumped from >=0.84.0 <0.96.0 to >=0.84.0 <0.97.0
+    * @svadmin/ui bumped from >=0.140.0 <0.170.0 to >=0.140.0 <0.171.0
+
 ## [0.14.0](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.13.0...ui-enterprise-v0.14.0) (2026-12-28)
 
 

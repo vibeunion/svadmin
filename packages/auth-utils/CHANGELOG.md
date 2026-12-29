@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.10.0](https://github.com/vibeunion/svadmin/compare/auth-utils-v0.9.3...auth-utils-v0.10.0) (2026-12-29)
+
+
+### 🚀 Features
+
+* **horizon-74:** all-7 anatomy CSS, ProForm parity widgets and MCP DCR guard ([#1118](https://github.com/vibeunion/svadmin/issues/1118)) ([280a729](https://github.com/vibeunion/svadmin/commit/280a729370307b6c3c1660d2837045264deabcb1))
+
+
+### 💅 Elegance & Refactoring
+
+* **deps:** replace hand-rolled implementations with mature libs and harden security ([e424248](https://github.com/vibeunion/svadmin/commit/e424248b049d47822ea26a0c8af2a027251658be))
+
 ## [0.9.3](https://github.com/vibeunion/svadmin/compare/auth-utils-v0.9.2...auth-utils-v0.9.3) (2026-11-24)
 
 
