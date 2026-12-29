@@ -178,3 +178,17 @@
   - `+8` stdlib helpers including `@GiniMeanDifferenceScaleValue` (Corrado Gini 1912 / David 1968 $O(n \log n)$ L-moment Gaussian-consistent scale dispersion estimator).
 - **MCP `2026-07-28` GA `SEP-2243` Header-Based Gateway Routing (`-32020`), `SEP-2549` `cacheScope` / `ttlMs` Cross-Tenant Cache-Poisoning & `SEP-2575` Per-Request Log-Level Firewall (`@svadmin/ai-elements` + `@svadmin/mcp`)**:
   - `AiMcpHeaderRoutingCacheScopeGuardCard` (`computeAiMcpHeaderRoutingCacheScopeGuardSummary`, `hasSep2243HeaderBodyDesync`, `isMismatchedHeaderOrUnsafeCacheMcpFrame`).
+
+## 66. Horizon-77: All-7 Anatomy Custom CSS Sub-8.7KB (-94.49% Cumulative) + Editor/Flow Tailwind v4 Retirement, TensorRT-LLM / Vespa / FoundationDB `ProForm`, OpenUI 275-Rich / 493-Fn Hodges-Lehmann Stdlib & MCP `SEP-2640` Skills Extension Firewall
+
+- **Lane 1 — All-7 `@svadmin/ui` Anatomy Stylesheets Sub-8.7KB (`9,860 B -> 8,712 B`, `-1,148 B` / `-11.64%`, Cumulative `-149,367 B` / `-94.49%`) & Cross-Package `@svadmin/editor` / `@svadmin/flow` Custom CSS Retirement (`-4,207 B` Total)**:
+  - Migrates remaining redundant custom CSS rules and declarations across all 7 `packages/ui/src/styles/anatomy/*.css` modules (`actions-and-badges.css` `385 B`, `activity-and-auth.css` `1,589 B`, `content-and-metrics.css` `1,770 B`, `inputs-and-dialogs.css` `1,382 B`, `pickers-and-navigation.css` `505 B`, `selection-and-menus.css` `713 B`, `shell-and-panels.css` `2,368 B`), `packages/editor/src/styles/editor.css` (`5,950 B -> 4,342 B`, `-27.03%`), and `packages/flow/src/flow.css` (`2,949 B -> 1,498 B`, `-49.20%`) onto native Tailwind CSS v4 utilities in `recipes.ts` and owning Svelte 5 components.
+- **Lane 2 — `+3` Zero-`<style>` Enterprise AI & Cloud-Native `ProForm` Pairs (`42` Cumulative `H64..77` Pairs)**:
+  - `TensorrtLlmInflightBatchKvCachePolicyInput` (`inspectTensorrtLlmInflightBatchKvCachePolicySpec`) + `ProFormTensorrtLlmInflightBatchKvCachePolicy`
+  - `VespaHybridHnswProtonFeedBlockPolicyInput` (`inspectVespaHybridHnswProtonFeedBlockPolicySpec`) + `ProFormVespaHybridHnswProtonFeedBlockPolicy`
+  - `FoundationdbStorageQueueTlogQuorumPolicyInput` (`inspectFoundationdbStorageQueueTlogQuorumPolicySpec`) + `ProFormFoundationdbStorageQueueTlogQuorumPolicy`
+- **Lane 3 — OpenUI 1.x Dual-Surface Widgets (`275` Rich / `266` Chat / `287` Total) & Zero-`eval` Stdlib (`493` Functions) in `@svadmin/surface`**:
+  - `+4` widgets: `TensorrtLlmInflightKvcacheBatchCard`, `VespaProtonHnswFeedBlockCard`, `FoundationdbRatekeeperTlogLagCard`, `ApacheHudiMorCompactionRliCard` + zero-`<style>` Svelte 5 codegen + 8-channel IM summaries.
+  - `+8` prototype-pollution-safe stdlib functions including `@HodgesLehmannLocationValue` (Hodges & Lehmann 1963 Walsh-average nonparametric location estimator with 95.5% Gaussian efficiency and 29.3% breakdown point).
+- **Lane 4 — MCP Final `SEP-2640` (`io.modelcontextprotocol/skills`) Integrity, `512`/`16 MiB` Quota, Origin Anti-Shadowing & Host Execution Firewall (`@svadmin/ai-elements`, `@svadmin/mcp`)**:
+  - `AiMcpSkillsExtensionIntegrityOriginGuardCard` (`computeAiMcpSkillsExtensionIntegrityOriginGuardSummary`, `hasSep2640SkillIntegrityOrQuotaViolation`, `isUnsafeMcpSkillExtensionEntry`) enforcing `skill://` SHA-256 content-bound manifest & frontmatter verification, `512`-resource / `16 MiB` (`16,777,216` B) quota bounds, per-origin `(hostAssignedServerLabel, uri)` anti-shadowing, `directoryRead: true` capability gating, nested `SKILL.md` fresh explicit consent, and unapproved `allowed-tools` / host execution blocking.
