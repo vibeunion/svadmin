@@ -131,9 +131,12 @@ export function renderMarkdown(value: unknown, options?: MarkdownRenderOptions):
             });
             continue;
           }
-          const dlNode = tryConvertDefinitionParagraph(node.children);
-          if (dlNode) {
-            nextChildren.push(dlNode);
+          const converted = tryConvertDefinitionParagraph(node.children);
+          if (converted) {
+            nextChildren.push(converted.node);
+            if (converted.remainder && converted.remainder.length > 0) {
+              nextChildren.push({ type: 'paragraph', children: converted.remainder });
+            }
             continue;
           }
         } else if ('children' in node && Array.isArray(node.children)) {

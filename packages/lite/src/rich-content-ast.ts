@@ -164,26 +164,32 @@ function extractMdastText(nodes: readonly PhrasingContent[]): string {
     .join('');
 }
 
-export function tryConvertDefinitionParagraph(children: readonly PhrasingContent[]): MdastRootContent | null {
-  const lines = splitPhrasingByNewline(children);
-  if (lines.length < 2 || lines.length % 2 !== 0) return null;
-  const dlChildren: MdastRootContent[] = [];
+export interface DefinitionParagraphConversion {
+  readonly node: MdastRootContent;
+  readonly remainder: PhrasingContent[] | null;
+}
 
-  for (let i = 0; i < lines.length; i += 2) {
-    const termNodes = lines[i] ?? [];
-    const defNodes = lines[i + 1] ?? [];
+export function tryConvertDefinitionParagraph(children: readonly PhrasingContent[]): DefinitionParagraphConversion | null {
+  const lines = splitPhrasingByNewline(children);
+  if (lines.length < 2) return null;
+  const dlChildren: MdastRootContent[] = [];
+  let cursor = 0;
+
+  for (; cursor + 1 < lines.length; cursor += 2) {
+    const termNodes = lines[cursor] ?? [];
+    const defNodes = lines[cursor + 1] ?? [];
     const termText = extractMdastText(termNodes).trim();
     const firstDef = defNodes[0];
-    if (!termText || !firstDef || firstDef.type !== 'text') return null;
+    if (!termText || !firstDef || firstDef.type !== 'text') break;
     const prefixMatch = DEFINITION_PREFIX.exec(firstDef.value);
-    if (!prefixMatch?.[1] && firstDef.value.trim() !== ':') return null;
+    if (!prefixMatch?.[1] && firstDef.value.trim() !== ':') break;
 
     const restFirstText = firstDef.value.replace(/^\s*:\s+/u, '');
     const normalizedDefNodes: PhrasingContent[] = [
       ...(restFirstText.length > 0 ? [{ type: 'text' as const, value: restFirstText }] : []),
       ...defNodes.slice(1),
     ];
-    if (normalizedDefNodes.length === 0) return null;
+    if (normalizedDefNodes.length === 0) break;
 
     dlChildren.push(
       {
@@ -199,10 +205,22 @@ export function tryConvertDefinitionParagraph(children: readonly PhrasingContent
     );
   }
 
+  if (dlChildren.length === 0) return null;
+  let remainder: PhrasingContent[] | null = null;
+  if (cursor < lines.length) {
+    remainder = [];
+    for (let i = cursor; i < lines.length; i += 1) {
+      if (i > cursor) remainder.push({ type: 'text', value: '\n' });
+      remainder.push(...(lines[i] ?? []));
+    }
+  }
   return {
-    type: 'blockquote',
-    data: { hName: 'dl' },
-    children: dlChildren as never,
+    node: {
+      type: 'blockquote',
+      data: { hName: 'dl' },
+      children: dlChildren as never,
+    },
+    remainder,
   };
 }
 

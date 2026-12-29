@@ -1,3 +1,5 @@
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference -- ambient semver declarations for workspace consumers
+/// <reference path="./ambient.d.ts" />
 /**
  * Horizon-32: Zero-Eval OpenUI URI Parser, SemVer Range Matcher, Ratio Formatter,
  * Herfindahl-Hirschman Index (HHI), TopN Sorter, CoalesceEmpty, FormatBool & TruncateMiddle Stdlib
