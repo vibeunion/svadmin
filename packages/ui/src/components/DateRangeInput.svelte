@@ -299,7 +299,7 @@
   const isErrorState = $derived(invalid || resolvedStatus === 'error');
   const dateRangeTriggerClass = $derived(
     cn(
-      'svadmin-date-range-trigger group/dr-trigger flex w-full cursor-pointer items-center gap-1 rounded-[var(--border-radius-small,2px)] border text-[length:var(--svadmin-text-body)] text-foreground shadow-none transition-colors duration-100 focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-ring',
+      'svadmin-date-range-trigger group/dr-trigger flex w-full cursor-pointer items-center gap-1 rounded-[var(--border-radius-small,2px)] border text-[length:var(--svadmin-text-body)] text-foreground shadow-none transition-colors duration-100 outline-none focus-within:outline-none focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-ring',
       hasClearableRange && 'svadmin-date-range-trigger--with-clear',
       size === 'mini'
         ? 'min-h-[24px] px-2 text-xs'
@@ -322,7 +322,7 @@
                 ? 'border-transparent bg-[var(--warning-light-1)] hover:bg-[var(--warning-light-2)] focus-within:border-warning focus-within:bg-card data-[state=open]:border-warning data-[state=open]:bg-card'
                 : variant === 'outlined'
                   ? 'border-border bg-card focus-within:border-[var(--svadmin-input-focus-border-color,var(--ring))] data-[state=open]:border-[var(--svadmin-input-focus-border-color,var(--ring))]'
-                  : 'border-[var(--svadmin-input-border-color,transparent)] bg-[var(--svadmin-input-bg,var(--svadmin-fill-2,var(--muted)))] hover:bg-[var(--svadmin-input-hover-bg,var(--svadmin-fill-3,var(--border)))] focus-visible:border-[var(--svadmin-input-focus-border-color,var(--ring))] focus-visible:bg-[var(--svadmin-input-focus-bg,var(--card))] focus-within:border-[var(--svadmin-input-focus-border-color,var(--ring))] focus-within:bg-[var(--svadmin-input-focus-bg,var(--card))] data-[state=open]:border-[var(--svadmin-input-focus-border-color,var(--ring))] data-[state=open]:bg-[var(--svadmin-input-focus-bg,var(--card))]',
+                  : 'border-[var(--svadmin-input-border-color,transparent)] bg-[var(--svadmin-input-bg,var(--svadmin-fill-2,var(--muted)))] hover:bg-[var(--svadmin-input-hover-bg,var(--svadmin-fill-3,var(--border)))] focus-visible:border-[var(--svadmin-input-focus-border-color,var(--ring))] focus-visible:bg-[var(--svadmin-input-focus-bg,var(--card))] focus-within:border-[var(--svadmin-input-focus-border-color,var(--ring))] focus-within:bg-[var(--svadmin-input-focus-bg,var(--card))] data-[state=open]:border-[var(--svadmin-input-focus-border-color,var(--ring))] data-[state=open]:bg-[var(--svadmin-input-focus-bg,var(--card))] aria-expanded:border-[var(--svadmin-input-focus-border-color,var(--ring))] aria-expanded:bg-[var(--svadmin-input-focus-bg,var(--card))]',
       'disabled:cursor-not-allowed disabled:border-transparent disabled:bg-[var(--svadmin-fill-2,var(--muted))] disabled:text-[var(--svadmin-text-4)] disabled:opacity-100 data-[disabled=true]:cursor-not-allowed data-[disabled=true]:border-transparent data-[disabled=true]:bg-[var(--svadmin-fill-2,var(--muted))] data-[disabled=true]:text-[var(--svadmin-text-4)]',
     ),
   );
