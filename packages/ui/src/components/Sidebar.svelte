@@ -369,7 +369,7 @@
   bind:this={asideEl}
   data-sidebar-expanded={!collapsed ? 'true' : undefined}
   aria-label={i18n.t('common.mainNavigation')}
-  class={cn(offsetTop ? "fixed top-[var(--svadmin-shell-topbar-h)] bottom-0" : "fixed inset-y-0", "start-0 z-30 flex shrink-0 grow-0 w-[var(--svadmin-sidebar-width)] flex-col border-e border-border/40 transition-all duration-300 [.layout-clean-flat[data-theme=default]_&]:border-sidebar-border [.layout-clean-flat[data-theme=default]_&]:bg-sidebar [.layout-clean-flat[data-theme=default]_&]:shadow-none [.layout-clean-flat[data-theme=default]_&>div:first-child]:border-b [.layout-clean-flat[data-theme=default]_&>div:first-child]:border-sidebar-border in-data-[svadmin-fix-siderbar=false]:relative in-data-[svadmin-fix-siderbar=false]:inset-y-auto in-[:is(.svadmin-compact-density,[data-svadmin-density=compact])]:text-[length:var(--svadmin-text-label)]", slotMap.classes.root, className)}
+  class={cn(offsetTop ? "fixed top-[var(--svadmin-shell-topbar-h)] bottom-0" : "fixed inset-y-0", "start-0 z-30 flex flex-none shrink-0 grow-0 w-[var(--svadmin-sidebar-width)] flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground print:hidden transition-all duration-300 [.layout-clean-flat[data-theme=default]_&]:border-sidebar-border [.layout-clean-flat[data-theme=default]_&]:bg-sidebar [.layout-clean-flat[data-theme=default]_&]:shadow-none [.layout-clean-flat[data-theme=default]_&>div:first-child]:border-b [.layout-clean-flat[data-theme=default]_&>div:first-child]:border-sidebar-border in-data-[svadmin-fix-siderbar=false]:relative in-data-[svadmin-fix-siderbar=false]:inset-y-auto in-[:is(.svadmin-compact-density,[data-svadmin-density=compact])]:text-[length:var(--svadmin-text-label)]", slotMap.classes.root, className)}
   style={slotMap.styles.root}
   class:svadmin-sidebar-expanded={!collapsed}
   class:svadmin-sidebar-collapsed={collapsed}
@@ -479,7 +479,7 @@
           }}
         >
           <Collapsible.Trigger
-            class="svadmin-collapsible-trigger flex w-full items-center justify-between px-[10px] py-[6px] mt-4 mb-[2px] text-xs font-semibold text-sidebar-foreground/55 hover:text-sidebar-foreground transition-colors [.layout-clean-flat[data-theme=default]_&]:text-[length:var(--svadmin-text-caption)] [.layout-clean-flat[data-theme=default]_&]:tracking-normal [.layout-clean-flat[data-theme=default]_&]:normal-case [.layout-clean-flat[data-theme=default]_&]:text-muted-foreground"
+            class="svadmin-collapsible-trigger focus-visible:outline-[length:var(--svadmin-focus-width)] focus-visible:outline-offset-[var(--svadmin-focus-offset)] focus-visible:outline-[color-mix(in_oklch,var(--ring)_48%,transparent)] flex w-full items-center justify-between px-[10px] py-[6px] mt-4 mb-[2px] text-xs font-semibold text-sidebar-foreground/55 hover:text-sidebar-foreground transition-colors [.layout-clean-flat[data-theme=default]_&]:text-[length:var(--svadmin-text-caption)] [.layout-clean-flat[data-theme=default]_&]:tracking-normal [.layout-clean-flat[data-theme=default]_&]:normal-case [.layout-clean-flat[data-theme=default]_&]:text-muted-foreground"
           >
             <span>{group.name}</span>
             <ChevronDown class="h-3 w-3 transition-transform duration-200 {openGroups.has(group.name) ? 'rotate-180' : ''}" />

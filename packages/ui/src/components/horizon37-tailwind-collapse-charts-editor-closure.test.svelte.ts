@@ -91,7 +91,7 @@ describe('Horizon-37 Lane 1: Zero-<style> Collapse Closure, LayerChart Dead Tool
       'utf8',
     );
     expect(selectionCss).toContain('@supports (appearance: base-select)');
-    expect(selectionCss).toContain('box-shadow: var(--svadmin-shadow-popup, var(--shadow-overlay));');
+    expect(selectSrc).toContain('shadow-[var(--svadmin-shadow-popup,var(--shadow-overlay))]');
   });
 
   it('retires 66L orphaned .svadmin-layerchart-tooltip* BEM CSS and bare var(--color-surface-content) in @svadmin/charts plus inline cursor styles', () => {

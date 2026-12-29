@@ -62,7 +62,7 @@
   });
 </script>
 
-<div class={cn('svadmin-filter-toolbar min-w-0', className)} data-svadmin-filter-toolbar data-advanced-open={advanced && advancedOpen ? 'true' : 'false'}>
+<div class={cn('svadmin-filter-toolbar min-w-0 [&_details[data-svadmin-filter]>summary]:flex [&_details[data-svadmin-filter]>summary]:cursor-pointer [&_details[data-svadmin-filter]>summary]:items-center [&_details[data-svadmin-filter]>summary]:gap-sv-2', className)} data-svadmin-filter-toolbar data-advanced-open={advanced && advancedOpen ? 'true' : 'false'}>
   <div class="flex min-w-0 flex-col gap-sv-2 sm:flex-row sm:flex-wrap sm:items-center">
     {#if showSearch}
       <div class="svadmin-filter-toolbar__search relative min-w-0 sm:flex-[1_1_var(--svadmin-chrome-basis)]">
@@ -143,7 +143,7 @@
       </Sheet.Content>
     </Sheet.Root>
   {:else if advanced && advancedOpen}
-    <div id={advancedPanelId} role="region" aria-label={resolvedAdvancedLabel} class="svadmin-filter-toolbar-advanced mt-sv-2 min-w-0 rounded-lg border border-border bg-muted p-sv-3 [overflow-wrap:anywhere] supports-[color:color-mix(in_lab,red,red)]:border-[color-mix(in_oklch,var(--border)_60%,transparent)] supports-[color:color-mix(in_lab,red,red)]:bg-[color-mix(in_oklch,var(--muted)_20%,transparent)]" aria-hidden="false">
+    <div id={advancedPanelId} role="region" aria-label={resolvedAdvancedLabel} class="svadmin-filter-toolbar-advanced hidden:[display:none] mt-sv-2 min-w-0 rounded-lg border border-border bg-muted p-sv-3 [overflow-wrap:anywhere] supports-[color:color-mix(in_lab,red,red)]:border-[color-mix(in_oklch,var(--border)_60%,transparent)] supports-[color:color-mix(in_lab,red,red)]:bg-[color-mix(in_oklch,var(--muted)_20%,transparent)]" aria-hidden="false">
       {@render advanced()}
     </div>
   {/if}

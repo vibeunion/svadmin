@@ -169,3 +169,6 @@ export { default as ProFormSpicedbZanzibarCaveatQuantizationPolicy, type ProForm
 export { default as ProFormVllmPagedAttentionKvCachePolicy, type ProFormVllmPagedAttentionKvCachePolicyProps } from './ProFormVllmPagedAttentionKvCachePolicy.svelte';
 export { default as ProFormCockroachdbMultiRegionSurvivalGoalPolicy, type ProFormCockroachdbMultiRegionSurvivalGoalPolicyProps } from './ProFormCockroachdbMultiRegionSurvivalGoalPolicy.svelte';
 export { default as ProFormCiliumTetragonEbpfEnforcementPolicy, type ProFormCiliumTetragonEbpfEnforcementPolicyProps } from './ProFormCiliumTetragonEbpfEnforcementPolicy.svelte';
+export { default as ProFormQdrantHnswQuantizationPayloadIndexPolicy, type ProFormQdrantHnswQuantizationPayloadIndexPolicyProps } from './ProFormQdrantHnswQuantizationPayloadIndexPolicy.svelte';
+export { default as ProFormRedpandaTieredStorageRackAwarenessPolicy, type ProFormRedpandaTieredStorageRackAwarenessPolicyProps } from './ProFormRedpandaTieredStorageRackAwarenessPolicy.svelte';
+export { default as ProFormTailscaleAclSshSessionRecordingPolicy, type ProFormTailscaleAclSshSessionRecordingPolicyProps } from './ProFormTailscaleAclSshSessionRecordingPolicy.svelte';
