@@ -46,13 +46,17 @@ describe('cross-package design system', () => {
     expect(css).not.toContain('hsl(var(');
     expect(css).not.toContain('--editor-primary: var(--primary);');
     expect(css).not.toContain('--editor-border: var(--border);');
-    expect(read('packages/editor/src/components/Editor.svelte')).toContain(
-      'var(--editor-border,var(--border))',
-    );
+    const editorSrc = read('packages/editor/src/components/Editor.svelte');
+    expect(editorSrc).toContain('var(--editor-border,var(--border))');
+    expect(editorSrc).toContain('motion-reduce:transition-none');
+    expect(editorSrc).toContain('motion-reduce:[&_*]:transition-none');
+    expect(editorSrc).toContain('motion-reduce:[&_*]:animate-none');
+    expect(editorSrc).toContain('[&_.tiptap]:min-h-[180px]');
+    expect(editorSrc).toContain('[&_.tiptap]:text-[15px]');
+    expect(editorSrc).toContain('[&_.tiptap]:leading-[1.7]');
     expect(read('packages/editor/src/components/ToolbarButton.svelte')).toContain(
       'var(--editor-primary,var(--primary))',
     );
-    expect(css).toContain('prefers-reduced-motion: reduce');
     expect(css).toContain('var(--svadmin-motion-fast, 150ms)');
     expect(css).not.toContain('transition: all');
   });
@@ -62,12 +66,14 @@ describe('cross-package design system', () => {
     expect(css).toContain('@layer components');
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\s*\(/);
     expect(css).toContain('var(--svadmin-flow-accent, var(--primary, Highlight))');
-    expect(css).toContain('var(--svadmin-flow-control-background, var(--card, Canvas))');
-    expect(css).toContain(
-      'var(--svadmin-flow-border, var(--border, color-mix(in oklab, CanvasText 14%, Canvas)))',
+    expect(css).toContain('color-mix(in oklab, CanvasText 14%, Canvas)');
+    const flowCanvasSrc = read('packages/flow/src/components/FlowCanvas.svelte');
+    expect(flowCanvasSrc).toContain(
+      '[&_.svelte-flow__controls-button]:bg-[var(--svadmin-flow-control-background,var(--card))]',
     );
+    expect(flowCanvasSrc).toContain('border-[var(--svadmin-flow-border,var(--border))]');
     expect(css).not.toContain('text-align: start;');
-    expect(read('packages/flow/src/components/FlowCanvas.svelte')).toContain('text-start');
+    expect(flowCanvasSrc).toContain('text-start');
   });
 
   it('keeps AI interaction timing shared and reduced-motion controls stationary', () => {
