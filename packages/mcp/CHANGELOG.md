@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.28.0](https://github.com/vibeunion/svadmin/compare/mcp-v0.27.0...mcp-v0.28.0) (2026-12-29)
+
+
+### 🚀 Features
+
+* **horizon-75,horizon-76:** all-7 CSS, ProForm parity and MCP guards ([#1121](https://github.com/vibeunion/svadmin/issues/1121)) ([870c766](https://github.com/vibeunion/svadmin/commit/870c766337c69b74498b89d117e4ddf86a84b6c5))
+* **horizon-77:** sub-9kb CSS, ProForm parity and MCP Skills guard ([#1122](https://github.com/vibeunion/svadmin/issues/1122)) ([88b01c3](https://github.com/vibeunion/svadmin/commit/88b01c33bc68619b43a81ec25efa9cc7394b0e13))
+
 ## [0.27.0](https://github.com/vibeunion/svadmin/compare/mcp-v0.26.0...mcp-v0.27.0) (2026-12-29)
 
 

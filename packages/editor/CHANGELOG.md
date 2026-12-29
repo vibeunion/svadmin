@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/vibeunion/svadmin/compare/editor-v0.13.1...editor-v0.14.0) (2026-12-29)
+
+
+### 🚀 Features
+
+* **horizon-77:** sub-9kb CSS, ProForm parity and MCP Skills guard ([#1122](https://github.com/vibeunion/svadmin/issues/1122)) ([88b01c3](https://github.com/vibeunion/svadmin/commit/88b01c33bc68619b43a81ec25efa9cc7394b0e13))
+
 ## [0.13.1](https://github.com/vibeunion/svadmin/compare/editor-v0.13.0...editor-v0.13.1) (2026-12-29)
 
 
