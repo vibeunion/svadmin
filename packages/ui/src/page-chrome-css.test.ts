@@ -4,7 +4,6 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import postcss from 'postcss';
-import selectorParser from 'postcss-selector-parser';
 
 const sourceDir = dirname(fileURLToPath(import.meta.url));
 const components = ['PageHeader.svelte', 'Breadcrumbs.svelte', 'content/FilterToolbar.svelte'];
@@ -27,35 +26,26 @@ describe('semantic page chrome', () => {
     });
     expect(unlayeredRules).toEqual([]);
     expect(anatomyCss).toContain('@layer components');
-    expect(anatomyCss).toContain('var(--foreground)');
-    expect(anatomyCss).toContain('var(--muted-foreground)');
+    expect(baseCss).toContain('--foreground:');
+    expect(baseCss).toContain('--muted-foreground:');
   });
 
-  it('keeps the layout skip link hidden until focus without utility coupling', () => {
-    const combined = `${baseCss}\n${anatomyCss}`;
-    expect(combined).toContain('[data-svadmin-skip-link]');
-    expect(combined).toContain('transform: translateY(calc(-100% - var(--svadmin-space-4)));');
-    expect(combined).toContain('[data-svadmin-skip-link]:focus');
-    expect(combined).toContain('[data-svadmin-skip-link]:focus-visible');
-    expect(combined).toContain('transform: translateY(0);');
+  it('keeps the layout skip link hidden until focus via Tailwind utilities', () => {
+    const layoutSource = readFileSync(join(sourceDir, 'components', 'Layout.svelte'), 'utf8');
+    expect(layoutSource).toContain('data-svadmin-skip-link');
+    expect(layoutSource).toContain('-translate-y-[calc(100%+var(--svadmin-space-4))]');
+    expect(layoutSource).toContain('focus:translate-y-0');
+    expect(layoutSource).toContain('focus-visible:translate-y-0');
   });
 
-  it('defines selectors for the owned semantic classes', () => {
-    const classes = new Set<string>();
-    postcss.parse(anatomyCss).walkRules((rule) => {
-      selectorParser((selectors) => {
-        selectors.walkClasses((node) => {
-          classes.add(node.value);
-        });
-      }).processSync(rule.selector);
-    });
+  it('keeps owned semantic class hooks after Tailwind migration', () => {
     for (const file of components) {
       const source = readFileSync(join(sourceDir, 'components', file), 'utf8');
-      for (const [name] of source.matchAll(
-        /svadmin-(?:page-header|filter-toolbar|breadcrumbs)(?:__[a-z-]+|--[a-z-]+)?/g,
-      )) {
-        expect(classes.has(name), `${file}: missing ${name}`).toBe(true);
-      }
+      const hooks = [
+        ...source.matchAll(/svadmin-(?:page-header|filter-toolbar|breadcrumbs)(?:__[a-z-]+|--[a-z-]+)?/g),
+      ];
+      expect(hooks.length, `${file}: semantic class hooks`).toBeGreaterThan(0);
+      expect(source, `${file}: retired <style>`).not.toContain('<style');
     }
   });
 });

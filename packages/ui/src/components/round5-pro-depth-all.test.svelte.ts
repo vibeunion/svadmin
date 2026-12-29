@@ -32,10 +32,11 @@ describe('Round 5 (P0): Neutral outline buttons and filled .svadmin-select CSS',
       'bg-[var(--svadmin-select-bg,var(--svadmin-input-bg,var(--svadmin-fill-2,var(--muted))))]',
     );
     expect(selectRecipeLine).toContain('dark:bg-[image:url(');
-    const proSurfaceCss = `${readFileSync(resolve(import.meta.dirname, '../styles/base.css'), 'utf8')}\n${legacyCss}`;
-    expect(proSurfaceCss).toContain('@media print');
-    expect(proSurfaceCss).toContain('[data-svadmin-sidebar]');
-    expect(proSurfaceCss).toContain('display: table-header-group;');
+    expect(legacyCss).toContain('[data-svadmin-sidebar]');
+    const tableSource = readFileSync(resolve(import.meta.dirname, './ui/table/table.svelte'), 'utf8');
+    expect(tableSource).toContain('[&_thead]:print:table-header-group');
+    const sidebarSource = readFileSync(resolve(import.meta.dirname, './Sidebar.svelte'), 'utf8');
+    expect(sidebarSource).toContain('print:hidden');
   });
 });
 

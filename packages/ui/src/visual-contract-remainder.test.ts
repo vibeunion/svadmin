@@ -32,7 +32,8 @@ describe('Remaining visual style contract', () => {
       expect(source, file).toContain(token);
       expect(source, file).not.toContain('disabled:opacity-50');
     }
-    expect(css).toContain('@keyframes svadmin-skeleton-pulse { 50% { opacity: 0.62; } }');
+    expect(readSource('components/ui/skeleton/skeleton.svelte')).toContain('animate-sv-skeleton-pulse');
+    expect(readSource('tailwind.css')).toContain('--animate-sv-skeleton-pulse');
   });
 
   it('keeps button focus outline and flat input border focus, including native select', () => {
@@ -177,8 +178,8 @@ describe('Remaining visual style contract', () => {
     const linkSrc = readSource('components/Link.svelte');
     expect(linkSrc).toContain('aria-disabled:text-[var(--primary-light-3)]');
     expect(linkSrc).toContain('data-[status=warning]:aria-disabled:text-[var(--warning-light-2,var(--warning-2))]');
-    expect(rule('.svadmin-switch')).toContain('--svadmin-switch-dot: 16px');
     const switchSrc = readSource('components/ui/switch/switch.svelte');
+    expect(switchSrc).toContain('[--svadmin-switch-dot:16px]');
     expect(switchSrc).toContain('svadmin-switch-thumb');
     expect(switchSrc).toContain('shadow-none');
     expect(rule('.svadmin-switch[aria-invalid="true"]')).toContain('outline: var(--svadmin-focus-width)');
