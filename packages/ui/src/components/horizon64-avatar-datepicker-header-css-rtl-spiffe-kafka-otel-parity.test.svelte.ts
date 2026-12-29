@@ -83,8 +83,8 @@ describe('Horizon-64 Lane 1: Avatar / DatePicker Trigger / Header Search Custom 
       'utf8',
     );
     expect(contentCss).not.toContain('.svadmin-header-search');
-    expect(contentCss).toContain(
-      'inset-inline-start: 0; width: 3px; border-start-end-radius: 999px; border-end-end-radius: 999px;',
+    expect(readFileSync(join(currentDir, 'SidebarItem.svelte'), 'utf8')).toContain(
+      '[.layout-clean-flat_&]:before:content-none',
     );
 
     const activityCss = readFileSync(

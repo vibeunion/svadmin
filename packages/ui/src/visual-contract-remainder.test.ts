@@ -40,10 +40,9 @@ describe('Remaining visual style contract', () => {
     expect(recipesSrc).toContain('focus-visible:[outline-style:solid]');
     expect(recipesSrc).toContain('focus-visible:outline-[length:var(--svadmin-focus-width)]');
     expect(recipesSrc).toContain('focus-visible:outline-offset-[var(--svadmin-focus-offset)]');
-    const inputFocus = rule('[data-slot="input"]:focus-visible');
     expect(recipesSrc).toContain('focus-visible:border-[var(--svadmin-input-active-border-color,var(--ring))]');
     expect(recipesSrc).toContain('focus-visible:border-ring');
-    expect(inputFocus).toContain('outline: none');
+    expect(recipesSrc).toContain('focus-visible:outline-none');
     const checkboxSrc = readSource('components/ui/checkbox/checkbox.svelte');
     const switchSrc = readSource('components/ui/switch/switch.svelte');
     expect(checkboxSrc).toContain('focus-visible:outline-[length:var(--svadmin-focus-width)]');

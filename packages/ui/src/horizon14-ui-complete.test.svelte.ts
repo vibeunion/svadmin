@@ -180,8 +180,7 @@ describe('Horizon-14 h14-2: official flat micro-pixels, palette, sticky shadows,
     expect(tokensCss).toContain('--color-gray-6: #86909C;');
     expect(tokensCss).toContain('--svadmin-icon-stroke-width: 1.6;');
 
-    const inputsCss = readResolvedCssFile(resolve(uiRoot, 'src/styles/anatomy/inputs-and-dialogs.css'));
-    expect(inputsCss).toContain('box-shadow: none;');
+    expect(readFileSync(resolve(uiRoot, 'src/recipes.ts'), 'utf8')).toContain('shadow-none');
     const autoTableDesktopSrc = readFileSync(resolve(uiRoot, 'src/components/AutoTableDesktopView.svelte'), 'utf8');
     expect(autoTableDesktopSrc).toContain(
       'data-[scroll-start=true]:[&_[data-sticky-edge=left]]:shadow-[6px_0_12px_-6px_color-mix(in_oklch,var(--foreground)_18%,transparent),1px_0_0_var(--border)]',
