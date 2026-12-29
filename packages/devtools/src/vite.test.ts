@@ -286,13 +286,27 @@ describe('devtools vite plugin', () => {
         dryRun: boolean;
         changed: boolean;
         file: string;
+        semanticReview: {
+          formattingOnly: boolean;
+          addedTokens: number;
+          removedTokens: number;
+          highestTier: string;
+          unmanagedFetchDetected: boolean;
+        };
       };
-      expect(applyJson).toEqual({
+      expect(applyJson).toMatchObject({
         ok: true,
         applied: true,
         dryRun: false,
         changed: true,
         file: targetRelPath,
+        semanticReview: {
+          formattingOnly: false,
+          addedTokens: 1,
+          removedTokens: 1,
+          highestTier: 'level-1-schema',
+          unmanagedFetchDetected: false,
+        },
       });
       expect(fs.readFileSync(targetFullPath, 'utf8')).toContain('  pageSize: 50,');
       expect(fs.readdirSync(path.join(workspaceRoot, 'src')).filter((f) => f.includes('.tmp'))).toHaveLength(0);
