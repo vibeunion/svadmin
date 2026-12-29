@@ -39,7 +39,7 @@
   {panOnScroll}
   {selectionOnDrag}
   {zoomOnDoubleClick}
-  class={cn('svadmin-ai svadmin-ai-canvas', className)}
+  class={cn('svadmin-ai svadmin-ai-canvas min-w-0 min-h-48 text-foreground', className)}
   data-slot="canvas"
   {...rest}
 >
