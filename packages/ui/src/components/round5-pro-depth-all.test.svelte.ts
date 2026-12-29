@@ -23,16 +23,15 @@ afterEach(() => {
 describe('Round 5 (P0): Neutral outline buttons and filled .svadmin-select CSS', () => {
   it('uses neutral border and foreground tokens for clean-flat outline buttons and filled tokens for .svadmin-select', () => {
     const legacyCss = `${readFileSync(resolve(import.meta.dirname, '../styles/base.css'), 'utf8')}\n${readResolvedCssFile(resolve(import.meta.dirname, '../styles/anatomy.css'))}`;
-    const primitivesCss = legacyCss;
 
     expect(legacyCss).toContain('border-color: var(--svadmin-border-strong, var(--border));');
     const recipeSrc = readFileSync(resolve(import.meta.dirname, '../recipes.ts'), 'utf8');
     const selectRecipeLine = recipeSrc.split('\n').find((line) => line.includes('svadmin-select ')) ?? '';
     expect(selectRecipeLine).toContain('[.layout-clean-flat[data-theme=default]_&]:bg-card');
-    expect(primitivesCss).toContain(
-      'background-color: var(--svadmin-select-bg, var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted))));',
+    expect(selectRecipeLine).toContain(
+      'bg-[var(--svadmin-select-bg,var(--svadmin-input-bg,var(--svadmin-fill-2,var(--muted))))]',
     );
-    expect(primitivesCss).toContain(':is(.dark, .svadmin-theme-dark) .svadmin-select');
+    expect(selectRecipeLine).toContain('dark:bg-[image:url(');
     const proSurfaceCss = `${readFileSync(resolve(import.meta.dirname, '../styles/base.css'), 'utf8')}\n${legacyCss}`;
     expect(proSurfaceCss).toContain('@media print');
     expect(proSurfaceCss).toContain('[data-svadmin-sidebar]');

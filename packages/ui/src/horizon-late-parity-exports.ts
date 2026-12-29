@@ -740,3 +740,5 @@ export {
   default as ProFormSpicedbZanzibarCaveatQuantizationPolicy,
   type ProFormSpicedbZanzibarCaveatQuantizationPolicyProps,
 } from './components/pro-form/ProFormSpicedbZanzibarCaveatQuantizationPolicy.svelte';
+export * from './horizon-v75-parity-exports.js';
+export * from './horizon-v76-parity-exports.js';

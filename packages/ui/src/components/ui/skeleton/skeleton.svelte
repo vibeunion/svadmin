@@ -137,7 +137,7 @@
 				data-shape={imageConfig.shape}
 				data-size={imageConfig.size}
 				class={cn(
-					"svadmin-skeleton shrink-0 bg-[var(--svadmin-fill-2,var(--muted))] animate-[svadmin-skeleton-pulse_1.5s_ease-in-out_infinite] motion-reduce:animate-none in-data-[animation=true]:bg-[linear-gradient(90deg,var(--svadmin-fill-2,var(--muted))_25%,var(--svadmin-fill-3,var(--border))_37%,var(--svadmin-fill-2,var(--muted))_63%)] in-data-[animation=true]:bg-[length:400%_100%] in-data-[animation=true]:animate-[svadmin-skeleton-shimmer_1.5s_cubic-bezier(0.34,0.69,0.1,1)_infinite] in-data-[animation=true]:motion-reduce:animate-none",
+					"svadmin-skeleton forced-colors:border forced-colors:border-dashed forced-colors:border-[GrayText] forced-colors:bg-[Canvas] forced-colors:animate-none shrink-0 bg-[var(--svadmin-fill-2,var(--muted))] animate-[svadmin-skeleton-pulse_1.5s_ease-in-out_infinite] motion-reduce:animate-none in-data-[animation=true]:bg-[linear-gradient(90deg,var(--svadmin-fill-2,var(--muted))_25%,var(--svadmin-fill-3,var(--border))_37%,var(--svadmin-fill-2,var(--muted))_63%)] in-data-[animation=true]:bg-[length:400%_100%] in-data-[animation=true]:animate-sv-skeleton-shimmer in-data-[animation=true]:motion-reduce:animate-none",
 					imageSizeClass,
 					imageConfig.shape === 'circle' ? "rounded-full" : round ? "rounded-full" : "rounded-[var(--radius-sm)]",
 					!isAnimated && "animate-none",
@@ -152,7 +152,7 @@
 					<div
 						data-slot="skeleton-line"
 						class={cn(
-							"svadmin-skeleton h-4 bg-[var(--svadmin-fill-2,var(--muted))] animate-[svadmin-skeleton-pulse_1.5s_ease-in-out_infinite] motion-reduce:animate-none in-data-[animation=true]:bg-[linear-gradient(90deg,var(--svadmin-fill-2,var(--muted))_25%,var(--svadmin-fill-3,var(--border))_37%,var(--svadmin-fill-2,var(--muted))_63%)] in-data-[animation=true]:bg-[length:400%_100%] in-data-[animation=true]:animate-[svadmin-skeleton-shimmer_1.5s_cubic-bezier(0.34,0.69,0.1,1)_infinite] in-data-[animation=true]:motion-reduce:animate-none",
+							"svadmin-skeleton forced-colors:border forced-colors:border-dashed forced-colors:border-[GrayText] forced-colors:bg-[Canvas] forced-colors:animate-none h-4 bg-[var(--svadmin-fill-2,var(--muted))] animate-[svadmin-skeleton-pulse_1.5s_ease-in-out_infinite] motion-reduce:animate-none in-data-[animation=true]:bg-[linear-gradient(90deg,var(--svadmin-fill-2,var(--muted))_25%,var(--svadmin-fill-3,var(--border))_37%,var(--svadmin-fill-2,var(--muted))_63%)] in-data-[animation=true]:bg-[length:400%_100%] in-data-[animation=true]:animate-sv-skeleton-shimmer in-data-[animation=true]:motion-reduce:animate-none",
 							round ? "rounded-full" : "rounded-[var(--radius-sm)]",
 							!isAnimated && "animate-none",
 							slotMap.classes.line,
@@ -169,7 +169,7 @@
 		data-slot="skeleton"
 		data-animation={isAnimated}
 		data-size={resolvedSize}
-		class={cn("svadmin-skeleton bg-[var(--svadmin-fill-2,var(--muted))] animate-[svadmin-skeleton-pulse_1.5s_ease-in-out_infinite] motion-reduce:animate-none", round ? "rounded-full" : "rounded-[var(--radius-sm)]", !isAnimated && "animate-none", slotMap.classes.root, className)}
+		class={cn("svadmin-skeleton forced-colors:border forced-colors:border-dashed forced-colors:border-[GrayText] forced-colors:bg-[Canvas] forced-colors:animate-none bg-[var(--svadmin-fill-2,var(--muted))] animate-[svadmin-skeleton-pulse_1.5s_ease-in-out_infinite] motion-reduce:animate-none", round ? "rounded-full" : "rounded-[var(--radius-sm)]", !isAnimated && "animate-none", slotMap.classes.root, className)}
 		style={slotMap.styles.root}
 		{...restProps}
 	></div>

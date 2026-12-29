@@ -167,6 +167,14 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'litellm-proxy-router-cooldown-spend-card',
   'spicedb-dispatch-cache-quantization-card',
   'apache-paimon-changelog-compaction-card',
+  'vllm-pagedattention-kvcache-preemption-card',
+  'cockroachdb-multiregion-survival-closedts-card',
+  'tetragon-ringbuf-sigkill-ratelimit-card',
+  'apache-doris-be-compaction-memtable-card',
+  'qdrant-hnsw-quantization-recall-card',
+  'redpanda-tiered-storage-raft-cache-card',
+  'tailscale-ssh-recorder-posture-card',
+  'starrocks-lakehouse-cn-spill-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -372,6 +380,14 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'litellm-proxy-router-cooldown-spend-card',
   'spicedb-dispatch-cache-quantization-card',
   'apache-paimon-changelog-compaction-card',
+  'vllm-pagedattention-kvcache-preemption-card',
+  'cockroachdb-multiregion-survival-closedts-card',
+  'tetragon-ringbuf-sigkill-ratelimit-card',
+  'apache-doris-be-compaction-memtable-card',
+  'qdrant-hnsw-quantization-recall-card',
+  'redpanda-tiered-storage-raft-cache-card',
+  'tailscale-ssh-recorder-posture-card',
+  'starrocks-lakehouse-cn-spill-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

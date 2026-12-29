@@ -426,7 +426,7 @@
               affixTabs && !isStickyHeader && 'sticky top-0 z-20 bg-card',
             )}
           >
-            <div role="tablist" class={cn('svadmin-page-container__tablist flex max-w-full flex-1 items-center overflow-x-auto', isCardTabs ? 'gap-1' : 'gap-4 sm:gap-6')}>
+            <div role="tablist" class={cn('svadmin-page-container__tablist overscroll-x-contain [-webkit-overflow-scrolling:touch] flex max-w-full flex-1 items-center overflow-x-auto', isCardTabs ? 'gap-1' : 'gap-4 sm:gap-6')}>
               {#each resolvedTabs ?? [] as tab (tab.key)}
                 {@const showClose = isEditableCardTabs && tab.closable !== false && !tab.disabled}
                 <div class="inline-flex shrink-0 items-center">

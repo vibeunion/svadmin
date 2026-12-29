@@ -200,18 +200,22 @@ describe('Horizon-2 P3: Figma/DTCG Dual-Mode Bridge, BlockGallery Dev Bridge, & 
     closeDrawerBtn.remove();
   });
 
-  it('anatomy stylesheets declare @starting-style and allow-discrete top-layer transitions', () => {
-    const dialogsCss = fs.readFileSync(
-      path.resolve(import.meta.dirname, '../styles/anatomy/inputs-and-dialogs.css'),
+  it('overlay surfaces declare Tailwind v4 starting: and allow-discrete top-layer transitions', () => {
+    const recipesSrc = fs.readFileSync(path.resolve(import.meta.dirname, '../recipes.ts'), 'utf8');
+    const menusSrc = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../components/ui/dropdown-menu/dropdown-menu-content.svelte'),
       'utf8',
     );
-    const menusCss = fs.readFileSync(
-      path.resolve(import.meta.dirname, '../styles/anatomy/selection-and-menus.css'),
-      'utf8',
-    );
-    expect(dialogsCss).toContain('@starting-style');
-    expect(dialogsCss).toContain('transition-behavior: allow-discrete');
-    expect(menusCss).toContain('@starting-style');
-    expect(menusCss).toContain('transition-behavior: allow-discrete');
+    expect(recipesSrc).toContain('starting:[&[open]]:opacity-0');
+    expect(recipesSrc).toContain('animate-sv-dialog-enter');
+    expect(menusSrc).toContain('starting:[&:popover-open]:opacity-0');
+    for (const rel of [
+      '../components/FormItem.svelte',
+      '../components/NativeCustomizableSelect.svelte',
+      '../components/Trigger.svelte',
+    ]) {
+      const src = fs.readFileSync(path.resolve(import.meta.dirname, rel), 'utf8');
+      expect(src).toContain('allow-discrete');
+    }
   });
 });

@@ -63,6 +63,8 @@ import { rookcephPulsarHarborSupersetWidgetDefinitions } from './rookceph-pulsar
 import { tikvTemporalOpenbaoDuckdbWidgetDefinitions } from './tikv-temporal-openbao-duckdb-definitions.js';
 import { karpenterThanosOpenfgaDeltalakeWidgetDefinitions } from './karpenter-thanos-openfga-deltalake-definitions.js';
 import { victoriametricsLitellmSpicedbPaimonWidgetDefinitions } from './victoriametrics-litellm-spicedb-paimon-definitions.js';
+import { vllmCockroachdbTetragonDorisWidgetDefinitions } from './vllm-cockroachdb-tetragon-doris-definitions.js';
+import { qdrantRedpandaTailscaleStarrocksWidgetDefinitions } from './qdrant-redpanda-tailscale-starrocks-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -419,6 +421,8 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...tikvTemporalOpenbaoDuckdbWidgetDefinitions,
     ...karpenterThanosOpenfgaDeltalakeWidgetDefinitions,
     ...victoriametricsLitellmSpicedbPaimonWidgetDefinitions,
+    ...vllmCockroachdbTetragonDorisWidgetDefinitions,
+    ...qdrantRedpandaTailscaleStarrocksWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {

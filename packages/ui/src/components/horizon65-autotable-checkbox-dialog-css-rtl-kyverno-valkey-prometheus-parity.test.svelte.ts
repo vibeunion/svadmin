@@ -46,7 +46,7 @@ describe('Horizon-65 Lane 1: Badge / Tabs / Command / Pagination / AutoTable / C
     expect(selectionCss).not.toContain('.svadmin-command-item {');
     expect(selectionCss).not.toContain('.svadmin-checkbox[data-size="compact"]');
     expect(selectionCss).not.toContain('.svadmin-checkbox-indicator {');
-    expect(selectionCss).toContain('.svadmin-checkbox {');
+    expect(selectionCss).not.toContain('.svadmin-checkbox {');
 
     const contentCss = readFileSync(
       join(repoRoot, 'packages/ui/src/styles/anatomy/content-and-metrics.css'),

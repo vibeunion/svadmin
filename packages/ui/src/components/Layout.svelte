@@ -565,7 +565,7 @@
       {@render viewportRegion()}
 
       {#if shell.footerEnabled}
-        <footer data-svadmin-layout-footer class={cn('flex min-h-14 shrink-0 items-center justify-end gap-2 border-t border-border/60 bg-background px-4 pb-[env(safe-area-inset-bottom,0px)] empty:hidden', layoutAnatomy.classes.footer)} style={layoutAnatomy.styles.footer}>
+        <footer data-svadmin-layout-footer class={cn('print:hidden flex min-h-14 shrink-0 items-center justify-end gap-2 border-t border-border/60 bg-background px-4 pb-[env(safe-area-inset-bottom,0px)] empty:hidden', layoutAnatomy.classes.footer)} style={layoutAnatomy.styles.footer}>
           {#if typeof footer === 'function'}
             {@render footer()}
           {:else if footer === true}

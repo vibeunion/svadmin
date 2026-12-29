@@ -32,9 +32,9 @@ const textChild = (label: string) =>
 describe('Horizon-12 P0 & P2 (h12-1, h12-2, h12-9, h12-10): Official flat visual pixel closure & wave feedback contract', () => {
   it('enforces global fill-2 borderless inputs/pickers, explicit outlined override, 0px focus ring, and #86909C placeholder', () => {
     // Global flat borderless input & picker rules exist without requiring .layout-clean-flat
-    expect(fullResolvedCss).toContain('border: 1px solid var(--svadmin-input-border-color, transparent);');
-    expect(fullResolvedCss).toContain('background: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted)));');
     const recipesSrc = readFileSync(resolve(uiRoot, 'src/recipes.ts'), 'utf8');
+    expect(recipesSrc).toContain('border-[var(--svadmin-input-border-color,transparent)]');
+    expect(recipesSrc).toContain('bg-[var(--svadmin-input-bg,var(--svadmin-fill-2,var(--muted)))]');
     expect(recipesSrc).toContain('placeholder:text-muted-foreground');
     expect(recipesSrc).toContain('not-data-[input-type=file]:data-[input-state=focus]:border-ring');
 
@@ -87,13 +87,13 @@ describe('Horizon-12 P0 & P2 (h12-1, h12-2, h12-9, h12-10): Official flat visual
     expect(tabsTriggerSrc).toContain('[[data-state=inactive]+&[data-state=inactive]]:before:h-3.5');
     expect(tabsTriggerSrc).toContain('[[data-state=inactive]+&[data-state=inactive]]:before:w-px');
     expect(tabsTriggerSrc).toContain('[[data-state=inactive]+&[data-state=inactive]]:before:bg-[var(--svadmin-fill-3,var(--border))]');
-    expect(fullResolvedCss).toContain('max-width: min(var(--svadmin-modal-width, 520px), calc(100% - 2rem));');
     const recipesSrc = readFileSync(resolve(uiRoot, 'src/recipes.ts'), 'utf8');
+    expect(recipesSrc).toContain('max-w-[min(var(--svadmin-modal-width,520px),calc(100%-2rem))]');
     expect(recipesSrc).toContain('data-[simple=true]:max-w-[min(var(--svadmin-modal-simple-width,464px),calc(100%-2rem))]');
     expect(recipesSrc).toContain('data-[align-center=false]:not-data-[fullscreen=true]:top-[var(--svadmin-modal-top,100px)]');
     expect(readFileSync(resolve(uiRoot, 'src/components/ui/dialog/dialog-header.svelte'), 'utf8')).toContain('[text-align:var(--svadmin-modal-header-align,start)]');
-    expect(fullResolvedCss).toContain('box-shadow: var(--svadmin-modal-shadow, none);');
-    expect(fullResolvedCss).toContain('var(--svadmin-duration-4) var(--svadmin-easing-overshoot)');
+    expect(recipesSrc).toContain('shadow-[var(--svadmin-modal-shadow,var(--svadmin-shadow-overlay,var(--shadow-overlay)))]');
+    expect(recipesSrc).toContain('duration-[var(--svadmin-duration-4,250ms)] ease-[var(--svadmin-easing-overshoot,ease)]');
   });
 
   it('activates CSP-safe wave click feedback when enabled and suppresses it under prefers-reduced-motion or motion=false', async () => {

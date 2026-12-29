@@ -70,6 +70,8 @@ import RookcephPulsarHarborSupersetSurfaceWidget from './components/RookcephPuls
 import TikvTemporalOpenbaoDuckdbSurfaceWidget from './components/TikvTemporalOpenbaoDuckdbSurfaceWidget.svelte';
 import KarpenterThanosOpenfgaDeltalakeSurfaceWidget from './components/KarpenterThanosOpenfgaDeltalakeSurfaceWidget.svelte';
 import VictoriametricsLitellmSpicedbPaimonSurfaceWidget from './components/VictoriametricsLitellmSpicedbPaimonSurfaceWidget.svelte';
+import VllmCockroachdbTetragonDorisSurfaceWidget from './components/VllmCockroachdbTetragonDorisSurfaceWidget.svelte';
+import QdrantRedpandaTailscaleStarrocksSurfaceWidget from './components/QdrantRedpandaTailscaleStarrocksSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -130,6 +132,8 @@ import { rookcephPulsarHarborSupersetWidgetDefinitions } from './rookceph-pulsar
 import { tikvTemporalOpenbaoDuckdbWidgetDefinitions } from './tikv-temporal-openbao-duckdb-definitions.js';
 import { karpenterThanosOpenfgaDeltalakeWidgetDefinitions } from './karpenter-thanos-openfga-deltalake-definitions.js';
 import { victoriametricsLitellmSpicedbPaimonWidgetDefinitions } from './victoriametrics-litellm-spicedb-paimon-definitions.js';
+import { vllmCockroachdbTetragonDorisWidgetDefinitions } from './vllm-cockroachdb-tetragon-doris-definitions.js';
+import { qdrantRedpandaTailscaleStarrocksWidgetDefinitions } from './qdrant-redpanda-tailscale-starrocks-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -422,6 +426,12 @@ export function createRichSurfaceCatalog(
   }
   for (const vlsp of victoriametricsLitellmSpicedbPaimonWidgetDefinitions) {
     components.set(vlsp.type, VictoriametricsLitellmSpicedbPaimonSurfaceWidget);
+  }
+  for (const vctd of vllmCockroachdbTetragonDorisWidgetDefinitions) {
+    components.set(vctd.type, VllmCockroachdbTetragonDorisSurfaceWidget);
+  }
+  for (const qrts of qdrantRedpandaTailscaleStarrocksWidgetDefinitions) {
+    components.set(qrts.type, QdrantRedpandaTailscaleStarrocksSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

@@ -472,7 +472,7 @@
     data-scroll-end-edge={scrollEndEdge ? 'true' : undefined}
     onscroll={event => { scrollTop = event.currentTarget.scrollTop; }}
     style={virtualized ? `height: ${normalizedHeight}px; overflow: auto; --tree-row-height: ${normalizedRowHeight}px;` : 'overflow-x: auto;'}
-    class="svadmin-sticky-scroll-host rounded-lg border border-border/80 overflow-hidden bg-card data-[scroll-start-edge=true]:[&_:is([data-fixed=left],[data-sticky-edge=left])]:shadow-[6px_0_10px_-6px_color-mix(in_srgb,var(--foreground)_14%,transparent)] data-[scroll-end-edge=true]:[&_:is([data-fixed=right],[data-sticky-edge=right])]:shadow-[-6px_0_10px_-6px_color-mix(in_srgb,var(--foreground)_14%,transparent)]">
+    class="svadmin-sticky-scroll-host print:overflow-visible print:max-h-none print:h-auto rounded-lg border border-border/80 overflow-hidden bg-card data-[scroll-start-edge=true]:[&_:is([data-fixed=left],[data-sticky-edge=left])]:shadow-[6px_0_10px_-6px_color-mix(in_srgb,var(--foreground)_14%,transparent)] data-[scroll-end-edge=true]:[&_:is([data-fixed=right],[data-sticky-edge=right])]:shadow-[-6px_0_10px_-6px_color-mix(in_srgb,var(--foreground)_14%,transparent)]">
     <!-- 原生表格保留列布局，treegrid 为可聚焦的层级行提供交互语义。 -->
     <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
     <table bind:this={tableRoot} role="treegrid" aria-label={ariaLabel ?? i18n.t('treeTable.label')}

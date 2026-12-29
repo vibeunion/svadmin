@@ -521,3 +521,32 @@ export {
   type AiMcpExtensionLifecycleDcrDeprecationGuardSummaryInput,
   type AiMcpExtensionNamespaceStage,
 } from './components/AiMcpExtensionLifecycleDcrDeprecationGuardCard.svelte';
+export {
+  default as AiMcpEventsSubscriptionWebhookSignatureGuardCard,
+  computeAiMcpEventsSubscriptionWebhookSignatureGuardSummary,
+  isUnsafeMcpEventsSubscriptionOrWebhookDelivery,
+  type AiMcpEventsDeliveryMode,
+  type AiMcpEventsDeliveryVerdict,
+  type AiMcpEventsGuardPosture,
+  type AiMcpEventsSubscriptionDeliveryAuditItem,
+  type AiMcpEventsSubscriptionWebhookSignatureGuardCardProps,
+  type AiMcpEventsSubscriptionWebhookSignatureGuardSlot,
+  type AiMcpEventsSubscriptionWebhookSignatureGuardSummary,
+  type AiMcpEventsSubscriptionWebhookSignatureGuardSummaryInput,
+  type AiMcpEventsThreatVector,
+} from './components/AiMcpEventsSubscriptionWebhookSignatureGuardCard.svelte';
+export {
+  default as AiMcpHeaderRoutingCacheScopeGuardCard,
+  computeAiMcpHeaderRoutingCacheScopeGuardSummary,
+  hasSep2243HeaderBodyDesync,
+  isMismatchedHeaderOrUnsafeCacheMcpFrame,
+  type AiMcpCacheScopeMode,
+  type AiMcpHeaderCacheFrameVerdict,
+  type AiMcpHeaderCacheGuardPosture,
+  type AiMcpHeaderCacheThreatVector,
+  type AiMcpHeaderRoutingCacheAuditFrame,
+  type AiMcpHeaderRoutingCacheScopeGuardCardProps,
+  type AiMcpHeaderRoutingCacheScopeGuardSlot,
+  type AiMcpHeaderRoutingCacheScopeGuardSummary,
+  type AiMcpHeaderRoutingCacheScopeGuardSummaryInput,
+} from './components/AiMcpHeaderRoutingCacheScopeGuardCard.svelte';

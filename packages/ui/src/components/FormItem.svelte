@@ -591,7 +591,7 @@
         {#if effectiveError && errorDisplay === 'popover' && (errorPopoverFocused || errorPopoverHovered)}
           <div
             data-slot="form-item-error-popover"
-            class="pointer-events-none absolute inset-x-0 bottom-full z-50 mb-1.5 w-max max-w-xs rounded border border-destructive/40 bg-popover px-2.5 py-1 text-xs text-destructive shadow-md"
+            class="pointer-events-none motion-safe:[&[popover]]:opacity-0 motion-safe:[&[popover]]:-translate-y-[3px] motion-safe:[&[popover]]:[transition:opacity_var(--svadmin-motion-fast)_var(--svadmin-motion-easing),transform_var(--svadmin-motion-fast)_var(--svadmin-motion-easing),overlay_var(--svadmin-motion-fast)_allow-discrete,display_var(--svadmin-motion-fast)_allow-discrete] motion-safe:[&[popover]:popover-open]:opacity-100 motion-safe:[&[popover]:popover-open]:translate-y-0 motion-safe:starting:[&[popover]:popover-open]:opacity-0 motion-safe:starting:[&[popover]:popover-open]:-translate-y-[3px] absolute inset-x-0 bottom-full z-50 mb-1.5 w-max max-w-xs rounded border border-destructive/40 bg-popover px-2.5 py-1 text-xs text-destructive shadow-md"
           >
             {effectiveError}
           </div>

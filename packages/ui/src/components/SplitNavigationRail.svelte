@@ -86,7 +86,7 @@
   data-split-collapsed={collapsed ? 'true' : 'false'}
   data-split-flyout-enabled={hoverFlyoutEnabled ? 'true' : 'false'}
   aria-label={label}
-  class="svadmin-split-rail flex shrink-0 flex-col items-center gap-2 border-e border-border/50 bg-sidebar py-4 px-2 {collapsed ? 'w-16' : 'w-28'}"
+  class="svadmin-split-rail print:hidden flex shrink-0 flex-col items-center gap-2 border-e border-sidebar-border bg-sidebar text-sidebar-foreground py-4 px-2 {collapsed ? 'w-16' : 'w-28'}"
 >
   <div class="flex flex-1 w-full flex-col items-center gap-2 overflow-y-auto overflow-x-visible">
     {#each groupedSections as section, sIdx (section.group ?? `section-${sIdx}`)}
