@@ -692,3 +692,22 @@ export {
   type AiMcpStructuredOutputTasks2026ThreatVector,
   type AiMcpStructuredOutputTasks2026Verdict,
 } from './components/AiMcpStructuredOutputDivergenceTasks2026GuardCard.svelte';
+export {
+  default as AiMcpToolShadowingUnicodeBidiSubBoundGuardCard,
+  MCP_CLIENT_CAPABILITIES_2026_META_KEY,
+  MCP_ELICITATION_COMPLETE_NOTIFICATION,
+  MCP_UNSUPPORTED_ELICITATION_MODE_ERROR,
+  MCP_URL_ELICITATION_REQUIRED_ERROR,
+  computeAiMcpToolShadowingSubBoundGuardSummary,
+  containsInvisibleBidiOrZeroWidthText,
+  hasCrossServerToolShadowingOrUnicodeBidiViolation,
+  hasSubUnboundUrlElicitationOrCapabilityMetaViolation,
+  isPunycodeHomoglyphOrDeprecatedEnumNamesWatch,
+  type AiMcpToolShadowingSubBoundAuditEntry,
+  type AiMcpToolShadowingSubBoundClasses,
+  type AiMcpToolShadowingSubBoundGuardSummary,
+  type AiMcpToolShadowingSubBoundPosture,
+  type AiMcpToolShadowingSubBoundThreatVector,
+  type AiMcpToolShadowingSubBoundVerdict,
+  type AiMcpToolShadowingUnicodeBidiSubBoundGuardCardProps,
+} from './components/AiMcpToolShadowingUnicodeBidiSubBoundGuardCard.svelte';

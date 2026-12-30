@@ -66,3 +66,7 @@ export function resolveLayerRenderer(
   if (renderer === 'svg' || renderer === 'canvas') return renderer;
   return shouldUseCanvasFastPath(pointCount, threshold) ? 'canvas' : 'svg';
 }
+
+/** Tailwind CSS v4 arbitrary custom-property bindings replacing bespoke svadmin-layerchart.css rules. */
+export const LAYERCHART_THEME_VARS_CLASS =
+  '[--color-primary:var(--primary,Highlight)] [--color-chart-1:var(--chart-1,var(--svadmin-chart-1,Highlight))] [--color-chart-2:var(--chart-2,var(--svadmin-chart-2,Highlight))] [--color-chart-3:var(--chart-3,var(--svadmin-chart-3,Highlight))] [--color-chart-4:var(--chart-4,var(--svadmin-chart-4,Highlight))] [--color-chart-5:var(--chart-5,var(--svadmin-chart-5,Highlight))] [--color-chart-6:var(--chart-6,var(--svadmin-chart-6,Highlight))] [--color-chart-7:var(--chart-7,var(--svadmin-chart-7,Highlight))] [--color-chart-8:var(--chart-8,var(--svadmin-chart-8,Highlight))] [--color-chart-9:var(--chart-9,var(--svadmin-chart-9,Highlight))] [--color-chart-10:var(--chart-10,var(--svadmin-chart-10,Highlight))] [--lc-tooltip-fg:var(--popover-foreground,CanvasText)]';

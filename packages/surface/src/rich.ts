@@ -80,6 +80,7 @@ import K8sdraDynamoArgorolloutsClickhousekeeperSurfaceWidget from './components/
 import EnvoygwPolarisPyroscopePinotSurfaceWidget from './components/EnvoygwPolarisPyroscopePinotSurfaceWidget.svelte';
 import KueuePaimonCiliumOteltailSurfaceWidget from './components/KueuePaimonCiliumOteltailSurfaceWidget.svelte';
 import FluxLancedbValkeyFlinkforstSurfaceWidget from './components/FluxLancedbValkeyFlinkforstSurfaceWidget.svelte';
+import GravitinoKarmadaOpensearchSeaweedfsSurfaceWidget from './components/GravitinoKarmadaOpensearchSeaweedfsSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -150,6 +151,7 @@ import { k8sdraDynamoArgorolloutsClickhousekeeperWidgetDefinitions } from './k8s
 import { envoygwPolarisPyroscopePinotWidgetDefinitions } from './envoygw-polaris-pyroscope-pinot-definitions.js';
 import { kueuePaimonCiliumOteltailWidgetDefinitions } from './kueue-paimon-cilium-oteltail-definitions.js';
 import { fluxLancedbValkeyFlinkforstWidgetDefinitions } from './flux-lancedb-valkey-flinkforst-definitions.js';
+import { gravitinoKarmadaOpensearchSeaweedfsWidgetDefinitions } from './gravitino-karmada-opensearch-seaweedfs-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -472,6 +474,9 @@ export function createRichSurfaceCatalog(
   }
   for (const flvf of fluxLancedbValkeyFlinkforstWidgetDefinitions) {
     components.set(flvf.type, FluxLancedbValkeyFlinkforstSurfaceWidget);
+  }
+  for (const gkos of gravitinoKarmadaOpensearchSeaweedfsWidgetDefinitions) {
+    components.set(gkos.type, GravitinoKarmadaOpensearchSeaweedfsSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

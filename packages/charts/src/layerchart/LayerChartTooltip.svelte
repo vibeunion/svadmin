@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { LAYERCHART_THEME_VARS_CLASS } from './layer-helpers.js';
   import { getContext, type ComponentProps, type Snippet } from 'svelte';
   import { Tooltip } from 'layerchart';
   import { cn } from '../components/chart-utils.js';
@@ -140,7 +141,7 @@
     {...(anchor !== undefined ? { anchor } : {})}
     {contained}
     {portal}
-    classes={{ root: 'lc-tooltip-root', content: 'p-0 bg-transparent border-0 shadow-none' }}
+    classes={{ root: `lc-tooltip-root ${LAYERCHART_THEME_VARS_CLASS}`, content: 'p-0 bg-transparent border-0 shadow-none' }}
   >
     {#snippet children({ data: tooltipDatum })}
       {@render cardContent((tooltipDatum ?? null) as DatumRecord | null)}

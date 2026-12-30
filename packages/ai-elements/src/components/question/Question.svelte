@@ -10,4 +10,4 @@
   async function handleSubmit(event: SubmitEvent): Promise<void> { event.preventDefault(); if (disabled || busy) return; const text = value.text.trim(); if (value.selectedValues.length === 0 && text.length === 0) return; busy = true; try { await onsubmit?.(definedOptions({ selectedValues: value.selectedValues, text: text || undefined }), event); } finally { busy = false; } }
   provideQuestionContext({ get value() { return value; }, get disabled() { return disabled; }, get busy() { return busy; }, get selectionMode() { return selectionMode; }, setText, toggleValue });
 </script>
-<form class={cn('svadmin-ai space-y-4 rounded-lg border border-border bg-background p-4 text-foreground', className)} aria-busy={busy} onsubmit={handleSubmit} {...rest}>{@render children?.()}</form>
+<form class={cn('svadmin-ai min-w-0 space-y-4 rounded-lg border border-border bg-background p-4 text-foreground', className)} aria-busy={busy} onsubmit={handleSubmit} {...rest}>{@render children?.()}</form>

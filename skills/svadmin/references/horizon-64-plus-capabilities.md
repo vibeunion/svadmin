@@ -297,3 +297,21 @@
   - Stdlib: `@HuberOneStepLocationValue` (Huber 1964 *Ann. Math. Statist.* 35:73 / Bickel 1975 *JASA* 70:428 50%-breakdown, 95%-Gaussian-efficiency MAD-standardized One-Step Huber M-Estimator of Location with $k = 1.345$) plus 7 telemetry & policy verdict functions.
 - **MCP `2026-07-28` Structured Output Divergence, Tool Hash Pinning & Server-Directed `Tasks` Security Firewall (`@svadmin/ai-elements`)**:
   - `AiMcpStructuredOutputDivergenceTasks2026GuardCard` blocking `content[].text` vs `structuredContent` UI-spoofing divergence and `outputSchema` JSON Schema `2020-12` violations, enforcing `subscriptions/listen` (`toolsListChanged: true` + `io.modelcontextprotocol/subscriptionId`) tool-hash pinning & re-approval, blocking `x-mcp-header` (`Mcp-Param-{name}`) sensitive parameter leaks, and validating `io.modelcontextprotocol/tasks` (`resultType: "task"`, `-32021`, `Mcp-Name: <taskId>` header, `isError: true -> completed` inlined `task.result`, and removal of cross-caller `tasks/list`).
+
+## 74. Horizon-85: Cross-Package Tailwind CSS v4 Consolidation (`-5,010 B`), Apache Gravitino 2.0 / CNCF Karmada v1.17 / OpenSearch 3.0 `ProForm` (`66` Pairs), OpenUI 319-Widget Rousseeuw-Croux `Sn` Scale Stdlib (`557` Functions) & MCP `2026-07-28` Tool-Shadowing / Unicode `P17` / `sub`-Bound `-32042` Firewall
+
+- **Tailwind CSS v4 Cross-Package Custom CSS Consolidation (`-5,010 B`)**:
+  - `packages/ui/src/styles/base.css`: `41,364 B -> 39,288 B` (`-2,076 B` / `-5.02%`, retiring `36` transitive zero-reference custom property declarations across `23` dead tokens + `7` redundant identical dark-mode literal constants).
+  - `packages/ui/src/styles/aliases.css`: `3,890 B -> 1,933 B` (`-1,957 B` / `-50.31%`, retiring `38` verbatim duplicate `:root, .svadmin-theme` aliases already provided by `tokens.css` & `tailwind.css` `@theme inline` and migrating the `@layer components` `ghost`/`link`/`text`/`dashed` button `box-shadow: none` rule onto Tailwind CSS v4 `[box-shadow:none]` in `recipes.ts`).
+  - `packages/charts/src/layerchart/svadmin-layerchart.css`: `867 B -> 59 B` (`-808 B` / `-93.19%`, migrating all `12` LayerChart theme & tooltip custom properties onto `LAYERCHART_THEME_VARS_CLASS` Tailwind CSS v4 utilities on `LayerChartContainer.svelte` and `LayerChartTooltip.svelte`).
+  - `packages/flow/src/flow.css`: `225 B -> 111 B` (`-114 B` / `-50.67%`, migrating `--xy-background-color-default` onto `FlowCanvas.svelte`).
+  - `packages/ai-elements/src/styles/ai-components.css`: `635 B -> 580 B` (`-55 B` / `-8.66%`, migrating `.svadmin-ai{min-width:0}` onto Tailwind CSS v4 `min-w-0`).
+- **Zero-`<style>` Enterprise `ProForm` Governance Pairs (`+3` -> `66` Cumulative `H64..85` Pairs)**:
+  - `GravitinoMetalakeFilesetCredentialVendingPolicyInput` + `ProFormGravitinoMetalakeFilesetCredentialVendingPolicy`
+  - `KarmadaMultiClusterPropagationFailoverPolicyInput` + `ProFormKarmadaMultiClusterPropagationFailoverPolicy`
+  - `OpensearchOnDiskVectorRemoteStorePolicyInput` + `ProFormOpensearchOnDiskVectorRemoteStorePolicy`
+- **OpenUI 1.x Surface (`307` Rich / `298` Chat / `319` Total Widgets & `557` Zero-`eval` Stdlib Functions)**:
+  - Cards: `GravitinoMetalakeFilesetCredentialVendingCard`, `KarmadaMulticlusterPropagationFailoverCard`, `OpensearchOndiskVectorRemoteStoreCard`, `SeaweedfsErasureVolumeFilerMetaCard`.
+  - Stdlib: `@CrouxRousseeuwFiniteSampleSnScaleValue` (Rousseeuw & Croux 1993 *JASA* 88(424):1273–1283 / Croux & Rousseeuw 1992 50%-breakdown, 58.23%-Gaussian-efficiency Pairwise-Median Scale Estimator $S_n = c_n \cdot 1.1926 \cdot \operatorname{lomed}_i(\operatorname{himed}_j |x_i - x_j|)$ with exact finite-sample $c_n$ table) plus 7 operational & policy verdict helpers.
+- **MCP `2026-07-28` Security Firewall**:
+  - `AiMcpToolShadowingUnicodeBidiSubBoundGuardCard` in `@svadmin/ai-elements`, synced across `@svadmin/mcp` (`design-system-horizon-v64-catalog.ts`).

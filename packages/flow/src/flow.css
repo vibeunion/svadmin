@@ -1,1 +1,1 @@
-@layer theme,base,components,utilities;@import '@xyflow/svelte/dist/style.css' layer(base);@layer components{.svadmin-flow-canvas{--xy-background-color-default:var(--svadmin-flow-canvas-background,var(--background,Canvas))}}
+@layer theme,base,components,utilities;@import '@xyflow/svelte/dist/style.css' layer(base);@layer components{}

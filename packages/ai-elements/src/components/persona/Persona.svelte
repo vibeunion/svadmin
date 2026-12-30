@@ -196,5 +196,5 @@
   role="img"
   aria-label={`AI persona: ${personaState}`}
 >
-  <canvas bind:this={canvas} class="svadmin-ai svadmin-ai-persona size-full" aria-hidden="true"></canvas>
+  <canvas bind:this={canvas} class="svadmin-ai min-w-0 svadmin-ai-persona size-full" aria-hidden="true"></canvas>
 </div>

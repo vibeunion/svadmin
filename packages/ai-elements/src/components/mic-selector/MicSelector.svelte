@@ -61,6 +61,6 @@
   });
 </script>
 
-<div class={cn('svadmin-ai svadmin-ai-mic-selector relative', className)} data-open={open} {...rest}>
+<div class={cn('svadmin-ai min-w-0 svadmin-ai-mic-selector relative', className)} data-open={open} {...rest}>
   {@render children?.()}
 </div>

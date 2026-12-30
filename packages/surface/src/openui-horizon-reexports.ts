@@ -135,3 +135,5 @@ export * from './kueue-paimon-cilium-oteltail-definitions.js';
 export * from './openui-kueue-paimon-cilium-oteltail-stdlib.js';
 export * from './flux-lancedb-valkey-flinkforst-definitions.js';
 export * from './openui-flux-lancedb-valkey-flinkforst-stdlib.js';
+export * from './gravitino-karmada-opensearch-seaweedfs-definitions.js';
+export * from './openui-gravitino-karmada-opensearch-seaweedfs-stdlib.js';

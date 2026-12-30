@@ -23,4 +23,4 @@
     onopenchange?.(next);
   }
 </script>
-<details bind:this={detailsElement} class={cn('svadmin-ai rounded-lg border border-border bg-background text-foreground', className)} {open} ontoggle={handleToggle} {...rest}>{@render children?.()}</details>
+<details bind:this={detailsElement} class={cn('svadmin-ai min-w-0 rounded-lg border border-border bg-background text-foreground', className)} {open} ontoggle={handleToggle} {...rest}>{@render children?.()}</details>

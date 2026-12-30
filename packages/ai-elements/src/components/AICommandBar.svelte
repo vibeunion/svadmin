@@ -218,7 +218,7 @@
 
 {#if open}
   <div
-    class="svadmin-ai fixed inset-0 z-50 flex items-start justify-center bg-background/70 p-4 pt-16 sm:pt-24"
+    class="svadmin-ai min-w-0 fixed inset-0 z-50 flex items-start justify-center bg-background/70 p-4 pt-16 sm:pt-24"
     role="presentation"
     onclick={(event) => { if (event.currentTarget === event.target) close(); }}
   >
