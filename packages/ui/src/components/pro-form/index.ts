@@ -184,3 +184,6 @@ export { default as ProFormKueueClusterQueueGpuCohortPreemptionPolicy, type ProF
 export { default as ProFormGatewayApiInferencePoolEppKvPolicy, type ProFormGatewayApiInferencePoolEppKvPolicyProps } from './ProFormGatewayApiInferencePoolEppKvPolicy.svelte';
 export { default as ProFormKuberayServeAutoscalingGcsFtPolicy, type ProFormKuberayServeAutoscalingGcsFtPolicyProps } from './ProFormKuberayServeAutoscalingGcsFtPolicy.svelte';
 export { default as ProFormDragonflyP2pOciModelPreheatPolicy, type ProFormDragonflyP2pOciModelPreheatPolicyProps } from './ProFormDragonflyP2pOciModelPreheatPolicy.svelte';
+export { default as ProFormK8sDraDeviceClassGpuPartitionPolicy, type ProFormK8sDraDeviceClassGpuPartitionPolicyProps } from './ProFormK8sDraDeviceClassGpuPartitionPolicy.svelte';
+export { default as ProFormNvidiaDynamoDisaggregatedKvRouterPolicy, type ProFormNvidiaDynamoDisaggregatedKvRouterPolicyProps } from './ProFormNvidiaDynamoDisaggregatedKvRouterPolicy.svelte';
+export { default as ProFormArgoRolloutsCanaryAnalysisGatePolicy, type ProFormArgoRolloutsCanaryAnalysisGatePolicyProps } from './ProFormArgoRolloutsCanaryAnalysisGatePolicy.svelte';

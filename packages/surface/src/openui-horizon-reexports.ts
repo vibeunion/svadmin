@@ -127,3 +127,5 @@ export * from './kueue-lmcache-turbopuffer-feast-definitions.js';
 export * from './openui-kueue-lmcache-turbopuffer-feast-stdlib.js';
 export * from './inferencepool-kuberay-temporalnexus-icebergv3-definitions.js';
 export * from './openui-inferencepool-kuberay-temporalnexus-icebergv3-stdlib.js';
+export * from './k8sdra-dynamo-argorollouts-clickhousekeeper-definitions.js';
+export * from './openui-k8sdra-dynamo-argorollouts-clickhousekeeper-stdlib.js';
