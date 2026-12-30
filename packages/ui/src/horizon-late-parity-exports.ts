@@ -746,3 +746,4 @@ export * from './horizon-v78-parity-exports.js';
 export * from './horizon-v79-parity-exports.js';
 export * from './horizon-v80-parity-exports.js';
 export * from './horizon-v81-parity-exports.js';
+export * from './horizon-v82-parity-exports.js';

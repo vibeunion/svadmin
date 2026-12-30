@@ -195,6 +195,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'nvidia-dynamo-disaggregated-kv-transfer-card',
   'argo-rollouts-canary-analysis-run-health-card',
   'clickhouse-keeper-raft-quorum-snapshot-card',
+  'envoy-gateway-circuit-breaker-extproc-card',
+  'polaris-iceberg-vended-credential-commit-card',
+  'pyroscope-ebpf-profiler-overhead-symbol-card',
+  'apache-pinot-realtime-upsert-compaction-lag-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -428,6 +432,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'nvidia-dynamo-disaggregated-kv-transfer-card',
   'argo-rollouts-canary-analysis-run-health-card',
   'clickhouse-keeper-raft-quorum-snapshot-card',
+  'envoy-gateway-circuit-breaker-extproc-card',
+  'polaris-iceberg-vended-credential-commit-card',
+  'pyroscope-ebpf-profiler-overhead-symbol-card',
+  'apache-pinot-realtime-upsert-compaction-lag-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

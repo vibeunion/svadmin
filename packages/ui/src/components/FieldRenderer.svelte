@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+  import { svadminComponentTokenClasses } from '../recipes.js';
   import { definedOptions } from '@svadmin/core/options';
 
   import { useDict, valueEnumToOptions, type FieldDefinition } from '@svadmin/core';
@@ -168,7 +169,7 @@
   data-svadmin-field
   data-svadmin-field-key={field.key}
 >
-  <Label {...definedOptions({ for: !children && (['array', 'transfer'].includes(field.type) || field.type === 'richtext' && getRichTextEditor()) ? undefined : labelTarget })} id={labelId} data-svadmin-field-label class="[.layout-clean-flat_&]:text-[length:var(--svadmin-text-body)] [.layout-clean-flat_&]:font-normal [.layout-clean-flat_&]:text-[var(--svadmin-text,var(--foreground))]">
+  <Label {...definedOptions({ for: !children && (['array', 'transfer'].includes(field.type) || field.type === 'richtext' && getRichTextEditor()) ? undefined : labelTarget })} id={labelId} data-svadmin-field-label class={`${svadminComponentTokenClasses.fieldLabel} [.layout-clean-flat_&]:text-[length:var(--svadmin-text-body)] [.layout-clean-flat_&]:font-normal [.layout-clean-flat_&]:text-[var(--svadmin-text,var(--foreground))]`}>
     {#if field.required}
       <span class="me-0.5 text-destructive" data-svadmin-required aria-hidden="true">*</span>
     {/if}

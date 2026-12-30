@@ -489,7 +489,8 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
     status: 'adopted',
     note: 'Splits newly added token and Pro-surface styling into dedicated CSS modules inlined into the single zero-compiler published stylesheet.',
     evidence: [
-      { file: 'packages/ui/src/styles/component-tokens.css', contains: '--svadmin-table-header-bg' },
+      { file: 'packages/ui/src/recipes.ts', contains: '--svadmin-table-header-bg' },
+      { file: 'packages/ui/src/styles/component-tokens.css', contains: '--svadmin-tabs-item-height' },
       { file: 'packages/ui/src/styles/anatomy.css', contains: './anatomy/shell-and-panels.css' },
       { file: 'packages/ui/src/components/Toast.svelte', contains: 'svadmin-toast-item' },
       { file: 'packages/ui/src/components/QueryFilter.svelte', contains: 'actionsLayout' },

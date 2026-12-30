@@ -5,16 +5,10 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const sourceDir = dirname(fileURLToPath(import.meta.url));
-const css = ['styles/tokens.css', 'styles/anatomy.css', 'styles/base.css', 'styles/aliases.css']
+const css = ['tailwind.css', 'styles/tokens.css', 'styles/component-tokens.css', 'styles/anatomy.css', 'styles/base.css', 'styles/aliases.css']
   .map((file) => readResolvedCssFile(join(sourceDir, file)))
   .join('\n');
 const readSource = (relativePath: string) => readFileSync(join(sourceDir, relativePath), 'utf8');
-
-function rule(selector: string): string {
-  const start = css.indexOf(selector);
-  expect(start, selector).toBeGreaterThan(-1);
-  return css.slice(start, css.indexOf('}', start));
-}
 
 describe('Remaining visual style contract', () => {
   it('drops whole-control opacity on the disabled controls that still had it', () => {
@@ -183,7 +177,7 @@ describe('Remaining visual style contract', () => {
     expect(switchSrc).toContain('svadmin-switch-thumb');
     expect(switchSrc).toContain('shadow-none');
     expect(switchSrc).toContain('aria-[invalid=true]:outline-[length:var(--svadmin-focus-width)]');
-    expect(rule('.svadmin-switch[aria-invalid="true"]')).toContain('outline-color:var(--destructive)');
+    expect(switchSrc).toContain('aria-[invalid=true]:outline-destructive');
     const recipesSrc = readSource('recipes.ts');
     expect(recipesSrc).toContain('svadmin-input-wrapper group/input-wrap inline-flex h-[var(--svadmin-control-h)]');
     expect(recipesSrc).toContain('px-3 text-sm text-foreground');

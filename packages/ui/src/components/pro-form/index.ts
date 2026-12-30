@@ -187,3 +187,6 @@ export { default as ProFormDragonflyP2pOciModelPreheatPolicy, type ProFormDragon
 export { default as ProFormK8sDraDeviceClassGpuPartitionPolicy, type ProFormK8sDraDeviceClassGpuPartitionPolicyProps } from './ProFormK8sDraDeviceClassGpuPartitionPolicy.svelte';
 export { default as ProFormNvidiaDynamoDisaggregatedKvRouterPolicy, type ProFormNvidiaDynamoDisaggregatedKvRouterPolicyProps } from './ProFormNvidiaDynamoDisaggregatedKvRouterPolicy.svelte';
 export { default as ProFormArgoRolloutsCanaryAnalysisGatePolicy, type ProFormArgoRolloutsCanaryAnalysisGatePolicyProps } from './ProFormArgoRolloutsCanaryAnalysisGatePolicy.svelte';
+export { default as ProFormEnvoyGatewayBackendTrafficSecurityPolicy, type ProFormEnvoyGatewayBackendTrafficSecurityPolicyProps } from './ProFormEnvoyGatewayBackendTrafficSecurityPolicy.svelte';
+export { default as ProFormPolarisIcebergRestVendedCredentialPolicy, type ProFormPolarisIcebergRestVendedCredentialPolicyProps } from './ProFormPolarisIcebergRestVendedCredentialPolicy.svelte';
+export { default as ProFormPyroscopeEbpfContinuousProfilingPolicy, type ProFormPyroscopeEbpfContinuousProfilingPolicyProps } from './ProFormPyroscopeEbpfContinuousProfilingPolicy.svelte';

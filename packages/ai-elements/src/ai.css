@@ -1,2 +1,1 @@
-@layer theme, base, components, utilities; @import "./utilities.css" layer(utilities.svadmin-ai); @import "./styles/ai-components.css";
-@layer components { @keyframes svadmin-ai-stream-fade { from { opacity: 0.35; transform: translateX(-4px); } to { opacity: 1; transform: translateX(0); } } @keyframes svadmin-ai-stream-gradient { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } } }
+@layer theme, base, components, utilities; @import "./utilities.css" layer(utilities.svadmin-ai); @import "./styles/ai-components.css"; @layer components{}

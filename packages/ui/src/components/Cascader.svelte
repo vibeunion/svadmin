@@ -361,7 +361,7 @@
   <Popover.Root bind:open>
     <div
       class={cn(
-        'svadmin-cascader-trigger group/trigger relative flex min-h-8 w-full items-center justify-between rounded-[2px] border px-2.5 py-1 text-sm focus-within:border-[var(--ring)] focus-within:bg-card text-start transition-colors',
+        'svadmin-cascader-trigger group/trigger relative flex min-h-8 w-full items-center justify-between rounded-[var(--svadmin-cascader-trigger-radius,var(--border-radius-small,2px))] [.layout-clean-flat_&]:not-data-[variant=outlined]:not-data-[variant=borderless]:not-data-[variant=underlined]:not-data-[invalid=true]:not-data-[disabled=true]:bg-[var(--svadmin-cascader-trigger-bg,var(--svadmin-fill-2,var(--muted)))] border px-2.5 py-1 text-sm focus-within:border-[var(--ring)] focus-within:bg-card text-start transition-colors',
         variant === 'outlined'
           ? 'border-input bg-card'
           : variant === 'borderless'
