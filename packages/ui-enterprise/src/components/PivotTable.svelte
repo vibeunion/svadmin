@@ -507,7 +507,7 @@
           {#each visibleMultiRows as row (row.key)}
             {@const isGroup = row.kind === 'group'}
             {@const isCollapsed = collapsedGroups.has(row.groupKey)}
-            <tr class={cn('hover:bg-muted/20 transition-colors', isGroup && 'bg-muted/35 font-semibold')} data-pivot-row-kind={row.kind}>
+            <tr class={cn('hover:bg-muted/20 transition-colors', isGroup && cn('bg-muted/35 font-semibold', 'bg-[var(--svadmin-pivot-table-subtotal-bg,var(--svadmin-fill-1,var(--muted)))]'))} data-pivot-row-kind={row.kind}>
               <th scope="row" class={cn('px-3 py-2 text-start font-medium text-foreground bg-muted/20 font-sans', !isGroup && resolvedRowFields.length > 1 && 'ps-6')}>
                 {#if isGroup}
                   <button

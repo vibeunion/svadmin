@@ -131,3 +131,5 @@ export * from './k8sdra-dynamo-argorollouts-clickhousekeeper-definitions.js';
 export * from './openui-k8sdra-dynamo-argorollouts-clickhousekeeper-stdlib.js';
 export * from './envoygw-polaris-pyroscope-pinot-definitions.js';
 export * from './openui-envoygw-polaris-pyroscope-pinot-stdlib.js';
+export * from './kueue-paimon-cilium-oteltail-definitions.js';
+export * from './openui-kueue-paimon-cilium-oteltail-stdlib.js';

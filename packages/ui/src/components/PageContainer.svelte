@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { svadminComponentTokenClasses } from '../recipes.js';
   import { getContext, hasContext, setContext, untrack, type Snippet } from 'svelte';
   import { useBreadcrumb, useMenu } from '@svadmin/core';
   import { useTranslation } from '@svadmin/core/i18n';
@@ -518,7 +519,8 @@
     role={insideLayout ? 'region' : undefined}
     aria-label={typeof resolvedTitle === 'string' ? resolvedTitle : undefined}
     data-svadmin-page-content
-    class="page-body w-full p-3 sm:p-6"
+    data-slot="page-content"
+    class={cn("page-body w-full p-3 sm:p-6", svadminComponentTokenClasses.pageContainerContent)}
   >
     <div
       data-svadmin-page-canvas

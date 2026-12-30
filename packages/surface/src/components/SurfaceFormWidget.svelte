@@ -182,7 +182,7 @@
 </script>
 
 <form
-  class="svadmin-surface-form flex flex-col gap-3 rounded-[4px] border border-border bg-card p-4"
+  class="svadmin-surface-form bg-[var(--svadmin-surface-widget-bg,var(--card))] rounded-[var(--svadmin-surface-widget-radius,var(--radius))] flex flex-col gap-3 rounded-[4px] border border-border bg-card p-4"
   data-surface-widget="surface-form"
   data-live-submit={typed.liveSubmit ? 'true' : undefined}
   data-widget-id={widgetId}

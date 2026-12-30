@@ -101,7 +101,7 @@
         {@const nextCol = kb.columns[colIdx + 1]}
         {@const wipExceeded = Boolean(col.wipLimit && laneItems.length > col.wipLimit)}
         <div
-          class="svadmin-b2b-kanban__lane flex flex-col gap-2 rounded-[4px] border bg-background p-2.5 forced-colors:border-[CanvasText] {wipExceeded ? 'border-destructive' : 'border-border'}"
+          class="svadmin-b2b-kanban__lane flex min-w-[var(--svadmin-kanban-board-lane-width,18rem)] flex-col gap-2 rounded-[4px] border bg-[var(--svadmin-kanban-board-lane-bg,var(--svadmin-fill-1,var(--background)))] p-2.5 forced-colors:border-[CanvasText] {wipExceeded ? 'border-destructive' : 'border-border'}"
           data-kanban-lane={col.key}
           data-wip-exceeded={wipExceeded ? 'true' : undefined}
         >
@@ -113,7 +113,7 @@
           </header>
           <div class="svadmin-b2b-kanban__cards flex flex-col gap-2">
             {#each laneItems as item (item.id)}
-              <div class="svadmin-b2b-kanban__card flex flex-col gap-1.5 rounded-[2px] border border-border bg-card p-2 forced-colors:border-[CanvasText]" data-kanban-card={item.id}>
+              <div class="svadmin-b2b-kanban__card flex flex-col gap-1.5 rounded-[2px] border border-border bg-[var(--svadmin-kanban-board-card-bg,var(--card))] p-2 forced-colors:border-[CanvasText]" data-kanban-card={item.id}>
                 <button
                   type="button"
                   class="svadmin-b2b-kanban__card-trigger flex cursor-pointer flex-col items-start gap-1 border-0 bg-transparent p-0 text-start text-inherit"

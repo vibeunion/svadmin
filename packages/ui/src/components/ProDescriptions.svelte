@@ -447,7 +447,7 @@
     <ProSkeleton type="descriptions" />
   {:else if effectiveItems && effectiveItems.length > 0}
     <div
-      class={cn('overflow-hidden rounded-[4px]', bordered && 'border border-border bg-card')}
+      class={cn('overflow-hidden rounded-[4px]', bordered && 'border border-[var(--svadmin-descriptions-border-color,var(--border))] bg-card [&_[data-slot=descriptions-label]]:bg-[var(--svadmin-descriptions-header-bg,color-mix(in_oklch,var(--muted)_40%,transparent))] [&_[data-slot=descriptions-label]]:border-[var(--svadmin-descriptions-border-color,var(--border))]')}
       data-slot={bordered ? 'descriptions-bordered' : undefined}
     >
     <div

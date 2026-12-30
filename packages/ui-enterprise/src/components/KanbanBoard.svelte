@@ -308,7 +308,7 @@
     <div
       role="region"
       aria-label={col.title}
-      class="svadmin-kanban__column flex max-h-[80vh] w-72 shrink-0 flex-col rounded-[var(--radius)] border border-border bg-muted shadow-none"
+      class="svadmin-kanban__column flex max-h-[80vh] w-72 min-w-[var(--svadmin-kanban-board-lane-width,18rem)] shrink-0 flex-col rounded-[var(--radius)] border border-border bg-[var(--svadmin-kanban-board-lane-bg,var(--svadmin-fill-1,var(--muted)))] shadow-none"
       ondragover={handleDragOver}
       ondrop={(event) => { event.preventDefault(); handleDrop(col.id); }}
     >
@@ -365,7 +365,7 @@
             aria-busy={busy && movingCardId === card.id}
             draggable={canDragCard(card)}
             class={cn(
-              'svadmin-kanban__card group relative flex cursor-grab flex-col gap-2 rounded-[var(--radius)] border border-border bg-card p-3 text-start shadow-none transition-all hover:border-primary active:cursor-grabbing',
+              'svadmin-kanban__card group relative flex cursor-grab flex-col gap-2 rounded-[var(--radius)] border border-border bg-[var(--svadmin-kanban-board-card-bg,var(--card))] p-3 text-start shadow-none transition-all hover:border-primary active:cursor-grabbing',
               draggedCardId === card.id ? 'opacity-40 ring-2 ring-primary/40' : ''
             )}
             ondragstart={(e) => handleDragStart(e, card.id)}

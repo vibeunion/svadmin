@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { svadminComponentTokenClasses } from '../recipes.js';
   import { untrack, type Snippet } from 'svelte';
   import { Loader2 } from '@lucide/svelte';
   import { cn } from '../utils.js';
@@ -122,11 +123,13 @@
   onclick={handleClick}
   onkeydown={handleKeyDown}
   data-svadmin-component="CheckCard"
+  data-checked={isChecked ? 'true' : 'false'}
   data-value={value !== undefined ? String(value) : undefined}
   data-size={effectiveSize}
   data-bordered={bordered ? 'true' : 'false'}
   class={cn(
     anatomy.classes.root,
+    svadminComponentTokenClasses.checkCard,
     'svadmin-check-card relative flex flex-col justify-between transition-all select-none cursor-pointer rounded-[4px] bg-card text-card-foreground',
     bordered ? 'border' : 'border border-transparent',
     effectiveSize === 'small'

@@ -31,6 +31,7 @@ function readStylesBundle(): string {
     readFileSync(join(stylesDir, 'component-tokens.css'), 'utf8'),
     readResolvedCssFile(join(stylesDir, 'anatomy.css')),
     readFileSync(join(stylesDir, '..', 'recipes.ts'), 'utf8'),
+    readFileSync(join(stylesDir, '..', 'component-token-classes.ts'), 'utf8'),
     readFileSync(join(stylesDir, '..', '..', '..', 'ui-enterprise', 'styles', 'enterprise-components.css'), 'utf8'),
   ].join('\n');
 }
@@ -109,6 +110,7 @@ describe('visual parity, component tokens, illustrations, and Form useWatch', ()
   it('verifies every registered Component Token CSS variable is genuinely consumed in stylesheets', () => {
     const css = readStylesBundle();
     const componentTokensCss = readFileSync(join(stylesDir, 'component-tokens.css'), 'utf8');
+    const componentTokenClassesTs = readFileSync(join(stylesDir, '..', 'component-token-classes.ts'), 'utf8');
     const groups = new Set(COMPONENT_TOKEN_REGISTRY.map((spec) => spec.component));
     const newlyAddedGroups = new Set([
       'Alert',
@@ -146,7 +148,7 @@ describe('visual parity, component tokens, illustrations, and Form useWatch', ()
       expect(normalizeComponentTokenVar(spec.component, spec.token)).toBe(spec.cssVar);
       expect(css).toContain(`var(${spec.cssVar}`);
       if (newlyAddedGroups.has(spec.component)) {
-        expect(componentTokensCss).toContain(`var(${spec.cssVar}`);
+        expect(componentTokenClassesTs).toContain(`var(${spec.cssVar}`);
       }
     }
     expect(readFileSync(join(currentDir, 'SidebarItem.svelte'), 'utf8')).toContain(

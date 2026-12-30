@@ -11,7 +11,7 @@
   aria-disabled="true"
   aria-current="page"
   data-slot="breadcrumb-page"
-  class={cn("svadmin-breadcrumb-page font-medium text-foreground", className)}
+  class={cn("text-[var(--svadmin-breadcrumb-last-item-color,var(--foreground))] svadmin-breadcrumb-page font-medium text-foreground", className)}
   {...restProps}
 >
   {@render children?.()}

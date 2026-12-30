@@ -534,7 +534,7 @@
                 </div>
 
                 {#if task.milestone}
-                  <span data-gantt-milestone style={`position: absolute; left: ${leftPct}%; width: 16px; height: 16px;`}>
+                  <span data-gantt-milestone class="text-[var(--svadmin-gantt-chart-milestone-color,var(--warning))]" style={`position: absolute; left: ${leftPct}%; width: 16px; height: 16px;`}>
                     <Diamond aria-hidden="true" size={16} />
                   </span>
                 {:else}

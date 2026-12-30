@@ -323,7 +323,7 @@
     </div>
   {/if}
   {#if bordered}
-    <div class={cn("overflow-hidden rounded-[4px] border border-border bg-card text-foreground", anatomy.classes.table)} style={anatomy.styles.table} data-slot="description-list-bordered">
+    <div class={cn("overflow-hidden rounded-[4px] border border-[var(--svadmin-descriptions-border-color,var(--border))] bg-card text-foreground [&_dt]:bg-[var(--svadmin-descriptions-header-bg,color-mix(in_oklch,var(--muted)_40%,transparent))] [&_dt]:border-[var(--svadmin-descriptions-border-color,var(--border))]", anatomy.classes.table)} style={anatomy.styles.table} data-slot="description-list-bordered">
       <dl
         class="grid divide-y divide-border/60 sm:divide-y-0"
         style={`grid-template-columns: repeat(${resolvedColumns}, minmax(0, 1fr));`}

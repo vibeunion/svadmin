@@ -653,3 +653,23 @@ export {
   type AiMcpResourceTemplateAnnotationVerdict,
   type AiMcpResourceTemplateThreatVector,
 } from './components/AiMcpResourceTemplateAnnotationCompletionGuardCard.svelte';
+export {
+  default as AiMcpSep2577DeprecationSamplingContextA2uiMetaGuardCard,
+  A2UI_META_UI_EXTENSION_KEY,
+  MCP_SAMPLING_TOOL_BALANCE_INVALID_PARAMS_ERROR,
+  MCP_SAMPLING_USER_REJECTED_ERROR,
+  MCP_STATELESS_HTTP_METHOD_NOT_ALLOWED_STATUS,
+  MCP_STATELESS_ORIGIN_FORBIDDEN_STATUS,
+  SEP2577_SUNSET_DEADLINE_ISO,
+  computeAiMcpSep2577DeprecationSamplingA2uiGuardSummary,
+  hasSep2596SamplingContextOrToolBalanceViolation,
+  hasStateless20260728TransportOrA2uiEnvelopeViolation,
+  isSep2577DeprecatedPushCapabilityWatch,
+  type AiMcpSep2577DeprecationSamplingA2uiAuditEntry,
+  type AiMcpSep2577DeprecationSamplingA2uiClasses,
+  type AiMcpSep2577DeprecationSamplingA2uiGuardSummary,
+  type AiMcpSep2577DeprecationSamplingA2uiPosture,
+  type AiMcpSep2577DeprecationSamplingContextA2uiMetaGuardCardProps,
+  type AiMcpSep2577SamplingA2uiVerdict,
+  type AiMcpSep2577ThreatVector,
+} from './components/AiMcpSep2577DeprecationSamplingContextA2uiMetaGuardCard.svelte';

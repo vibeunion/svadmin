@@ -16,13 +16,15 @@ assert.ok(
 
 writeFileSync(componentPath, component.replace(placeholder, declaration), 'utf8');
 
-// Normalize `@source "./recipes.ts"` to `@source "./recipes.js"` in `dist/tailwind.css`.
+// Normalize `@source "./recipes.ts"` and token-class sources to emitted JS in `dist/tailwind.css`.
 const distTailwindPath = fileURLToPath(new URL('../dist/tailwind.css', import.meta.url));
 if (existsSync(distTailwindPath)) {
   const tailwindCss = readFileSync(distTailwindPath, 'utf8');
   writeFileSync(
     distTailwindPath,
-    tailwindCss.replace('@source "./recipes.ts";', '@source "./recipes.js";'),
+    tailwindCss
+      .replace('@source "./recipes.ts";', '@source "./recipes.js";')
+      .replace('@source "./component-token-classes.ts";', '@source "./component-token-classes.js";'),
     'utf8',
   );
 }

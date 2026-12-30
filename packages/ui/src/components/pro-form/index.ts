@@ -190,3 +190,6 @@ export { default as ProFormArgoRolloutsCanaryAnalysisGatePolicy, type ProFormArg
 export { default as ProFormEnvoyGatewayBackendTrafficSecurityPolicy, type ProFormEnvoyGatewayBackendTrafficSecurityPolicyProps } from './ProFormEnvoyGatewayBackendTrafficSecurityPolicy.svelte';
 export { default as ProFormPolarisIcebergRestVendedCredentialPolicy, type ProFormPolarisIcebergRestVendedCredentialPolicyProps } from './ProFormPolarisIcebergRestVendedCredentialPolicy.svelte';
 export { default as ProFormPyroscopeEbpfContinuousProfilingPolicy, type ProFormPyroscopeEbpfContinuousProfilingPolicyProps } from './ProFormPyroscopeEbpfContinuousProfilingPolicy.svelte';
+export { default as ProFormKueueMultiKueueTopologyAwareAdmissionPolicy, type ProFormKueueMultiKueueTopologyAwareAdmissionPolicyProps } from './ProFormKueueMultiKueueTopologyAwareAdmissionPolicy.svelte';
+export { default as ProFormPaimonDeletionVectorLookupChangelogPolicy, type ProFormPaimonDeletionVectorLookupChangelogPolicyProps } from './ProFormPaimonDeletionVectorLookupChangelogPolicy.svelte';
+export { default as ProFormCiliumWireguardStrictModeDnsProxyPolicy, type ProFormCiliumWireguardStrictModeDnsProxyPolicyProps } from './ProFormCiliumWireguardStrictModeDnsProxyPolicy.svelte';

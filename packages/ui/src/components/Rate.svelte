@@ -238,7 +238,7 @@
 </script>
 
 <div
-  class={cn('svadmin-rate inline-flex items-center gap-0.5', slotMap.classes.root, className)}
+  class={cn('svadmin-rate inline-flex items-center gap-[var(--svadmin-rate-star-gap,2px)] not-data-[size=mini]:not-data-[size=small]:not-data-[size=large]:[&_button]:min-w-[var(--svadmin-rate-star-size,32px)] not-data-[size=mini]:not-data-[size=small]:not-data-[size=large]:[&_button]:min-h-[var(--svadmin-rate-star-size,32px)]', slotMap.classes.root, className)}
   style={slotMap.styles.root}
   role="radiogroup"
   tabindex={-1}
@@ -292,7 +292,7 @@
               : 'cursor-pointer hover:scale-110',
           isFilled || isHalf
             ? cn('svadmin-rate__button--filled', !disabled && activeColorClass)
-            : 'text-[var(--svadmin-fill-3,var(--muted-foreground))]',
+            : 'text-[var(--svadmin-rate-star-bg,var(--muted-foreground))]',
           isHalf && 'svadmin-rate__button--half',
           slotMap.classes.item,
         )}
@@ -324,14 +324,14 @@
               >
                 {#if typeof character === 'string'}{character}{:else}{@render character({ index, value: rating })}{/if}
               </span>
-              <span class="svadmin-rate__character text-[var(--svadmin-fill-3,var(--muted-foreground))]">
+              <span class="svadmin-rate__character text-[var(--svadmin-rate-star-bg,var(--muted-foreground))]">
                 {#if typeof character === 'string'}{character}{:else}{@render character({ index, value: rating })}{/if}
               </span>
             {:else}
               <span
                 class={cn(
                   'svadmin-rate__character',
-                  isFilled ? activeColorClass : 'text-[var(--svadmin-fill-3,var(--muted-foreground))]',
+                  isFilled ? activeColorClass : 'text-[var(--svadmin-rate-star-bg,var(--muted-foreground))]',
                 )}
               >
                 {#if typeof character === 'string'}{character}{:else}{@render character({ index, value: rating })}{/if}
@@ -352,7 +352,7 @@
             <Star
               fill="none"
               size={starIconSize}
-              class="text-[var(--svadmin-fill-3,var(--muted-foreground))]"
+              class="text-[var(--svadmin-rate-star-bg,var(--muted-foreground))]"
               aria-hidden="true"
             />
           {:else}

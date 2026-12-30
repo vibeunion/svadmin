@@ -106,7 +106,7 @@ describe('Remaining visual style contract', () => {
     expect(recipesSrc).toContain('min-h-[var(--svadmin-control-h-mini)] px-[11px]');
     expect(recipesSrc).toContain('min-h-[var(--svadmin-control-h-lg)] px-[19px]');
     expect(recipesSrc).toContain('font-normal');
-    expect(css).toContain('background: var(--primary-5, var(--primary));');
+    expect(recipesSrc).toContain('hover:bg-[var(--primary-5,var(--primary))]');
     expect(css).not.toContain('color-mix(in oklch, var(--primary) 80%');
     expect(recipesSrc).toContain('bg-[var(--primary-light-1)]');
     expect(recipesSrc).toContain('px-[15px] py-2');

@@ -3,6 +3,7 @@
   import { ChevronDown, RotateCcw, Search } from '@lucide/svelte';
   import { useTranslation } from '@svadmin/core/i18n';
   import { Button } from './ui/button/index.js';
+  import { svadminComponentTokenClasses } from '../recipes.js';
   import { hasComponentConfig, useComponentConfig } from './component-config.js';
   import { componentText, resolveComponentLocale } from './component-messages.js';
   import { provideFormValuesContext } from './form-values-context.js';
@@ -620,6 +621,7 @@
     'svadmin-query-filter group/qf relative rounded-[4px] border border-border bg-card p-4 text-card-foreground transition-all duration-200 data-[layout=horizontal]:data-[label-width]:[&_.svadmin-pro-field>label]:w-[var(--svadmin-qf-label-width)] data-[layout=horizontal]:data-[label-width]:[&_.svadmin-pro-field>label]:shrink-0 data-[layout=horizontal]:data-[label-width]:[&_.svadmin-auto-table__filter-item>label]:w-[var(--svadmin-qf-label-width)] data-[layout=horizontal]:data-[label-width]:[&_.svadmin-auto-table__filter-item>label]:shrink-0',
     split && 'svadmin-query-filter--split',
     actionsLayout === 'vertical-split' && 'svadmin-query-filter--vertical-split',
+    svadminComponentTokenClasses.proTableFilterBar,
     slotMap.classes.root,
     className
   )}

@@ -159,7 +159,7 @@
   {/if}
   <p
     class={cn(
-      'svadmin-statistic__value m-0 flex items-baseline gap-1 text-[26px] leading-[1.35] font-medium tabular-nums text-[var(--svadmin-statistic-value-color,var(--foreground))]',
+      'svadmin-statistic__value m-0 flex items-baseline gap-1 text-[length:var(--svadmin-statistic-value-font-size,1.625rem)] leading-[1.35] font-medium tabular-nums text-[var(--svadmin-statistic-value-color,var(--foreground))]',
       slotMap.classes.value,
     )}
     style={slotMap.styles.value}

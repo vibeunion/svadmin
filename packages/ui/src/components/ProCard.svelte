@@ -508,6 +508,7 @@
         headerBordered && !isCollapsed && 'border-b border-border/60',
         size === 'small' ? 'px-3 py-2' : 'px-4 py-3',
         collapsible && 'cursor-pointer select-none hover:bg-muted/40',
+        'bg-[var(--svadmin-pro-card-header-bg,transparent)]',
         anatomy.classes.header,
         headerClass
       )}
