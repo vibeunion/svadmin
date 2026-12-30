@@ -163,7 +163,7 @@ const expectations: PackageExpectation[] = [
       },
       {
         path: 'dist/styles/anatomy/shell-and-panels.css',
-        includes: ['@layer components', '@keyframes svadmin-skeleton-pulse'],
+        includes: ['@layer components', 'svadmin-page-header__title'],
         excludes: ['@theme', '@source', '@apply', '@import "tailwindcss"', 'dist/components.css'],
       },
     ],
