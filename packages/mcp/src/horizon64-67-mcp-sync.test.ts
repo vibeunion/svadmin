@@ -86,5 +86,9 @@ describe('Horizon-64..67 MCP design-system catalog synchronization', () => {
     expect(searchCatalog('PaimonDeletionVectorLookupCacheCard').components.some((c) => c.name === 'KueuePaimonCiliumOteltailWidgets')).toBe(true);
     expect(searchCatalog('@TukeyBiweightLocationValue').components.some((c) => c.name === 'OpenUIKueuePaimonCiliumOteltailStdlib')).toBe(true);
     expect(searchCatalog('AiMcpSep2577DeprecationSamplingContextA2uiMetaGuardCard').components.some((c) => c.name === 'AiMcpSep2577DeprecationSamplingContextA2uiMetaGuardCard')).toBe(true);
+    expect(searchCatalog('ProFormFluxOciVerifyDriftRemediationPolicy').components.some((c) => c.name === 'FluxLancedbValkeyAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('LancedbV2FragmentCompactionRetentionCard').components.some((c) => c.name === 'FluxLancedbValkeyFlinkforstWidgets')).toBe(true);
+    expect(searchCatalog('@HuberOneStepLocationValue').components.some((c) => c.name === 'OpenUIFluxLancedbValkeyFlinkforstStdlib')).toBe(true);
+    expect(searchCatalog('AiMcpStructuredOutputDivergenceTasks2026GuardCard').components.some((c) => c.name === 'AiMcpStructuredOutputDivergenceTasks2026GuardCard')).toBe(true);
   });
 });
