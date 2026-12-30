@@ -598,3 +598,20 @@ export {
   type AiMcpDpopProofIssuerMixupMrtrGuardSummaryInput,
   type AiMcpDpopProofIssuerMixupMrtrPosture,
 } from './components/AiMcpDpopProofIssuerMixupMrtrGuardCard.svelte';
+export {
+  SEP2663_MIN_TASK_ID_ENTROPY_BITS,
+  SEP990_ID_JAG_TOKEN_TYPE,
+  SEP991_MAX_CIMD_CACHE_TTL_SECONDS,
+  default as AiMcpEnterpriseIdJagCimdTasks2663GuardCard,
+  computeAiMcpEnterpriseIdJagCimdTasks2663GuardSummary,
+  hasSep990IdJagOrSep991CimdViolation,
+  isUnsafeSep2663TasksExtensionEntry,
+  type AiMcpEnterpriseIdJagCimdTasks2663GuardCardProps,
+  type AiMcpEnterpriseIdJagCimdTasks2663GuardSlot,
+  type AiMcpEnterpriseIdJagCimdTasks2663GuardSummary,
+  type AiMcpEnterpriseIdJagCimdTasks2663GuardSummaryInput,
+  type AiMcpEnterpriseIdJagCimdTasks2663Posture,
+  type AiMcpIdJagCimdTasksAuditEntry,
+  type AiMcpIdJagCimdTasksEntryVerdict,
+  type AiMcpIdJagCimdTasksThreatVector,
+} from './components/AiMcpEnterpriseIdJagCimdTasks2663GuardCard.svelte';

@@ -101,7 +101,7 @@
 >{resolvedSkipLabel}</a>
 
 <div
-  class={cn('svadmin-app-shell max-sm:[--svadmin-shell-gutter:var(--svadmin-space-4)] grid grid-rows-[auto_minmax(0,1fr)_auto] grid-cols-[minmax(0,1fr)] bg-background text-foreground text-sv-body leading-sv-body data-[sidebar=true]:grid-cols-[var(--svadmin-shell-sidebar-w)_minmax(0,1fr)] data-[sidebar=true]:[grid-template-areas:"topbar_topbar"_"sidebar_main"_"sidebar_footer"] max-lg:data-[sidebar=true]:grid-cols-[minmax(0,1fr)] max-lg:data-[sidebar=true]:[grid-template-areas:"topbar"_"main"_"footer"] data-[scroll-owner=main]:h-dvh data-[scroll-owner=main]:overflow-hidden data-[width=narrow]:[--svadmin-shell-max:48rem] data-[width=wide]:[--svadmin-shell-max:92rem] data-[width=full]:[--svadmin-shell-max:none] data-[collapsed=true]:[--svadmin-shell-sidebar-w:var(--svadmin-shell-sidebar-w-collapsed)]', slotMap.classes.root, className)}
+  class={cn('svadmin-app-shell min-h-screen min-h-dvh max-sm:[--svadmin-shell-gutter:var(--svadmin-space-4)] grid grid-rows-[auto_minmax(0,1fr)_auto] grid-cols-[minmax(0,1fr)] bg-background text-foreground text-sv-body leading-sv-body data-[sidebar=true]:grid-cols-[var(--svadmin-shell-sidebar-w)_minmax(0,1fr)] data-[sidebar=true]:[grid-template-areas:"topbar_topbar"_"sidebar_main"_"sidebar_footer"] max-lg:data-[sidebar=true]:grid-cols-[minmax(0,1fr)] max-lg:data-[sidebar=true]:[grid-template-areas:"topbar"_"main"_"footer"] data-[scroll-owner=main]:h-dvh data-[scroll-owner=main]:overflow-hidden data-[width=narrow]:[--svadmin-shell-max:48rem] data-[width=wide]:[--svadmin-shell-max:92rem] data-[width=full]:[--svadmin-shell-max:none] data-[collapsed=true]:[--svadmin-shell-sidebar-w:var(--svadmin-shell-sidebar-w-collapsed)]', slotMap.classes.root, className)}
   style={slotMap.styles.root}
   data-sidebar={sidebar ? 'true' : undefined}
   data-aside={aside ? 'true' : undefined}
@@ -178,7 +178,7 @@
     style={slotMap.styles.main}
     tabindex="-1"
   >
-    <div class="svadmin-app-shell__body mx-auto grid w-full min-w-0 max-w-[var(--svadmin-shell-max)] grid-cols-[minmax(0,1fr)] items-start gap-[var(--svadmin-section-gap)] pt-[var(--svadmin-shell-gutter)] pb-[max(var(--svadmin-shell-gutter),env(safe-area-inset-bottom,0px))] ps-[max(var(--svadmin-shell-gutter),env(safe-area-inset-left,0px))] pe-[max(var(--svadmin-shell-gutter),env(safe-area-inset-right,0px))] lg:in-data-[aside=true]:grid-cols-[minmax(0,1fr)_minmax(0,var(--svadmin-shell-aside-w))]" data-slot="app-shell-body">
+    <div class="svadmin-app-shell__body max-sm:has-[>.svadmin-app-shell__content>[data-svadmin-component=PageContainer]]:p-0 max-sm:has-[>.svadmin-app-shell__content>[data-svadmin-component=PageContainer]]:pb-[env(safe-area-inset-bottom,0px)] mx-auto grid w-full min-w-0 max-w-[var(--svadmin-shell-max)] grid-cols-[minmax(0,1fr)] items-start gap-[var(--svadmin-section-gap)] pt-[var(--svadmin-shell-gutter)] pb-[max(var(--svadmin-shell-gutter),env(safe-area-inset-bottom,0px))] ps-[max(var(--svadmin-shell-gutter),env(safe-area-inset-left,0px))] pe-[max(var(--svadmin-shell-gutter),env(safe-area-inset-right,0px))] lg:in-data-[aside=true]:grid-cols-[minmax(0,1fr)_minmax(0,var(--svadmin-shell-aside-w))]" data-slot="app-shell-body">
       <div class="svadmin-app-shell__content grid min-w-0 gap-[var(--svadmin-section-gap)]" data-slot="app-shell-content">
         {@render children()}
       </div>

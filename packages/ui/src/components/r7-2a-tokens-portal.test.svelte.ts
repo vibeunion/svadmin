@@ -96,14 +96,16 @@ describe('R7-2A: Styles, Tokens, ConfigProvider, PopupPortal & Primitives', () =
     expect(recipeSrc).toContain('focus-within:data-[input-state=warning]:border-[var(--warning)]');
     expect(recipeSrc).toContain('data-[input-state=error]:border-transparent');
     const primitivesCss = readUiFile('styles/anatomy.css');
-    expect(primitivesCss).toMatch(/margin-inline-start:\s*0;\s*margin-inline-end:\s*0;/u);
+    expect(primitivesCss).toMatch(
+      /(?:margin-inline-start:\s*0;\s*margin-inline-end:\s*0|margin-inline:\s*0)/u,
+    );
     expect(primitivesCss).toContain('margin-inline-start: 252px;');
     expect(readUiFile('components/BackTop.svelte')).toContain('z-[var(--svadmin-z-index-base,30)]');
 
     expect(recipeSrc).toContain('data-[variant=outlined]:border-border');
     expect(recipeSrc).toContain('data-[variant=outlined]:bg-card');
     expect(recipeSrc).toContain('data-[variant=outlined]:aria-invalid:border-destructive');
-    const legacyCss = readUiFile('styles/anatomy.css');
+    const legacyCss = `${readUiFile('styles/base.css')}\n${readUiFile('styles/anatomy.css')}`;
     expect(recipeSrc).toContain('var(--warning-light-1)');
     expect(recipeSrc).toContain('data-[status=warning]:focus-visible:border-[var(--warning)]');
     expect(legacyCss).toContain('[data-svadmin-split-rail]');

@@ -181,3 +181,6 @@ export { default as ProFormNatsJetstreamRaftMirrorAckPolicy, type ProFormNatsJet
 export { default as ProFormClickhouseMergetreeTieredTtlZeroCopyPolicy, type ProFormClickhouseMergetreeTieredTtlZeroCopyPolicyProps } from './ProFormClickhouseMergetreeTieredTtlZeroCopyPolicy.svelte';
 export { default as ProFormCiliumGatewayMtlsExtAuthzPolicy, type ProFormCiliumGatewayMtlsExtAuthzPolicyProps } from './ProFormCiliumGatewayMtlsExtAuthzPolicy.svelte';
 export { default as ProFormKueueClusterQueueGpuCohortPreemptionPolicy, type ProFormKueueClusterQueueGpuCohortPreemptionPolicyProps } from './ProFormKueueClusterQueueGpuCohortPreemptionPolicy.svelte';
+export { default as ProFormGatewayApiInferencePoolEppKvPolicy, type ProFormGatewayApiInferencePoolEppKvPolicyProps } from './ProFormGatewayApiInferencePoolEppKvPolicy.svelte';
+export { default as ProFormKuberayServeAutoscalingGcsFtPolicy, type ProFormKuberayServeAutoscalingGcsFtPolicyProps } from './ProFormKuberayServeAutoscalingGcsFtPolicy.svelte';
+export { default as ProFormDragonflyP2pOciModelPreheatPolicy, type ProFormDragonflyP2pOciModelPreheatPolicyProps } from './ProFormDragonflyP2pOciModelPreheatPolicy.svelte';

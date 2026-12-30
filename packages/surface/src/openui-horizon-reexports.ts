@@ -125,3 +125,5 @@ export * from './kserve-risingwave-neon-juicefs-definitions.js';
 export * from './openui-kserve-risingwave-neon-juicefs-stdlib.js';
 export * from './kueue-lmcache-turbopuffer-feast-definitions.js';
 export * from './openui-kueue-lmcache-turbopuffer-feast-stdlib.js';
+export * from './inferencepool-kuberay-temporalnexus-icebergv3-definitions.js';
+export * from './openui-inferencepool-kuberay-temporalnexus-icebergv3-stdlib.js';

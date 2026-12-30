@@ -64,10 +64,14 @@ test('desktop, mobile and RTL offsets retain exact breakpoint and direction cove
   expect(() => assertExampleLayoutCss(css.replaceAll('(min-width: 768px)', '(min-width: 769px)'))).toThrow('desktop');
   expect(() => assertExampleLayoutCss(css.replaceAll('(max-width: 767px)', '(max-width: 766px)'))).toThrow('mobile');
   expect(() =>
-    assertExampleLayoutCss(css.replaceAll(/margin-inline-end:\s*0;/gu, 'margin-inline-end: 70px;')),
+    assertExampleLayoutCss(
+      css.replaceAll(/margin-inline:\s*0;/gu, 'margin-inline-start: 0; margin-inline-end: 70px;'),
+    ),
   ).toThrow('mobile margin-inline-end');
   expect(() =>
-    assertExampleLayoutCss(css.replaceAll(/margin-inline-start:\s*0;/gu, 'margin-inline-start: 70px;')),
+    assertExampleLayoutCss(
+      css.replaceAll(/margin-inline:\s*0;/gu, 'margin-inline-start: 70px; margin-inline-end: 0;'),
+    ),
   ).toThrow('mobile margin-inline-start');
   expect(() =>
     assertExampleLayoutCss(css.replaceAll(/margin-inline-end:\s*0;/gu, 'margin-inline-end: 70px;')),

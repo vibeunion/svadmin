@@ -326,7 +326,7 @@ describe('R4-1A P0 component visual fixes & ConfigProvider wiring', () => {
 describe('R5-2A design-token alignment & base component refinements', () => {
   it('aligns dark neutral border scale, warning foreground, light bg-3, dark menu tokens, and clean-flat overrides', () => {
     const baseCss = readStyle('base.css');
-    const legacyCss = readStyle('anatomy.css');
+    const legacyCss = `${baseCss}\n${readStyle('anatomy.css')}`;
 
     expect(baseCss).toContain('--warning-foreground: #FFFFFF;');
     expect(baseCss).toContain('--warning-subtle: var(--color-orange-1);');

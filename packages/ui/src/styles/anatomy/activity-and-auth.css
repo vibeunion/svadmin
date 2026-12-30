@@ -1,3 +1,3 @@
 @layer components{.layout-clean-flat[data-theme="default"] [data-svadmin-metric-card]{box-shadow:var(--svadmin-surface-shadow)}@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.layout-clean-flat[data-theme="default"] .svadmin-button:hover:not(:active){transform: none;}}.layout-clean-flat[data-theme="default"] [data-svadmin-table-head] [data-slot="table-head"] {
   background: var(--muted);
-  font-weight: 500;}.layout-clean-flat[data-theme="default"] .svadmin-dropdown-item{min-height: 2.25rem;}[data-slot="tabs-list"][data-variant="line"] [data-slot="tabs-trigger"][data-state="active"]::after{opacity:1}}
+  font-weight: 500;}.svadmin-dropdown-item{min-height: 2.25rem;}[data-slot="tabs-list"][data-variant="line"] [data-slot="tabs-trigger"][data-state="active"]::after{opacity:1}}

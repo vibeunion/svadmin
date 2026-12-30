@@ -187,6 +187,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'lmcache-disaggregated-kv-offload-transfer-card',
   'turbopuffer-object-storage-ann-cache-temperature-card',
   'feast-online-feature-store-freshness-drift-card',
+  'gateway-inferencepool-epp-kv-routing-card',
+  'kuberay-serve-gcs-autoscaling-health-card',
+  'temporal-sticky-cache-nexus-backlog-card',
+  'iceberg-v3-deletion-vector-manifest-health-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -412,6 +416,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'lmcache-disaggregated-kv-offload-transfer-card',
   'turbopuffer-object-storage-ann-cache-temperature-card',
   'feast-online-feature-store-freshness-drift-card',
+  'gateway-inferencepool-epp-kv-routing-card',
+  'kuberay-serve-gcs-autoscaling-health-card',
+  'temporal-sticky-cache-nexus-backlog-card',
+  'iceberg-v3-deletion-vector-manifest-health-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

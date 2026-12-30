@@ -70,5 +70,9 @@ describe('Horizon-64..67 MCP design-system catalog synchronization', () => {
     expect(searchCatalog('KueueClusterqueueGpuCohortPreemptionCard').components.some((c) => c.name === 'KueueLmcacheTurbopufferFeastWidgets')).toBe(true);
     expect(searchCatalog('@TheilSenSlopeEstimatorValue').components.some((c) => c.name === 'OpenUIKueueLmcacheTurbopufferFeastStdlib')).toBe(true);
     expect(searchCatalog('AiMcpDpopProofIssuerMixupMrtrGuardCard').components.some((c) => c.name === 'AiMcpDpopProofIssuerMixupMrtrGuardCard')).toBe(true);
+    expect(searchCatalog('ProFormGatewayApiInferencePoolEppKvPolicy').components.some((c) => c.name === 'GatewayInferencePoolKuberayDragonflyAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('GatewayInferencepoolEppKvRoutingCard').components.some((c) => c.name === 'InferencepoolKuberayTemporalnexusIcebergv3Widgets')).toBe(true);
+    expect(searchCatalog('@SiegelRepeatedMedianSlopeValue').components.some((c) => c.name === 'OpenUIInferencepoolKuberayTemporalnexusIcebergv3Stdlib')).toBe(true);
+    expect(searchCatalog('AiMcpEnterpriseIdJagCimdTasks2663GuardCard').components.some((c) => c.name === 'AiMcpEnterpriseIdJagCimdTasks2663GuardCard')).toBe(true);
   });
 });

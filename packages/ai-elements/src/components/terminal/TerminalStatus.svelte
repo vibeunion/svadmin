@@ -28,7 +28,7 @@
       {@render children()}
     {:else}
       <span
-        class="svadmin-ai-terminal-part__pulse size-1.5 rounded-full bg-primary [animation:svadmin-ai-terminal-pulse_1s_ease-in-out_infinite] motion-reduce:animate-none"
+        class="svadmin-ai-terminal-part__pulse size-1.5 rounded-full bg-primary animate-sv-ai-terminal-pulse motion-reduce:animate-none"
         aria-hidden="true"
       ></span>Running
     {/if}
