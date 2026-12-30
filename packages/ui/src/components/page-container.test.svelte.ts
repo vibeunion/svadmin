@@ -98,7 +98,7 @@ describe('PageContainer', () => {
     expect(firstTab.className).toContain('whitespace-nowrap');
 
     const main = container.querySelector('main');
-    expect(main?.className).toContain('p-3');
+    expect(main?.className).toContain('p-[var(--svadmin-page-container-content-padding,1.25rem)]');
     expect(main?.className).toContain('sm:p-6');
   });
 });
