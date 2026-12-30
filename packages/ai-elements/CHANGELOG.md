@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.41.0](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.40.0...ai-elements-v0.41.0) (2026-12-30)
+
+
+### 🚀 Features
+
+* **horizon-82:** retire 14.9KB custom CSS and add Envoy/Polaris/Pyroscope ProForm ([#1131](https://github.com/vibeunion/svadmin/issues/1131)) ([55c532a](https://github.com/vibeunion/svadmin/commit/55c532a3179f6fd4bfc1c1e298d4e0fa95614bbb))
+
 ## [0.40.0](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.39.0...ai-elements-v0.40.0) (2026-12-30)
 
 

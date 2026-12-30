@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.49.0](https://github.com/vibeunion/svadmin/compare/surface-v0.48.0...surface-v0.49.0) (2026-12-30)
+
+
+### 🚀 Features
+
+* **horizon-82:** retire 14.9KB custom CSS and add Envoy/Polaris/Pyroscope ProForm ([#1131](https://github.com/vibeunion/svadmin/issues/1131)) ([55c532a](https://github.com/vibeunion/svadmin/commit/55c532a3179f6fd4bfc1c1e298d4e0fa95614bbb))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/ui bumped from >=0.127.0 <0.173.0 to >=0.127.0 <0.174.0
+
 ## [0.48.0](https://github.com/vibeunion/svadmin/compare/surface-v0.47.0...surface-v0.48.0) (2026-12-30)
 
 
