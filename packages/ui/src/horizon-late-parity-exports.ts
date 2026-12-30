@@ -168,7 +168,6 @@ export {
   DEFAULT_WIREGUARD_PEER_ENDPOINT_PRESETS,
   default as WireGuardPeerEndpointInput,
   inspectWireGuardPeerEndpointSpec,
-  type WireGuardPeerEndpointInputProps,
   type WireGuardPeerInspectResult,
   type WireGuardPeerPosture,
   type WireGuardPeerPresetOption,
@@ -746,3 +745,4 @@ export * from './horizon-v77-parity-exports.js';
 export * from './horizon-v78-parity-exports.js';
 export * from './horizon-v79-parity-exports.js';
 export * from './horizon-v80-parity-exports.js';
+export * from './horizon-v81-parity-exports.js';
