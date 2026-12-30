@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.15.0](https://github.com/vibeunion/svadmin/compare/editor-v0.14.0...editor-v0.15.0) (2026-12-30)
+
+
+### 🚀 Features
+
+* **horizon-78,horizon-79:** all-7 CSS sub-6.9 KB, ProForm parity and OpenUI/MCP guards ([#1125](https://github.com/vibeunion/svadmin/issues/1125)) ([24865a1](https://github.com/vibeunion/svadmin/commit/24865a197d59deb21d53bdba9eaff35a22d0d07f))
+* **horizon-81:** all-7 CSS sub-5.6 KB, K8s DRA/Dynamo/Argo Rollouts ProForm and OpenUI/MCP firewall ([#1128](https://github.com/vibeunion/svadmin/issues/1128)) ([2266f3c](https://github.com/vibeunion/svadmin/commit/2266f3ce52e940dda3fb67adecc0586803650228))
+
 ## [0.14.0](https://github.com/vibeunion/svadmin/compare/editor-v0.13.1...editor-v0.14.0) (2026-12-29)
 
 
