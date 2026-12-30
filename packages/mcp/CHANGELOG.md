@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.29.0](https://github.com/vibeunion/svadmin/compare/mcp-v0.28.0...mcp-v0.29.0) (2026-12-30)
+
+
+### 🚀 Features
+
+* **devtools,mcp:** semantic writeback review and escape-hatch diff ([#1126](https://github.com/vibeunion/svadmin/issues/1126)) ([59ecbfc](https://github.com/vibeunion/svadmin/commit/59ecbfc9e052617451df7db7fcf3553d093c8d74))
+* **horizon-78,horizon-79:** all-7 CSS sub-6.9 KB, ProForm parity and OpenUI/MCP guards ([#1125](https://github.com/vibeunion/svadmin/issues/1125)) ([24865a1](https://github.com/vibeunion/svadmin/commit/24865a197d59deb21d53bdba9eaff35a22d0d07f))
+* **horizon-80:** all-7 CSS sub-6.0 KB, Gateway/KubeRay/Dragonfly ProForm and OpenUI/MCP firewall ([#1130](https://github.com/vibeunion/svadmin/issues/1130)) ([ba3d2e6](https://github.com/vibeunion/svadmin/commit/ba3d2e61807363bf1b7326b5c79d32cb2c450b74))
+* **horizon-81:** all-7 CSS sub-5.6 KB, K8s DRA/Dynamo/Argo Rollouts ProForm and OpenUI/MCP firewall ([#1128](https://github.com/vibeunion/svadmin/issues/1128)) ([2266f3c](https://github.com/vibeunion/svadmin/commit/2266f3ce52e940dda3fb67adecc0586803650228))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/devtools bumped to 0.10.0
+
 ## [0.28.0](https://github.com/vibeunion/svadmin/compare/mcp-v0.27.0...mcp-v0.28.0) (2026-12-29)
 
 

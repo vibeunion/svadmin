@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.16.0](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.15.1...ui-enterprise-v0.16.0) (2026-12-30)
+
+
+### 🚀 Features
+
+* **horizon-78,horizon-79:** all-7 CSS sub-6.9 KB, ProForm parity and OpenUI/MCP guards ([#1125](https://github.com/vibeunion/svadmin/issues/1125)) ([24865a1](https://github.com/vibeunion/svadmin/commit/24865a197d59deb21d53bdba9eaff35a22d0d07f))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/charts bumped to 0.16.0
+    * @svadmin/ui bumped to 0.172.0
+  * peerDependencies
+    * @svadmin/charts bumped from >=0.3.0 <0.16.0 to >=0.16.0
+    * @svadmin/ui bumped from >=0.140.0 <0.172.0 to >=0.172.0
+
 ## [0.15.1](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.15.0...ui-enterprise-v0.15.1) (2026-12-29)
 
 

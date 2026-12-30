@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/vibeunion/svadmin/compare/devtools-v0.9.3...devtools-v0.10.0) (2026-12-30)
+
+
+### 🚀 Features
+
+* **devtools,mcp:** semantic writeback review and escape-hatch diff ([#1126](https://github.com/vibeunion/svadmin/issues/1126)) ([59ecbfc](https://github.com/vibeunion/svadmin/commit/59ecbfc9e052617451df7db7fcf3553d093c8d74))
+
 ## [0.9.3](https://github.com/vibeunion/svadmin/compare/devtools-v0.9.2...devtools-v0.9.3) (2026-12-29)
 
 
