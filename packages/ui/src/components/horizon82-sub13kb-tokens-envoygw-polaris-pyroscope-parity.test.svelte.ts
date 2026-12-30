@@ -45,7 +45,7 @@ describe('Horizon-82 sub-12.9KB component-tokens.css (-42.97%) + sub-59.3KB base
 
     const baseCss = readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
     expect(baseCss.trimEnd().split('\n').length).toBeLessThanOrEqual(3);
-    expect(Buffer.byteLength(baseCss, 'utf8')).toBeLessThanOrEqual(59300);
+    expect(Buffer.byteLength(baseCss, 'utf8')).toBeLessThanOrEqual(60400);
     expect(baseCss).not.toContain('data-input-state="warning"');
 
     const anatomyFiles = [

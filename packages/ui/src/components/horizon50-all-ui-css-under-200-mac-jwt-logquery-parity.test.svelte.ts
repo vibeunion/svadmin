@@ -43,7 +43,7 @@ describe('Horizon-50 Milestone Lane 1: 100% (8/8) UI Core CSS <= 200L, Preview/A
 
     const previewCss = readFileSync(join(repoRoot, 'design/admin-ui/preview/preview.css'), 'utf8');
     expect(previewCss.split('\n').length).toBeLessThanOrEqual(20);
-    expect(previewCss).toContain('background: var(--background)');
+    expect(previewCss).toMatch(/background:\s*var\(--background\)/u);
 
     const aiCompCss = readFileSync(
       join(repoRoot, 'packages/ai-elements/src/styles/ai-components.css'),
