@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+  import { svadminComponentTokenClasses } from '../recipes.js';
   import { onDestroy, untrack } from 'svelte';
   import { Check, ChevronDown, Loader2, Plus, X } from '@lucide/svelte';
   import { useTranslation } from '@svadmin/core/i18n';
@@ -500,7 +501,7 @@
               data-active={isActive ? 'true' : undefined}
               disabled={opt.disabled}
               class={cn(
-                'svadmin-rich-select__option flex h-9 w-full items-center justify-between gap-2 rounded-none px-3 text-start text-sm transition-colors cursor-pointer',
+                svadminComponentTokenClasses.richSelectOption, 'svadmin-rich-select__option flex h-9 w-full items-center justify-between gap-2 rounded-none px-3 text-start text-sm transition-colors cursor-pointer',
                 isSelected
                   ? 'bg-[var(--svadmin-fill-2)] text-foreground font-medium'
                   : isActive
@@ -537,7 +538,7 @@
             data-active={isActive ? 'true' : undefined}
             disabled={entry.opt.disabled}
             class={cn(
-              'svadmin-rich-select__option flex h-9 w-full items-center justify-between gap-2 rounded-none px-3 text-start text-sm transition-colors cursor-pointer',
+              svadminComponentTokenClasses.richSelectOption, 'svadmin-rich-select__option flex h-9 w-full items-center justify-between gap-2 rounded-none px-3 text-start text-sm transition-colors cursor-pointer',
               isSelected
                 ? 'bg-[var(--svadmin-fill-2)] text-foreground font-medium'
                 : isActive
@@ -598,7 +599,7 @@
           data-variant={resolvedVariant}
           data-status={status}
           class={cn(
-            'svadmin-rich-select__trigger group/trigger [&_svg.lucide]:stroke-[length:var(--svadmin-icon-stroke-width,1.6)] [:is(.svadmin-compact-density,[data-svadmin-density=compact])_&]:min-h-[var(--svadmin-control-h-sm)] [:is(.svadmin-comfortable-density,[data-svadmin-density=comfortable])_&]:min-h-[calc(var(--svadmin-control-h)+0.25rem)] flex min-h-8 w-full items-center justify-between gap-1.5 rounded-[2px] border px-2.5 py-1 text-sm text-foreground transition-colors cursor-pointer focus-within:border-[var(--ring)] focus-within:bg-card focus-visible:border-[var(--ring)] focus-visible:bg-card focus-visible:outline-none',
+            svadminComponentTokenClasses.richSelectTrigger, 'svadmin-rich-select__trigger group/trigger [&_svg.lucide]:stroke-[length:var(--svadmin-icon-stroke-width,1.6)] [:is(.svadmin-compact-density,[data-svadmin-density=compact])_&]:min-h-[var(--svadmin-control-h-sm)] [:is(.svadmin-comfortable-density,[data-svadmin-density=comfortable])_&]:min-h-[calc(var(--svadmin-control-h)+0.25rem)] flex min-h-8 w-full items-center justify-between gap-1.5 rounded-[2px] border px-2.5 py-1 text-sm text-foreground transition-colors cursor-pointer focus-within:border-[var(--ring)] focus-within:bg-card focus-visible:border-[var(--ring)] focus-visible:bg-card focus-visible:outline-none',
             resolvedVariant === 'outlined'
               ? 'border-input bg-card'
               : resolvedVariant === 'borderless'

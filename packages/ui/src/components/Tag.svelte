@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+  import { svadminComponentTokenClasses } from '../recipes.js';
   import { untrack, type Snippet } from 'svelte';
   import X from '@lucide/svelte/icons/x';
   import Loader2 from '@lucide/svelte/icons/loader-2';
@@ -144,6 +145,7 @@
   <span
     class={cn(
       'svadmin-tag inline-flex max-w-full items-center gap-1 border font-normal transition-colors',
+      svadminComponentTokenClasses.tag,
       shape === 'round' ? 'rounded-full px-2.5' : 'rounded-[2px]',
       resolveTagSizeClass(size),
       checkable && !color

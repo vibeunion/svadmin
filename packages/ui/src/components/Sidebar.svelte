@@ -10,6 +10,7 @@
   import { resolveSemanticAnatomy, type SemanticSlotResolver, type SemanticSlotsFor } from '../semantic-anatomy.js';
   import { hasComponentConfig, isRtlDirection, useComponentConfig } from './component-config.js';
   import { cn } from '../utils.js';
+  import { svadminComponentTokenClasses } from '../recipes.js';
   import { evaluateSyncAccess, type SyncAccessRequirement } from './custom-route-access.js';
   import { useTranslation } from '@svadmin/core/i18n';
 
@@ -369,7 +370,7 @@
   bind:this={asideEl}
   data-sidebar-expanded={!collapsed ? 'true' : undefined}
   aria-label={i18n.t('common.mainNavigation')}
-  class={cn(offsetTop ? "fixed top-[var(--svadmin-shell-topbar-h)] bottom-0" : "fixed inset-y-0", "start-0 z-30 flex flex-none shrink-0 grow-0 w-[var(--svadmin-sidebar-width)] flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground print:hidden transition-all duration-300 [.layout-clean-flat[data-theme=default]_&]:border-sidebar-border [.layout-clean-flat[data-theme=default]_&]:bg-sidebar [.layout-clean-flat[data-theme=default]_&]:shadow-none [.layout-clean-flat[data-theme=default]_&>div:first-child]:border-b [.layout-clean-flat[data-theme=default]_&>div:first-child]:border-sidebar-border in-data-[svadmin-fix-siderbar=false]:relative in-data-[svadmin-fix-siderbar=false]:inset-y-auto in-[:is(.svadmin-compact-density,[data-svadmin-density=compact])]:text-[length:var(--svadmin-text-label)]", slotMap.classes.root, className)}
+  class={cn(offsetTop ? "fixed top-[var(--svadmin-shell-topbar-h)] bottom-0" : "fixed inset-y-0", svadminComponentTokenClasses.sidebar, "start-0 z-30 flex flex-none shrink-0 grow-0 w-[var(--svadmin-sidebar-width)] flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground print:hidden transition-all duration-300 [.layout-clean-flat[data-theme=default]_&]:border-sidebar-border [.layout-clean-flat[data-theme=default]_&]:bg-sidebar [.layout-clean-flat[data-theme=default]_&]:shadow-none [.layout-clean-flat[data-theme=default]_&>div:first-child]:border-b [.layout-clean-flat[data-theme=default]_&>div:first-child]:border-sidebar-border in-data-[svadmin-fix-siderbar=false]:relative in-data-[svadmin-fix-siderbar=false]:inset-y-auto in-[:is(.svadmin-compact-density,[data-svadmin-density=compact])]:text-[length:var(--svadmin-text-label)]", slotMap.classes.root, className)}
   style={slotMap.styles.root}
   class:svadmin-sidebar-expanded={!collapsed}
   class:svadmin-sidebar-collapsed={collapsed}

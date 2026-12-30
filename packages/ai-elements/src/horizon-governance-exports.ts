@@ -633,3 +633,23 @@ export {
   type AiMcpElicitationUrlIsolationSep2260TraceGuardSummaryInput,
   type AiMcpElicitationUrlIsolationSep2260TracePosture,
 } from './components/AiMcpElicitationUrlIsolationSep2260TraceGuardCard.svelte';
+export {
+  default as AiMcpResourceTemplateAnnotationCompletionGuardCard,
+  MCP_MAX_DECODED_AUDIO_BYTES,
+  MCP_MAX_DECODED_IMAGE_OR_BLOB_BYTES,
+  MCP_MAX_UNTRUSTED_ANNOTATION_PRIORITY,
+  MCP_MIN_COMPLETION_DEBOUNCE_MS,
+  SEP2164_LEGACY_RESOURCE_NOT_FOUND_ERROR,
+  SEP2164_NORMALIZED_INVALID_PARAMS_ERROR,
+  computeAiMcpResourceTemplateAnnotationCompletionGuardSummary,
+  hasResourceLinkSsrfOrMediaMimeQuotaViolation,
+  hasRfc6570OrSep2164ResourceTemplateViolation,
+  hasUntrustedAudiencePromptOrCompletionExfilViolation,
+  type AiMcpResourceTemplateAnnotationCompletionAuditEntry,
+  type AiMcpResourceTemplateAnnotationCompletionClasses,
+  type AiMcpResourceTemplateAnnotationCompletionGuardCardProps,
+  type AiMcpResourceTemplateAnnotationCompletionGuardSummary,
+  type AiMcpResourceTemplateAnnotationCompletionPosture,
+  type AiMcpResourceTemplateAnnotationVerdict,
+  type AiMcpResourceTemplateThreatVector,
+} from './components/AiMcpResourceTemplateAnnotationCompletionGuardCard.svelte';

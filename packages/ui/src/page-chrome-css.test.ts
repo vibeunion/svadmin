@@ -17,7 +17,7 @@ describe('semantic page chrome', () => {
     expect(source).not.toContain('tailwind-merge');
   });
 
-  it('ships layered CSS in @layer components through tailwind.css', () => {
+  it('ships layered CSS in @layer components through tailwind.css and binds semantic tokens via Tailwind v4 utilities', () => {
     expect(readFileSync(join(sourceDir, 'tailwind.css'), 'utf8')).toContain('@import "./styles/anatomy.css";');
     const root = postcss.parse(anatomyCss);
     const unlayeredRules: string[] = [];
@@ -28,6 +28,11 @@ describe('semantic page chrome', () => {
     expect(anatomyCss).toContain('@layer components');
     expect(baseCss).toContain('--foreground:');
     expect(baseCss).toContain('--muted-foreground:');
+    expect(anatomyCss).toContain('--svadmin-text-title');
+    expect(anatomyCss).toContain('--svadmin-text-body');
+    const pageHeaderSource = readFileSync(join(sourceDir, 'components', 'PageHeader.svelte'), 'utf8');
+    expect(pageHeaderSource).toContain('text-foreground');
+    expect(pageHeaderSource).toContain('text-muted-foreground');
   });
 
   it('keeps the layout skip link hidden until focus via Tailwind utilities', () => {
@@ -38,14 +43,18 @@ describe('semantic page chrome', () => {
     expect(layoutSource).toContain('focus-visible:translate-y-0');
   });
 
-  it('keeps owned semantic class hooks after Tailwind migration', () => {
+  it('enforces min-w-0 containment and semantic token hooks across owned page-chrome components', () => {
     for (const file of components) {
       const source = readFileSync(join(sourceDir, 'components', file), 'utf8');
+      expect(source, `${file}: missing min-w-0 containment`).toContain('min-w-0');
       const hooks = [
         ...source.matchAll(/svadmin-(?:page-header|filter-toolbar|breadcrumbs)(?:__[a-z-]+|--[a-z-]+)?/g),
       ];
       expect(hooks.length, `${file}: semantic class hooks`).toBeGreaterThan(0);
       expect(source, `${file}: retired <style>`).not.toContain('<style');
     }
+    expect(anatomyCss).toContain('.svadmin-page-header__title');
+    expect(anatomyCss).toContain('.svadmin-page-header__description');
+    expect(anatomyCss).toContain('.svadmin-filter-toolbar');
   });
 });

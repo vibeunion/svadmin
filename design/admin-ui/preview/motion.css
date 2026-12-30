@@ -1,1 +1,1 @@
-/* 减少动态效果时保留骨架占位和加载语义，但停止无限脉冲（预览实际交付样式）。 */ @layer components { @media (prefers-reduced-motion: reduce) { .kit-root [data-slot="skeleton"] { animation: none; } } }
+@layer components{@media (prefers-reduced-motion:reduce){.kit-root [data-slot="skeleton"]{animation:none}}}

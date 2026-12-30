@@ -40,7 +40,13 @@ describe('Horizon-35 Lane 1: Bespoke .svadmin-ai__* BEM Custom CSS Retirement (1
     );
     expect(responseSvelte).toContain('svadmin-ai__markdown leading-[1.65]');
     expect(aiComponentsCss).not.toContain('.svadmin-ai__markdown');
-    expect(aiComponentsCss).toContain('.svadmin-ai-canvas.svelte-flow');
+    expect(aiComponentsCss).not.toContain('.svadmin-ai-canvas.svelte-flow');
+    const canvasSvelte = readFileSync(
+      resolve(REPO_ROOT, 'packages/ai-elements/src/components/canvas/Canvas.svelte'),
+      'utf8',
+    );
+    expect(canvasSvelte).toContain('svadmin-ai-canvas');
+    expect(canvasSvelte).toContain('[--xy-background-color:var(--sidebar');
 
     const aiCompDir = resolve(REPO_ROOT, 'packages/ai-elements/src/components');
     const svelteFiles = walkSvelteFiles(aiCompDir);

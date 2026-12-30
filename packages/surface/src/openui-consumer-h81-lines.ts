@@ -4,6 +4,7 @@
 
 import type { SummarizedWidgetChannelLine } from './openui-consumer-extra-lines.js';
 import { escapeNotificationHtml } from './openui-enterprise-channels.js';
+import { summarizeH82EnterpriseWidget } from './openui-consumer-h82-lines.js';
 import type { SurfaceWidget } from './types.js';
 
 export function summarizeH81EnterpriseWidget(
@@ -76,5 +77,5 @@ export function summarizeH81EnterpriseWidget(
     };
   }
 
-  return null;
+  return summarizeH82EnterpriseWidget(w, title);
 }

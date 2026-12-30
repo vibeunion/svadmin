@@ -70,6 +70,7 @@ import { kserveRisingwaveNeonJuicefsWidgetDefinitions } from './kserve-risingwav
 import { kueueLmcacheTurbopufferFeastWidgetDefinitions } from './kueue-lmcache-turbopuffer-feast-definitions.js';
 import { inferencepoolKuberayTemporalnexusIcebergv3WidgetDefinitions } from './inferencepool-kuberay-temporalnexus-icebergv3-definitions.js';
 import { k8sdraDynamoArgorolloutsClickhousekeeperWidgetDefinitions } from './k8sdra-dynamo-argorollouts-clickhousekeeper-definitions.js';
+import { envoygwPolarisPyroscopePinotWidgetDefinitions } from './envoygw-polaris-pyroscope-pinot-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -433,6 +434,7 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...kueueLmcacheTurbopufferFeastWidgetDefinitions,
     ...inferencepoolKuberayTemporalnexusIcebergv3WidgetDefinitions,
     ...k8sdraDynamoArgorolloutsClickhousekeeperWidgetDefinitions,
+    ...envoygwPolarisPyroscopePinotWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {
