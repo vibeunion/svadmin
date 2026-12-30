@@ -182,7 +182,8 @@ describe('Remaining visual style contract', () => {
     expect(switchSrc).toContain('[--svadmin-switch-dot:16px]');
     expect(switchSrc).toContain('svadmin-switch-thumb');
     expect(switchSrc).toContain('shadow-none');
-    expect(rule('.svadmin-switch[aria-invalid="true"]')).toContain('outline: var(--svadmin-focus-width)');
+    expect(switchSrc).toContain('aria-[invalid=true]:outline-[length:var(--svadmin-focus-width)]');
+    expect(rule('.svadmin-switch[aria-invalid="true"]')).toContain('outline-color:var(--destructive)');
     const recipesSrc = readSource('recipes.ts');
     expect(recipesSrc).toContain('svadmin-input-wrapper group/input-wrap inline-flex h-[var(--svadmin-control-h)]');
     expect(recipesSrc).toContain('px-3 text-sm text-foreground');
