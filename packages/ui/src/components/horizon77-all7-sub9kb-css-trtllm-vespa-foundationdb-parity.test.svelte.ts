@@ -50,7 +50,7 @@ describe('Horizon-77 All-7 sub-8.7KB anatomy CSS + Editor/Flow custom CSS retire
     expect(selCss).not.toContain('--svadmin-switch-dot-inset');
 
     const inputsCss = readFileSync(resolve(ANATOMY_DIR, 'inputs-and-dialogs.css'), 'utf8');
-    expect(inputsCss).toContain('width: var(--svadmin-sidebar-width)');
+    expect(inputsCss).toMatch(/width:\s*var\(--svadmin-sidebar-width\)/u);
     expect(inputsCss).not.toContain('.svadmin-alert-dialog-overlay');
 
     const shellCss = readFileSync(resolve(ANATOMY_DIR, 'shell-and-panels.css'), 'utf8');

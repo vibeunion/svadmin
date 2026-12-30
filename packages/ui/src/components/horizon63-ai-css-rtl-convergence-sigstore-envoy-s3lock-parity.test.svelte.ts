@@ -38,10 +38,10 @@ describe('Horizon-63 Lane 1: AI Markdown/Math Custom CSS Retirement, RTL Logical
     expect(aiCompCss).not.toContain('.svadmin-ai__markdown');
     expect(aiCompCss).not.toContain('padding-left:');
     expect(aiCompCss).not.toContain('text-align: right');
-    expect(aiCompCss).toContain('padding-inline-start: 3rem;');
-    expect(aiCompCss).toContain('inset-inline-start: 0;');
-    expect(aiCompCss).toContain('text-align: end;');
-    expect(aiCompCss).toContain('var(--svadmin-motion-fast, 150ms)');
+    expect(aiCompCss).toMatch(/padding-inline-start:\s*3rem/u);
+    expect(aiCompCss).toMatch(/inset-inline-start:\s*0;/u);
+    expect(aiCompCss).toMatch(/text-align:\s*end/u);
+    expect(aiCompCss).toMatch(/var\(--svadmin-motion-fast,\s*150ms\)/u);
 
     const aiCss = readFileSync(
       join(repoRoot, 'packages/ai-elements/src/ai.css'),
@@ -71,7 +71,7 @@ describe('Horizon-63 Lane 1: AI Markdown/Math Custom CSS Retirement, RTL Logical
     );
     expect(docsCss.trimEnd().split('\n').length).toBeLessThanOrEqual(2);
     expect(docsCss).not.toContain('text-align: left');
-    expect(docsCss).toContain('text-align: start;');
+    expect(docsCss).toMatch(/text-align:\s*start/u);
 
     const filterToolbarSvelte = readFileSync(
       join(currentDir, 'content/FilterToolbar.svelte'),

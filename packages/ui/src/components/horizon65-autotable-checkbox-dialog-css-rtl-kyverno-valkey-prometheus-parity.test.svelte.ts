@@ -75,7 +75,7 @@ describe('Horizon-65 Lane 1: Badge / Tabs / Command / Pagination / AutoTable / C
       'utf8',
     );
     expect(aiCompCss).not.toContain('left: -9999px');
-    expect(aiCompCss).toContain('inset-inline-start: -9999px !important;');
+    expect(aiCompCss).toMatch(/inset-inline-start:\s*-9999px\s*!important/u);
 
     const recipesSrc = readFileSync(join(currentDir, '..', 'recipes.ts'), 'utf8');
     expect(recipesSrc).toContain('min-h-[var(--svadmin-badge-height,1.25rem)]');
