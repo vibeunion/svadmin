@@ -77,8 +77,8 @@ describe('Horizon-63 Lane 1: AI Markdown/Math Custom CSS Retirement, RTL Logical
       join(currentDir, 'content/FilterToolbar.svelte'),
       'utf8',
     );
-    expect(filterToolbarSvelte).toContain(
-      'svadmin-filter-toolbar__search-icon pointer-events-none absolute top-1/2 start-[var(--svadmin-space-3)]',
+    expect(filterToolbarSvelte).toMatch(
+      /svadmin-filter-toolbar__search-icon[^"\n]*pointer-events-none absolute top-1\/2 start-\[var\(--svadmin-space-3\)\]/u,
     );
 
     const entryRels = [

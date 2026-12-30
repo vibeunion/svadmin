@@ -73,6 +73,8 @@ import VictoriametricsLitellmSpicedbPaimonSurfaceWidget from './components/Victo
 import VllmCockroachdbTetragonDorisSurfaceWidget from './components/VllmCockroachdbTetragonDorisSurfaceWidget.svelte';
 import QdrantRedpandaTailscaleStarrocksSurfaceWidget from './components/QdrantRedpandaTailscaleStarrocksSurfaceWidget.svelte';
 import TrtllmVespaFoundationdbHudiSurfaceWidget from './components/TrtllmVespaFoundationdbHudiSurfaceWidget.svelte';
+import KserveRisingwaveNeonJuicefsSurfaceWidget from './components/KserveRisingwaveNeonJuicefsSurfaceWidget.svelte';
+import KueueLmcacheTurbopufferFeastSurfaceWidget from './components/KueueLmcacheTurbopufferFeastSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -136,6 +138,8 @@ import { victoriametricsLitellmSpicedbPaimonWidgetDefinitions } from './victoria
 import { vllmCockroachdbTetragonDorisWidgetDefinitions } from './vllm-cockroachdb-tetragon-doris-definitions.js';
 import { qdrantRedpandaTailscaleStarrocksWidgetDefinitions } from './qdrant-redpanda-tailscale-starrocks-definitions.js';
 import { trtllmVespaFoundationdbHudiWidgetDefinitions } from './trtllm-vespa-foundationdb-hudi-definitions.js';
+import { kserveRisingwaveNeonJuicefsWidgetDefinitions } from './kserve-risingwave-neon-juicefs-definitions.js';
+import { kueueLmcacheTurbopufferFeastWidgetDefinitions } from './kueue-lmcache-turbopuffer-feast-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -437,6 +441,12 @@ export function createRichSurfaceCatalog(
   }
   for (const tvfh of trtllmVespaFoundationdbHudiWidgetDefinitions) {
     components.set(tvfh.type, TrtllmVespaFoundationdbHudiSurfaceWidget);
+  }
+  for (const krnj of kserveRisingwaveNeonJuicefsWidgetDefinitions) {
+    components.set(krnj.type, KserveRisingwaveNeonJuicefsSurfaceWidget);
+  }
+  for (const kltf of kueueLmcacheTurbopufferFeastWidgetDefinitions) {
+    components.set(kltf.type, KueueLmcacheTurbopufferFeastSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

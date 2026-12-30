@@ -96,7 +96,7 @@ describe('R7-2A: Styles, Tokens, ConfigProvider, PopupPortal & Primitives', () =
     expect(recipeSrc).toContain('focus-within:data-[input-state=warning]:border-[var(--warning)]');
     expect(recipeSrc).toContain('data-[input-state=error]:border-transparent');
     const primitivesCss = readUiFile('styles/anatomy.css');
-    expect(primitivesCss).toContain('margin-inline-start: 0; margin-inline-end: 0;');
+    expect(primitivesCss).toMatch(/margin-inline-start:\s*0;\s*margin-inline-end:\s*0;/u);
     expect(primitivesCss).toContain('margin-inline-start: 252px;');
     expect(readUiFile('components/BackTop.svelte')).toContain('z-[var(--svadmin-z-index-base,30)]');
 

@@ -77,6 +77,8 @@ export type AIComponentName =
   | 'AiMcpEventsSubscriptionWebhookSignatureGuardCard'
   | 'AiMcpHeaderRoutingCacheScopeGuardCard'
   | 'AiMcpSkillsExtensionIntegrityOriginGuardCard'
+  | 'AiMcpJsonSchema2020ServerCardGuardCard'
+  | 'AiMcpDpopProofIssuerMixupMrtrGuardCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

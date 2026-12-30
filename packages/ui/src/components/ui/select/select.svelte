@@ -281,7 +281,7 @@
 		aria-invalid={status === 'error' ? 'true' : undefined}
 		data-select-type={borderless ? "borderless" : "default"}
 		data-variant={variant}
-		class={cn(styles.root, className)}
+		class={cn("h-[var(--svadmin-control-h)]", styles.root, className)}
 		disabled={Boolean(effectiveDisabled)}
 		bind:value
 		{...restProps}

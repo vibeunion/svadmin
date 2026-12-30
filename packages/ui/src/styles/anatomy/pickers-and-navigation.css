@@ -1,5 +1,5 @@
-@layer components { @media (min-width: 768px) { [dir="rtl"] .svadmin-sidebar-content-expanded {
+@layer components{@media (min-width: 768px) { [dir="rtl"] .svadmin-sidebar-content-expanded {
     margin-inline-start: 252px;
     margin-inline-end: 0; } [dir="rtl"] .svadmin-sidebar-content-collapsed {
     margin-inline-start: 70px;
-    margin-inline-end: 0; } } .svadmin-table-container { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; } @media (max-width: 48rem) and (hover: none) and (pointer: coarse) { [data-slot="input"]:not([data-input-type="file"]) { font-size: 1rem; } } }
+    margin-inline-end: 0; } }.svadmin-table-container{-webkit-overflow-scrolling: touch;overscroll-behavior-x: contain;}@media (max-width: 48rem) and (hover: none) and (pointer: coarse) {[data-slot="input"]:not([data-input-type="file"]){font-size: 1rem;}}}
