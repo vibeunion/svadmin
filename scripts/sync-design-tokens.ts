@@ -101,7 +101,8 @@ function verifyComponentAndLiteAlignment(): void {
   const baseCss = fs.readFileSync(path.join(repoRoot, 'packages/ui/src/styles/base.css'), 'utf8');
   const anatomyCss = readResolvedCssFile(path.join(repoRoot, 'packages/ui/src/styles/anatomy.css'));
   const recipesSource = fs.readFileSync(path.join(repoRoot, 'packages/ui/src/recipes.ts'), 'utf8');
-  const combinedUiCss = [baseCss, anatomyCss, componentCss, recipesSource].join('\n');
+  const componentTokenClassesSource = fs.readFileSync(path.join(repoRoot, 'packages/ui/src/component-token-classes.ts'), 'utf8');
+  const combinedUiCss = [baseCss, anatomyCss, componentCss, recipesSource, componentTokenClassesSource].join('\n');
 
   for (const spec of COMPONENT_TOKEN_REGISTRY) {
     const expectedVar = normalizeComponentTokenVar(spec.component, spec.token);

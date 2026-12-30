@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import type { HTMLAttributes } from "svelte/elements";
-	import { alertRecipe } from "../../../recipes.js";
+	import { alertRecipe, svadminComponentTokenClasses } from "../../../recipes.js";
 	import { type AlertVariant as AlertVariantValue } from "./alert-variants.js";
 
 	export { alertVariants, type AlertVariant } from "./alert-variants.js";
@@ -147,7 +147,7 @@
 	data-center={center ? "true" : undefined}
 	data-closable={closable || undefined}
 	style={joinInlineStyles(typeof styleProp === 'string' ? styleProp : undefined, anatomy.styles.root)}
-	class={cn(anatomy.classes.root, center && 'flex flex-wrap items-center justify-center gap-2 text-center [&>.svadmin-alert-description]:basis-full', closable && 'relative pe-10', className)}
+	class={cn(svadminComponentTokenClasses.alertRoot, anatomy.classes.root, center && 'flex flex-wrap items-center justify-center gap-2 text-center [&>.svadmin-alert-description]:basis-full', closable && 'relative pe-10', className)}
 	{...restProps}
 >
 	{#if icon}

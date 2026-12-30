@@ -577,7 +577,7 @@
       </div>
     {/if}
   {/snippet}
-  <section class="surface @container/svadmin-surface w-full min-w-0 {className}" aria-labelledby="surface-{validSurface.surfaceId}-title" data-surface-id={validSurface.surfaceId}>
+  <section class="surface svadmin-surface @container/svadmin-surface w-full min-w-0 bg-[var(--svadmin-surface-canvas-bg,var(--background))] {className}" aria-labelledby="surface-{validSurface.surfaceId}-title" data-surface-id={validSurface.surfaceId}>
     <div class="surface-sr-only sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="surface-aria-live">{liveAnnouncement}</div>
     <header class="surface-header mb-4 flex flex-wrap items-center justify-between gap-3">
       <h2 id="surface-{validSurface.surfaceId}-title" class="m-0 text-[clamp(1.25rem,2vw,1.75rem)] leading-[1.2] text-foreground">{validSurface.title}</h2>

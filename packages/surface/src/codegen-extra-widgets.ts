@@ -47,6 +47,7 @@ import { renderKueueLmcacheTurbopufferFeastWidgetMarkup } from './codegen-kueue-
 import { renderInferencepoolKuberayTemporalnexusIcebergv3WidgetMarkup } from './codegen-inferencepool-kuberay-temporalnexus-icebergv3-widgets.js';
 import { renderK8sdraDynamoArgorolloutsClickhousekeeperWidgetMarkup } from './codegen-k8sdra-dynamo-argorollouts-clickhousekeeper-widgets.js';
 import { renderEnvoygwPolarisPyroscopePinotWidgetMarkup } from './codegen-envoygw-polaris-pyroscope-pinot-widgets.js';
+import { renderKueuePaimonCiliumOteltailWidgetMarkup } from './codegen-kueue-paimon-cilium-oteltail-widgets.js';
 import { renderSlsaDlqQuotaSearchWidgetMarkup } from './codegen-slsa-dlq-quota-widgets.js';
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
 import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
@@ -128,6 +129,7 @@ export function renderExtendedSurfaceWidgetMarkup(
     renderKueueLmcacheTurbopufferFeastWidgetMarkup(widget, innerIndent, title) ??
     renderInferencepoolKuberayTemporalnexusIcebergv3WidgetMarkup(widget, innerIndent, title) ??
     renderK8sdraDynamoArgorolloutsClickhousekeeperWidgetMarkup(widget, innerIndent, title) ??
-    renderEnvoygwPolarisPyroscopePinotWidgetMarkup(widget, innerIndent, title)
+    renderEnvoygwPolarisPyroscopePinotWidgetMarkup(widget, innerIndent, title) ??
+    renderKueuePaimonCiliumOteltailWidgetMarkup(widget, innerIndent, title)
   );
 }

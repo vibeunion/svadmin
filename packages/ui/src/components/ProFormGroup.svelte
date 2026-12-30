@@ -90,7 +90,7 @@
 <fieldset
   disabled={effectiveDisabled}
   class={cn(
-    'svadmin-pro-form-group rounded-md border border-border/60 bg-card p-4',
+    'svadmin-pro-form-group rounded-md border border-border/60 bg-[var(--svadmin-pro-form-group-bg,var(--card))] gap-[var(--svadmin-pro-form-group-gap,1rem)] p-4',
     parentCtx?.grid && !colProps && 'col-span-24',
     className,
   )}

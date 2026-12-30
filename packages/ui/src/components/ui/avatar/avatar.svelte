@@ -208,7 +208,7 @@
 			"relative inline-flex",
 			triggerIcon && triggerType === "button" ? "overflow-visible" : "overflow-hidden",
 			resolveAvatarVariants({ size, shape }),
-			"svadmin-avatar-fallback",
+			"data-[size=default]:size-[var(--svadmin-avatar-size,2.5rem)] data-[shape=square]:rounded-[var(--svadmin-avatar-square-radius,var(--radius-md))] not-data-[color]:bg-[var(--svadmin-avatar-bg,var(--svadmin-fill-4,var(--muted)))] not-data-[color]:text-[var(--svadmin-avatar-color,var(--foreground))] svadmin-avatar-fallback",
 			slotMap.classes.root,
 			className
 		)}

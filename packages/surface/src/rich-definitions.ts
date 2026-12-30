@@ -71,6 +71,7 @@ import { kueueLmcacheTurbopufferFeastWidgetDefinitions } from './kueue-lmcache-t
 import { inferencepoolKuberayTemporalnexusIcebergv3WidgetDefinitions } from './inferencepool-kuberay-temporalnexus-icebergv3-definitions.js';
 import { k8sdraDynamoArgorolloutsClickhousekeeperWidgetDefinitions } from './k8sdra-dynamo-argorollouts-clickhousekeeper-definitions.js';
 import { envoygwPolarisPyroscopePinotWidgetDefinitions } from './envoygw-polaris-pyroscope-pinot-definitions.js';
+import { kueuePaimonCiliumOteltailWidgetDefinitions } from './kueue-paimon-cilium-oteltail-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
 
@@ -435,6 +436,7 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...inferencepoolKuberayTemporalnexusIcebergv3WidgetDefinitions,
     ...k8sdraDynamoArgorolloutsClickhousekeeperWidgetDefinitions,
     ...envoygwPolarisPyroscopePinotWidgetDefinitions,
+    ...kueuePaimonCiliumOteltailWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {

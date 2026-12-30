@@ -8,7 +8,7 @@
 
 <a
   data-slot="breadcrumb-link"
-  class={cn("svadmin-breadcrumb-link rounded-[2px] transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-[var(--link-6,var(--primary))]", className)}
+  class={cn("hover:bg-[var(--svadmin-breadcrumb-link-hover-bg,var(--svadmin-fill-2,var(--muted)))] hover:text-[var(--svadmin-breadcrumb-link-hover-color,var(--link-6,var(--primary)))] svadmin-breadcrumb-link rounded-[2px] transition-colors hover:bg-[var(--svadmin-fill-2,var(--muted))] hover:text-[var(--link-6,var(--primary))]", className)}
   {...restProps}
 >
   {@render children?.()}

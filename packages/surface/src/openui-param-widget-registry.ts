@@ -199,6 +199,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'polaris-iceberg-vended-credential-commit-card',
   'pyroscope-ebpf-profiler-overhead-symbol-card',
   'apache-pinot-realtime-upsert-compaction-lag-card',
+  'kueue-multikueue-tas-dispatcher-lag-card',
+  'paimon-deletion-vector-lookup-cache-card',
+  'cilium-wireguard-strictmode-dns-proxy-card',
+  'otel-tail-sampling-traceid-routing-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -436,6 +440,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'polaris-iceberg-vended-credential-commit-card',
   'pyroscope-ebpf-profiler-overhead-symbol-card',
   'apache-pinot-realtime-upsert-compaction-lag-card',
+  'kueue-multikueue-tas-dispatcher-lag-card',
+  'paimon-deletion-vector-lookup-cache-card',
+  'cilium-wireguard-strictmode-dns-proxy-card',
+  'otel-tail-sampling-traceid-routing-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

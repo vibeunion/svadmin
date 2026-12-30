@@ -54,7 +54,7 @@
   data-slot="footer-toolbar"
   data-fixed={fixed ? 'true' : undefined}
   class={cn(
-    'svadmin-footer-toolbar z-[25] flex items-center justify-between gap-3 border-t border-border bg-card px-5 py-3 shadow-surface',
+    'svadmin-footer-toolbar z-[25] flex items-center justify-between gap-3 border-t border-border bg-[var(--svadmin-pro-form-footer-bar-bg,var(--card))] px-5 py-3 shadow-[var(--svadmin-page-container-footer-toolbar-shadow,var(--shadow-overlay))]',
     fixed && 'svadmin-footer-toolbar--fixed fixed inset-x-0 bottom-0 start-[var(--svadmin-sidebar-width,0px)]',
     className,
   )}

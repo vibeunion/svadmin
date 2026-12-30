@@ -65,7 +65,7 @@
   {#if variant === 'floating'}
     <div
       class={cn(
-        'svadmin-batch-action-bar svadmin-batch-action-bar--floating fixed bottom-6 left-1/2 z-40 flex w-max max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center justify-between gap-3 rounded-lg border border-border/80 bg-background/95 px-4 py-2.5 text-xs shadow-[var(--shadow-overlay)] backdrop-blur-md animate-in fade-in-0 slide-in-from-bottom-2 duration-200 motion-reduce:animate-none',
+        'bg-[var(--svadmin-pro-table-batch-bar-bg,var(--accent))] svadmin-batch-action-bar svadmin-batch-action-bar--floating fixed bottom-6 left-1/2 z-40 flex w-max max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center justify-between gap-3 rounded-lg border border-border/80 bg-background/95 px-4 py-2.5 text-xs shadow-[var(--shadow-overlay)] backdrop-blur-md animate-in fade-in-0 slide-in-from-bottom-2 duration-200 motion-reduce:animate-none',
         className,
       )}
       role="region"

@@ -82,5 +82,9 @@ describe('Horizon-64..67 MCP design-system catalog synchronization', () => {
     expect(searchCatalog('EnvoyGatewayCircuitBreakerExtprocCard').components.some((c) => c.name === 'EnvoygwPolarisPyroscopePinotWidgets')).toBe(true);
     expect(searchCatalog('@TukeyBiweightMidvarianceScaleValue').components.some((c) => c.name === 'OpenUIEnvoygwPolarisPyroscopePinotStdlib')).toBe(true);
     expect(searchCatalog('AiMcpResourceTemplateAnnotationCompletionGuardCard').components.some((c) => c.name === 'AiMcpResourceTemplateAnnotationCompletionGuardCard')).toBe(true);
+    expect(searchCatalog('ProFormKueueMultiKueueTopologyAwareAdmissionPolicy').components.some((c) => c.name === 'KueueMultiKueuePaimonCiliumAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('PaimonDeletionVectorLookupCacheCard').components.some((c) => c.name === 'KueuePaimonCiliumOteltailWidgets')).toBe(true);
+    expect(searchCatalog('@TukeyBiweightLocationValue').components.some((c) => c.name === 'OpenUIKueuePaimonCiliumOteltailStdlib')).toBe(true);
+    expect(searchCatalog('AiMcpSep2577DeprecationSamplingContextA2uiMetaGuardCard').components.some((c) => c.name === 'AiMcpSep2577DeprecationSamplingContextA2uiMetaGuardCard')).toBe(true);
   });
 });

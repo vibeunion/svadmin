@@ -92,7 +92,7 @@
 
 <div
   data-svadmin-component="TableToolbar"
-  class={cn("svadmin-table-toolbar flex flex-col gap-2 py-2.5", className)}
+  class={cn("svadmin-table-toolbar flex flex-col gap-2 bg-[var(--svadmin-pro-table-toolbar-bg,var(--card))] p-[var(--svadmin-pro-table-toolbar-padding,0.75rem_1rem)]", className)}
 >
   {#if tabs.length > 0}
     <AutoTableToolbarTabs
