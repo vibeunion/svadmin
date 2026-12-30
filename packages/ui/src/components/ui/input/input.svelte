@@ -219,7 +219,7 @@
 		aria-invalid={ariaInvalid}
 		aria-busy={inputState === "loading" ? "true" : undefined}
 		style={joinInlineStyles(!hasWrapper && typeof styleProp === 'string' ? styleProp : undefined, anatomy.styles.input)}
-		class={cn("h-[var(--svadmin-control-h)]", anatomy.classes.input, !hasWrapper && className)}
+		class={cn("h-[var(--svadmin-control-h)] placeholder:text-[var(--svadmin-input-placeholder-color,var(--svadmin-text-3,var(--muted-foreground)))] not-forced-colors:focus-visible:outline-[length:var(--svadmin-input-focus-ring-width,0px)] not-forced-colors:focus-visible:shadow-none", anatomy.classes.input, !hasWrapper && className)}
 		{type}
 		lang={isDateInput ? effectiveLocale : undefined}
 		bind:value

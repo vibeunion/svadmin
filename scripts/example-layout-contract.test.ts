@@ -48,9 +48,9 @@ test('emitted layout contract requires actual sidebar hooks, width bindings and 
   expect(() =>
     assertExampleLayoutCss(css.replace('--svadmin-sidebar-width: 252px', '--svadmin-sidebar-width: 253px')),
   ).toThrow('expanded sidebar width');
-  expect(() => assertExampleLayoutCss(css.replace('width: var(--svadmin-sidebar-width)', 'width: 252px'))).toThrow(
-    'width binding',
-  );
+  expect(() =>
+    assertExampleLayoutCss(css.replace(/width:\s*var\(--svadmin-sidebar-width\)/gu, 'width: 252px')),
+  ).toThrow('width binding');
   expect(() => assertExampleLayoutCss(states)).toThrow('table container radius');
 });
 

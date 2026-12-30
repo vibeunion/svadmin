@@ -56,7 +56,8 @@ describe('cross-package design system', () => {
     expect(editorComponent).toContain('motion-reduce:[&_*]:animate-none');
     expect(editorComponent).toContain('[&_.tiptap]:min-h-[180px]');
     expect(editorComponent).toContain('[&_.tiptap]:outline-none');
-    expect(css).toContain('var(--svadmin-motion-fast, 150ms)');
+    expect(editorComponent).toContain('duration-200');
+    expect(editorComponent).toContain('duration-150');
     expect(css).not.toContain('transition: all');
   });
 
@@ -65,8 +66,8 @@ describe('cross-package design system', () => {
     const flowComponent = read('packages/flow/src/components/FlowCanvas.svelte');
     expect(css).toContain('@layer components');
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\s*\(/);
-    expect(css).toContain('var(--svadmin-flow-accent, var(--primary, Highlight))');
-    expect(css).toContain('color-mix(in oklab, CanvasText 14%, Canvas)');
+    expect(flowComponent).toContain('var(--svadmin-flow-accent,var(--primary,Highlight))');
+    expect(flowComponent).toContain('color-mix(in_oklab,CanvasText_14%,Canvas)');
     expect(flowComponent).toContain('var(--svadmin-flow-control-background,var(--card))');
     expect(flowComponent).toContain('var(--svadmin-flow-border,var(--border))');
     expect(css).not.toContain('text-align: start;');

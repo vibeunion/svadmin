@@ -1,4 +1,4 @@
-@layer components{.svadmin-sidebar-expanded,.svadmin-sidebar-collapsed{width: var(--svadmin-sidebar-width)}.svadmin-sidebar-expanded {
+@layer components{.svadmin-sidebar-expanded,.svadmin-sidebar-collapsed{width:var(--svadmin-sidebar-width)}.svadmin-sidebar-expanded {
   --svadmin-sidebar-width: 252px;}.svadmin-sidebar-collapsed {
   --svadmin-sidebar-width: 70px;}@media (max-width: 767px){.svadmin-sidebar-content-expanded,.svadmin-sidebar-content-collapsed,.sidebar-content-expanded,.sidebar-content-collapsed{margin-inline:0;transition-property:none}}@media (min-width: 768px) {.svadmin-sidebar-content-expanded {
     margin-inline-start: 252px;}.svadmin-sidebar-content-collapsed {

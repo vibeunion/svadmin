@@ -43,10 +43,10 @@ describe('Admin UI design principles contract', () => {
 
   it('keeps documentation chrome aligned with the design contract', () => {
     const css = read('docs/src/styles/custom.css');
-    expect(css).toContain('border-radius: 8px');
-    expect(css).toContain('border: 1px solid');
+    expect(css).toMatch(/border-radius:\s*8px/u);
+    expect(css).toMatch(/border:\s*1px solid/u);
     expect(css).not.toContain('!important');
-    expect(css).not.toContain('letter-spacing: 0.02em');
+    expect(css).not.toMatch(/letter-spacing:\s*0\.02em/u);
   });
 
   it('keeps the reference stack and runtime entry points aligned', () => {

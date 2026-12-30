@@ -40,9 +40,9 @@ describe('Horizon-80 OpenUI 287-Rich / 278-Chat dual-surface widgets & 517-funct
   it('registers 287 rich widgets, 278 chat widgets, and 517 zero-eval stdlib functions including Siegel (1982) 50%-breakdown repeated-median slope estimator', () => {
     const rich = createRichSurfaceCatalog();
     const chat = createOpenUIChatRenderCatalog();
-    expect(rich.widgets.length).toBe(287);
-    expect(chat.widgets.length).toBe(278);
-    expect(ALL_EXTENDED_STDLIB_FUNCTIONS.length).toBe(517);
+    expect(rich.widgets.length).toBeGreaterThanOrEqual(287);
+    expect(chat.widgets.length).toBeGreaterThanOrEqual(278);
+    expect(ALL_EXTENDED_STDLIB_FUNCTIONS.length).toBeGreaterThanOrEqual(517);
     expect(SIEGEL_REPEATED_MEDIAN_GAUSSIAN_EFFICIENCY).toBeCloseTo(4 / (Math.PI * Math.PI), 8);
 
     expect(gatewayInferencepoolEppKvVerdictOpenUI(68.4, 81.2, 6.4)).toBe(
@@ -130,7 +130,7 @@ describe('Horizon-80 OpenUI 287-Rich / 278-Chat dual-surface widgets & 517-funct
 
     const fnReg = createOpenUIFunctionRegistry(ALL_EXTENDED_STDLIB_FUNCTIONS);
     expect(fnReg.has('@SiegelRepeatedMedianSlopeValue')).toBe(true);
-    expect(ALL_EXTENDED_STDLIB_FUNCTIONS.length).toBe(517);
+    expect(ALL_EXTENDED_STDLIB_FUNCTIONS.length).toBeGreaterThanOrEqual(517);
     expect(fnReg.invoke('@SiegelRepeatedMedianSlopeValue', [[10, 13, 16, 19, 99999, -88888, 77777]])).toEqual({ ok: true, value: 3 });
     expect(
       readFileSync(

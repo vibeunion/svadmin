@@ -45,6 +45,7 @@ import { renderTrtllmVespaFoundationdbHudiWidgetMarkup } from './codegen-trtllm-
 import { renderKserveRisingwaveNeonJuicefsWidgetMarkup } from './codegen-kserve-risingwave-neon-juicefs-widgets.js';
 import { renderKueueLmcacheTurbopufferFeastWidgetMarkup } from './codegen-kueue-lmcache-turbopuffer-feast-widgets.js';
 import { renderInferencepoolKuberayTemporalnexusIcebergv3WidgetMarkup } from './codegen-inferencepool-kuberay-temporalnexus-icebergv3-widgets.js';
+import { renderK8sdraDynamoArgorolloutsClickhousekeeperWidgetMarkup } from './codegen-k8sdra-dynamo-argorollouts-clickhousekeeper-widgets.js';
 import { renderSlsaDlqQuotaSearchWidgetMarkup } from './codegen-slsa-dlq-quota-widgets.js';
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
 import { renderGanttTransferDiffPermissionWidgetMarkup } from './codegen-gantt-transfer-widgets.js';
@@ -124,6 +125,7 @@ export function renderExtendedSurfaceWidgetMarkup(
     renderTrtllmVespaFoundationdbHudiWidgetMarkup(widget, innerIndent, title) ??
     renderKserveRisingwaveNeonJuicefsWidgetMarkup(widget, innerIndent, title) ??
     renderKueueLmcacheTurbopufferFeastWidgetMarkup(widget, innerIndent, title) ??
-    renderInferencepoolKuberayTemporalnexusIcebergv3WidgetMarkup(widget, innerIndent, title)
+    renderInferencepoolKuberayTemporalnexusIcebergv3WidgetMarkup(widget, innerIndent, title) ??
+    renderK8sdraDynamoArgorolloutsClickhousekeeperWidgetMarkup(widget, innerIndent, title)
   );
 }
