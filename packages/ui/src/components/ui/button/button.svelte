@@ -237,7 +237,7 @@
 			style={rootStyle}
 			class={cn(
 				resolveButtonVariants({ variant, size }),
-				"motion-safe:data-[svadmin-wave=active]:animate-sv-wave-pulse data-[variant=ghost]:shadow-none data-[variant=link]:shadow-none data-[variant=text]:shadow-none data-[variant=dashed]:shadow-none",
+				"motion-safe:data-[svadmin-wave=active]:animate-sv-wave-pulse data-[variant=ghost]:[box-shadow:none] data-[variant=link]:[box-shadow:none] data-[variant=text]:[box-shadow:none] data-[variant=dashed]:[box-shadow:none]",
 				isFullWidth && "w-full",
 				shapeClasses,
 				anatomy.classes.root,
@@ -288,7 +288,7 @@
 			style={rootStyle}
 			class={cn(
 				resolveButtonVariants({ variant, size }),
-				"motion-safe:data-[svadmin-wave=active]:animate-sv-wave-pulse data-[variant=ghost]:shadow-none data-[variant=link]:shadow-none data-[variant=text]:shadow-none data-[variant=dashed]:shadow-none",
+				"motion-safe:data-[svadmin-wave=active]:animate-sv-wave-pulse data-[variant=ghost]:[box-shadow:none] data-[variant=link]:[box-shadow:none] data-[variant=text]:[box-shadow:none] data-[variant=dashed]:[box-shadow:none]",
 				isFullWidth && "w-full",
 				shapeClasses,
 				anatomy.classes.root,
