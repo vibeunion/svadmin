@@ -1810,7 +1810,7 @@
     "generator": "scripts/sync-design-tokens.ts",
     "componentGroupCount": 47,
     "componentTokenCount": 184,
-    "semanticAliasCount": 159
+    "semanticAliasCount": 158
   },
   "semanticAliases": {
     "--color-background": {
@@ -2040,10 +2040,6 @@
     "--shadow1-right": {
       "$type": "shadow",
       "$value": "2px 0 5px rgba(0, 0, 0, 0.1)"
-    },
-    "--shadow1-center": {
-      "$type": "shadow",
-      "$value": "0 0 5px rgba(0, 0, 0, 0.1)"
     },
     "--shadow-2": {
       "$type": "shadow",

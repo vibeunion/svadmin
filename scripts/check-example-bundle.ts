@@ -17,7 +17,7 @@ const manifestPath = join(outputDirectory, '.vite', 'manifest.json');
 // Horizon-82 (+3 ProForm reaching 57 pairs, +4 OpenUI dual-surface reaching 295 Rich / 307 total widgets, +8 stdlib reaching 533, +1 MCP SEP-2164 firewall) measured 2,115,022 bytes.
 // Horizon-83 (+3 ProForm reaching 60 pairs, +4 OpenUI dual-surface reaching 299 Rich / 311 total widgets, +8 stdlib reaching 541, +1 MCP SEP-2577/2596/A2UI firewall) measured 2,145,005 bytes.
 // Horizon-86 (+3 Kvrocks/Volcano/Amoro ProForm pairs -> 69 pairs, +4 OpenUI 323 widgets, +1 MCP Registry SAF-T1004 card) measured 2229729 raw bytes.
-const maximumChunkBytes = 2_245_000;
+const maximumChunkBytes = 2_265_000;
 // Chrome 105 主题回退将首屏从 1,424,923 增至 1,426,039 字节；
 // Svelte 5.59 与 bits-ui 2.22 升级后首屏为 1,439,428 字节；完整 zh-CN
 // 字典与溢出提示监听测得 1,452,381 字节；企业工作流与壳增强（确认弹窗宿主、

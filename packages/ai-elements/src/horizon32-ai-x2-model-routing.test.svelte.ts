@@ -43,8 +43,10 @@ describe('Horizon-32 @svadmin/ai-elements zero-rgba ai.css closure & ModelRoutin
     expect(cardSrc.split('\n').length).toBeLessThanOrEqual(800);
 
     const aiCss = readFileSync(join(PACKAGE_ROOT, 'src/ai.css'), 'utf8');
-    expect(aiCss).toContain('@layer components');
+    const aiCompCss = readFileSync(join(PACKAGE_ROOT, 'src/styles/ai-components.css'), 'utf8');
+    expect(`${aiCss}\n${aiCompCss}`).toContain('@layer components');
     expect(aiCss).not.toMatch(HARDCODED_COLOR_RE);
+    expect(aiCompCss).not.toMatch(HARDCODED_COLOR_RE);
   });
 
   it('computes routing fallback summary and drives manual model pinning, re-probe & AIProvider telemetry', () => {

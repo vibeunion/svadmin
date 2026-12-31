@@ -202,3 +202,6 @@ export { default as ProFormOpensearchOnDiskVectorRemoteStorePolicy, type ProForm
 export { default as ProFormKvrocksRocksdbSlotMigrationCompactionPolicy, type ProFormKvrocksRocksdbSlotMigrationCompactionPolicyProps } from './ProFormKvrocksRocksdbSlotMigrationCompactionPolicy.svelte';
 export { default as ProFormVolcanoPodgroupHypernodeTopologyPolicy, type ProFormVolcanoPodgroupHypernodeTopologyPolicyProps } from './ProFormVolcanoPodgroupHypernodeTopologyPolicy.svelte';
 export { default as ProFormAmoroLakehouseSelfOptimizingQuotaPolicy, type ProFormAmoroLakehouseSelfOptimizingQuotaPolicyProps } from './ProFormAmoroLakehouseSelfOptimizingQuotaPolicy.svelte';
+export { default as ProFormCassandraSaiUcsCompactionTombstonePolicy, type ProFormCassandraSaiUcsCompactionTombstonePolicyProps } from './ProFormCassandraSaiUcsCompactionTombstonePolicy.svelte';
+export { default as ProFormKubevirtLiveMigrationNumaHugepagesPolicy, type ProFormKubevirtLiveMigrationNumaHugepagesPolicyProps } from './ProFormKubevirtLiveMigrationNumaHugepagesPolicy.svelte';
+export { default as ProFormDruidMsqDartSegmentCacheHandoffPolicy, type ProFormDruidMsqDartSegmentCacheHandoffPolicyProps } from './ProFormDruidMsqDartSegmentCacheHandoffPolicy.svelte';

@@ -98,5 +98,9 @@ describe('Horizon-64..67 MCP design-system catalog synchronization', () => {
     expect(searchCatalog('GreptimedbMito2RegionPuffinIndexCard').components.some((c) => c.name === 'KvrocksVolcanoAmoroGreptimedbWidgets')).toBe(true);
     expect(searchCatalog('@HampelRedescendingLocationValue').components.some((c) => c.name === 'OpenUIKvrocksVolcanoAmoroGreptimedbStdlib')).toBe(true);
     expect(searchCatalog('AiMcpRegistryNamespacePackageOwnershipGuardCard').components.some((c) => c.name === 'AiMcpRegistryNamespacePackageOwnershipGuardCard')).toBe(true);
+    expect(searchCatalog('ProFormCassandraSaiUcsCompactionTombstonePolicy').components.some((c) => c.name === 'CassandraKubevirtDruidAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('QuestdbWalSequencerO3CommitCard').components.some((c) => c.name === 'CassandraKubevirtDruidQuestdbWidgets')).toBe(true);
+    expect(searchCatalog('@RousseeuwCrouxFiniteSampleQnScaleValue').components.some((c) => c.name === 'OpenUICassandraKubevirtDruidQuestdbStdlib')).toBe(true);
+    expect(searchCatalog('AiMcpStdioTransportEnvScrubFramingGuardCard').components.some((c) => c.name === 'AiMcpStdioTransportEnvScrubFramingGuardCard')).toBe(true);
   });
 });

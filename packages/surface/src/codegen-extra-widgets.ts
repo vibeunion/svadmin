@@ -50,6 +50,7 @@ import { renderEnvoygwPolarisPyroscopePinotWidgetMarkup } from './codegen-envoyg
 import { renderKueuePaimonCiliumOteltailWidgetMarkup } from './codegen-kueue-paimon-cilium-oteltail-widgets.js';
 import { renderFluxLancedbValkeyFlinkforstWidgetMarkup } from './codegen-flux-lancedb-valkey-flinkforst-widgets.js';
 import { renderGravitinoKarmadaOpensearchSeaweedfsWidgetMarkup } from './codegen-gravitino-karmada-opensearch-seaweedfs-widgets.js';
+import { renderCassandraKubevirtDruidQuestdbWidgetMarkup } from './codegen-cassandra-kubevirt-druid-questdb-widgets.js';
 import { renderKvrocksVolcanoAmoroGreptimedbWidgetMarkup } from './codegen-kvrocks-volcano-amoro-greptimedb-widgets.js';
 import { renderSlsaDlqQuotaSearchWidgetMarkup } from './codegen-slsa-dlq-quota-widgets.js';
 import { renderFinOpsTraceWidgetMarkup } from './codegen-finops-widgets.js';
@@ -136,6 +137,7 @@ export function renderExtendedSurfaceWidgetMarkup(
     renderKueuePaimonCiliumOteltailWidgetMarkup(widget, innerIndent, title) ??
     renderFluxLancedbValkeyFlinkforstWidgetMarkup(widget, innerIndent, title) ??
     renderGravitinoKarmadaOpensearchSeaweedfsWidgetMarkup(widget, innerIndent, title) ??
-    renderKvrocksVolcanoAmoroGreptimedbWidgetMarkup(widget, innerIndent, title)
+    renderKvrocksVolcanoAmoroGreptimedbWidgetMarkup(widget, innerIndent, title) ??
+    renderCassandraKubevirtDruidQuestdbWidgetMarkup(widget, innerIndent, title)
   );
 }

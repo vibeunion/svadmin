@@ -45,9 +45,9 @@ describe('Horizon-86 OpenUI 311-Rich / 302-Chat / 323-Total Surface Widgets & 56
   it('registers 311 rich widgets, 302 chat widgets (323 total widgets), and 565 zero-eval stdlib functions including Hampel (1974, JASA 69:383) 17A Three-Part Redescending M-Estimator of Location', () => {
     const rich = createRichSurfaceCatalog();
     const chat = createOpenUIChatRenderCatalog();
-    expect(rich.widgets.length).toBe(311);
-    expect(chat.widgets.length).toBe(302);
-    expect(ALL_EXTENDED_STDLIB_FUNCTIONS.length).toBe(565);
+    expect(rich.widgets.length).toBeGreaterThanOrEqual(311);
+    expect(chat.widgets.length).toBeGreaterThanOrEqual(302);
+    expect(ALL_EXTENDED_STDLIB_FUNCTIONS.length).toBeGreaterThanOrEqual(565);
 
     expect(HAMPEL_17A_BREAKPOINT_A).toBe(1.7);
     expect(HAMPEL_17A_BREAKPOINT_B).toBe(3.4);

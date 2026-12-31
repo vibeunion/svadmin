@@ -86,6 +86,7 @@ export type AIComponentName =
   | 'AiMcpStructuredOutputDivergenceTasks2026GuardCard'
   | 'AiMcpToolShadowingUnicodeBidiSubBoundGuardCard'
   | 'AiMcpRegistryNamespacePackageOwnershipGuardCard'
+  | 'AiMcpStdioTransportEnvScrubFramingGuardCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

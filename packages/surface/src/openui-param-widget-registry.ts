@@ -215,6 +215,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'volcano-gang-queue-hypernode-topology-card',
   'amoro-self-optimizing-evaluator-lag-card',
   'greptimedb-mito2-region-puffin-index-card',
+  'cassandra-sai-ucs-tombstone-card',
+  'kubevirt-live-migration-dirty-rate-numa-card',
+  'druid-msq-dart-segment-cache-card',
+  'questdb-wal-sequencer-o3-commit-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -468,6 +472,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'volcano-gang-queue-hypernode-topology-card',
   'amoro-self-optimizing-evaluator-lag-card',
   'greptimedb-mito2-region-puffin-index-card',
+  'cassandra-sai-ucs-tombstone-card',
+  'kubevirt-live-migration-dirty-rate-numa-card',
+  'druid-msq-dart-segment-cache-card',
+  'questdb-wal-sequencer-o3-commit-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

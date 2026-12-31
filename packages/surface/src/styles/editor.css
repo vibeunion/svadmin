@@ -1,1 +1,1 @@
-@layer theme,base,components,utilities;@layer components.sv-surface{@media(forced-colors:active){.svsurface-surface-editor-button--variant_primary{forced-color-adjust:none}.svsurface-surface-editor-button--variant_secondary{border-color:ButtonText}}}
+@layer theme,base,components,utilities;/* primary & secondary forced-colors -> Tailwind v4 */

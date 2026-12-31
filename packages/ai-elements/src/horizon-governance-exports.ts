@@ -733,3 +733,22 @@ export {
   type AiMcpRegistryNamespacePackageOwnershipGuardCardProps,
   type AiMcpRegistryVerificationStatus,
 } from './components/AiMcpRegistryNamespacePackageOwnershipGuardCard.svelte';
+export {
+  default as AiMcpStdioTransportEnvScrubFramingGuardCard,
+  MCP_STDIO_AMBIENT_SECRET_ENV_BLOCKLIST,
+  MCP_STDIO_DEFAULT_INHERITED_ENV_ALLOWLIST,
+  MCP_STDIO_HIJACK_ENV_BLOCKLIST,
+  MCP_STDIO_PROTOCOL_VERSION_2026,
+  computeAiMcpStdioTransportGuardSummary,
+  containsBlockedHijackOrSecretEnvKey,
+  hasDynamicLinkerOrShellSpawnHijackViolation,
+  hasStdoutJsonRpcFramingOrBidirectional2026Violation,
+  isUnpinnedEphemeralRunnerOrMissingOsSandboxWatch,
+  type AiMcpStdioTransportAuditEntry,
+  type AiMcpStdioTransportEnvScrubFramingGuardCardProps,
+  type AiMcpStdioTransportGuardClasses,
+  type AiMcpStdioTransportGuardPosture,
+  type AiMcpStdioTransportGuardSummary,
+  type AiMcpStdioTransportGuardVerdict,
+  type AiMcpStdioTransportThreatVector,
+} from './components/AiMcpStdioTransportEnvScrubFramingGuardCard.svelte';
