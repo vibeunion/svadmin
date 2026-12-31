@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.176.0](https://github.com/vibeunion/svadmin/compare/ui-v0.175.0...ui-v0.176.0) (2026-12-31)
+
+
+### 🚀 Features
+
+* **ui,devtools:** add industrial workbench primitives and host UI contract auditor ([#1139](https://github.com/vibeunion/svadmin/issues/1139)) ([6e95179](https://github.com/vibeunion/svadmin/commit/6e9517968fd1ca861803903a19624e38253070e5))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/devtools bumped to 0.11.0
+
 ## [0.175.0](https://github.com/vibeunion/svadmin/compare/ui-v0.174.0...ui-v0.175.0) (2026-12-31)
 
 

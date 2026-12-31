@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/vibeunion/svadmin/compare/supabase-v0.22.41...supabase-v0.23.0) (2026-12-31)
+
+
+### 🚀 Features
+
+* **supabase:** migrate LiveProvider to table_invalidated broadcasts ([#1141](https://github.com/vibeunion/svadmin/issues/1141)) ([e53222f](https://github.com/vibeunion/svadmin/commit/e53222f86990fa0842ea690104145cab4bcef500))
+
 ## [0.22.41](https://github.com/vibeunion/svadmin/compare/supabase-v0.22.40...supabase-v0.22.41) (2026-12-29)
 
 
