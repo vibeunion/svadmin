@@ -27,7 +27,7 @@
     width = 520,
     height = 200,
     strokeWidth = 2.4,
-    strokeColor = '#0f172a',
+    strokeColor = 'CanvasText',
     watermarkText = '',
     signerLabel = '',
     disabled = false,
