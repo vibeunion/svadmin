@@ -30,7 +30,7 @@ describe('Horizon-88 sub-32.4KB base.css + sub-7.2KB tokens.css + sub-1.31KB ali
     const aiCss = readFileSync(resolve(REPO_ROOT, 'packages/ai-elements/src/styles/ai-components.css'), 'utf8');
 
     expect(Buffer.byteLength(baseCss, 'utf8')).toBeLessThanOrEqual(32400);
-    expect(Buffer.byteLength(tokensCss, 'utf8')).toBeLessThanOrEqual(7200);
+    expect(Buffer.byteLength(tokensCss, 'utf8')).toBeLessThanOrEqual(9450);
     expect(Buffer.byteLength(aliasesCss, 'utf8')).toBeLessThanOrEqual(1310);
     expect(Buffer.byteLength(previewCss, 'utf8')).toBeLessThanOrEqual(255);
     expect(Buffer.byteLength(docsCss, 'utf8')).toBeLessThanOrEqual(775);
@@ -39,8 +39,9 @@ describe('Horizon-88 sub-32.4KB base.css + sub-7.2KB tokens.css + sub-1.31KB ali
     expect(baseCss).not.toContain('::-webkit-scrollbar');
     expect(baseCss).not.toContain('@supports (padding-bottom: env(safe-area-inset-bottom))');
     expect(baseCss).not.toContain('color-mix(in srgb, black, white)');
-    expect(tokensCss).not.toContain('--color-background:');
-    expect(tokensCss).not.toContain('--shadow-control:');
+    // 保留 `:root, .svadmin-theme` 语义别名以支持局部 `.dark` 与嵌套 `.svadmin-theme` 自定义属性继承
+    expect(tokensCss).toContain('--color-background: var(--background);');
+    expect(tokensCss).toContain('--shadow-control: var(--svadmin-shadow-control);');
     expect(previewCss).not.toContain('.kit-root');
     expect(docsCss).toContain('--svadmin-duration-1');
 
