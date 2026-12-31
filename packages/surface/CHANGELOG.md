@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.50.0](https://github.com/vibeunion/svadmin/compare/surface-v0.49.0...surface-v0.50.0) (2026-12-31)
+
+
+### 🚀 Features
+
+* **horizon-83:** retire 14.2KB custom CSS and add Kueue/Paimon/Cilium ProForm ([#1133](https://github.com/vibeunion/svadmin/issues/1133)) ([63b0fd2](https://github.com/vibeunion/svadmin/commit/63b0fd2c18ce692a183919418ce8f306b4494f2a))
+* **horizon-84:** retire 18.4KB custom CSS and add Flux/LanceDB/Valkey ProForm ([#1134](https://github.com/vibeunion/svadmin/issues/1134)) ([1856152](https://github.com/vibeunion/svadmin/commit/1856152ab915cbfe22dafbb0f36acb3c9defa331))
+* **horizon-85:** consolidate 5KB CSS and add Gravitino/Karmada/OpenSearch ProForm ([#1136](https://github.com/vibeunion/svadmin/issues/1136)) ([883bdf0](https://github.com/vibeunion/svadmin/commit/883bdf04cb7e8c11c7101cf2f12d004c0e80d88d))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/charts bumped from ^0.16.0 to ^0.17.0
+  * peerDependencies
+    * @svadmin/ui bumped from >=0.127.0 <0.174.0 to >=0.174.0
+
 ## [0.49.0](https://github.com/vibeunion/svadmin/compare/surface-v0.48.0...surface-v0.49.0) (2026-12-30)
 
 

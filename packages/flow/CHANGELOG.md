@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.0](https://github.com/vibeunion/svadmin/compare/flow-v0.15.0...flow-v0.16.0) (2026-12-31)
+
+
+### 🚀 Features
+
+* **horizon-85:** consolidate 5KB CSS and add Gravitino/Karmada/OpenSearch ProForm ([#1136](https://github.com/vibeunion/svadmin/issues/1136)) ([883bdf0](https://github.com/vibeunion/svadmin/commit/883bdf04cb7e8c11c7101cf2f12d004c0e80d88d))
+
 ## [0.15.0](https://github.com/vibeunion/svadmin/compare/flow-v0.14.0...flow-v0.15.0) (2026-12-30)
 
 
