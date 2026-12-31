@@ -1,5 +1,5 @@
 import { describe, expect, mock, test } from 'bun:test';
-import { createClient, type RealtimePostgresChangesPayload } from '@supabase/supabase-js';
+import { createClient } from '@supabase/supabase-js';
 import type { LiveEvent } from '@svadmin/core';
 import { requireValue } from '../../../scripts/test-assertions';
 import {
@@ -24,8 +24,8 @@ function deferred() {
 class Channel implements SupabaseRealtimeChannel {
   readonly handlers = new Map<string, (event: unknown) => void>();
   status: ((value: unknown) => void) | undefined;
-  readonly on = mock((type: string, _filter: { event: string }, callback: (event: unknown) => void) => {
-    this.handlers.set(type, callback);
+  readonly on = mock((type: string, filter: { event: string }, callback: (event: unknown) => void) => {
+    this.handlers.set(`${type}:${filter.event}`, callback);
     return this;
   });
   readonly subscribe = mock((status: (value: unknown) => void) => {
@@ -34,7 +34,7 @@ class Channel implements SupabaseRealtimeChannel {
     return this;
   });
   readonly send = mock(async (_message: { type: 'broadcast'; event: 'live-event'; payload: LiveEvent }): Promise<unknown> => 'ok');
-  emit(type: string, event: unknown): void { requireValue(this.handlers.get(type))(event); }
+  emit(key: string, event: unknown): void { requireValue(this.handlers.get(key))(event); }
 }
 
 function fixture() {
@@ -54,41 +54,59 @@ function fixture() {
   };
 }
 
-function postgres(eventType: 'INSERT' | 'UPDATE' | 'DELETE' = 'INSERT'): RealtimePostgresChangesPayload<Record<string, unknown>> {
-  const base = { schema: 'public', table: 'posts', commit_timestamp: '2026-09-09T00:00:00Z', errors: [] };
-  if (eventType === 'DELETE') return { ...base, eventType, new: {}, old: { id: 1 } };
-  return { ...base, eventType, new: { id: 1, nested: { count: 1 } }, old: {} };
+function invalidation(op: 'INSERT' | 'UPDATE' | 'DELETE' = 'INSERT', extra: Record<string, unknown> = {}) {
+  return {
+    type: 'broadcast',
+    event: 'table_invalidated',
+    payload: { schema: 'public', table: 'posts', op, lsn: '0/120', commit_ts_ms: 1700, ...extra },
+  };
 }
 
-function broadcast(payload: unknown = { type: 'UPDATE', resource: 'posts', payload: { id: 1 } }) {
+function broadcast(payload: unknown = { type: 'UPDATE', resource: 'posts', payload: { id: 1, nested: { count: 1 } } }) {
   return { type: 'broadcast', event: 'live-event', payload };
 }
 
 describe('Supabase realtime boundaries', () => {
-  test('uses the old row for deletes and validates all actions', async () => {
+  test('validates row-free table_invalidated broadcast ticks for all actions', async () => {
     const f = fixture();
     const events: LiveEvent[] = [];
     const cancel = f.provider.subscribe({ resource: 'posts', callback: event => events.push(event) });
     await flush();
-    for (const action of ['INSERT', 'UPDATE', 'DELETE'] as const) f.instance().emit('postgres_changes', postgres(action));
-    expect(events.map(event => event.type)).toEqual(['INSERT', 'UPDATE', 'DELETE']);
-    expect(events[2]).toEqual({ type: 'DELETE', resource: 'posts', payload: { id: 1 } });
+    for (const op of ['INSERT', 'UPDATE', 'DELETE'] as const) {
+      f.instance().emit('broadcast:table_invalidated', invalidation(op));
+    }
+    f.instance().emit('broadcast:table_invalidated', {
+      type: 'broadcast',
+      event: 'table_invalidated',
+      payload: { schema: 'public', table: 'posts', op: 'UPDATE' },
+    });
+    expect(events).toEqual([
+      { type: 'INSERT', resource: 'posts', payload: { invalidated: true, lsn: '0/120', commit_ts_ms: 1700 } },
+      { type: 'UPDATE', resource: 'posts', payload: { invalidated: true, lsn: '0/120', commit_ts_ms: 1700 } },
+      { type: 'DELETE', resource: 'posts', payload: { invalidated: true, lsn: '0/120', commit_ts_ms: 1700 } },
+      { type: 'UPDATE', resource: 'posts', payload: { invalidated: true } },
+    ]);
     expect(f.client.channel).toHaveBeenCalledWith('live-posts', { config: { broadcast: { ack: true } } });
     cancel();
     await flush();
     expect(f.client.removeChannel).toHaveBeenCalledTimes(1);
   });
 
-  test('rejects malformed database and broadcast envelopes before dispatch', async () => {
+  test('rejects malformed invalidation and broadcast envelopes before dispatch', async () => {
     const f = fixture();
     const callback = mock((_event: LiveEvent) => {});
     const cancel = f.provider.subscribe({ resource: 'posts', callback });
     await flush();
-    const invalidPostgres: unknown[] = [
-      null, [], {}, { ...postgres(), eventType: 'TRUNCATE' }, { ...postgres(), table: 'users' },
-      { ...postgres(), schema: 'private' }, { ...postgres(), new: null }, { ...postgres(), new: [] },
-      { ...postgres('DELETE'), old: {} }, { ...postgres(), errors: ['secret decoding failure'] },
-      { ...postgres(), new: { id: 1, value: undefined } }, { ...postgres(), errors: false },
+    const invalidTicks: unknown[] = [
+      null, [], {},
+      invalidation('INSERT', { op: 'TRUNCATE' }),
+      invalidation('INSERT', { table: 'users' }),
+      invalidation('INSERT', { schema: 'private' }),
+      invalidation('INSERT', { record: { secret: 'leaked' } }),
+      invalidation('INSERT', { lsn: '' }),
+      { ...invalidation(), event: 'live-event' },
+      { ...invalidation(), type: 'presence' },
+      { ...invalidation(), extra: 'secret' },
     ];
     const invalidBroadcast: unknown[] = [
       null, {}, broadcast(null), broadcast({ type: 'UPDATE', resource: 'users', payload: {} }),
@@ -96,10 +114,10 @@ describe('Supabase realtime boundaries', () => {
       broadcast({ type: 'UPDATE', resource: 'posts', payload: {}, extra: 'secret' }),
       { ...broadcast(), event: 'different' }, { ...broadcast(), type: 'presence' },
     ];
-    for (const event of invalidPostgres) f.instance().emit('postgres_changes', event);
-    for (const event of invalidBroadcast) f.instance().emit('broadcast', event);
+    for (const event of invalidTicks) f.instance().emit('broadcast:table_invalidated', event);
+    for (const event of invalidBroadcast) f.instance().emit('broadcast:live-event', event);
     expect(callback).not.toHaveBeenCalled();
-    expect(f.codes()).toEqual([...invalidPostgres, ...invalidBroadcast].map(() => 'INVALID_EVENT'));
+    expect(f.codes()).toEqual([...invalidTicks, ...invalidBroadcast].map(() => 'INVALID_EVENT'));
     expect(f.onError.mock.calls.every(([error]) => !error.message.includes('secret'))).toBe(true);
     cancel();
     await flush();
@@ -119,7 +137,7 @@ describe('Supabase realtime boundaries', () => {
       Object.defineProperty({}, 'secret', { value: 1 }),
       new Proxy({}, { ownKeys() { throw new Error('secret'); } }),
     ];
-    for (const payload of invalid) f.instance().emit('broadcast', broadcast({ type: 'UPDATE', resource: 'posts', payload }));
+    for (const payload of invalid) f.instance().emit('broadcast:live-event', broadcast({ type: 'UPDATE', resource: 'posts', payload }));
     expect(callback).not.toHaveBeenCalled();
     expect(reads).toBe(0);
     expect(f.codes()).toEqual(invalid.map(() => 'INVALID_EVENT'));
@@ -136,7 +154,7 @@ describe('Supabase realtime boundaries', () => {
     } });
     const cancelSecond = f.provider.subscribe({ resource: 'posts', callback: event => events.push(event) });
     await flush();
-    f.instance().emit('postgres_changes', postgres());
+    f.instance().emit('broadcast:live-event', broadcast());
     expect(events[0]?.payload['nested']).toEqual({ count: 1 });
     expect(f.codes()).toEqual(['CALLBACK_FAILED']);
     expect(f.client.channel).toHaveBeenCalledTimes(1);
@@ -153,14 +171,14 @@ describe('Supabase realtime boundaries', () => {
     const first = f.provider.subscribe({ resource: 'posts', callback });
     const second = f.provider.subscribe({ resource: 'posts', callback });
     await flush();
-    f.instance().emit('broadcast', broadcast());
+    f.instance().emit('broadcast:live-event', broadcast());
     expect(callback).toHaveBeenCalledTimes(2);
     first();
     first();
-    f.instance().emit('broadcast', broadcast());
+    f.instance().emit('broadcast:live-event', broadcast());
     expect(callback).toHaveBeenCalledTimes(3);
     second();
-    f.instance().emit('broadcast', broadcast());
+    f.instance().emit('broadcast:live-event', broadcast());
     await flush();
     expect(callback).toHaveBeenCalledTimes(3);
     expect(f.client.removeChannel).toHaveBeenCalledTimes(1);
@@ -186,12 +204,12 @@ describe('Supabase realtime boundaries', () => {
     const next = f.provider.subscribe({ resource: 'posts', callback });
     await flush();
     expect(f.client.channel).toHaveBeenCalledTimes(1);
-    f.instance().emit('broadcast', broadcast());
+    f.instance().emit('broadcast:live-event', broadcast());
     expect(callback).not.toHaveBeenCalled();
     removal.resolve('ok');
     await flush();
     expect(f.client.channel).toHaveBeenCalledTimes(2);
-    f.instance(1).emit('broadcast', broadcast());
+    f.instance(1).emit('broadcast:live-event', broadcast());
     expect(callback).toHaveBeenCalledTimes(1);
     next();
     await flush();
@@ -300,7 +318,7 @@ describe('Supabase realtime boundaries', () => {
       resource: 'posts', callback: async () => { throw new Error('secret'); },
     });
     await flush();
-    f.instance().emit('broadcast', broadcast());
+    f.instance().emit('broadcast:live-event', broadcast());
     await flush();
     expect(f.codes()).toEqual(['CALLBACK_FAILED']);
     cancel();
@@ -341,11 +359,11 @@ describe('Supabase realtime boundaries', () => {
     const events: LiveEvent[] = [];
     const cancel = provider.subscribe({ resource: 'posts', callback: event => events.push(event) });
     await flush();
-    requireValue(channel.bindings['postgres_changes']?.[0]).callback(postgres('DELETE'), undefined, 'test-join');
-    requireValue(channel.bindings['broadcast']?.[0]).callback(broadcast(), undefined, 'test-join');
+    requireValue(channel.bindings['broadcast']?.[0]).callback(invalidation('DELETE'), undefined, 'test-join');
+    requireValue(channel.bindings['broadcast']?.[1]).callback(broadcast(), undefined, 'test-join');
     expect(events).toEqual([
-      { type: 'DELETE', resource: 'posts', payload: { id: 1 } },
-      { type: 'UPDATE', resource: 'posts', payload: { id: 1 } },
+      { type: 'DELETE', resource: 'posts', payload: { invalidated: true, lsn: '0/120', commit_ts_ms: 1700 } },
+      { type: 'UPDATE', resource: 'posts', payload: { id: 1, nested: { count: 1 } } },
     ]);
     expect(client.getChannels()).toHaveLength(1);
     cancel();
