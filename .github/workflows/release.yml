@@ -305,3 +305,102 @@ jobs:
               },
             });
             console.log(`✅ Triggered ci.yml publish for ${releaseSha}`);
+
+  recover-unpublished:
+    needs: release-please
+    if: github.ref == 'refs/heads/main' && needs.release-please.outputs.releases_created != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check for active CI publication dispatches
+        id: active-publish
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { data } = await github.rest.actions.listWorkflowRuns({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'ci.yml',
+              event: 'workflow_dispatch',
+              per_page: 10,
+            });
+            const active = (data.workflow_runs || []).filter(
+              (run) => run.status === 'queued' || run.status === 'in_progress',
+            );
+            if (active.length > 0) {
+              core.info(`Skipping recovery while ${active.length} ci.yml workflow_dispatch run(s) are active`);
+              core.setOutput('busy', 'true');
+            } else {
+              core.setOutput('busy', 'false');
+            }
+
+      - uses: actions/checkout@v7
+        if: steps.active-publish.outputs.busy == 'false'
+        with:
+          ref: main
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2
+        if: steps.active-publish.outputs.busy == 'false'
+        with:
+          bun-version: "1.5.0"
+
+      - name: Discover oldest unpublished current-version release batch
+        id: next-batch
+        if: steps.active-publish.outputs.busy == 'false'
+        run: |
+          bun scripts/recover-unpublished-release.ts --all-current --max-history-depth 50 --json > "$RUNNER_TEMP/unpublished-batches.json"
+          node <<'NODE'
+          const fs = require('fs');
+          const batches = JSON.parse(fs.readFileSync(`${process.env.RUNNER_TEMP}/unpublished-batches.json`, 'utf8'));
+          if (!Array.isArray(batches) || batches.length === 0) {
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'found=false\n');
+            process.exit(0);
+          }
+          const oldest = batches[0];
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'found=true\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `sha=${oldest.releaseSha}\n`);
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            `release_manifest=${JSON.stringify(oldest.releaseManifest)}\n`,
+          );
+          NODE
+
+      - name: Trigger oldest unpublished release batch via workflow_dispatch
+        if: steps.active-publish.outputs.busy == 'false' && steps.next-batch.outputs.found == 'true'
+        uses: actions/github-script@v9
+        env:
+          RELEASE_SHA: ${{ steps.next-batch.outputs.sha }}
+          RELEASE_MANIFEST: ${{ steps.next-batch.outputs.release_manifest }}
+          E2E_SHA: ${{ github.sha }}
+        with:
+          script: |
+            const releaseSha = process.env.RELEASE_SHA;
+            const releaseManifest = process.env.RELEASE_MANIFEST;
+            const e2eSha = process.env.E2E_SHA;
+
+            if (!/^[0-9a-f]{40,64}$/.test(releaseSha)) {
+              core.setFailed(`Invalid recovery release SHA: ${releaseSha}`);
+              return;
+            }
+
+            const releases = JSON.parse(releaseManifest || '[]');
+            if (!Array.isArray(releases) || releases.length === 0) {
+              core.setFailed('Recovery returned an empty release manifest');
+              return;
+            }
+
+            await github.rest.actions.createWorkflowDispatch({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'ci.yml',
+              ref: 'main',
+              inputs: {
+                release_sha: releaseSha,
+                release_manifest: releaseManifest,
+                e2e_sha: e2eSha,
+                publish: 'true',
+              },
+            });
+            core.info(`Dispatched ci.yml backfill publish for ${releaseSha} (${releases.length} active package(s))`);

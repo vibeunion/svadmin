@@ -7,7 +7,9 @@ import {
   buildGhWorkflowDispatchArgs,
   defaultInspectTaggedRelease,
   defaultListFirstParentCommits,
+  discoverUnpublishedCurrentReleaseBatches,
   isReleaseMainCommitSubject,
+  parseRecoverReleaseArgs,
   recoverUnpublishedRelease,
 } from './recover-unpublished-release';
 
@@ -168,5 +170,103 @@ describe('unpublished tagged release recovery', () => {
     } finally {
       rmSync(repoDir, { recursive: true, force: true });
     }
+  });
+
+  test('discovers oldest-first active-HEAD unpublished batches while excluding superseded historical versions', async () => {
+    const sha1135 = '5ce664fc0c333dd593643fd15f22a3e704bab0a9';
+    const sha1142 = '6300c41e195c6b407ef37fb23f37bc55ff2967e9';
+    const sha1144 = '802fd59204fb5ac3187d0debd60af6c6e286d0c7';
+
+    const batches = await discoverUnpublishedCurrentReleaseBatches({
+      repositoryRoot: '/repo',
+      readCurrentTargets: () => [
+        { path: 'packages/core', name: '@svadmin/core', version: '0.96.0' },
+        { path: 'packages/charts', name: '@svadmin/charts', version: '0.17.0' },
+        { path: 'packages/devtools', name: '@svadmin/devtools', version: '0.11.0' },
+        { path: 'packages/ui', name: '@svadmin/ui', version: '0.177.0' },
+        { path: 'packages/mcp', name: '@svadmin/mcp', version: '0.33.0' },
+      ],
+      listFirstParentCommits: () => [
+        { sha: sha1144, subject: 'release: release main (#1144)' },
+        { sha: '14b6344c0db14e7042b34a6b878c4aebb9e34e0d', subject: 'feat(horizon-88): merge' },
+        { sha: sha1142, subject: 'release: release main (#1142)' },
+        { sha: sha1135, subject: 'release: release main (#1135)' },
+      ],
+      inspectTaggedRelease: (_root, sha) => {
+        if (sha === sha1144) {
+          return {
+            releaseSha: sha1144,
+            releaseManifest: [
+              { path: 'packages/ui', tag: 'ui-v0.177.0' },
+              { path: 'packages/mcp', tag: 'mcp-v0.33.0' },
+            ],
+            packages: [
+              { path: 'packages/ui', tag: 'ui-v0.177.0', name: '@svadmin/ui', version: '0.177.0' },
+              { path: 'packages/mcp', tag: 'mcp-v0.33.0', name: '@svadmin/mcp', version: '0.33.0' },
+            ],
+          };
+        }
+        if (sha === sha1142) {
+          return {
+            releaseSha: sha1142,
+            releaseManifest: [
+              { path: 'packages/devtools', tag: 'devtools-v0.11.0' },
+              { path: 'packages/ui', tag: 'ui-v0.176.0' },
+            ],
+            packages: [
+              { path: 'packages/devtools', tag: 'devtools-v0.11.0', name: '@svadmin/devtools', version: '0.11.0' },
+              { path: 'packages/ui', tag: 'ui-v0.176.0', name: '@svadmin/ui', version: '0.176.0' },
+            ],
+          };
+        }
+        return {
+          releaseSha: sha1135,
+          releaseManifest: [
+            { path: 'packages/charts', tag: 'charts-v0.17.0' },
+            { path: 'packages/ui', tag: 'ui-v0.174.0' },
+          ],
+          packages: [
+            { path: 'packages/charts', tag: 'charts-v0.17.0', name: '@svadmin/charts', version: '0.17.0' },
+            { path: 'packages/ui', tag: 'ui-v0.174.0', name: '@svadmin/ui', version: '0.174.0' },
+          ],
+        };
+      },
+      checkPackageVersionStatus: async (name) =>
+        name === '@svadmin/core' ? 'published' : 'missing',
+    });
+
+    expect(batches.map((b) => b.releaseSha)).toEqual([sha1135, sha1142, sha1144]);
+    expect(batches[0]?.releaseManifest).toEqual([{ path: 'packages/charts', tag: 'charts-v0.17.0' }]);
+    expect(batches[1]?.releaseManifest).toEqual([{ path: 'packages/devtools', tag: 'devtools-v0.11.0' }]);
+    expect(batches[2]?.releaseManifest).toEqual([
+      { path: 'packages/ui', tag: 'ui-v0.177.0' },
+      { path: 'packages/mcp', tag: 'mcp-v0.33.0' },
+    ]);
+
+    const parsed = parseRecoverReleaseArgs([
+      '--all-current',
+      '--json',
+      '--dispatch',
+      '--e2e-sha',
+      sha1144,
+      '--force-publish',
+    ]);
+    expect(parsed.allCurrent).toBe(true);
+    expect(parsed.json).toBe(true);
+    expect(parsed.forcePublish).toBe(true);
+    expect(parsed.e2eSha).toBe(sha1144);
+
+    const dispatchArgs = buildGhWorkflowDispatchArgs(
+      sha1135,
+      batches[0]?.releaseManifest ?? [],
+      'vibeunion/svadmin',
+      'main',
+      {
+        e2eSha: sha1144,
+        forcePublish: true,
+      },
+    );
+    expect(dispatchArgs).toContain(`e2e_sha=${sha1144}`);
+    expect(dispatchArgs).toContain('force_publish=true');
   });
 });

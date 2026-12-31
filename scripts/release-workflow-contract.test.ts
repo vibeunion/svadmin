@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -698,5 +699,53 @@ describe('release manifest verification', () => {
       const pkg = JSON.parse(readFileSync(resolve(repositoryRoot, path, 'package.json'), 'utf8')) as { version?: string };
       expect(manifest[path], path).toBe(pkg.version);
     }
+  });
+
+  test('keeps GITHUB_OUTPUT clean when plan-release-publication fails and auto-recovers oldest unpublished batches on main pushes', () => {
+    const ciParsed = Bun.YAML.parse(readWorkflow('ci.yml')) as {
+      jobs: { publish: { steps: Array<{ id?: string; run?: string }> } };
+    };
+    const planRun = ciParsed.jobs.publish.steps.find((step) => step.id === 'release_plan')?.run;
+    if (!planRun) {
+      throw new Error('ci.yml must define release_plan step');
+    }
+
+    const tempRoot = mkdtempSync(join(tmpdir(), 'svadmin-release-plan-output-'));
+    try {
+      const binDir = join(tempRoot, 'bin');
+      const outputFile = join(tempRoot, 'github_output');
+      mkdirSync(binDir, { recursive: true });
+      writeFileSync(outputFile, '');
+      writeFileSync(
+        join(binDir, 'bun'),
+        '#!/bin/bash\nif [ "$FAIL_PLAN" = "1" ]; then\n  echo "closure error" >&2\n  exit 1\nfi\nprintf "packages/devtools\\npackages/ui\\n"\n',
+        { mode: 0o755 },
+      );
+
+      const failed = spawnSync('bash', ['-c', planRun], {
+        cwd: tempRoot,
+        encoding: 'utf8',
+        env: { ...process.env, PATH: `${binDir}:${process.env.PATH}`, GITHUB_OUTPUT: outputFile, FAIL_PLAN: '1' },
+      });
+      expect(failed.status).toBe(1);
+      expect(readFileSync(outputFile, 'utf8')).toBe('');
+
+      const succeeded = spawnSync('bash', ['-c', planRun], {
+        cwd: tempRoot,
+        encoding: 'utf8',
+        env: { ...process.env, PATH: `${binDir}:${process.env.PATH}`, GITHUB_OUTPUT: outputFile, FAIL_PLAN: '0' },
+      });
+      expect(succeeded.status).toBe(0);
+      expect(readFileSync(outputFile, 'utf8')).toBe(
+        'paths<<SVADMIN_RELEASE_PATHS\npackages/devtools\npackages/ui\nSVADMIN_RELEASE_PATHS\n',
+      );
+    } finally {
+      rmSync(tempRoot, { recursive: true, force: true });
+    }
+
+    const releaseWorkflow = readWorkflow('release.yml');
+    expect(releaseWorkflow).toContain('recover-unpublished:');
+    expect(releaseWorkflow).toContain("needs.release-please.outputs.releases_created != 'true'");
+    expect(releaseWorkflow).toContain('bun scripts/recover-unpublished-release.ts --all-current --max-history-depth 50 --json');
   });
 });
