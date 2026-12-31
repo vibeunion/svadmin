@@ -94,5 +94,9 @@ describe('Horizon-64..67 MCP design-system catalog synchronization', () => {
     expect(searchCatalog('OpensearchOndiskVectorRemoteStoreCard').components.some((c) => c.name === 'GravitinoKarmadaOpensearchSeaweedfsWidgets')).toBe(true);
     expect(searchCatalog('@CrouxRousseeuwFiniteSampleSnScaleValue').components.some((c) => c.name === 'OpenUIGravitinoKarmadaOpensearchSeaweedfsStdlib')).toBe(true);
     expect(searchCatalog('AiMcpToolShadowingUnicodeBidiSubBoundGuardCard').components.some((c) => c.name === 'AiMcpToolShadowingUnicodeBidiSubBoundGuardCard')).toBe(true);
+    expect(searchCatalog('ProFormKvrocksRocksdbSlotMigrationCompactionPolicy').components.some((c) => c.name === 'KvrocksVolcanoAmoroAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('GreptimedbMito2RegionPuffinIndexCard').components.some((c) => c.name === 'KvrocksVolcanoAmoroGreptimedbWidgets')).toBe(true);
+    expect(searchCatalog('@HampelRedescendingLocationValue').components.some((c) => c.name === 'OpenUIKvrocksVolcanoAmoroGreptimedbStdlib')).toBe(true);
+    expect(searchCatalog('AiMcpRegistryNamespacePackageOwnershipGuardCard').components.some((c) => c.name === 'AiMcpRegistryNamespacePackageOwnershipGuardCard')).toBe(true);
   });
 });

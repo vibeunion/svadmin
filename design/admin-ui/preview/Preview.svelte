@@ -121,7 +121,7 @@
 </script>
 
 <svelte:head><title>svadmin · {viewLabel(view)}</title></svelte:head>
-<div class:dark={theme === 'dark'} class="svadmin-theme layout-clean-flat kit-root min-h-screen bg-background text-sm leading-normal text-foreground" data-theme="default" data-theme-mode={theme}>
+<div class:dark={theme === 'dark'} class="svadmin-theme layout-clean-flat kit-root min-h-screen bg-background text-sm leading-normal text-foreground motion-reduce:[&_[data-slot=skeleton]]:animate-none" data-theme="default" data-theme-mode={theme}>
   <a class="absolute top-[-100px] left-3 z-10 bg-card p-3 text-foreground focus:top-2" href="#kit-main">{tx('跳到样例内容', 'Skip to preview')}</a>
   <header class="flex min-h-[72px] items-center justify-between gap-6 border-b border-border bg-card px-8 py-4 max-[700px]:flex-wrap max-[700px]:gap-3 max-[700px]:p-4" aria-label={tx('设计预览控制', 'Preview controls')}>
     <div class="flex items-baseline gap-3 max-[700px]:flex-wrap"><strong class="text-xl font-semibold">svadmin</strong><span class="text-muted-foreground">Admin UI · v0.1</span></div>

@@ -199,3 +199,6 @@ export { default as ProFormValkeyMemoryEvictionLuaAclPolicy, type ProFormValkeyM
 export { default as ProFormGravitinoMetalakeFilesetCredentialVendingPolicy, type ProFormGravitinoMetalakeFilesetCredentialVendingPolicyProps } from './ProFormGravitinoMetalakeFilesetCredentialVendingPolicy.svelte';
 export { default as ProFormKarmadaMultiClusterPropagationFailoverPolicy, type ProFormKarmadaMultiClusterPropagationFailoverPolicyProps } from './ProFormKarmadaMultiClusterPropagationFailoverPolicy.svelte';
 export { default as ProFormOpensearchOnDiskVectorRemoteStorePolicy, type ProFormOpensearchOnDiskVectorRemoteStorePolicyProps } from './ProFormOpensearchOnDiskVectorRemoteStorePolicy.svelte';
+export { default as ProFormKvrocksRocksdbSlotMigrationCompactionPolicy, type ProFormKvrocksRocksdbSlotMigrationCompactionPolicyProps } from './ProFormKvrocksRocksdbSlotMigrationCompactionPolicy.svelte';
+export { default as ProFormVolcanoPodgroupHypernodeTopologyPolicy, type ProFormVolcanoPodgroupHypernodeTopologyPolicyProps } from './ProFormVolcanoPodgroupHypernodeTopologyPolicy.svelte';
+export { default as ProFormAmoroLakehouseSelfOptimizingQuotaPolicy, type ProFormAmoroLakehouseSelfOptimizingQuotaPolicyProps } from './ProFormAmoroLakehouseSelfOptimizingQuotaPolicy.svelte';

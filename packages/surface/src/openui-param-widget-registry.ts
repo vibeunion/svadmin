@@ -211,6 +211,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'karmada-multicluster-propagation-failover-card',
   'opensearch-ondisk-vector-remote-store-card',
   'seaweedfs-erasure-volume-filer-meta-card',
+  'kvrocks-rocksdb-compaction-wal-lag-card',
+  'volcano-gang-queue-hypernode-topology-card',
+  'amoro-self-optimizing-evaluator-lag-card',
+  'greptimedb-mito2-region-puffin-index-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -460,6 +464,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'karmada-multicluster-propagation-failover-card',
   'opensearch-ondisk-vector-remote-store-card',
   'seaweedfs-erasure-volume-filer-meta-card',
+  'kvrocks-rocksdb-compaction-wal-lag-card',
+  'volcano-gang-queue-hypernode-topology-card',
+  'amoro-self-optimizing-evaluator-lag-card',
+  'greptimedb-mito2-region-puffin-index-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

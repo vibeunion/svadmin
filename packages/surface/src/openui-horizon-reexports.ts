@@ -137,3 +137,5 @@ export * from './flux-lancedb-valkey-flinkforst-definitions.js';
 export * from './openui-flux-lancedb-valkey-flinkforst-stdlib.js';
 export * from './gravitino-karmada-opensearch-seaweedfs-definitions.js';
 export * from './openui-gravitino-karmada-opensearch-seaweedfs-stdlib.js';
+export * from './kvrocks-volcano-amoro-greptimedb-definitions.js';
+export * from './openui-kvrocks-volcano-amoro-greptimedb-stdlib.js';
