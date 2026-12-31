@@ -378,10 +378,10 @@ export async function discoverUnpublishedCurrentReleaseBatches({
 
 export interface RecoverReleaseCliArguments {
   dispatch: boolean;
-  allCurrent: boolean;
-  json: boolean;
+  allCurrent?: boolean;
+  json?: boolean;
   e2eSha?: string;
-  forcePublish: boolean;
+  forcePublish?: boolean;
   publishTag?: string;
   maxHistoryDepth?: number;
   lookupConcurrency?: number;
@@ -445,10 +445,10 @@ export function parseRecoverReleaseArgs(argv: readonly string[]): RecoverRelease
 
   return {
     dispatch: Boolean(values.dispatch),
-    allCurrent: Boolean(values['all-current']),
-    json: Boolean(values.json),
+    ...(values['all-current'] ? { allCurrent: true } : {}),
+    ...(values.json ? { json: true } : {}),
     ...(e2eSha !== undefined ? { e2eSha } : {}),
-    forcePublish: Boolean(values['force-publish']),
+    ...(values['force-publish'] ? { forcePublish: true } : {}),
     ...(publishTag !== undefined ? { publishTag } : {}),
     ...(maxHistoryDepth !== undefined ? { maxHistoryDepth } : {}),
     ...(lookupConcurrency !== undefined ? { lookupConcurrency } : {}),
