@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.49.0](https://github.com/vibeunion/svadmin/compare/lite-v0.48.0...lite-v0.49.0) (2026-12-31)
+
+
+### 🚀 Features
+
+* **horizon-88:** consolidate Tailwind v4 scrollbar & [@theme](https://github.com/theme) inline CSS (-5,158 B), add Fluid/Fluss/OpenCost ProForm (75 pairs), OpenUI 331 RMC stdlib (581 fns) & MCP localhost rebinding firewall ([14b6344](https://github.com/vibeunion/svadmin/commit/14b6344c0db14e7042b34a6b878c4aebb9e34e0d))
+* **horizon-88:** consolidate Tailwind v4 scrollbar & [@theme](https://github.com/theme) inline CSS (-5,158 B), add Fluid/Fluss/OpenCost ProForm (75 pairs), OpenUI 331 RMC stdlib (581 fns) & MCP localhost rebinding firewall ([a07b2c1](https://github.com/vibeunion/svadmin/commit/a07b2c13d5f32755b2ed4e35fcc9367eaf356179))
+
 ## [0.48.0](https://github.com/vibeunion/svadmin/compare/lite-v0.47.0...lite-v0.48.0) (2026-12-31)
 
 
