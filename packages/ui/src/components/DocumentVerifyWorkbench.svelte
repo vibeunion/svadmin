@@ -17,9 +17,11 @@
     diagnostics?: readonly DocumentVerifyDiagnostic[] | undefined;
     activeFieldKey?: string | undefined;
     zoomPercent?: number | undefined;
+    customLayout?: boolean | undefined;
     documentPane?: Snippet | undefined;
+    customStage?: Snippet | undefined;
     actions?: Snippet | undefined;
-    children: Snippet;
+    children?: Snippet | undefined;
     class?: string | undefined;
     onselectfield?: ((fieldKey: string) => void) | undefined;
   }
@@ -32,14 +34,16 @@
     diagnostics = [],
     activeFieldKey = $bindable(''),
     zoomPercent = $bindable(100),
+    customLayout = false,
     documentPane,
+    customStage,
     actions,
     children,
     class: className = '',
     onselectfield,
   }: DocumentVerifyWorkbenchProps = $props();
 
-  let formContainerEl = $state<HTMLDivElement | null>(null);
+  let rootEl = $state<HTMLElement | null>(null);
   let diagnosticsExpanded = $state(false);
 
   const summary = $derived(summarizeVerifyDiagnostics(diagnostics));
@@ -47,9 +51,9 @@
   export function jumpToField(fieldKey: string): void {
     activeFieldKey = fieldKey;
     onselectfield?.(fieldKey);
-    if (!formContainerEl || !fieldKey) return;
+    if (!rootEl || !fieldKey) return;
     const escaped = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(fieldKey) : fieldKey;
-    const target = formContainerEl.querySelector<HTMLElement>(`[data-verify-field="${escaped}"]`);
+    const target = rootEl.querySelector<HTMLElement>(`[data-verify-field="${escaped}"]`);
     if (!target) return;
     target.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
     const focusable = target.matches('input, textarea, select, button, [tabindex]')
@@ -64,98 +68,104 @@
 </script>
 
 <section
+  bind:this={rootEl}
   class={`flex flex-col gap-3 rounded-lg border border-border bg-background p-4 text-foreground ${className}`.trim()}
   data-slot="document-verify-workbench"
   data-svadmin-component="DocumentVerifyWorkbench"
 >
-  <div class="grid min-h-[50vh] grid-cols-1 gap-4 lg:grid-cols-12">
-    <div class="flex flex-col overflow-hidden rounded-md border border-border bg-card lg:col-span-6">
-      <header class="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
-        <span class="truncate text-sm font-medium">{documentTitle}</span>
-        <div class="flex items-center gap-1.5">
-          <Button type="button" variant="outline" size="sm" onclick={() => stepZoom(-25)} aria-label="缩小原件">
-            -
-          </Button>
-          <span class="min-w-12 text-center text-xs tabular-nums text-muted-foreground">{zoomPercent}%</span>
-          <Button type="button" variant="outline" size="sm" onclick={() => stepZoom(25)} aria-label="放大原件">
-            +
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={zoomPercent === 100}
-            onclick={() => {
-              zoomPercent = 100;
-            }}
-          >
-            重置
-          </Button>
-        </div>
-      </header>
-
-      <div class="relative flex-1 overflow-auto bg-muted/30 p-3">
-        {#if documentPane}
-          {@render documentPane()}
-        {:else if documentSrc}
-          <div
-            class="relative mx-auto origin-top-left transition-transform"
-            data-slot="document-verify-stage"
-            data-zoom={zoomPercent}
-          >
-            <img src={documentSrc} alt={documentAlt} class="block h-auto w-full rounded select-none" draggable="false" />
-            <svg
-              viewBox="0 0 1000 1000"
-              preserveAspectRatio="none"
-              class=" absolute inset-0 h-full w-full"
-              aria-label="原件字段识别锚点图层"
+  {#if customLayout}
+    {#if children}{@render children()}{/if}
+  {:else if customStage}
+    {@render customStage()}
+  {:else}
+    <div class="grid min-h-[50vh] grid-cols-1 gap-4 lg:grid-cols-12">
+      <div class="flex flex-col overflow-hidden rounded-md border border-border bg-card lg:col-span-6">
+        <header class="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
+          <span class="truncate text-sm font-medium">{documentTitle}</span>
+          <div class="flex items-center gap-1.5">
+            <Button type="button" variant="outline" size="sm" onclick={() => stepZoom(-25)} aria-label="缩小原件">
+              -
+            </Button>
+            <span class="min-w-12 text-center text-xs tabular-nums text-muted-foreground">{zoomPercent}%</span>
+            <Button type="button" variant="outline" size="sm" onclick={() => stepZoom(25)} aria-label="放大原件">
+              +
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={zoomPercent === 100}
+              onclick={() => {
+                zoomPercent = 100;
+              }}
             >
-              {#each regions as region (region.id)}
-                <g
-                  role="button"
-                  tabindex="0"
-                  aria-label={`定位字段 ${region.label}`}
-                  class="cursor-pointer"
-                  onclick={() => jumpToField(region.fieldKey)}
-                  onkeydown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      jumpToField(region.fieldKey);
-                    }
-                  }}
-                >
-                  <rect
-                    x={region.x * 1000}
-                    y={region.y * 1000}
-                    width={region.width * 1000}
-                    height={region.height * 1000}
-                    class={region.fieldKey === activeFieldKey
-                      ? 'fill-primary/20 stroke-primary'
-                      : region.needsReview
-                        ? 'fill-destructive/15 stroke-destructive'
-                        : 'fill-transparent stroke-primary/60'}
-                    stroke-width={region.fieldKey === activeFieldKey ? '4' : '2'}
-                  />
-                </g>
-              {/each}
-            </svg>
+              重置
+            </Button>
           </div>
-        {:else}
-          <div class="flex h-full min-h-24 items-center justify-center text-sm text-muted-foreground">
-            暂未上传待核对原件
-          </div>
-        {/if}
+        </header>
+
+        <div class="relative flex-1 overflow-auto bg-muted/30 p-3">
+          {#if documentPane}
+            {@render documentPane()}
+          {:else if documentSrc}
+            <div
+              class="relative mx-auto origin-top-left transition-transform"
+              data-slot="document-verify-stage"
+              data-zoom={zoomPercent}
+            >
+              <img src={documentSrc} alt={documentAlt} class="block h-auto w-full rounded select-none" draggable="false" />
+              <svg
+                viewBox="0 0 1000 1000"
+                preserveAspectRatio="none"
+                class="absolute inset-0 h-full w-full"
+                aria-label="原件字段识别锚点图层"
+              >
+                {#each regions as region (region.id)}
+                  <g
+                    role="button"
+                    tabindex="0"
+                    aria-label={`定位字段 ${region.label}`}
+                    class="cursor-pointer"
+                    onclick={() => jumpToField(region.fieldKey)}
+                    onkeydown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        jumpToField(region.fieldKey);
+                      }
+                    }}
+                  >
+                    <rect
+                      x={region.x * 1000}
+                      y={region.y * 1000}
+                      width={region.width * 1000}
+                      height={region.height * 1000}
+                      class={region.fieldKey === activeFieldKey
+                        ? 'fill-primary/20 stroke-primary'
+                        : region.needsReview
+                          ? 'fill-destructive/15 stroke-destructive'
+                          : 'fill-transparent stroke-primary/60'}
+                      stroke-width={region.fieldKey === activeFieldKey ? '4' : '2'}
+                    />
+                  </g>
+                {/each}
+              </svg>
+            </div>
+          {:else}
+            <div class="flex h-full min-h-24 items-center justify-center text-sm text-muted-foreground">
+              暂未上传待核对原件
+            </div>
+          {/if}
+        </div>
+      </div>
+
+      <div
+        class="flex flex-col gap-3 overflow-y-auto rounded-md border border-border bg-card p-4 lg:col-span-6"
+        data-slot="document-verify-form-pane"
+      >
+        {#if children}{@render children()}{/if}
       </div>
     </div>
-
-    <div
-      bind:this={formContainerEl}
-      class="flex flex-col gap-3 overflow-y-auto rounded-md border border-border bg-card p-4 lg:col-span-6"
-      data-slot="document-verify-form-pane"
-    >
-      {@render children()}
-    </div>
-  </div>
+  {/if}
 
   {#if diagnostics.length > 0 || actions}
     <footer

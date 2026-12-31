@@ -19,6 +19,7 @@
     showCodePrefix?: boolean | undefined;
     disabled?: boolean | undefined;
     allowClear?: boolean | undefined;
+    clearCode?: string | undefined;
     maxResults?: number | undefined;
     class?: string | undefined;
     onchange?: ((code: string) => void) | undefined;
@@ -36,6 +37,7 @@
     showCodePrefix = true,
     disabled = false,
     allowClear = true,
+    clearCode = '',
     maxResults = 120,
     class: className = '',
     onchange,
@@ -50,7 +52,7 @@
 
   const echoLabel = $derived(resolveCatalogEchoLabel(value, options, retainedOption, showCodePrefix));
   const isRetainedArchived = $derived(
-    Boolean(value && !options.some((item) => item.code === value) && retainedOption?.code === value),
+    Boolean(value && value !== clearCode && !options.some((item) => item.code === value) && retainedOption?.code === value),
   );
   const filteredOptions = $derived(
     filterCatalogOptions(options, isFiltering ? searchDraft : '', maxResults),
@@ -90,9 +92,9 @@
     isFiltering = true;
     open = true;
     highlightedIndex = 0;
-    if (allowClear && target.value.trim() === '' && value !== '') {
-      value = '';
-      onchange?.('');
+    if (allowClear && target.value.trim() === '' && value !== clearCode) {
+      value = clearCode;
+      onchange?.(clearCode);
     }
   }
 
@@ -142,11 +144,12 @@
     <input
       type="text"
       role="combobox"
-      aria-label={ariaLabel}
+      aria-label={ariaLabel || placeholder}
       aria-expanded={open}
       aria-controls={listboxId}
       aria-autocomplete="list"
       {disabled}
+      title={disabled ? '当前不可修改。' : undefined}
       {placeholder}
       value={open && isFiltering ? searchDraft : echoLabel}
       class={`w-full rounded-md border border-input bg-background px-3 pr-16 text-foreground transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${densityHeightClass}`}
@@ -163,14 +166,14 @@
         历史项
       </span>
     {/if}
-    {#if allowClear && value && !disabled}
+    {#if allowClear && value && value !== clearCode && !disabled}
       <button
         type="button"
         aria-label="清除所选目录项"
         class="absolute right-2 inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
         onmousedown={(event) => {
           event.preventDefault();
-          selectCode('');
+          selectCode(clearCode);
         }}
       >
         ×
