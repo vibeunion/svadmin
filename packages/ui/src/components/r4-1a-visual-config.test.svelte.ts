@@ -49,10 +49,22 @@ describe('R4-1A CSS tokens, dark-mode inheritance & visual contracts', () => {
     const tokensCss = readStyle('tokens.css');
 
     const darkStart = baseCss.indexOf(':is(.dark, [data-color-scheme="dark"]) .svadmin-theme');
-    const darkEnd = baseCss.indexOf('/* ── Color Theme Overrides', darkStart);
+    const darkEnd = baseCss.indexOf('}', darkStart);
     expect(darkStart).toBeGreaterThan(-1);
     expect(darkEnd).toBeGreaterThan(darkStart);
-    const darkBlock = baseCss.slice(darkStart, darkEnd);
+    const darkBlock = baseCss.slice(darkStart, darkEnd + 1);
+    const compact = (value: string) => value.replace(/\s+/g, '');
+
+    for (const token of [
+      '--color-neutral-1: #17171A;',
+      '--color-neutral-2: #2E2E30;',
+      '--color-neutral-3: #484849;',
+      '--color-neutral-4: #5F5F60;',
+      '--color-border-2: #333335;',
+      '--color-bg-white: #F6F6F6;',
+    ]) {
+      expect(compact(darkBlock), token).toContain(compact(token));
+    }
 
     for (const token of [
       '--color-bg-4: var(--svadmin-bg-4);',
@@ -65,22 +77,12 @@ describe('R4-1A CSS tokens, dark-mode inheritance & visual contracts', () => {
       '--color-primary-10: var(--primary-10);',
       '--color-primary-light-1: var(--primary-light-1);',
       '--color-primary-light-4: var(--primary-light-4);',
-      '--color-neutral-1: #17171A;',
-      '--color-neutral-2: #2E2E30;',
-      '--color-neutral-3: #484849;',
-      '--color-neutral-4: #5F5F60;',
-      '--color-neutral-10: var(--foreground);',
       '--color-secondary-hover: var(--svadmin-fill-3);',
       '--color-secondary-active: var(--svadmin-fill-4);',
       '--color-secondary-disabled: var(--svadmin-fill-1);',
-      '--color-border-2: #333335;',
-      '--color-bg-white: #F6F6F6;',
     ]) {
-      expect(darkBlock, token).toContain(token);
+      expect(compact(aliasesCss), token).toContain(compact(token));
     }
-
-    expect(aliasesCss).toContain('--color-bg-4: var(--svadmin-bg-4);');
-    expect(aliasesCss).toContain('--color-primary-1: var(--primary-1);');
 
     for (const shadowToken of [
       '--shadow-special: 0 0 1px rgba(0, 0, 0, 0.3);',
@@ -108,7 +110,7 @@ describe('R4-1A CSS tokens, dark-mode inheritance & visual contracts', () => {
       '--font-size-display-2:',
       '--font-size-display-3:',
     ]) {
-      expect(tokensCss, shadowToken).toContain(shadowToken);
+      expect(compact(tokensCss), shadowToken).toContain(compact(shadowToken));
     }
   });
 

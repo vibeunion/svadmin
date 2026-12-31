@@ -41,7 +41,7 @@ describe('Horizon-63 Lane 1: AI Markdown/Math Custom CSS Retirement, RTL Logical
     expect(aiCompCss).toMatch(/padding-inline-start:\s*3rem/u);
     expect(aiCompCss).toMatch(/inset-inline-start:\s*0;/u);
     expect(aiCompCss).toMatch(/text-align:\s*end/u);
-    expect(aiCompCss).toContain('.sd-line-numbers{counter-reset:sd-line}');
+    expect(aiCompCss).toContain('.sd-line-numbers{counter-reset:sd-line;line-height:1lh}');
     expect(aiCompCss).not.toContain('.svadmin-ai{min-width:0}');
 
     const aiCss = readFileSync(

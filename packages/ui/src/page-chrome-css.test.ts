@@ -28,9 +28,10 @@ describe('semantic page chrome', () => {
     expect(anatomyCss).toContain('@layer components');
     expect(baseCss).toContain('--foreground:');
     expect(baseCss).toContain('--muted-foreground:');
-    expect(anatomyCss).toContain('--svadmin-text-title');
     expect(anatomyCss).toContain('--svadmin-text-body');
     const pageHeaderSource = readFileSync(join(sourceDir, 'components', 'PageHeader.svelte'), 'utf8');
+    expect(pageHeaderSource).toContain('text-[length:var(--svadmin-text-title)]');
+    expect(pageHeaderSource).toContain('text-[length:var(--svadmin-text-body)]');
     expect(pageHeaderSource).toContain('text-foreground');
     expect(pageHeaderSource).toContain('text-muted-foreground');
   });
@@ -53,8 +54,9 @@ describe('semantic page chrome', () => {
       expect(hooks.length, `${file}: semantic class hooks`).toBeGreaterThan(0);
       expect(source, `${file}: retired <style>`).not.toContain('<style');
     }
-    expect(anatomyCss).toContain('.svadmin-page-header__title');
-    expect(anatomyCss).toContain('.svadmin-page-header__description');
+    const pageHeaderSource = readFileSync(join(sourceDir, 'components', 'PageHeader.svelte'), 'utf8');
+    expect(pageHeaderSource).toContain('svadmin-page-header__title');
+    expect(pageHeaderSource).toContain('svadmin-page-header__description');
     expect(anatomyCss).toContain('.svadmin-filter-toolbar');
   });
 });

@@ -88,11 +88,11 @@ describe('Remaining visual style contract', () => {
   });
 
   it('adds text, border, background and light aliases without renaming the existing tokens', () => {
-    expect(css).toContain('--color-text-1: var(--foreground);');
-    expect(css).toContain('--color-text-2: var(--muted-foreground);');
+    expect(css).toMatch(/--color-text-1:\s*var\(--foreground\);/u);
+    expect(css).toMatch(/--color-text-2:\s*var\(--muted-foreground\);/u);
     expect(css).toContain('--color-border-4: var(--svadmin-text-3);');
     expect(css).toContain('--color-bg-3: #FFFFFF;');
-    expect(css).toContain('--color-primary-light-3: var(--primary-light-3);');
+    expect(css).toMatch(/--color-primary-light-3:\s*var\(--primary-light-3\);/u);
     expect(css).toContain('--foreground: #1D2129;');
     expect(css).toContain('--primary: #165DFF;');
     expect(css).toContain('--primary-light-1: var(--primary-1);');
@@ -158,9 +158,9 @@ describe('Remaining visual style contract', () => {
   });
 
   it('publishes host aliases and the remaining shared state colors', () => {
-    expect(css).toContain('--color-secondary-hover: var(--svadmin-fill-3);');
+    expect(css).toMatch(/--color-secondary-hover:\s*var\(--svadmin-fill-3\);/u);
     expect(css).toContain('--color-link-light-3: var(--primary-light-3);');
-    expect(css).toContain('--color-neutral-8: var(--muted-foreground);');
+    expect(css).toMatch(/--color-neutral-8:\s*var\(--muted-foreground\);/u);
     expect(css).toContain('--border-radius-small: 2px;');
     expect(css).toContain('border-radius: var(--border-radius-small, 2px);');
     const checkboxSrc = readSource('components/ui/checkbox/checkbox.svelte');
