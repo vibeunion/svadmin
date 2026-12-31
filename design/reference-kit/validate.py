@@ -375,8 +375,11 @@ def validate_sources(contract: dict, root: Path) -> None:
                         'border': 'border', 'success': 'success', 'warning': 'warning',
                         'danger': 'destructive', 'info': 'info'}.items():
         variable = mappings['colors'][name]
-        for origin in (aliases, theme):
-            require(origin.get(f'--color-{alias}') == f'var({variable})',
+        # Tailwind v4 `@theme inline` 是 `--color-*` 语义别名的单一真源；若 `tokens.css` 存在同名覆盖也须一致。
+        require(theme.get(f'--color-{alias}') == f'var({variable})',
+                f'colors.{name}', '契约与源码 token 不一致')
+        if f'--color-{alias}' in aliases:
+            require(aliases.get(f'--color-{alias}') == f'var({variable})',
                     f'colors.{name}', '契约与源码 token 不一致')
         require(variable in light and variable in dark, f'colors.{name}', '明暗主题缺少实际变量声明')
     radius = mappings['radii']['surface']
