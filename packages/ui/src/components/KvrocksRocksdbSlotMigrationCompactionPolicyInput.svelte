@@ -116,7 +116,7 @@
     const rateMb = Number(kv['migrateBatchRateLimitMb']);
     if (!Number.isInteger(rateMb) || rateMb < 1 || rateMb > 512) {
       return invalidBase(
-        'migrateBatchRateLimitMb must be an integer in 1..512 (0 is forbidden per Kvrocks #3228).',
+        'migrateBatchRateLimitMb must be an integer in 1..512 (0 is forbidden per Kvrocks issue 3228).',
         clusterProfile,
       );
     }
