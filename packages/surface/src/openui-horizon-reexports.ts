@@ -145,3 +145,5 @@ export * from './fluid-fluss-opencost-victorialogs-definitions.js';
 export * from './openui-fluid-fluss-opencost-victorialogs-stdlib.js';
 export * from './seatunnel-crossplane-dapr-quickwit-definitions.js';
 export * from './openui-seatunnel-crossplane-dapr-quickwit-stdlib.js';
+export * from './doris-strimzi-obi-risingwave-definitions.js';
+export * from './openui-doris-strimzi-obi-risingwave-stdlib.js';
