@@ -41,12 +41,12 @@ describe('Horizon-39 Wave 1: 8th-Package @svadmin/charts Tailwind v4 Entry, Cust
     );
     expect(layerchartCss.split('\n').length).toBeLessThanOrEqual(80);
     expect(layerchartCss).not.toContain('var(--color-');
-    const layerchartHelpers = readFileSync(
+    const layerHelpersTs = readFileSync(
       resolve(REPO_ROOT, 'packages/charts/src/layerchart/layer-helpers.ts'),
       'utf8',
     );
-    expect(`${layerchartCss}\n${layerchartHelpers}`).toContain('--chart-1');
-    expect(`${layerchartCss}\n${layerchartHelpers}`).toContain('--popover-foreground');
+    expect(layerHelpersTs).toContain('--color-chart-1:var(--chart-1');
+    expect(layerHelpersTs).toContain('--popover-foreground');
 
     const layerchartConfig = readFileSync(
       resolve(REPO_ROOT, 'packages/charts/src/layerchart/config.ts'),

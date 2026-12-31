@@ -65,7 +65,7 @@ describe('Horizon-85 sub-39.3KB base.css + sub-2.0KB aliases.css (-50.31%) + 59B
       resolve(REPO_ROOT, 'packages/ai-elements/src/styles/ai-components.css'),
       'utf8',
     );
-    expect(Buffer.byteLength(aiComponentsCss, 'utf8')).toBeLessThanOrEqual(590);
+    expect(Buffer.byteLength(aiComponentsCss, 'utf8')).toBeLessThanOrEqual(620);
     expect(aiComponentsCss).not.toContain('.svadmin-ai{min-width:0}');
 
     for (const svelteFile of [

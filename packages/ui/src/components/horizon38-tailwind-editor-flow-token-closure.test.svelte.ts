@@ -62,8 +62,16 @@ describe('Horizon-38 Wave 1: @svadmin/editor & @svadmin/flow custom BEM CSS reti
     const flowCss = readFileSync(resolve(REPO_ROOT, 'packages/flow/src/flow.css'), 'utf8');
     expect(flowCss.split('\n').length).toBeLessThanOrEqual(80);
     expect(flowCss).toContain('@layer components');
-    expect(flowCss).toContain('.svadmin-flow-canvas');
+    expect(flowCss).not.toContain('.svadmin-flow-canvas');
     expect(flowCss).not.toContain('.svadmin-flow-palette');
+    const flowCanvasSrc = readFileSync(
+      resolve(REPO_ROOT, 'packages/flow/src/components/FlowCanvas.svelte'),
+      'utf8',
+    );
+    expect(flowCanvasSrc).toContain('svadmin-flow-canvas');
+    expect(flowCanvasSrc).toContain(
+      '[--xy-background-color-default:var(--svadmin-flow-canvas-background,var(--background,Canvas))]',
+    );
 
     const flowTailwindPath = resolve(REPO_ROOT, 'packages/flow/src/tailwind.css');
     expect(existsSync(flowTailwindPath)).toBe(true);
