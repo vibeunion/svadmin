@@ -673,3 +673,22 @@ export {
   type AiMcpSep2577SamplingA2uiVerdict,
   type AiMcpSep2577ThreatVector,
 } from './components/AiMcpSep2577DeprecationSamplingContextA2uiMetaGuardCard.svelte';
+export {
+  default as AiMcpStructuredOutputDivergenceTasks2026GuardCard,
+  MCP_INVALID_PARAMS_ERROR,
+  MCP_SUBSCRIPTION_ID_META_KEY,
+  MCP_TASKS_2026_EXTENSION_ID,
+  MCP_TASKS_HTTP_ROUTING_HEADER,
+  MCP_TASKS_MISSING_CAPABILITY_ERROR,
+  computeAiMcpStructuredOutputTasks2026GuardSummary,
+  hasStructuredOutputSchemaOrDivergenceViolation,
+  hasTasks2026RoutingOrXMcpHeaderViolation,
+  isListChangedRugpullOrUntrustedAnnotationWatch,
+  type AiMcpStructuredOutputDivergenceTasks2026GuardCardProps,
+  type AiMcpStructuredOutputTasks2026AuditEntry,
+  type AiMcpStructuredOutputTasks2026Classes,
+  type AiMcpStructuredOutputTasks2026GuardSummary,
+  type AiMcpStructuredOutputTasks2026Posture,
+  type AiMcpStructuredOutputTasks2026ThreatVector,
+  type AiMcpStructuredOutputTasks2026Verdict,
+} from './components/AiMcpStructuredOutputDivergenceTasks2026GuardCard.svelte';

@@ -83,6 +83,7 @@ export type AIComponentName =
   | 'AiMcpElicitationUrlIsolationSep2260TraceGuardCard'
   | 'AiMcpResourceTemplateAnnotationCompletionGuardCard'
   | 'AiMcpSep2577DeprecationSamplingContextA2uiMetaGuardCard'
+  | 'AiMcpStructuredOutputDivergenceTasks2026GuardCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

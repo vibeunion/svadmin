@@ -133,3 +133,5 @@ export * from './envoygw-polaris-pyroscope-pinot-definitions.js';
 export * from './openui-envoygw-polaris-pyroscope-pinot-stdlib.js';
 export * from './kueue-paimon-cilium-oteltail-definitions.js';
 export * from './openui-kueue-paimon-cilium-oteltail-stdlib.js';
+export * from './flux-lancedb-valkey-flinkforst-definitions.js';
+export * from './openui-flux-lancedb-valkey-flinkforst-stdlib.js';

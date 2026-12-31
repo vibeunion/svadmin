@@ -203,6 +203,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'paimon-deletion-vector-lookup-cache-card',
   'cilium-wireguard-strictmode-dns-proxy-card',
   'otel-tail-sampling-traceid-routing-card',
+  'flux-oci-cosign-drift-remediation-card',
+  'lancedb-v2-fragment-compaction-retention-card',
+  'valkey-eviction-defrag-replbuffer-acl-card',
+  'flink-forst-disaggregated-watermark-idleness-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -444,6 +448,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'paimon-deletion-vector-lookup-cache-card',
   'cilium-wireguard-strictmode-dns-proxy-card',
   'otel-tail-sampling-traceid-routing-card',
+  'flux-oci-cosign-drift-remediation-card',
+  'lancedb-v2-fragment-compaction-retention-card',
+  'valkey-eviction-defrag-replbuffer-acl-card',
+  'flink-forst-disaggregated-watermark-idleness-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

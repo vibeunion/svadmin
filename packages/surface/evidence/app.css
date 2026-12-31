@@ -1,2 +1,2 @@
-@import "tailwindcss";@import "@svadmin/ui/tailwind.css";
+@import "tailwindcss";@import "@svadmin/ui/tailwind.css";@import "@svadmin/surface/tailwind.css";
 @layer base{body{margin:0;color:var(--foreground);background:var(--background);font-family:system-ui,sans-serif}}

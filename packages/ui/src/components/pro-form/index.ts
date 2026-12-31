@@ -193,3 +193,6 @@ export { default as ProFormPyroscopeEbpfContinuousProfilingPolicy, type ProFormP
 export { default as ProFormKueueMultiKueueTopologyAwareAdmissionPolicy, type ProFormKueueMultiKueueTopologyAwareAdmissionPolicyProps } from './ProFormKueueMultiKueueTopologyAwareAdmissionPolicy.svelte';
 export { default as ProFormPaimonDeletionVectorLookupChangelogPolicy, type ProFormPaimonDeletionVectorLookupChangelogPolicyProps } from './ProFormPaimonDeletionVectorLookupChangelogPolicy.svelte';
 export { default as ProFormCiliumWireguardStrictModeDnsProxyPolicy, type ProFormCiliumWireguardStrictModeDnsProxyPolicyProps } from './ProFormCiliumWireguardStrictModeDnsProxyPolicy.svelte';
+export { default as ProFormFluxOciVerifyDriftRemediationPolicy, type ProFormFluxOciVerifyDriftRemediationPolicyProps } from './ProFormFluxOciVerifyDriftRemediationPolicy.svelte';
+export { default as ProFormLancedbFragmentCompactionVersionRetentionPolicy, type ProFormLancedbFragmentCompactionVersionRetentionPolicyProps } from './ProFormLancedbFragmentCompactionVersionRetentionPolicy.svelte';
+export { default as ProFormValkeyMemoryEvictionLuaAclPolicy, type ProFormValkeyMemoryEvictionLuaAclPolicyProps } from './ProFormValkeyMemoryEvictionLuaAclPolicy.svelte';
