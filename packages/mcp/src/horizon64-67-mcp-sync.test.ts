@@ -106,5 +106,9 @@ describe('Horizon-64..67 MCP design-system catalog synchronization', () => {
     expect(searchCatalog('VictorialogsStreamCardinalityBloomCacheCard').components.some((c) => c.name === 'FluidFlussOpencostVictorialogsWidgets')).toBe(true);
     expect(searchCatalog('@BrysHubertStruyfRightMedcoupleTailWeightValue').components.some((c) => c.name === 'OpenUIFluidFlussOpencostVictorialogsStdlib')).toBe(true);
     expect(searchCatalog('AiMcpLocalhostRebindingJsonrpcBatchGuardCard').components.some((c) => c.name === 'AiMcpLocalhostRebindingJsonrpcBatchGuardCard')).toBe(true);
+    expect(searchCatalog('ProFormSeatunnelZetaCheckpointCdcBackpressurePolicy').components.some((c) => c.name === 'SeatunnelCrossplaneDaprAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('QuickwitTantivySplitIndexerMergeCard').components.some((c) => c.name === 'SeatunnelCrossplaneDaprQuickwitWidgets')).toBe(true);
+    expect(searchCatalog('@MaronnaZamarTauScaleValue').components.some((c) => c.name === 'OpenUISeatunnelCrossplaneDaprQuickwitStdlib')).toBe(true);
+    expect(searchCatalog('AiMcpTokenPassthroughConfusedDeputyLifecycleGuardCard').components.some((c) => c.name === 'AiMcpTokenPassthroughConfusedDeputyLifecycleGuardCard')).toBe(true);
   });
 });

@@ -1,1 +1,1 @@
-@layer components { @media print { body:has([data-svadmin-component="PrintableReportLayout"]) { background: Canvas !important; color: CanvasText !important; margin: 0 !important; padding: 0 !important; } } }
+@layer components{@media print{body:has([data-svadmin-component="PrintableReportLayout"]){background:Canvas!important;color:CanvasText!important;margin:0!important;padding:0!important}}}

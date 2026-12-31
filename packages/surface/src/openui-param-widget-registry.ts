@@ -223,6 +223,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'fluss-arrow-tablet-isr-tiering-lag-card',
   'opencost-focus-idle-reconciliation-card',
   'victorialogs-stream-cardinality-bloom-cache-card',
+  'seatunnel-zeta-checkpoint-split-backpressure-card',
+  'crossplane-composition-function-pipeline-drift-card',
+  'dapr-actor-placement-workflow-outbox-card',
+  'quickwit-tantivy-split-indexer-merge-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([

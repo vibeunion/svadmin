@@ -76,6 +76,7 @@ import { fluxLancedbValkeyFlinkforstWidgetDefinitions } from './flux-lancedb-val
 import { gravitinoKarmadaOpensearchSeaweedfsWidgetDefinitions } from './gravitino-karmada-opensearch-seaweedfs-definitions.js';
 import { cassandraKubevirtDruidQuestdbWidgetDefinitions } from './cassandra-kubevirt-druid-questdb-definitions.js';
 import { fluidFlussOpencostVictorialogsWidgetDefinitions } from './fluid-fluss-opencost-victorialogs-definitions.js';
+import { seatunnelCrossplaneDaprQuickwitWidgetDefinitions } from './seatunnel-crossplane-dapr-quickwit-definitions.js';
 import { kvrocksVolcanoAmoroGreptimedbWidgetDefinitions } from './kvrocks-volcano-amoro-greptimedb-definitions.js';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import type { JsonObject, SurfaceCatalog, SurfaceWidgetDefinition } from './types.js';
@@ -447,6 +448,7 @@ export function createRichSurfaceDefinitions(base: SurfaceCatalog = styledSurfac
     ...kvrocksVolcanoAmoroGreptimedbWidgetDefinitions,
     ...cassandraKubevirtDruidQuestdbWidgetDefinitions,
     ...fluidFlussOpencostVictorialogsWidgetDefinitions,
+    ...seatunnelCrossplaneDaprQuickwitWidgetDefinitions,
   ];
   const reserved = new Set(additions.map((widget) => widget.type));
   if (base.widgets.some((widget) => reserved.has(widget.type))) {
