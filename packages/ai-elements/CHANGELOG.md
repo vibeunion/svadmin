@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.43.0](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.42.0...ai-elements-v0.43.0) (2026-12-31)
+
+
+### 🚀 Features
+
+* **horizon-87:** consolidate Tailwind v4 [@theme](https://github.com/theme) inline & Surface CSS (-3,507 B), add Cassandra/KubeVirt/Druid ProForm (72 pairs), OpenUI 327 Q_n stdlib (573 fns) & MCP stdio firewall ([#1138](https://github.com/vibeunion/svadmin/issues/1138)) ([2e8bb91](https://github.com/vibeunion/svadmin/commit/2e8bb9120cb5fdd8696d43023b9de94f8deed3d4))
+
 ## [0.42.0](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.41.0...ai-elements-v0.42.0) (2026-12-31)
 
 

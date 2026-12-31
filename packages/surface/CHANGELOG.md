@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.51.0](https://github.com/vibeunion/svadmin/compare/surface-v0.50.0...surface-v0.51.0) (2026-12-31)
+
+
+### 🚀 Features
+
+* **horizon-87:** consolidate Tailwind v4 [@theme](https://github.com/theme) inline & Surface CSS (-3,507 B), add Cassandra/KubeVirt/Druid ProForm (72 pairs), OpenUI 327 Q_n stdlib (573 fns) & MCP stdio firewall ([#1138](https://github.com/vibeunion/svadmin/issues/1138)) ([2e8bb91](https://github.com/vibeunion/svadmin/commit/2e8bb9120cb5fdd8696d43023b9de94f8deed3d4))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/ui bumped from >=0.127.0 <0.175.0 to >=0.175.0
+
 ## [0.50.0](https://github.com/vibeunion/svadmin/compare/surface-v0.49.0...surface-v0.50.0) (2026-12-31)
 
 
