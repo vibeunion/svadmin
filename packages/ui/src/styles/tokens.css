@@ -59,7 +59,6 @@
   --shadow1-down: 0 2px 5px rgba(0, 0, 0, 0.1);
   --shadow1-left: -2px 0 5px rgba(0, 0, 0, 0.1);
   --shadow1-right: 2px 0 5px rgba(0, 0, 0, 0.1);
-  --shadow1-center: 0 0 5px rgba(0, 0, 0, 0.1);
   --shadow-2: var(--svadmin-shadow-surface-hover);
   --shadow2-up: 0 -4px 10px rgba(0, 0, 0, 0.1);
   --shadow2-down: 0 4px 10px rgba(0, 0, 0, 0.1);
@@ -186,20 +185,6 @@
   --success-light-3: color-mix(in srgb, var(--success) 34%, var(--card));
 }
 
-:is(.dark, .svadmin-theme-dark, [data-color-scheme="dark"], [data-theme="dark"]) {
-  --primary-light-1: color-mix(in srgb, var(--primary) 16%, var(--card));
-  --primary-light-2: color-mix(in srgb, var(--primary) 24%, var(--card));
-  --primary-light-3: color-mix(in srgb, var(--primary) 34%, var(--card));
-  --danger-light-1: color-mix(in srgb, var(--destructive) 16%, var(--card));
-  --danger-light-2: color-mix(in srgb, var(--destructive) 24%, var(--card));
-  --danger-light-3: color-mix(in srgb, var(--destructive) 34%, var(--card));
-  --warning-light-1: color-mix(in srgb, var(--warning) 16%, var(--card));
-  --warning-light-2: color-mix(in srgb, var(--warning) 24%, var(--card));
-  --warning-light-3: color-mix(in srgb, var(--warning) 34%, var(--card));
-  --success-light-1: color-mix(in srgb, var(--success) 16%, var(--card));
-  --success-light-2: color-mix(in srgb, var(--success) 24%, var(--card));
-  --success-light-3: color-mix(in srgb, var(--success) 34%, var(--card));
-}
 
 [data-motion='reduced'],
 [data-motion='reduced'] .svadmin-theme {
@@ -225,13 +210,13 @@
     --color-gray-3: #E5E6EB;
     --color-gray-6: #86909C;
   }
-}
 
-[data-motion='reduced'] *,
-[data-motion='reduced'] *::before,
-[data-motion='reduced'] *::after {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  scroll-behavior: auto !important;
-  transition-duration: 0.01ms !important;
+  [data-motion='reduced'] *,
+  [data-motion='reduced'] *::before,
+  [data-motion='reduced'] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

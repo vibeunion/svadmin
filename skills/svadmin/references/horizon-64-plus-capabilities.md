@@ -315,3 +315,36 @@
   - Stdlib: `@CrouxRousseeuwFiniteSampleSnScaleValue` (Rousseeuw & Croux 1993 *JASA* 88(424):1273–1283 / Croux & Rousseeuw 1992 50%-breakdown, 58.23%-Gaussian-efficiency Pairwise-Median Scale Estimator $S_n = c_n \cdot 1.1926 \cdot \operatorname{lomed}_i(\operatorname{himed}_j |x_i - x_j|)$ with exact finite-sample $c_n$ table) plus 7 operational & policy verdict helpers.
 - **MCP `2026-07-28` Security Firewall**:
   - `AiMcpToolShadowingUnicodeBidiSubBoundGuardCard` in `@svadmin/ai-elements`, synced across `@svadmin/mcp` (`design-system-horizon-v64-catalog.ts`).
+
+## 75. Horizon-86: Multi-Theme Delta-Only Preset CSS Deduplication (`-4,319 B`), Apache Kvrocks 2.11+ / CNCF Volcano v1.11+ / Apache Amoro 0.9+ `ProForm` (`69` Pairs), OpenUI 323-Widget Hampel `17A` Redescending M-Location Stdlib (`565` Functions) & MCP Registry `1.7.9+` `SAF-T1004` Namespace / Package-Ownership Firewall
+
+- **Multi-Theme Delta-Only Preset CSS Deduplication & Tailwind CSS v4.3.5 Migration (`-4,319 B`)**:
+  - `packages/ui/src/styles/base.css`: `39,288 B -> 36,424 B` (`-2,864 B` / `-7.29%`, pruning `71` redundant declarations across `.dark` `color-mix` duplicates, untouched `:root == .light`/`.dark` literals, 100%-identical `[data-theme="default"]` blocks `[08]`/`[09]`, and `25` redundant `.layout-clean-flat` properties, matching PrimeVue v4 `definePreset` / Mantine v8 `cssVariablesResolver` / Nuxt UI v4 delta-only scheme patterns).
+  - `packages/ui/src/styles/tokens.css`: `10,921 B -> 9,955 B` (`-966 B` / `-8.85%`, removing the verbatim duplicate `981 B` `:is(.dark, .svadmin-theme-dark, ...)` 12-property block and wrapping trailing reduced-motion transitions inside `@layer base`).
+  - `design/admin-ui/preview/{preview,scroll,motion}.css` & `packages/ai-elements/src/ai.css`: `-489 B` (`preview.css` `519 -> 279 B`, `scroll.css` `161 -> 20 B`, `motion.css` `108 -> 20 B` migrated onto `motion-reduce:[&_[data-slot=skeleton]]:animate-none` in `Preview.svelte`, and `ai.css` `156 -> 136 B`).
+- **Zero-`<style>` Enterprise `ProForm` Governance Pairs (`+3` -> `69` Cumulative `H64..86` Pairs)**:
+  - `KvrocksRocksdbSlotMigrationCompactionPolicyInput` + `ProFormKvrocksRocksdbSlotMigrationCompactionPolicy`
+  - `VolcanoPodgroupHypernodeTopologyPolicyInput` + `ProFormVolcanoPodgroupHypernodeTopologyPolicy`
+  - `AmoroLakehouseSelfOptimizingQuotaPolicyInput` + `ProFormAmoroLakehouseSelfOptimizingQuotaPolicy`
+- **OpenUI 1.x Surface (`311` Rich / `302` Chat / `323` Total Widgets) & `565` Zero-`eval` Extended Stdlib Functions**:
+  - `+4` operational cards (`KvrocksRocksdbCompactionWalLagCard`, `VolcanoGangQueueHypernodeTopologyCard`, `AmoroSelfOptimizingEvaluatorLagCard`, `GreptimedbMito2RegionPuffinIndexCard`) with zero-`<style>` Svelte 5 codegen & 8-channel IM summaries.
+  - `+8` zero-`eval` stdlib functions led by Hampel's (1974, *JASA* 69:383) / Andrews et al. (1972, `17A`) 50%-breakdown, 97.73%-Gaussian-efficiency, finite-rejection-point (`c = 8.5`) Three-Part Redescending M-Estimator of Location `@HampelRedescendingLocationValue`.
+- **MCP Registry `>= 1.7.9` `SAF-T1004` Namespace & Package-Ownership Attestation Firewall (`@svadmin/ai-elements`)**:
+  - `AiMcpRegistryNamespacePackageOwnershipGuardCard` enforcing reverse-DNS `/.well-known/mcp-registry-auth` namespace ownership proof, OCI `io.modelcontextprotocol.server.name` + immutable `sha256:` digest & npm `mcpName` cryptographic package binding, fail-closed Registry `>= 1.7.9` `429`/timeout policy (blocking `skipped`/`unknown` verification states and bare `serverInfo.name` allowlists), and canonical 4-tuple `(namespace, packageDigest, endpoint, expectedTlsIdentity)` pinning.
+
+## 76. Horizon-87: Tailwind CSS v4.3.5 `@theme inline` & Surface Recipe Consolidation (`-3,507 B`), Apache Cassandra 5.0+ / CNCF KubeVirt v1.5+ / Apache Druid 32+ `ProForm` (`72` Pairs), OpenUI 327-Widget Rousseeuw & Croux $Q_n$ Scale Stdlib (`573` Functions) & MCP `2026-07-28` `stdio` Transport Firewall
+
+- **Tailwind CSS v4.3.5 `@theme inline` Single-Ownership & Surface Utility Consolidation (`-3,507 B` Across 6 Stylesheets, `50,160 B -> 46,653 B`)**:
+  - `packages/ui/src/styles/base.css`: `36,424 B -> 34,672 B` (`-1,752 B` / `-4.81%`, retiring `9` zero-ref declarations `--color-link-light-1`, `--color-link-light-4`, `--color-spin-layer-bg`, `18` scheme-invariant `:root == .light` properties absent from `.dark`, `18` `.dark`-identical declarations inside `.layout-clean-flat[data-theme="default"].svadmin-theme-dark`, `6` duplicate `--svadmin-*-shadow` aliases, and merging duplicate `main` blocks).
+  - `packages/ui/src/styles/aliases.css`: `1,933 B -> 1,321 B` (`-612 B` / `-31.66%`, eliminating `9` `:root` double-aliases `--color-chart-1..5` and `--radius-sm/md/lg/xl` that duplicated `tailwind.css` `@theme inline`, plus the trailing `278 B` redundant `.dark` neutral block).
+  - `packages/ui/src/styles/tokens.css` & `design/tokens.dtcg.json`: `9,955 B -> 9,907 B` (`-48 B`, pruning zero-ref `--shadow1-center` and syncing W3C DTCG 2025.10 `47` groups / `184` tokens).
+  - `packages/surface/src/styles.css` (`788 -> 319 B`, `-59.52%`), `packages/surface/src/styles/layered.css` (`809 -> 340 B`, `-57.97%`), and `packages/surface/src/styles/editor.css` (`251 -> 94 B`, `-62.55%`): migrated `.svadmin-surface-tone--*` accent variables, card border/padding, table head/cell spacing, and `@media (forced-colors: active)` button rules onto Tailwind CSS v4.3.5 utilities (`[--svadmin-surface-accent:...]`, `forced-colors:forced-color-adjust-none`, `forced-colors:border-[ButtonText]`).
+- **Zero-`<style>` Enterprise `ProForm` Governance Pairs (`+3` -> `72` Cumulative `H64..87` Pairs)**:
+  - `CassandraSaiUcsCompactionTombstonePolicyInput` + `ProFormCassandraSaiUcsCompactionTombstonePolicy`
+  - `KubevirtLiveMigrationNumaHugepagesPolicyInput` + `ProFormKubevirtLiveMigrationNumaHugepagesPolicy`
+  - `DruidMsqDartSegmentCacheHandoffPolicyInput` + `ProFormDruidMsqDartSegmentCacheHandoffPolicy`
+- **OpenUI 1.x Surface (`315` Rich / `306` Chat / `327` Total Widgets & `573` Zero-`eval` Stdlib Functions)**:
+  - Cards: `CassandraSaiUcsTombstoneCard`, `KubevirtLiveMigrationDirtyRateNumaCard`, `DruidMsqDartSegmentCacheCard`, `QuestdbWalSequencerO3CommitCard`.
+  - Stdlib: `@RousseeuwCrouxFiniteSampleQnScaleValue` (Rousseeuw & Croux 1993 *JASA* 88(424):1273–1283 / Croux & Rousseeuw 1992 50%-breakdown, 82.27%-Gaussian-efficiency, location-free Pairwise-Difference Order-Statistic Scale Estimator $Q_n = d_n \cdot 2.219144465985076 \cdot \{|x_i - x_j| : 1 \le i < j \le n\}_{(k)}$ with exact R `robustbase::Qn` finite-sample $d_n$ table) plus 7 operational & policy verdict helpers.
+- **MCP `2026-07-28` `stdio` Local Subprocess Security Firewall**:
+  - `AiMcpStdioTransportEnvScrubFramingGuardCard` in `@svadmin/ai-elements`, enforcing the 6-variable inherited environment allowlist, blocking `CVE-2026-105740` dynamic-linker/runtime hijacks, `CVE-2026-22688` `shell: true` spawns, ambient cloud/API secret leaks, and `stdout` JSON-RPC framing / unidirectional direction violations, synced across `@svadmin/mcp` (`design-system-horizon-v64-catalog.ts`).

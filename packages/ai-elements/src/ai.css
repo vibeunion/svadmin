@@ -1,1 +1,1 @@
-@layer theme, base, components, utilities; @import "./utilities.css" layer(utilities.svadmin-ai); @import "./styles/ai-components.css"; @layer components{}
+@layer theme, base, components, utilities; @import "./utilities.css" layer(utilities.svadmin-ai); @import "./styles/ai-components.css";

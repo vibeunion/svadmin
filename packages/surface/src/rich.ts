@@ -81,6 +81,8 @@ import EnvoygwPolarisPyroscopePinotSurfaceWidget from './components/EnvoygwPolar
 import KueuePaimonCiliumOteltailSurfaceWidget from './components/KueuePaimonCiliumOteltailSurfaceWidget.svelte';
 import FluxLancedbValkeyFlinkforstSurfaceWidget from './components/FluxLancedbValkeyFlinkforstSurfaceWidget.svelte';
 import GravitinoKarmadaOpensearchSeaweedfsSurfaceWidget from './components/GravitinoKarmadaOpensearchSeaweedfsSurfaceWidget.svelte';
+import CassandraKubevirtDruidQuestdbSurfaceWidget from './components/CassandraKubevirtDruidQuestdbSurfaceWidget.svelte';
+import KvrocksVolcanoAmoroGreptimedbSurfaceWidget from './components/KvrocksVolcanoAmoroGreptimedbSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
 import { executiveSummaryWidgetDefinitions } from './executive-summary-definitions.js';
@@ -152,6 +154,8 @@ import { envoygwPolarisPyroscopePinotWidgetDefinitions } from './envoygw-polaris
 import { kueuePaimonCiliumOteltailWidgetDefinitions } from './kueue-paimon-cilium-oteltail-definitions.js';
 import { fluxLancedbValkeyFlinkforstWidgetDefinitions } from './flux-lancedb-valkey-flinkforst-definitions.js';
 import { gravitinoKarmadaOpensearchSeaweedfsWidgetDefinitions } from './gravitino-karmada-opensearch-seaweedfs-definitions.js';
+import { cassandraKubevirtDruidQuestdbWidgetDefinitions } from './cassandra-kubevirt-druid-questdb-definitions.js';
+import { kvrocksVolcanoAmoroGreptimedbWidgetDefinitions } from './kvrocks-volcano-amoro-greptimedb-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
 export {
@@ -477,6 +481,12 @@ export function createRichSurfaceCatalog(
   }
   for (const gkos of gravitinoKarmadaOpensearchSeaweedfsWidgetDefinitions) {
     components.set(gkos.type, GravitinoKarmadaOpensearchSeaweedfsSurfaceWidget);
+  }
+  for (const kvag of kvrocksVolcanoAmoroGreptimedbWidgetDefinitions) {
+    components.set(kvag.type, KvrocksVolcanoAmoroGreptimedbSurfaceWidget);
+  }
+  for (const ckdq of cassandraKubevirtDruidQuestdbWidgetDefinitions) {
+    components.set(ckdq.type, CassandraKubevirtDruidQuestdbSurfaceWidget);
   }
 
   return defineSurfaceCatalog({
