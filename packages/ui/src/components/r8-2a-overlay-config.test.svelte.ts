@@ -82,7 +82,6 @@ describe('R8-2A: Tokens, ThemeProvider, Scroll-Lock & Overlays', () => {
     expect(baseCss).not.toContain('--color-bg-3: var(--background);');
     expect(baseCss.match(/--color-bg-3:\s*#FFFFFF;/g)?.length).toBe(2);
 
-    const tokensCss = readUiFile('styles/tokens.css');
     expect(tokensCss).toContain("[data-motion='reduced']");
     expect(tokensCss).toContain('--svadmin-duration-1: 0s;');
 
