@@ -68,7 +68,7 @@
   data-slot="document-verify-workbench"
   data-svadmin-component="DocumentVerifyWorkbench"
 >
-  <div class="grid min-h-[540px] grid-cols-1 gap-4 lg:grid-cols-12">
+  <div class="grid min-h-[50vh] grid-cols-1 gap-4 lg:grid-cols-12">
     <div class="flex flex-col overflow-hidden rounded-md border border-border bg-card lg:col-span-6">
       <header class="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
         <span class="truncate text-sm font-medium">{documentTitle}</span>
@@ -141,7 +141,7 @@
             </svg>
           </div>
         {:else}
-          <div class="flex h-full min-h-60 items-center justify-center text-sm text-muted-foreground">
+          <div class="flex h-full min-h-24 items-center justify-center text-sm text-muted-foreground">
             暂未上传待核对原件
           </div>
         {/if}
