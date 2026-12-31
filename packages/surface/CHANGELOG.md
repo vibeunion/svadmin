@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.53.0](https://github.com/vibeunion/svadmin/compare/surface-v0.52.0...surface-v0.53.0) (2026-12-31)
+
+
+### 🚀 Features
+
+* **horizon-89:** consolidate Tailwind v4 base/anatomy CSS (-4,252 B) and add SeaTunnel/Crossplane/Dapr/Quickwit OpenUI 335 + MCP passthrough guard ([8321fc3](https://github.com/vibeunion/svadmin/commit/8321fc31bf0613ba9806c0798fec6ad502ae349e))
+* **horizon-89:** consolidate Tailwind v4 base/anatomy CSS (-4,252 B) and add SeaTunnel/Crossplane/Dapr/Quickwit OpenUI 335 + MCP passthrough guard ([3673dc7](https://github.com/vibeunion/svadmin/commit/3673dc770c9865c18831750ab4b7f9e2efca5c1b))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/ui bumped from >=0.127.0 <0.178.0 to >=0.178.0
+
 ## [0.52.0](https://github.com/vibeunion/svadmin/compare/surface-v0.51.1...surface-v0.52.0) (2026-12-31)
 
 
