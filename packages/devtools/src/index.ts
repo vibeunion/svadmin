@@ -652,3 +652,13 @@ export function subscribeDevtoolsEvents(options: SubscribeDevtoolsEventsOptions)
     es.close();
   };
 }
+export {
+  auditHostUiSources,
+  type HostSourceFile,
+  type HostUiAuditBudgets,
+  type HostUiAuditMetrics,
+  type HostUiAuditOptions,
+  type HostUiAuditReport,
+  type HostUiViolation,
+  type HostUiViolationRule,
+} from './host-contract-audit';

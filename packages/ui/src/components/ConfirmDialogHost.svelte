@@ -6,7 +6,7 @@
   import { Input } from './ui/input/index.js';
   import { Textarea } from './ui/textarea/index.js';
   import { Label } from './ui/label/index.js';
-  import { useConfirmDialogController } from '../confirm-dialog.svelte.js';
+  import { readRememberedPromptValue, useConfirmDialogController, writeRememberedPromptValue } from '../confirm-dialog.svelte.js';
 
   const i18n = useTranslation();
   const controller = useConfirmDialogController();
@@ -24,7 +24,7 @@
       lastRequestId = nextId;
       loading = false;
       error = '';
-      promptValue = current?.prompt?.defaultValue ?? '';
+      promptValue = readRememberedPromptValue(current?.prompt?.rememberKey, current?.prompt?.defaultValue ?? '');
     }
   });
 
@@ -35,6 +35,12 @@
     if ((promptConfig.required ?? true) && trimmed.length === 0) {
       return promptConfig.requiredMessage
         ?? (i18n.locale.toLowerCase().startsWith('zh') ? '请填写必填内容' : 'This field is required');
+    }
+    if (promptConfig.minLength !== undefined && trimmed.length > 0 && trimmed.length < promptConfig.minLength) {
+      return promptConfig.minLengthMessage
+        ?? (i18n.locale.toLowerCase().startsWith('zh')
+          ? `至少输入 ${promptConfig.minLength} 个字符`
+          : `Minimum ${promptConfig.minLength} characters`);
     }
     if (promptConfig.maxLength !== undefined && promptValue.length > promptConfig.maxLength) {
       return i18n.locale.toLowerCase().startsWith('zh')
@@ -56,6 +62,7 @@
       }
       const submitted = promptValue.trim();
       if (!req.prompt.onConfirm) {
+        writeRememberedPromptValue(req.prompt.rememberKey, submitted);
         controller.resolveCurrent(submitted);
         return;
       }
@@ -65,6 +72,7 @@
         await req.prompt.onConfirm(submitted);
         if (controller.current?.id === req.id) {
           loading = false;
+          writeRememberedPromptValue(req.prompt.rememberKey, submitted);
           controller.resolveCurrent(submitted);
         }
       } catch (err) {
