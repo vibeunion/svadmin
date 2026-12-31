@@ -42,8 +42,12 @@ export interface PromptDialogOptions {
   label?: string | undefined;
   placeholder?: string | undefined;
   defaultValue?: string | undefined;
+  /** 按业务调用点记住上次提交的原因/输入；SSR 或隐私存储受限时安全回退到 defaultValue */
+  rememberKey?: string | undefined;
   multiline?: boolean | undefined;
   rows?: number | undefined;
+  minLength?: number | undefined;
+  minLengthMessage?: string | undefined;
   maxLength?: number | undefined;
   required?: boolean | undefined;
   requiredMessage?: string | undefined;
@@ -158,8 +162,7 @@ export function createConfirmDialogController(): ConfirmDialogController {
   }
 
   function withVariant(variant: ConfirmDialogVariant) {
-    return (options: Omit<ConfirmDialogOptions, 'variant'>) =>
-      confirm({ ...options, variant });
+    return (options: Omit<ConfirmDialogOptions, 'variant'>) => confirm({ ...options, variant });
   }
 
   return {
@@ -269,4 +272,58 @@ export const confirmDialog: ConfirmDialogFacade = Object.assign(
  */
 export function promptDialog(options: PromptDialogOptions): Promise<string | null> {
   return activeController().prompt(options);
+}
+
+export const PROMPT_DIALOG_STORAGE_PREFIX = 'svadmin:prompt-memory:';
+
+export interface PromptMemoryStorageLike {
+  getItem?(key: string): string | null;
+  setItem?(key: string, value: string): void;
+  removeItem?(key: string): void;
+}
+
+function defaultPromptStorage(): PromptMemoryStorageLike | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function promptMemoryStorageKey(rememberKey: string): string {
+  return `${PROMPT_DIALOG_STORAGE_PREFIX}${rememberKey.trim()}`;
+}
+
+export function readRememberedPromptValue(
+  rememberKey: string | undefined,
+  fallback = '',
+  storage: PromptMemoryStorageLike | null = defaultPromptStorage(),
+): string {
+  const key = rememberKey?.trim();
+  if (!key || !storage?.getItem) return fallback;
+  try {
+    const saved = storage.getItem(promptMemoryStorageKey(key));
+    return saved !== null && saved.length > 0 ? saved : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function writeRememberedPromptValue(
+  rememberKey: string | undefined,
+  value: string,
+  storage: PromptMemoryStorageLike | null = defaultPromptStorage(),
+): void {
+  const key = rememberKey?.trim();
+  if (!key || !storage) return;
+  const trimmed = value.trim();
+  try {
+    if (trimmed.length > 0) {
+      storage.setItem?.(promptMemoryStorageKey(key), trimmed);
+    } else {
+      storage.removeItem?.(promptMemoryStorageKey(key));
+    }
+  } catch {
+    // 隐私浏览或配额满时静默降级，不阻塞受控确认提交
+  }
 }

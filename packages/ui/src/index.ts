@@ -730,3 +730,4 @@ export {
   type WaveFeedbackOptions,
 } from './wave-feedback.js';
 export * from './v6-exports.js';
+export * from './industrial-workbench-exports.js';
