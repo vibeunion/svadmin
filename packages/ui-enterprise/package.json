@@ -84,7 +84,7 @@
   "peerDependencies": {
     "@svadmin/charts": ">=0.3.0 <0.18.0",
     "@svadmin/core": ">=0.84.0 <0.97.0",
-    "@svadmin/ui": ">=0.175.0",
+    "@svadmin/ui": ">=0.140.0 <0.176.0",
     "svelte": "^5.59.1"
   },
   "devDependencies": {
