@@ -123,13 +123,13 @@ describe('Horizon-32 pure-Tailwind v4 closure across @svadmin/charts (LiquidChar
       'utf8',
     );
     expect(surfaceEditorCss).not.toMatch(HARDCODED_COLOR_RE);
-    expect(surfaceEditorCss).toContain('ButtonText');
     const surfaceEditorTs = readFileSync(
       join(REPO_ROOT, 'packages/surface/src/styles/editor.ts'),
       'utf8',
     );
     expect(surfaceEditorTs).toContain('bg-[var(--card,Canvas)]');
     expect(surfaceEditorTs).toContain('text-[var(--foreground,CanvasText)]');
+    expect(surfaceEditorTs).toContain('forced-colors:border-[ButtonText]');
 
     const aiCss = readFileSync(join(REPO_ROOT, 'packages/ai-elements/src/ai.css'), 'utf8');
     expect(aiCss).toContain('@layer theme, base, components, utilities;');
