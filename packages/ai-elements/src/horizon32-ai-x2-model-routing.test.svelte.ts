@@ -43,7 +43,8 @@ describe('Horizon-32 @svadmin/ai-elements zero-rgba ai.css closure & ModelRoutin
     expect(cardSrc.split('\n').length).toBeLessThanOrEqual(800);
 
     const aiCss = readFileSync(join(PACKAGE_ROOT, 'src/ai.css'), 'utf8');
-    expect(aiCss).toContain('@layer components');
+    expect(aiCss).toContain('@layer theme, base, components, utilities;');
+    expect(aiCss).toContain('@import "./styles/ai-components.css"');
     expect(aiCss).not.toMatch(HARDCODED_COLOR_RE);
   });
 

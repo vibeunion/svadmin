@@ -132,7 +132,8 @@ describe('Horizon-32 pure-Tailwind v4 closure across @svadmin/charts (LiquidChar
     expect(surfaceEditorTs).toContain('text-[var(--foreground,CanvasText)]');
 
     const aiCss = readFileSync(join(REPO_ROOT, 'packages/ai-elements/src/ai.css'), 'utf8');
-    expect(aiCss).toContain('@layer components');
+    expect(aiCss).toContain('@layer theme, base, components, utilities;');
+    expect(aiCss).toContain('@import "./styles/ai-components.css"');
     expect(aiCss).not.toMatch(HARDCODED_COLOR_RE);
     expect(readFileSync(join(REPO_ROOT, 'packages/ai-elements/src/components/Response.svelte'), 'utf8')).toContain('color-mix(in_srgb,var(--primary,currentColor)_12%,transparent)');
 
