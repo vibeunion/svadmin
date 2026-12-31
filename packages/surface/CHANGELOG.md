@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.52.0](https://github.com/vibeunion/svadmin/compare/surface-v0.51.1...surface-v0.52.0) (2026-12-31)
+
+
+### 🚀 Features
+
+* **horizon-88:** consolidate Tailwind v4 scrollbar & [@theme](https://github.com/theme) inline CSS (-5,158 B), add Fluid/Fluss/OpenCost ProForm (75 pairs), OpenUI 331 RMC stdlib (581 fns) & MCP localhost rebinding firewall ([14b6344](https://github.com/vibeunion/svadmin/commit/14b6344c0db14e7042b34a6b878c4aebb9e34e0d))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/ui bumped from >=0.127.0 <0.177.0 to >=0.127.0 <0.178.0
+
 ## [0.51.1](https://github.com/vibeunion/svadmin/compare/surface-v0.51.0...surface-v0.51.1) (2026-12-31)
 
 

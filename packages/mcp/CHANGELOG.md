@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.33.0](https://github.com/vibeunion/svadmin/compare/mcp-v0.32.1...mcp-v0.33.0) (2026-12-31)
+
+
+### 🚀 Features
+
+* **horizon-88:** consolidate Tailwind v4 scrollbar & [@theme](https://github.com/theme) inline CSS (-5,158 B), add Fluid/Fluss/OpenCost ProForm (75 pairs), OpenUI 331 RMC stdlib (581 fns) & MCP localhost rebinding firewall ([14b6344](https://github.com/vibeunion/svadmin/commit/14b6344c0db14e7042b34a6b878c4aebb9e34e0d))
+
 ## [0.32.1](https://github.com/vibeunion/svadmin/compare/mcp-v0.32.0...mcp-v0.32.1) (2026-12-31)
 
 
