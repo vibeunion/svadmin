@@ -3,8 +3,7 @@ import { checkExact, snapshotPlainData } from '@svadmin/core/schema';
 import type { LiveEvent, LiveProvider } from '@svadmin/core';
 
 export interface SupabaseRealtimeChannel {
-  on(type: 'postgres_changes', filter: { event: '*'; schema: 'public'; table: string }, callback: (payload: unknown) => void): unknown;
-  on(type: 'broadcast', filter: { event: 'live-event' }, callback: (payload: unknown) => void): unknown;
+  on(type: 'broadcast', filter: { event: 'live-event' | 'table_invalidated' }, callback: (payload: unknown) => void): unknown;
   subscribe(callback: (status: unknown) => void): unknown;
   send(message: { type: 'broadcast'; event: 'live-event'; payload: LiveEvent }): Promise<unknown>;
 }
@@ -37,11 +36,18 @@ const eventSchema = Type.Object({
 const broadcastSchema = Type.Object({
   type: Type.Literal('broadcast'), event: Type.Literal('live-event'), payload: eventSchema,
 });
-const postgresSchema = Type.Object({
-  schema: Type.Literal('public'), table: resourceSchema, commit_timestamp: Type.String(),
-  eventType: action, new: record, old: record,
-  errors: Type.Union([Type.Null(), Type.Array(Type.String())]),
-});
+const invalidationTickSchema = Type.Object({
+  schema: Type.Literal('public'),
+  table: resourceSchema,
+  op: action,
+  lsn: Type.Optional(Type.String({ minLength: 1 })),
+  commit_ts_ms: Type.Optional(Type.Number()),
+}, { additionalProperties: false });
+const invalidationBroadcastSchema = Type.Object({
+  type: Type.Literal('broadcast'),
+  event: Type.Literal('table_invalidated'),
+  payload: invalidationTickSchema,
+}, { additionalProperties: false });
 
 function decode<S extends TSchema>(schema: S, value: unknown, code: LiveErrorCode): Static<S> {
   try {
@@ -53,12 +59,19 @@ function decode<S extends TSchema>(schema: S, value: unknown, code: LiveErrorCod
   throw new SupabaseLiveError(code);
 }
 
-function postgresEvent(value: unknown, resource: string): LiveEvent {
-  const event = decode(postgresSchema, value, 'INVALID_EVENT');
-  if (event.table !== resource || event.errors?.length) throw new SupabaseLiveError('INVALID_EVENT');
-  const payload = event.eventType === 'DELETE' ? event.old : event.new;
-  if (Object.keys(payload).length === 0) throw new SupabaseLiveError('INVALID_EVENT');
-  return { type: event.eventType, resource, payload };
+function invalidationEvent(value: unknown, resource: string): LiveEvent {
+  const envelope = decode(invalidationBroadcastSchema, value, 'INVALID_EVENT');
+  const tick = envelope.payload;
+  if (tick.table !== resource) throw new SupabaseLiveError('INVALID_EVENT');
+  return {
+    type: tick.op,
+    resource,
+    payload: {
+      invalidated: true,
+      ...(tick.lsn !== undefined ? { lsn: tick.lsn } : {}),
+      ...(tick.commit_ts_ms !== undefined ? { commit_ts_ms: tick.commit_ts_ms } : {}),
+    },
+  };
 }
 
 interface Subscription {
@@ -111,11 +124,11 @@ export function createSupabaseLiveProvider<C extends SupabaseRealtimeChannel>(
     });
   }
 
-  function deliver(state: ChannelState<C>, value: unknown, kind: 'postgres' | 'broadcast'): void {
+  function deliver(state: ChannelState<C>, value: unknown, kind: 'invalidation' | 'broadcast'): void {
     if (state.retired || state.listeners.size === 0) return;
     let event: LiveEvent;
     try {
-      event = kind === 'postgres' ? postgresEvent(value, state.resource)
+      event = kind === 'invalidation' ? invalidationEvent(value, state.resource)
         : decode(broadcastSchema, value, 'INVALID_EVENT').payload;
       if (event.resource !== state.resource) throw new SupabaseLiveError('INVALID_EVENT');
     } catch {
@@ -148,8 +161,8 @@ export function createSupabaseLiveProvider<C extends SupabaseRealtimeChannel>(
       if (failedCleanup.has(resource)) throw new SupabaseLiveError('SUBSCRIBE_FAILED');
       const channel = client.channel(`live-${resource}`, { config: { broadcast: { ack: true } } });
       state.channel = channel;
-      channel.on('postgres_changes', { event: '*', schema: 'public', table: resource },
-        value => deliver(state, value, 'postgres'));
+      channel.on('broadcast', { event: 'table_invalidated' },
+        value => deliver(state, value, 'invalidation'));
       channel.on('broadcast', { event: 'live-event' }, value => deliver(state, value, 'broadcast'));
       return channel;
     }).catch(() => {
