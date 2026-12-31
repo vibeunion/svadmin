@@ -319,10 +319,12 @@ jobs:
           RELEASE_INCLUDE_MISSING: "false"
         run: |
           set -euo pipefail
+          # 只发布明确批准的目标，历史缺口按各自原 tag 单独恢复；
+          # 先计算闭包并校验通过后再写入 $GITHUB_OUTPUT，避免失败退出时留下未闭合的 heredoc 分隔符。
+          planned_paths="$(bun scripts/plan-release-publication.ts)"
           {
             echo 'paths<<SVADMIN_RELEASE_PATHS'
-            # 只发布明确批准的目标，历史缺口按各自原 tag 单独恢复。
-            bun scripts/plan-release-publication.ts
+            printf '%s\n' "$planned_paths"
             echo 'SVADMIN_RELEASE_PATHS'
           } >> "$GITHUB_OUTPUT"
 
