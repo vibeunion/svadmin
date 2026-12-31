@@ -88,7 +88,7 @@
 
 <article
   class={cn(
-    applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-ai'),
+    applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-ai'), 'min-w-0',
     applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-ai-filecard'),
     'overflow-hidden rounded-lg border border-border bg-card text-foreground',
     className,

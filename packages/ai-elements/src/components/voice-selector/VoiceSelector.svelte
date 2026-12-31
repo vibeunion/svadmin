@@ -20,4 +20,4 @@
   provideVoiceSelector({ get value() { return value; }, get open() { return open; }, get query() { return query; }, get activeId() { return activeId; }, get visibleCount() { return visible.length; }, setValue, setOpen, setQuery, register, isVisible, move, selectActive });
   function keydown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }): void { onkeydown?.(event); if (event.defaultPrevented) return; if (event.key === 'Escape') { setOpen(false); } else if (event.key === 'ArrowDown') { event.preventDefault(); move(1); } else if (event.key === 'ArrowUp') { event.preventDefault(); move(-1); } else if (event.key === 'Enter' && open && !(event.target instanceof HTMLButtonElement)) { event.preventDefault(); selectActive(); } }
 </script>
-<div {...rest} class={cn('svadmin-ai relative inline-flex', className)} data-slot="voice-selector" data-state={open ? 'open' : 'closed'} onkeydown={keydown}>{@render children?.()}</div>
+<div {...rest} class={cn('svadmin-ai min-w-0 relative inline-flex', className)} data-slot="voice-selector" data-state={open ? 'open' : 'closed'} onkeydown={keydown}>{@render children?.()}</div>

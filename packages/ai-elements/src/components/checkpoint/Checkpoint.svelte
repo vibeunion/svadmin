@@ -13,7 +13,7 @@
 
 <div
   {...rest}
-  class={cn('svadmin-ai svadmin-ai-checkpoint flex min-w-0 items-center gap-0.5 overflow-hidden text-muted-foreground', className)}
+  class={cn('svadmin-ai min-w-0 svadmin-ai-checkpoint flex min-w-0 items-center gap-0.5 overflow-hidden text-muted-foreground', className)}
   data-slot="checkpoint"
 >
   {@render children?.()}

@@ -103,7 +103,7 @@
   });
 </script>
 
-<section class={cn('svadmin-ai rounded-lg border border-border bg-card text-card-foreground flex flex-col', className)} aria-label={title}>
+<section class={cn('svadmin-ai min-w-0 rounded-lg border border-border bg-card text-card-foreground flex flex-col', className)} aria-label={title}>
   <header class="flex items-center justify-between border-b border-border p-3">
     <h2 class="flex items-center gap-2 font-semibold">
       <Sparkles class="size-4 text-warning" aria-hidden="true" />

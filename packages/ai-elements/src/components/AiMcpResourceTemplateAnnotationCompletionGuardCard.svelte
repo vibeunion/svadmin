@@ -354,7 +354,7 @@
   data-svadmin-component="AiMcpResourceTemplateAnnotationCompletionGuardCard"
   data-posture={summary.posture}
   data-safe-to-hydrate={summary.safeToHydrateMcpResourcesAndPrompts ? 'true' : 'false'}
-  class="svadmin-ai flex flex-col gap-3 rounded-[4px] border border-border bg-card p-4 text-card-foreground {classes.root ?? ''} {className}"
+  class="svadmin-ai min-w-0 flex flex-col gap-3 rounded-[4px] border border-border bg-card p-4 text-card-foreground {classes.root ?? ''} {className}"
 >
   <header class="flex flex-wrap items-start justify-between gap-2 {classes.header ?? ''}">
     <div class="flex flex-col gap-0.5">

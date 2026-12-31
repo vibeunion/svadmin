@@ -381,7 +381,7 @@
 
 <div
   class={cn(
-    'svadmin-ai svadmin-ai-sender flex flex-col gap-1.5 rounded-xl border border-border bg-card p-2 text-foreground transition-colors focus-within:border-primary',
+    'svadmin-ai min-w-0 svadmin-ai-sender flex flex-col gap-1.5 rounded-xl border border-border bg-card p-2 text-foreground transition-colors focus-within:border-primary',
     semantic.classes.root,
     className,
   )}

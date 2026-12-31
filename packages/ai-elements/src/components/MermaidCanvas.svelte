@@ -164,7 +164,7 @@
 </script>
 
 <section
-  class={cn('svadmin-ai svadmin-ai-mermaid my-2 overflow-hidden rounded-[4px] border border-border bg-card', className)}
+  class={cn('svadmin-ai min-w-0 svadmin-ai-mermaid my-2 overflow-hidden rounded-[4px] border border-border bg-card', className)}
   data-testid="svadmin-mermaid-canvas"
   data-streaming={streaming ? 'true' : 'false'}
   data-ready={sourceReady ? 'true' : 'false'}

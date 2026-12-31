@@ -434,7 +434,7 @@
 <form
   {...rest}
   style={slotMap.styles.root}
-  class={cn('svadmin-ai rounded-lg border border-border bg-card text-card-foreground flex flex-col gap-2 p-2', slotMap.classes.root, className)}
+  class={cn('svadmin-ai min-w-0 rounded-lg border border-border bg-card text-card-foreground flex flex-col gap-2 p-2', slotMap.classes.root, className)}
   aria-label={formAriaLabel ?? ariaLabel}
   data-slot="prompt-input"
   data-drop-active={dropActive ? 'true' : undefined}

@@ -22,7 +22,7 @@
 
 <div
   {...rest}
-  class={cn('svadmin-ai svadmin-ai-snippet flex w-full min-w-0 min-h-10 items-center overflow-hidden border border-[var(--input,_var(--border,_currentColor))] rounded-lg bg-[var(--background,_transparent)] text-foreground font-mono', className)}
+  class={cn('svadmin-ai min-w-0 svadmin-ai-snippet flex w-full min-w-0 min-h-10 items-center overflow-hidden border border-[var(--input,_var(--border,_currentColor))] rounded-lg bg-[var(--background,_transparent)] text-foreground font-mono', className)}
   data-slot="snippet"
   role="group"
 >

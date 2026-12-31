@@ -5,6 +5,6 @@
   let { class: className = '', children, ...rest }: { class?: string; children?: Snippet; [key: string]: unknown } = $props();
 </script>
 
-<div class={cn('svadmin-ai w-full rounded-md border border-border bg-background text-foreground', className)} {...rest}>
+<div class={cn('svadmin-ai min-w-0 w-full rounded-md border border-border bg-background text-foreground', className)} {...rest}>
   {@render children?.()}
 </div>

@@ -13,7 +13,7 @@
 </script>
 
 <div
-  class="svadmin-ai svadmin-ai-suggestions w-full overflow-x-auto whitespace-nowrap [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-scrollbar]:hidden"
+  class="svadmin-ai min-w-0 svadmin-ai-suggestions w-full overflow-x-auto whitespace-nowrap [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-scrollbar]:hidden"
   role="list"
   aria-label={ariaLabel}
   data-slot="suggestions"

@@ -571,7 +571,7 @@
   <aside
     dir={providerDefaults.direction}
     data-locale={providerDefaults.locale}
-    class={cn('svadmin-ai fixed inset-y-0 right-0 z-40 flex w-full max-w-sm flex-col rounded-none border border-y-0 border-r-0 border-border bg-card text-card-foreground shadow-xl', dragActive && 'ring-2 ring-primary', slotMap.classes.root, className)}
+    class={cn('svadmin-ai min-w-0 fixed inset-y-0 right-0 z-40 flex w-full max-w-sm flex-col rounded-none border border-y-0 border-r-0 border-border bg-card text-card-foreground shadow-xl', dragActive && 'ring-2 ring-primary', slotMap.classes.root, className)}
     style={slotMap.styles.root}
     aria-label="Copilot panel"
     data-slot="copilot-panel-root"

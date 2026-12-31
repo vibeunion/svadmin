@@ -196,3 +196,6 @@ export { default as ProFormCiliumWireguardStrictModeDnsProxyPolicy, type ProForm
 export { default as ProFormFluxOciVerifyDriftRemediationPolicy, type ProFormFluxOciVerifyDriftRemediationPolicyProps } from './ProFormFluxOciVerifyDriftRemediationPolicy.svelte';
 export { default as ProFormLancedbFragmentCompactionVersionRetentionPolicy, type ProFormLancedbFragmentCompactionVersionRetentionPolicyProps } from './ProFormLancedbFragmentCompactionVersionRetentionPolicy.svelte';
 export { default as ProFormValkeyMemoryEvictionLuaAclPolicy, type ProFormValkeyMemoryEvictionLuaAclPolicyProps } from './ProFormValkeyMemoryEvictionLuaAclPolicy.svelte';
+export { default as ProFormGravitinoMetalakeFilesetCredentialVendingPolicy, type ProFormGravitinoMetalakeFilesetCredentialVendingPolicyProps } from './ProFormGravitinoMetalakeFilesetCredentialVendingPolicy.svelte';
+export { default as ProFormKarmadaMultiClusterPropagationFailoverPolicy, type ProFormKarmadaMultiClusterPropagationFailoverPolicyProps } from './ProFormKarmadaMultiClusterPropagationFailoverPolicy.svelte';
+export { default as ProFormOpensearchOnDiskVectorRemoteStorePolicy, type ProFormOpensearchOnDiskVectorRemoteStorePolicyProps } from './ProFormOpensearchOnDiskVectorRemoteStorePolicy.svelte';

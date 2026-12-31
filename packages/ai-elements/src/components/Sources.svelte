@@ -52,7 +52,7 @@
   const resolvedTitle = $derived(title ?? aiContext.messages.sources.title);
   const rootClass = $derived(
     cn(
-      applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-ai'),
+      applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-ai'), 'min-w-0',
       applyAIProviderClassPrefix(defaults.classPrefix, 'svadmin-ai-sources'),
       'rounded-lg border border-border bg-card text-card-foreground',
       'my-2 text-sm',

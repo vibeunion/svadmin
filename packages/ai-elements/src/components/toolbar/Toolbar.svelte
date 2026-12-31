@@ -12,7 +12,7 @@
 <NodeToolbar
   {position}
   class={cn(
-    'svadmin-ai flex items-center gap-1 rounded-md border border-border bg-background p-1.5 text-foreground',
+    'svadmin-ai min-w-0 flex items-center gap-1 rounded-md border border-border bg-background p-1.5 text-foreground',
     className,
   )}
   data-slot="toolbar"

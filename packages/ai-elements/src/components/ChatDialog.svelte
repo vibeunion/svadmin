@@ -495,7 +495,7 @@
 {#if provider || agent || session}
   <div
     bind:this={chatRoot}
-    class={cn('svadmin-ai contents', className)}
+    class={cn('svadmin-ai min-w-0 contents', className)}
     data-svadmin-chat-scope={componentScope}
     data-svadmin-chat-visible={open ? 'true' : 'false'}
   >

@@ -78,6 +78,6 @@
   });
 </script>
 
-<div {...rest} class={cn('svadmin-ai svadmin-ai-jsx-preview', className)} data-streaming={isStreaming}>
+<div {...rest} class={cn('svadmin-ai min-w-0 svadmin-ai-jsx-preview', className)} data-streaming={isStreaming}>
   {@render children?.()}
 </div>

@@ -34,6 +34,6 @@
   });
 </script>
 
-<div class={cn('svadmin-ai w-full space-y-4 text-foreground', className)} data-state={open ? 'open' : 'closed'} {...rest}>
+<div class={cn('svadmin-ai min-w-0 w-full space-y-4 text-foreground', className)} data-state={open ? 'open' : 'closed'} {...rest}>
   {@render children?.()}
 </div>

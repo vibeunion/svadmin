@@ -207,6 +207,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'lancedb-v2-fragment-compaction-retention-card',
   'valkey-eviction-defrag-replbuffer-acl-card',
   'flink-forst-disaggregated-watermark-idleness-card',
+  'gravitino-metalake-fileset-credential-vending-card',
+  'karmada-multicluster-propagation-failover-card',
+  'opensearch-ondisk-vector-remote-store-card',
+  'seaweedfs-erasure-volume-filer-meta-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -452,6 +456,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'lancedb-v2-fragment-compaction-retention-card',
   'valkey-eviction-defrag-replbuffer-acl-card',
   'flink-forst-disaggregated-watermark-idleness-card',
+  'gravitino-metalake-fileset-credential-vending-card',
+  'karmada-multicluster-propagation-failover-card',
+  'opensearch-ondisk-vector-remote-store-card',
+  'seaweedfs-erasure-volume-filer-meta-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

@@ -4,4 +4,4 @@
   function setShowValues(show: boolean): void { showValues = show; onshowvalueschange?.(show); }
   provideEnvironmentVariablesContext({ get showValues() { return showValues; }, setShowValues });
 </script>
-<div class={cn('svadmin-ai rounded-lg border border-border bg-background text-foreground', className)} {...rest}>{@render children?.()}</div>
+<div class={cn('svadmin-ai min-w-0 rounded-lg border border-border bg-background text-foreground', className)} {...rest}>{@render children?.()}</div>

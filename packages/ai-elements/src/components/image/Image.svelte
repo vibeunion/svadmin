@@ -52,6 +52,6 @@
   {...rest}
   src={resolvedSrc}
   {alt}
-  class={cn('svadmin-ai svadmin-ai-image block max-w-full h-auto overflow-hidden rounded-lg', className)}
+  class={cn('svadmin-ai min-w-0 svadmin-ai-image block max-w-full h-auto overflow-hidden rounded-lg', className)}
   data-slot="image"
 />

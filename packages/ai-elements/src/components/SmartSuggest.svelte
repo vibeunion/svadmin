@@ -176,7 +176,7 @@
   });
 </script>
 
-<div class={cn('svadmin-ai relative w-full', className)}>
+<div class={cn('svadmin-ai min-w-0 relative w-full', className)}>
   {#if suffix}
     <div class="pointer-events-none absolute inset-0 flex items-center px-3 text-sm" aria-hidden="true">
       <span class="opacity-0">{value}</span><span class="text-muted-foreground opacity-60">{suffix}</span>
