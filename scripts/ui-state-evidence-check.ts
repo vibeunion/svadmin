@@ -96,6 +96,8 @@ const allowedImageOwners = new Set([
   'packages/ui/src/components/ImageCropper.svelte',
   // 裁切弹窗内部使用受控隐藏 img 作为 Canvas 绘制源，与 ImageCropper 同属图像裁切状态机。
   'packages/ui/src/components/ImageCropModal.svelte',
+  // 原件核对工作台使用受控 img 与 0..1000 SVG 锚点图层叠加对齐，归属专用影像核对状态机。
+  'packages/ui/src/components/DocumentVerifyWorkbench.svelte',
   // ProList 头像缩略图是固定尺寸身份展示，允许自定义渲染与首字母回退。
   'packages/ui/src/components/ProList.svelte',
   'packages/ui/src/components/ImagePreview.svelte',
