@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.45.0](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.44.0...ai-elements-v0.45.0) (2026-12-31)
+
+
+### 🚀 Features
+
+* **horizon-89:** consolidate Tailwind v4 base/anatomy CSS (-4,252 B) and add SeaTunnel/Crossplane/Dapr/Quickwit OpenUI 335 + MCP passthrough guard ([8321fc3](https://github.com/vibeunion/svadmin/commit/8321fc31bf0613ba9806c0798fec6ad502ae349e))
+* **horizon-89:** consolidate Tailwind v4 base/anatomy CSS (-4,252 B) and add SeaTunnel/Crossplane/Dapr/Quickwit OpenUI 335 + MCP passthrough guard ([3673dc7](https://github.com/vibeunion/svadmin/commit/3673dc770c9865c18831750ab4b7f9e2efca5c1b))
+
 ## [0.44.0](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.43.0...ai-elements-v0.44.0) (2026-12-31)
 
 

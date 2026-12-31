@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.18.0](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.17.3...ui-enterprise-v0.18.0) (2026-12-31)
+
+
+### 🚀 Features
+
+* **horizon-89:** consolidate Tailwind v4 base/anatomy CSS (-4,252 B) and add SeaTunnel/Crossplane/Dapr/Quickwit OpenUI 335 + MCP passthrough guard ([8321fc3](https://github.com/vibeunion/svadmin/commit/8321fc31bf0613ba9806c0798fec6ad502ae349e))
+* **horizon-89:** consolidate Tailwind v4 base/anatomy CSS (-4,252 B) and add SeaTunnel/Crossplane/Dapr/Quickwit OpenUI 335 + MCP passthrough guard ([3673dc7](https://github.com/vibeunion/svadmin/commit/3673dc770c9865c18831750ab4b7f9e2efca5c1b))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/ui bumped to 0.178.0
+  * peerDependencies
+    * @svadmin/ui bumped from >=0.140.0 <0.178.0 to >=0.140.0 <0.179.0
+
 ## [0.17.3](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.17.2...ui-enterprise-v0.17.3) (2026-12-31)
 
 
