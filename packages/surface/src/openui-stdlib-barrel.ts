@@ -74,6 +74,7 @@ import { BUILTIN_KUEUE_PAIMON_CILIUM_OTELTAIL_STDLIB_FUNCTIONS } from './openui-
 import { BUILTIN_FLUX_LANCEDB_VALKEY_FLINKFORST_STDLIB_FUNCTIONS } from './openui-flux-lancedb-valkey-flinkforst-stdlib.js';
 import { BUILTIN_GRAVITINO_KARMADA_OPENSEARCH_SEAWEEDFS_STDLIB_FUNCTIONS } from './openui-gravitino-karmada-opensearch-seaweedfs-stdlib.js';
 import { BUILTIN_CASSANDRA_KUBEVIRT_DRUID_QUESTDB_STDLIB_FUNCTIONS } from './openui-cassandra-kubevirt-druid-questdb-stdlib.js';
+import { BUILTIN_FLUID_FLUSS_OPENCOST_VICTORIALOGS_STDLIB_FUNCTIONS } from './openui-fluid-fluss-opencost-victorialogs-stdlib.js';
 import { BUILTIN_KVROCKS_VOLCANO_AMORO_GREPTIMEDB_STDLIB_FUNCTIONS } from './openui-kvrocks-volcano-amoro-greptimedb-stdlib.js';
 
 export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] = [
@@ -149,4 +150,5 @@ export const ALL_EXTENDED_STDLIB_FUNCTIONS: readonly CustomOpenUIFunctionSpec[] 
   ...BUILTIN_GRAVITINO_KARMADA_OPENSEARCH_SEAWEEDFS_STDLIB_FUNCTIONS,
   ...BUILTIN_KVROCKS_VOLCANO_AMORO_GREPTIMEDB_STDLIB_FUNCTIONS,
   ...BUILTIN_CASSANDRA_KUBEVIRT_DRUID_QUESTDB_STDLIB_FUNCTIONS,
+  ...BUILTIN_FLUID_FLUSS_OPENCOST_VICTORIALOGS_STDLIB_FUNCTIONS,
 ];

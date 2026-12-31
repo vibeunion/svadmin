@@ -141,3 +141,5 @@ export * from './kvrocks-volcano-amoro-greptimedb-definitions.js';
 export * from './openui-kvrocks-volcano-amoro-greptimedb-stdlib.js';
 export * from './cassandra-kubevirt-druid-questdb-definitions.js';
 export * from './openui-cassandra-kubevirt-druid-questdb-stdlib.js';
+export * from './fluid-fluss-opencost-victorialogs-definitions.js';
+export * from './openui-fluid-fluss-opencost-victorialogs-stdlib.js';

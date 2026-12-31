@@ -1047,6 +1047,9 @@ async function configurePackedPnpmConsumer(
     `${JSON.stringify(
       {
         overrides: {
+          // `@lucide/svelte@1.97.0` 将产物错打进 `dist/src/` 与 exports 不匹配（1.98.0 已修复），
+          // 避免 pnpm minimumReleaseAge 在窗口期命中损坏版本 1.97.0。
+          '@lucide/svelte': '>=1.71.0 <1.97.0 || >=1.98.0 <2.0.0',
           ...peerOverrides,
           ...packedRuntimeOverrides(consumer.dependencies ?? {}, manifests),
         },

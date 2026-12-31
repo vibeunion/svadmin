@@ -205,3 +205,6 @@ export { default as ProFormAmoroLakehouseSelfOptimizingQuotaPolicy, type ProForm
 export { default as ProFormCassandraSaiUcsCompactionTombstonePolicy, type ProFormCassandraSaiUcsCompactionTombstonePolicyProps } from './ProFormCassandraSaiUcsCompactionTombstonePolicy.svelte';
 export { default as ProFormKubevirtLiveMigrationNumaHugepagesPolicy, type ProFormKubevirtLiveMigrationNumaHugepagesPolicyProps } from './ProFormKubevirtLiveMigrationNumaHugepagesPolicy.svelte';
 export { default as ProFormDruidMsqDartSegmentCacheHandoffPolicy, type ProFormDruidMsqDartSegmentCacheHandoffPolicyProps } from './ProFormDruidMsqDartSegmentCacheHandoffPolicy.svelte';
+export { default as ProFormFluidDatasetTieredCacheFuseRecoveryPolicy, type ProFormFluidDatasetTieredCacheFuseRecoveryPolicyProps } from './ProFormFluidDatasetTieredCacheFuseRecoveryPolicy.svelte';
+export { default as ProFormFlussLakehouseTieredLogKvIsrPolicy, type ProFormFlussLakehouseTieredLogKvIsrPolicyProps } from './ProFormFlussLakehouseTieredLogKvIsrPolicy.svelte';
+export { default as ProFormOpencostFocusIdleAllocationResolutionPolicy, type ProFormOpencostFocusIdleAllocationResolutionPolicyProps } from './ProFormOpencostFocusIdleAllocationResolutionPolicy.svelte';

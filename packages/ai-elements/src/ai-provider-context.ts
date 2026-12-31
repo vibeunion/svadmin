@@ -87,6 +87,7 @@ export type AIComponentName =
   | 'AiMcpToolShadowingUnicodeBidiSubBoundGuardCard'
   | 'AiMcpRegistryNamespacePackageOwnershipGuardCard'
   | 'AiMcpStdioTransportEnvScrubFramingGuardCard'
+  | 'AiMcpLocalhostRebindingJsonrpcBatchGuardCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'

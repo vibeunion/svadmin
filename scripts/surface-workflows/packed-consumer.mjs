@@ -38,8 +38,10 @@ try {
       vite: root.overrides.vite, '@sveltejs/vite-plugin-svelte': manifest('ui').devDependencies['@sveltejs/vite-plugin-svelte'], tailwindcss: '4.3.5', '@tailwindcss/vite': '4.3.5',
     } }, null, 2));
   // 仅替换运行时依赖来源，保留所有 peer 范围；JSON 也是合法的 YAML。
+  // 同时排除上游损坏发布 `@lucide/svelte@1.97.0`（产物错位到 `dist/src/`，1.98.0 已修复）。
   writeFileSync(join(temporary, 'pnpm-workspace.yaml'), JSON.stringify({
     overrides: {
+      '@lucide/svelte': '>=1.71.0 <1.97.0 || >=1.98.0 <2.0.0',
       '@svadmin/ui>@svadmin/devtools': dependencies['@svadmin/devtools'],
       '@svadmin/ui>@svadmin/devtools-contract': dependencies['@svadmin/devtools-contract'],
       '@svadmin/devtools>@svadmin/devtools-contract': dependencies['@svadmin/devtools-contract'],

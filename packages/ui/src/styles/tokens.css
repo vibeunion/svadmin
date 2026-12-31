@@ -1,4 +1,3 @@
-/* Semantic aliases for host overrides and nested themes. */
 :root,
 .svadmin-theme {
   --color-background: var(--background);
@@ -52,7 +51,6 @@
   --shadow-surface: var(--svadmin-shadow-surface);
   --shadow-surface-hover: var(--svadmin-shadow-surface-hover);
   --shadow-overlay: var(--svadmin-shadow-overlay);
-  /* Official shadow scale & directional shadows. */
   --shadow-special: 0 0 1px rgba(0, 0, 0, 0.3);
   --shadow-1: var(--svadmin-shadow-surface);
   --shadow1-up: 0 -2px 5px rgba(0, 0, 0, 0.1);
@@ -71,7 +69,6 @@
   --shadow3-left: -8px 0 20px rgba(0, 0, 0, 0.1);
   --shadow3-right: 8px 0 20px rgba(0, 0, 0, 0.1);
   --shadow3-center: 0 0 20px rgba(0, 0, 0, 0.1);
-  /* Typography scale aliases. */
   --font-size-body-1: var(--svadmin-text-caption);
   --font-size-body-2: var(--svadmin-text-label);
   --font-size-body-3: var(--svadmin-text-body);
@@ -81,12 +78,10 @@
   --font-size-display-1: var(--svadmin-text-display-1);
   --font-size-display-2: var(--svadmin-text-display-2);
   --font-size-display-3: var(--svadmin-text-display-3);
-  /* Shared design-system primitives consumed by examples and host layouts. */
   --svadmin-motion-fast: 150ms;
   --svadmin-motion-standard: 200ms;
   --svadmin-motion-easing: ease-out;
   --svadmin-motion-slow: 900ms;
-  /* 官方命名时长和曲线。现有 fast / standard / slow 与 ease-out 保持不动。 */
   --svadmin-duration-1: 0.1s;
   --svadmin-duration-2: 0.2s;
   --svadmin-duration-3: 0.3s;
@@ -101,7 +96,6 @@
   --svadmin-focus-offset: 2px;
   --svadmin-grid-size: 40px;
   --svadmin-icon-stroke-width: 1.6;
-  /* 语义状态浅色底（暗色主题在下方使用低亮度混合覆盖）。 */
   --primary-light-1: color-mix(in srgb, var(--primary) 12%, var(--card));
   --primary-light-2: color-mix(in srgb, var(--primary) 20%, var(--card));
   --primary-light-3: color-mix(in srgb, var(--primary) 30%, var(--card));
@@ -114,7 +108,6 @@
   --success-light-1: #E8FFEA;
   --success-light-2: #AFF0B5;
   --success-light-3: #7BE188;
-  /* Semantic chromatic palette aliases so component stylesheets and recipes avoid bare --color-* lookups. */
   --svadmin-palette-red-1: var(--color-red-1);
   --svadmin-palette-red-3: var(--color-red-3);
   --svadmin-palette-red-6: var(--color-red-6);
@@ -185,7 +178,6 @@
   --success-light-3: color-mix(in srgb, var(--success) 34%, var(--card));
 }
 
-
 [data-motion='reduced'],
 [data-motion='reduced'] .svadmin-theme {
   --svadmin-motion-fast: 0ms;
@@ -202,7 +194,6 @@
 @layer base {
   :root,
   .svadmin-theme {
-    /* 13 chromatic palette anchors mirrored here for token-entry consumers. */
     --color-magenta-1: #FFE8F1;
     --color-magenta-3: #FB9DC7;
     --color-magenta-6: #F5319D;
