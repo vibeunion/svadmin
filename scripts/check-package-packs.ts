@@ -163,8 +163,8 @@ const expectations: PackageExpectation[] = [
       },
       {
         path: 'dist/styles/anatomy/shell-and-panels.css',
-        includes: ['@layer components', 'svadmin-page-header__title'],
-        excludes: ['@theme', '@source', '@apply', '@import "tailwindcss"', 'dist/components.css'],
+        includes: ['@layer components', 'svadmin-app-shell', 'svadmin-filter-toolbar'],
+        excludes: ['@theme', '@source', '@apply', '@import "tailwindcss"', 'dist/components.css', 'svadmin-page-header__title'],
       },
     ],
   },

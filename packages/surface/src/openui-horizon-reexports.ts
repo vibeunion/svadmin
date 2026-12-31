@@ -143,3 +143,5 @@ export * from './cassandra-kubevirt-druid-questdb-definitions.js';
 export * from './openui-cassandra-kubevirt-druid-questdb-stdlib.js';
 export * from './fluid-fluss-opencost-victorialogs-definitions.js';
 export * from './openui-fluid-fluss-opencost-victorialogs-stdlib.js';
+export * from './seatunnel-crossplane-dapr-quickwit-definitions.js';
+export * from './openui-seatunnel-crossplane-dapr-quickwit-stdlib.js';

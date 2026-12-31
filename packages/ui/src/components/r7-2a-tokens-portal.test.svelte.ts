@@ -86,8 +86,10 @@ describe('R7-2A: Styles, Tokens, ConfigProvider, PopupPortal & Primitives', () =
 
   it('fixes CSS tokens, clean-flat error/warning overrides, dark nav modes, split overlap, and logical margins', () => {
     const aliasesCss = readUiFile('styles/aliases.css');
+    const tailwindCss = readUiFile('tailwind.css');
     for (let i = 6; i <= 10; i += 1) {
-      expect(aliasesCss).toContain(`--color-chart-${i}: var(--chart-${i});`);
+      expect(aliasesCss).not.toContain(`--color-chart-${i}`);
+      expect(tailwindCss).toContain(`--color-chart-${i}: var(--chart-${i});`);
     }
 
     const recipeSrc = readUiFile('recipes.ts');

@@ -770,3 +770,4 @@ export {
   type AiMcpLocalhostRebindingJsonrpcBatchGuardCardProps,
   type AiMcpLocalhostRebindingThreatVector,
 } from './components/AiMcpLocalhostRebindingJsonrpcBatchGuardCard.svelte';
+export * from './horizon-v89-governance-exports.js';

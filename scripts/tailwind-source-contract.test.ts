@@ -109,8 +109,8 @@ describe('@svadmin/ui Tailwind v4 CSS-first stylesheet contract', () => {
 
   it('keeps the Stripe preset scoped to the clean-flat layout', () => {
     const css = readUiAppCss();
-    expect(css).toContain('--primary: oklch(0.54 0.24 293);');
-    expect(css).toContain('--ring: oklch(0.54 0.24 293);');
+    expect(css).toMatch(/--primary:\s*oklch\(0\.54 0\.24 293\);/u);
+    expect(css).toMatch(/--ring:\s*(?:oklch\(0\.54 0\.24 293\)|var\(--primary\));/u);
     expect(readRepositoryFile('packages/core/src/theme.svelte.ts')).toContain("return stored ? stored : 'default';");
     expect(css).toContain('.layout-clean-flat[data-theme="default"]');
     expect(css).toContain('--primary: #165DFF;');

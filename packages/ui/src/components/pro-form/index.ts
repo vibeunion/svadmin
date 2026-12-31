@@ -208,3 +208,6 @@ export { default as ProFormDruidMsqDartSegmentCacheHandoffPolicy, type ProFormDr
 export { default as ProFormFluidDatasetTieredCacheFuseRecoveryPolicy, type ProFormFluidDatasetTieredCacheFuseRecoveryPolicyProps } from './ProFormFluidDatasetTieredCacheFuseRecoveryPolicy.svelte';
 export { default as ProFormFlussLakehouseTieredLogKvIsrPolicy, type ProFormFlussLakehouseTieredLogKvIsrPolicyProps } from './ProFormFlussLakehouseTieredLogKvIsrPolicy.svelte';
 export { default as ProFormOpencostFocusIdleAllocationResolutionPolicy, type ProFormOpencostFocusIdleAllocationResolutionPolicyProps } from './ProFormOpencostFocusIdleAllocationResolutionPolicy.svelte';
+export { default as ProFormSeatunnelZetaCheckpointCdcBackpressurePolicy, type ProFormSeatunnelZetaCheckpointCdcBackpressurePolicyProps } from './ProFormSeatunnelZetaCheckpointCdcBackpressurePolicy.svelte';
+export { default as ProFormCrossplaneCompositionFunctionRevisionDriftPolicy, type ProFormCrossplaneCompositionFunctionRevisionDriftPolicyProps } from './ProFormCrossplaneCompositionFunctionRevisionDriftPolicy.svelte';
+export { default as ProFormDaprActorPlacementWorkflowResiliencyPolicy, type ProFormDaprActorPlacementWorkflowResiliencyPolicyProps } from './ProFormDaprActorPlacementWorkflowResiliencyPolicy.svelte';

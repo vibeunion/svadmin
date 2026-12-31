@@ -226,12 +226,15 @@ describe('size token contract', () => {
     for (const selector of ['.svadmin-input', '.svadmin-select']) {
       expect(heights.get(selector), selector).toBe('var(--svadmin-control-h)');
     }
-    expect(heights.get('.svadmin-table-head')).toBe('var(--svadmin-table-head-h)');
-    expect(heights.get('.svadmin-table-cell')).toBe('var(--svadmin-row-h)');
-    expect(sizes.get('.svadmin-table-head')).toBe('var(--svadmin-text-body)');
-    expect(sizes.get('.svadmin-table-cell')).toBe('var(--svadmin-text-body)');
-    expect(sizes.get('.svadmin-page-header__title')).toBe('var(--svadmin-text-title)');
-    expect(sizes.get('.svadmin-page-header__description')).toBe('var(--svadmin-text-body)');
+    const tableHead = read('components/ui/table/table-head.svelte');
+    expect(tableHead).toContain('h-[var(--svadmin-table-head-h)]');
+    expect(tableHead).toContain('text-[length:var(--svadmin-text-body)]');
+    const tableCell = read('components/ui/table/table-cell.svelte');
+    expect(tableCell).toContain('h-[var(--svadmin-row-h)]');
+    expect(tableCell).toContain('text-[length:var(--svadmin-text-body)]');
+    const pageHeader = read('components/PageHeader.svelte');
+    expect(pageHeader).toContain('text-[length:var(--svadmin-text-title)]');
+    expect(pageHeader).toContain('text-[length:var(--svadmin-text-body)]');
 
     const toolbarVars = new Map<string, string>();
     postcss.parse(surfaceCss).walkRules((rule) => {
@@ -267,7 +270,6 @@ describe('chrome class namespaces', () => {
   it('keeps shell, page chrome and panel classes inside their namespace in anatomy.css', () => {
     const rules: [string, string, RegExp][] = [
       ['anatomy:app-shell', filterAnatomyRules(/\.svadmin-app-shell(?:__|$)/), /^svadmin-app-shell(?:__|$)/],
-      ['anatomy:data-panel', filterAnatomyRules(/\.svadmin-data-panel(?:__|$)/), /^svadmin-data-panel(?:__|$)/],
       [
         'anatomy:page-chrome',
         filterAnatomyRules(/\.svadmin-(?:page-header|breadcrumbs|filter-toolbar)(?:__|$|-)/),
@@ -282,6 +284,8 @@ describe('chrome class namespaces', () => {
       expect(classes.size, label).toBeGreaterThan(0);
       for (const name of classes) expect(pattern.test(name), `${label}: .${name}`).toBe(true);
     }
+    expect(anatomyCss).not.toContain('.svadmin-data-panel');
+    expect(read('components/content/DataPanel.svelte')).toContain('svadmin-data-panel');
   });
 
   it('publishes unified layered styles through the single tailwind.css entry', () => {
