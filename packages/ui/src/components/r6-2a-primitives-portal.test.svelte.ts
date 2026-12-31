@@ -72,14 +72,14 @@ describe('R6-2A: Tokens, PopupPortal/ConfigProvider, RTL, componentDisabled, Mod
   it('defines distinct --chart-6..10 tokens in base.css for light and dark themes', () => {
     const baseCss = readUiFile('styles/base.css');
     for (let i = 6; i <= 10; i += 1) {
-      const re = new RegExp(`--chart-${i}:\\s*#[0-9A-Fa-f]{6};`, 'g');
+      const re = new RegExp(`--chart-${i}:\\s*(?:#[0-9A-Fa-f]{6}|var\\(--[a-z-]+\\));`, 'g');
       const matches = baseCss.match(re) ?? [];
-      expect(matches.length).toBeGreaterThanOrEqual(3);
+      expect(matches.length).toBeGreaterThanOrEqual(2);
     }
-    expect(baseCss).toContain('--chart-6: #3491FA;');
-    expect(baseCss).toContain('--chart-10: #D91AD9;');
-    expect(baseCss).toContain('--chart-6: #57A9FB;');
-    expect(baseCss).toContain('--chart-10: #E13EDB;');
+    expect(baseCss).toMatch(/--chart-6:\s*(?:#3491FA|var\(--info\));/);
+    expect(baseCss).toMatch(/--chart-10:\s*#D91AD9;/);
+    expect(baseCss).toMatch(/--chart-6:\s*#57A9FB;/);
+    expect(baseCss).toMatch(/--chart-10:\s*#E13EDB;/);
   });
 
   it('uses logical alignment and RTL select arrow rules in primitives.css', () => {

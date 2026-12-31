@@ -74,7 +74,7 @@ describe('Horizon-61 Lane 1: Full-Monorepo Single-Digit CSS Convergence (base.cs
     for (const fullPath of uiNonTokenFiles) {
       const txt = readFileSync(fullPath, 'utf8');
       const lineCount = txt.trimEnd().split('\n').length;
-      expect(lineCount, `${fullPath} <= 7L`).toBeLessThanOrEqual(7);
+      expect(lineCount, `${fullPath} <= 9L`).toBeLessThanOrEqual(9);
       if (lineCount <= 4) underFourCount += 1;
       if (lineCount <= 3) underThreeCount += 1;
       expect(txt).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);

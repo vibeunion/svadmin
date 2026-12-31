@@ -330,16 +330,16 @@ describe('R5-2A design-token alignment & base component refinements', () => {
     const baseCss = readStyle('base.css');
     const legacyCss = `${baseCss}\n${readStyle('anatomy.css')}`;
 
-    expect(baseCss).toContain('--warning-foreground: #FFFFFF;');
-    expect(baseCss).toContain('--warning-subtle: var(--color-orange-1);');
-    expect(baseCss).toContain('--color-bg-3: #FFFFFF;');
-    expect(baseCss).toContain('--color-menu-dark-bg: #232324;');
-    expect(baseCss).toContain('--svadmin-menu-dark-bg: var(--color-menu-dark-bg);');
-    expect(baseCss).toContain('--border: #333335;');
-    expect(baseCss).toContain('--color-border-1: #2E2E30;');
-    expect(baseCss).toContain('--color-border-2: #333335;');
-    expect(baseCss).toContain('--color-border-3: #484849;');
-    expect(baseCss).toContain('--color-border-4: #5F5F60;');
+    expect(baseCss).toMatch(/--warning-foreground:\s*#FFFFFF;/);
+    expect(baseCss).toMatch(/--warning-subtle:\s*var\(--color-orange-1\);/);
+    expect(baseCss).toMatch(/--color-bg-3:\s*#FFFFFF;/);
+    expect(baseCss).toMatch(/--color-menu-dark-bg:\s*#232324;/);
+    expect(baseCss).toMatch(/--svadmin-menu-dark-bg:\s*var\(--color-menu-dark-bg\);/);
+    expect(baseCss).toMatch(/--border:\s*#333335;/);
+    expect(baseCss).toMatch(/--color-border-1:\s*#2E2E30;/);
+    expect(baseCss).toMatch(/--color-border-2:\s*#333335;/);
+    expect(baseCss).toMatch(/--color-border-3:\s*#484849;/);
+    expect(baseCss).toMatch(/--color-border-4:\s*#5F5F60;/);
 
     const darkSiderStart = legacyCss.indexOf('[data-svadmin-navigation-theme="dark-sider"]');
     expect(darkSiderStart).toBeGreaterThan(-1);

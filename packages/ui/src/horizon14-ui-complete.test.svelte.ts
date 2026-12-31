@@ -172,13 +172,13 @@ describe('Horizon-14 h14-2: official flat micro-pixels, palette, sticky shadows,
     expect(numericInputSrc).toContain('svadmin-numeric-steppers flex w-[22px]');
 
     const tokensCss = readFileSync(resolve(uiRoot, 'src/styles/tokens.css'), 'utf8');
-    expect(tokensCss).toContain('--color-magenta-1: #FFE8F1;');
-    expect(tokensCss).toContain('--color-magenta-3: #FB9DC7;');
-    expect(tokensCss).toContain('--color-magenta-6: #F5319D;');
-    expect(tokensCss).toContain('--color-gray-1: #F7F8FA;');
-    expect(tokensCss).toContain('--color-gray-3: #E5E6EB;');
-    expect(tokensCss).toContain('--color-gray-6: #86909C;');
-    expect(tokensCss).toContain('--svadmin-icon-stroke-width: 1.6;');
+    expect(tokensCss).toMatch(/--color-magenta-1:\s*#FFE8F1;/);
+    expect(tokensCss).toMatch(/--color-magenta-3:\s*#FB9DC7;/);
+    expect(tokensCss).toMatch(/--color-magenta-6:\s*#F5319D;/);
+    expect(tokensCss).toMatch(/--color-gray-1:\s*#F7F8FA;/);
+    expect(tokensCss).toMatch(/--color-gray-3:\s*#E5E6EB;/);
+    expect(tokensCss).toMatch(/--color-gray-6:\s*#86909C(?:;|\})/);
+    expect(tokensCss).toMatch(/--svadmin-icon-stroke-width:\s*1\.6;/);
 
     expect(readFileSync(resolve(uiRoot, 'src/recipes.ts'), 'utf8')).toContain('shadow-none');
     const autoTableDesktopSrc = readFileSync(resolve(uiRoot, 'src/components/AutoTableDesktopView.svelte'), 'utf8');

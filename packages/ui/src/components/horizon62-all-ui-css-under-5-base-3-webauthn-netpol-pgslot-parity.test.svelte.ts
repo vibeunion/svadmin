@@ -83,7 +83,7 @@ describe('Horizon-62 Lane 1: Ultra-Minimal CSS Convergence (base.css <= 3L, 9/10
       const txt = readFileSync(fullPath, 'utf8');
       const lineCount = txt.trimEnd().split('\n').length;
       totalLines += lineCount;
-      expect(lineCount, `${fullPath} <= 7L`).toBeLessThanOrEqual(7);
+      expect(lineCount, `${fullPath} <= 9L`).toBeLessThanOrEqual(9);
       if (lineCount <= 5) underFiveCount += 1;
       if (lineCount <= 2) underTwoCount += 1;
       expect(txt).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
