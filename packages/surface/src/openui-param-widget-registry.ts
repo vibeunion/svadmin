@@ -219,6 +219,10 @@ export const DUAL_ACTION_AND_PARAM_WIDGET_TYPES: ReadonlySet<string> = new Set<s
   'kubevirt-live-migration-dirty-rate-numa-card',
   'druid-msq-dart-segment-cache-card',
   'questdb-wal-sequencer-o3-commit-card',
+  'fluid-tiered-cache-fuse-health-card',
+  'fluss-arrow-tablet-isr-tiering-lag-card',
+  'opencost-focus-idle-reconciliation-card',
+  'victorialogs-stream-cardinality-bloom-cache-card',
 ]);
 
 export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
@@ -476,6 +480,10 @@ export const PARAM_BOUND_WIDGET_TYPES: ReadonlySet<string> = new Set<string>([
   'kubevirt-live-migration-dirty-rate-numa-card',
   'druid-msq-dart-segment-cache-card',
   'questdb-wal-sequencer-o3-commit-card',
+  'fluid-tiered-cache-fuse-health-card',
+  'fluss-arrow-tablet-isr-tiering-lag-card',
+  'opencost-focus-idle-reconciliation-card',
+  'victorialogs-stream-cardinality-bloom-cache-card',
 ]);
 
 export function resolveIntrinsicWidgetActionBindings(

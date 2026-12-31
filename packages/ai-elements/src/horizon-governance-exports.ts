@@ -752,3 +752,21 @@ export {
   type AiMcpStdioTransportGuardVerdict,
   type AiMcpStdioTransportThreatVector,
 } from './components/AiMcpStdioTransportEnvScrubFramingGuardCard.svelte';
+export {
+  default as AiMcpLocalhostRebindingJsonrpcBatchGuardCard,
+  MCP_FORBIDDEN_WILDCARD_BIND_ADDRESSES,
+  MCP_LOOPBACK_BIND_ALLOWLIST,
+  MCP_STREAMABLE_HTTP_PROTOCOL_VERSION_2026,
+  computeAiMcpLocalhostRebindingGuardSummary,
+  hasJsonRpcArrayBatchOrSep2567MethodViolation,
+  hasWildcardBindOrDnsRebindingOriginViolation,
+  isLoopbackOnlyBindAddress,
+  isUnauthenticatedLoopbackOrMissingCorsExposeWatch,
+  type AiMcpLocalhostRebindingAuditEntry,
+  type AiMcpLocalhostRebindingGuardClasses,
+  type AiMcpLocalhostRebindingGuardPosture,
+  type AiMcpLocalhostRebindingGuardSummary,
+  type AiMcpLocalhostRebindingGuardVerdict,
+  type AiMcpLocalhostRebindingJsonrpcBatchGuardCardProps,
+  type AiMcpLocalhostRebindingThreatVector,
+} from './components/AiMcpLocalhostRebindingJsonrpcBatchGuardCard.svelte';

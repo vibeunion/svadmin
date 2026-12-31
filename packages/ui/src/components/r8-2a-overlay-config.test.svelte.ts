@@ -71,10 +71,12 @@ describe('R8-2A: Tokens, ThemeProvider, Scroll-Lock & Overlays', () => {
   });
 
   it('aligns --radius-sm/md/lg, unified light --color-bg-3, reduced motion CSS, and logical rules', () => {
-    const tokensCss = readUiFile('styles/tokens.css');
-    expect(tokensCss, 'styles/tokens.css').toContain('--radius-sm: max(2px, calc(var(--radius) - 2px));');
-    expect(tokensCss, 'styles/tokens.css').toContain('--radius-md: var(--radius);');
-    expect(tokensCss, 'styles/tokens.css').toContain('--radius-lg: calc(var(--radius) + 2px);');
+    for (const styleFile of ['tailwind.css', 'styles/tokens.css']) {
+      const css = readUiFile(styleFile);
+      expect(css, styleFile).toContain('--radius-sm: max(2px, calc(var(--radius) - 2px));');
+      expect(css, styleFile).toContain('--radius-md: var(--radius);');
+      expect(css, styleFile).toContain('--radius-lg: calc(var(--radius) + 2px);');
+    }
     const aliasesCss = readUiFile('styles/aliases.css');
     expect(aliasesCss, 'styles/aliases.css').not.toContain('--radius-sm:');
 
@@ -82,6 +84,7 @@ describe('R8-2A: Tokens, ThemeProvider, Scroll-Lock & Overlays', () => {
     expect(baseCss).not.toContain('--color-bg-3: var(--background);');
     expect(baseCss.match(/--color-bg-3:\s*#FFFFFF;/g)?.length).toBe(2);
 
+    const tokensCss = readUiFile('styles/tokens.css');
     expect(tokensCss).toContain("[data-motion='reduced']");
     expect(tokensCss).toContain('--svadmin-duration-1: 0s;');
 

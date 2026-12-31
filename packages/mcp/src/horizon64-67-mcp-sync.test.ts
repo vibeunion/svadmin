@@ -102,5 +102,9 @@ describe('Horizon-64..67 MCP design-system catalog synchronization', () => {
     expect(searchCatalog('QuestdbWalSequencerO3CommitCard').components.some((c) => c.name === 'CassandraKubevirtDruidQuestdbWidgets')).toBe(true);
     expect(searchCatalog('@RousseeuwCrouxFiniteSampleQnScaleValue').components.some((c) => c.name === 'OpenUICassandraKubevirtDruidQuestdbStdlib')).toBe(true);
     expect(searchCatalog('AiMcpStdioTransportEnvScrubFramingGuardCard').components.some((c) => c.name === 'AiMcpStdioTransportEnvScrubFramingGuardCard')).toBe(true);
+    expect(searchCatalog('ProFormFluidDatasetTieredCacheFuseRecoveryPolicy').components.some((c) => c.name === 'FluidFlussOpencostAndProFormParityControls')).toBe(true);
+    expect(searchCatalog('VictorialogsStreamCardinalityBloomCacheCard').components.some((c) => c.name === 'FluidFlussOpencostVictorialogsWidgets')).toBe(true);
+    expect(searchCatalog('@BrysHubertStruyfRightMedcoupleTailWeightValue').components.some((c) => c.name === 'OpenUIFluidFlussOpencostVictorialogsStdlib')).toBe(true);
+    expect(searchCatalog('AiMcpLocalhostRebindingJsonrpcBatchGuardCard').components.some((c) => c.name === 'AiMcpLocalhostRebindingJsonrpcBatchGuardCard')).toBe(true);
   });
 });

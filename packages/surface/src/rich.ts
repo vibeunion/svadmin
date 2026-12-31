@@ -82,6 +82,7 @@ import KueuePaimonCiliumOteltailSurfaceWidget from './components/KueuePaimonCili
 import FluxLancedbValkeyFlinkforstSurfaceWidget from './components/FluxLancedbValkeyFlinkforstSurfaceWidget.svelte';
 import GravitinoKarmadaOpensearchSeaweedfsSurfaceWidget from './components/GravitinoKarmadaOpensearchSeaweedfsSurfaceWidget.svelte';
 import CassandraKubevirtDruidQuestdbSurfaceWidget from './components/CassandraKubevirtDruidQuestdbSurfaceWidget.svelte';
+import FluidFlussOpencostVictorialogsSurfaceWidget from './components/FluidFlussOpencostVictorialogsSurfaceWidget.svelte';
 import KvrocksVolcanoAmoroGreptimedbSurfaceWidget from './components/KvrocksVolcanoAmoroGreptimedbSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
@@ -155,6 +156,7 @@ import { kueuePaimonCiliumOteltailWidgetDefinitions } from './kueue-paimon-ciliu
 import { fluxLancedbValkeyFlinkforstWidgetDefinitions } from './flux-lancedb-valkey-flinkforst-definitions.js';
 import { gravitinoKarmadaOpensearchSeaweedfsWidgetDefinitions } from './gravitino-karmada-opensearch-seaweedfs-definitions.js';
 import { cassandraKubevirtDruidQuestdbWidgetDefinitions } from './cassandra-kubevirt-druid-questdb-definitions.js';
+import { fluidFlussOpencostVictorialogsWidgetDefinitions } from './fluid-fluss-opencost-victorialogs-definitions.js';
 import { kvrocksVolcanoAmoroGreptimedbWidgetDefinitions } from './kvrocks-volcano-amoro-greptimedb-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
@@ -487,6 +489,9 @@ export function createRichSurfaceCatalog(
   }
   for (const ckdq of cassandraKubevirtDruidQuestdbWidgetDefinitions) {
     components.set(ckdq.type, CassandraKubevirtDruidQuestdbSurfaceWidget);
+  }
+  for (const ffov of fluidFlussOpencostVictorialogsWidgetDefinitions) {
+    components.set(ffov.type, FluidFlussOpencostVictorialogsSurfaceWidget);
   }
 
   return defineSurfaceCatalog({
