@@ -361,7 +361,15 @@ def validate_sources(contract: dict, root: Path) -> None:
     )
     aliases = css_rule(tokens_source, ':root, .svadmin-theme')
     theme = css_rule(_source(root, source['themePath']), '@theme inline')
-    light = css_rule(css, ':root', within=('@layer base',))
+    light = css_rule_one_of(
+        css,
+        (
+            ':root, :is(.light,[data-color-scheme="light"]),:is(.light,[data-color-scheme="light"]) .svadmin-theme',
+            ':root, :is(.light, [data-color-scheme="light"]), :is(.light, [data-color-scheme="light"]) .svadmin-theme',
+            ':root',
+        ),
+        within=('@layer base',),
+    )
     # 暗色 token 仍必须来自唯一规则。选择器可以和嵌套 .svadmin-theme 写在同一列表里，
     # 但不能再出现第二条规则。
     dark = css_rule_one_of(

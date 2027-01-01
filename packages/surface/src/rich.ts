@@ -84,6 +84,7 @@ import GravitinoKarmadaOpensearchSeaweedfsSurfaceWidget from './components/Gravi
 import CassandraKubevirtDruidQuestdbSurfaceWidget from './components/CassandraKubevirtDruidQuestdbSurfaceWidget.svelte';
 import FluidFlussOpencostVictorialogsSurfaceWidget from './components/FluidFlussOpencostVictorialogsSurfaceWidget.svelte';
 import SeatunnelCrossplaneDaprQuickwitSurfaceWidget from './components/SeatunnelCrossplaneDaprQuickwitSurfaceWidget.svelte';
+import DorisStrimziObiRisingwaveSurfaceWidget from './components/DorisStrimziObiRisingwaveSurfaceWidget.svelte';
 import KvrocksVolcanoAmoroGreptimedbSurfaceWidget from './components/KvrocksVolcanoAmoroGreptimedbSurfaceWidget.svelte';
 import { polymorphicNestedContainerDefinitions } from './openui-nested-containers.js';
 import { chatMediaWidgetDefinitions } from './chat-media-definitions.js';
@@ -159,6 +160,7 @@ import { gravitinoKarmadaOpensearchSeaweedfsWidgetDefinitions } from './gravitin
 import { cassandraKubevirtDruidQuestdbWidgetDefinitions } from './cassandra-kubevirt-druid-questdb-definitions.js';
 import { fluidFlussOpencostVictorialogsWidgetDefinitions } from './fluid-fluss-opencost-victorialogs-definitions.js';
 import { seatunnelCrossplaneDaprQuickwitWidgetDefinitions } from './seatunnel-crossplane-dapr-quickwit-definitions.js';
+import { dorisStrimziObiRisingwaveWidgetDefinitions } from './doris-strimzi-obi-risingwave-definitions.js';
 import { kvrocksVolcanoAmoroGreptimedbWidgetDefinitions } from './kvrocks-volcano-amoro-greptimedb-definitions.js';
 import { DESKTOP_ONLY_SURFACE_WIDGET_TYPES, OPENUI_CHAT_CATALOG_VERSION } from './openui-chat-catalog.js';
 
@@ -497,6 +499,9 @@ export function createRichSurfaceCatalog(
   }
   for (const scdq of seatunnelCrossplaneDaprQuickwitWidgetDefinitions) {
     components.set(scdq.type, SeatunnelCrossplaneDaprQuickwitSurfaceWidget);
+  }
+  for (const dsor of dorisStrimziObiRisingwaveWidgetDefinitions) {
+    components.set(dsor.type, DorisStrimziObiRisingwaveSurfaceWidget);
   }
 
   return defineSurfaceCatalog({

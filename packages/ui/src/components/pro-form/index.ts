@@ -211,3 +211,6 @@ export { default as ProFormOpencostFocusIdleAllocationResolutionPolicy, type Pro
 export { default as ProFormSeatunnelZetaCheckpointCdcBackpressurePolicy, type ProFormSeatunnelZetaCheckpointCdcBackpressurePolicyProps } from './ProFormSeatunnelZetaCheckpointCdcBackpressurePolicy.svelte';
 export { default as ProFormCrossplaneCompositionFunctionRevisionDriftPolicy, type ProFormCrossplaneCompositionFunctionRevisionDriftPolicyProps } from './ProFormCrossplaneCompositionFunctionRevisionDriftPolicy.svelte';
 export { default as ProFormDaprActorPlacementWorkflowResiliencyPolicy, type ProFormDaprActorPlacementWorkflowResiliencyPolicyProps } from './ProFormDaprActorPlacementWorkflowResiliencyPolicy.svelte';
+export { default as ProFormDorisComputeStorageVaultFileCachePolicy, type ProFormDorisComputeStorageVaultFileCachePolicyProps } from './ProFormDorisComputeStorageVaultFileCachePolicy.svelte';
+export { default as ProFormStrimziKafkaKraftNodepoolQuorumPolicy, type ProFormStrimziKafkaKraftNodepoolQuorumPolicyProps } from './ProFormStrimziKafkaKraftNodepoolQuorumPolicy.svelte';
+export { default as ProFormOtelEbpfObiCapabilityPropagationPolicy, type ProFormOtelEbpfObiCapabilityPropagationPolicyProps } from './ProFormOtelEbpfObiCapabilityPropagationPolicy.svelte';

@@ -152,7 +152,7 @@ const expectations: PackageExpectation[] = [
           '@source "./components";',
           '@source "./recipes.js";',
           '@theme inline',
-          '--color-primary: var(--primary);',
+          '--color-primary:var(--primary);',
         ],
         excludes: ['--color-*: initial', '@apply', '@import "tailwindcss"'],
       },

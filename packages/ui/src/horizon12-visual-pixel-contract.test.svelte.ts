@@ -47,14 +47,14 @@ describe('Horizon-12 P0 & P2 (h12-1, h12-2, h12-9, h12-10): Official flat visual
   });
 
   it('enforces solid dark-mode --color-neutral-1..4 ramp, #373739 dark --popover, --color-bg-3 dark stripe, and mini/small table padding', () => {
-    expect(fullResolvedCss).toContain('--color-neutral-1: #17171A;');
-    expect(fullResolvedCss).toContain('--color-neutral-2: #2E2E30;');
-    expect(fullResolvedCss).toContain('--color-neutral-3: #484849;');
-    expect(fullResolvedCss).toContain('--color-neutral-4: #5F5F60;');
-    expect(fullResolvedCss).toContain('--popover: #373739;');
+    expect(fullResolvedCss).toMatch(/--color-neutral-1:\s*#17171A;/);
+    expect(fullResolvedCss).toMatch(/--color-neutral-2:\s*#2E2E30;/);
+    expect(fullResolvedCss).toMatch(/--color-neutral-3:\s*#484849;/);
+    expect(fullResolvedCss).toMatch(/--color-neutral-4:\s*#5F5F60;/);
+    expect(fullResolvedCss).toMatch(/--popover:\s*#373739;/);
     const tableHeadSrc = readFileSync(resolve(uiRoot, 'src/components/ui/table/table-head.svelte'), 'utf8');
     expect(tableHeadSrc).toContain('h-[var(--svadmin-table-head-h)] bg-[var(--svadmin-fill-2,var(--muted))] px-4 py-[9px]');
-    expect(fullResolvedCss).toContain('--color-bg-3: #FFFFFF;');
+    expect(fullResolvedCss).toMatch(/--color-bg-3:\s*#FFFFFF;/);
     const autoTableDesktopSrc = readFileSync(resolve(uiRoot, 'src/components/AutoTableDesktopView.svelte'), 'utf8');
     expect(autoTableDesktopSrc).toContain('data-[table-size=mini]:[&_[data-slot=table-cell]]:h-7 data-[table-size=mini]:[&_[data-slot=table-cell]]:px-4 data-[table-size=mini]:[&_[data-slot=table-cell]]:py-0.5 data-[table-size=mini]:[&_[data-slot=table-cell]]:text-xs');
     expect(autoTableDesktopSrc).toContain('data-[table-size=small]:[&_[data-slot=table-cell]]:h-8.5 data-[table-size=small]:[&_[data-slot=table-cell]]:px-4 data-[table-size=small]:[&_[data-slot=table-cell]]:py-[0.3125rem]');

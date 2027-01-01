@@ -89,7 +89,7 @@ describe('R7-2A: Styles, Tokens, ConfigProvider, PopupPortal & Primitives', () =
     const tailwindCss = readUiFile('tailwind.css');
     for (let i = 6; i <= 10; i += 1) {
       expect(aliasesCss).not.toContain(`--color-chart-${i}`);
-      expect(tailwindCss).toContain(`--color-chart-${i}: var(--chart-${i});`);
+      expect(tailwindCss).toMatch(new RegExp(`--color-chart-${i}:\\s*var\\(--chart-${i}\\);`));
     }
 
     const recipeSrc = readUiFile('recipes.ts');

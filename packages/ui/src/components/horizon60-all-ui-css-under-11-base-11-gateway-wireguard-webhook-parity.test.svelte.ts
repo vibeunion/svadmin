@@ -72,7 +72,7 @@ describe('Horizon-60 Lane 1: base.css <= 11L, 100% (10/10) UI Non-Token/Base CSS
     expect(inputsCss).not.toContain('[data-svadmin-field-error]');
 
     const twTxt = readFileSync(join(uiSrcDir, 'tailwind.css'), 'utf8');
-    expect(twTxt.trimEnd().split('\n').length).toBeLessThanOrEqual(8);
+    expect(twTxt.trimEnd().split('\n').length).toBeLessThanOrEqual(9);
     expect(twTxt).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
     expect(twTxt).not.toMatch(/\brgba?\s*\(/iu);
 

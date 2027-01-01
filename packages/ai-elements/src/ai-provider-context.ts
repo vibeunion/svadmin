@@ -89,6 +89,7 @@ export type AIComponentName =
   | 'AiMcpStdioTransportEnvScrubFramingGuardCard'
   | 'AiMcpLocalhostRebindingJsonrpcBatchGuardCard'
   | 'AiMcpTokenPassthroughConfusedDeputyLifecycleGuardCard'
+  | 'AiMcpOauthProtectedResourcePkceRotationGuardCard'
   | 'ThinkBlock'
   | 'FeedbackActions'
   | 'AIFileTree'
