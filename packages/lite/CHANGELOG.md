@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.51.0](https://github.com/vibeunion/svadmin/compare/lite-v0.50.0...lite-v0.51.0) (2027-01-01)
+
+
+### 🚀 Features
+
+* **horizon-90:** tailwind v4 keyframes/.light dedup, Doris/Strimzi/OBI, OpenUI 339 & RFC 9728 ([2f5df3b](https://github.com/vibeunion/svadmin/commit/2f5df3b6a4ba1395d7ee27abf49d7037262f19d2))
+* **horizon-90:** tailwind v4 keyframes/.light dedup, Doris/Strimzi/OBI, OpenUI 339 & RFC 9728 ([a33e507](https://github.com/vibeunion/svadmin/commit/a33e507e7716c989ff7822cd80762a4c6ba88d39))
+
 ## [0.50.0](https://github.com/vibeunion/svadmin/compare/lite-v0.49.0...lite-v0.50.0) (2026-12-31)
 
 
