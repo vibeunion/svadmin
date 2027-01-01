@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.19.0](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.18.0...ui-enterprise-v0.19.0) (2027-01-01)
+
+
+### 🚀 Features
+
+* **horizon-90:** tailwind v4 keyframes/.light dedup, Doris/Strimzi/OBI, OpenUI 339 & RFC 9728 ([2f5df3b](https://github.com/vibeunion/svadmin/commit/2f5df3b6a4ba1395d7ee27abf49d7037262f19d2))
+* **horizon-90:** tailwind v4 keyframes/.light dedup, Doris/Strimzi/OBI, OpenUI 339 & RFC 9728 ([a33e507](https://github.com/vibeunion/svadmin/commit/a33e507e7716c989ff7822cd80762a4c6ba88d39))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/ui bumped to 0.179.0
+  * peerDependencies
+    * @svadmin/ui bumped from >=0.140.0 <0.179.0 to >=0.140.0 <0.180.0
+
 ## [0.18.0](https://github.com/vibeunion/svadmin/compare/ui-enterprise-v0.17.3...ui-enterprise-v0.18.0) (2026-12-31)
 
 

@@ -137,7 +137,7 @@
     onopenchange?.(next);
   }
   let viewMode = $state<'day' | 'month' | 'year' | 'quarter'>(untrack(() => picker === 'year' ? 'year' : picker === 'month' ? 'month' : picker === 'quarter' ? 'quarter' : 'day'));
-  let viewDate = $state(initialPickerViewDate(value));
+  let viewDate = $state(untrack(() => initialPickerViewDate(value ?? (multiple ? values[0] ?? null : null))));
   let draftDate = $state<string | null>(untrack(() => value ? String(value).split('T')[0] ?? null : null));
   let draftTime = $state<string>(untrack(() => (value && String(value).includes('T')) ? String(value).split('T')[1] ?? '00:00' : '00:00'));
   const presetPreviewKey = $derived(resolveDatePresetPreviewKey(presetPreviewIso, viewMode));
@@ -194,11 +194,12 @@
   }
 
   function syncView(): void {
-    const nextViewDate = initialPickerViewDate(value);
+    const anchor = value ?? (multiple ? values[0] ?? null : null);
+    const nextViewDate = initialPickerViewDate(anchor);
     viewDate = nextViewDate;
     viewMode = picker === 'year' ? 'year' : picker === 'month' ? 'month' : picker === 'quarter' ? 'quarter' : 'day';
-    focusedIso = value && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : toIso(nextViewDate);
-    focusedGridKey = value ?? null;
+    focusedIso = anchor && /^\d{4}-\d{2}-\d{2}/.test(anchor) ? anchor.slice(0, 10) : toIso(nextViewDate);
+    focusedGridKey = anchor;
     syncDraftsFromValue(value);
   }
 
