@@ -101,6 +101,7 @@ const svelteCheckTargets: readonly SvelteCheckTarget[] = [
   { label: 'packages/charts', args: ['run', '--cwd', 'packages/charts', 'check'] },
   { label: 'packages/flow', args: ['run', '--cwd', 'packages/flow', 'check'] },
   { label: 'packages/dock', args: ['run', '--cwd', 'packages/dock', 'check'] },
+  { label: 'packages/gpui', args: ['run', '--cwd', 'packages/gpui', 'check'] },
 ];
 
 async function main(): Promise<void> {

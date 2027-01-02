@@ -36,8 +36,11 @@ import {
   detectSurfaceInputFormat,
   parseParamBindingsFile,
   parsePolicyJsonFile,
+  parseWritebackPatchesFile,
   type CompiledSurfaceCliOutput,
+  type SurfaceCompileTarget,
   type SurfaceInputFormat,
+  type SurfaceWritebackPatch,
 } from './surface-compiler';
 
 export {
@@ -48,13 +51,16 @@ export {
   discoverSurfaceDirectoryEntries,
   parseParamBindingsFile,
   parsePolicyJsonFile,
+  parseWritebackPatchesFile,
   type BatchSurfaceCommandExecutionOptions,
   type CompiledSurfaceBatchItem,
   type CompiledSurfaceCliOutput,
   type CompiledSurfaceDirectoryOutput,
   type DiscoverSurfaceDirectoryOptions,
   type DiscoveredSurfaceDirectoryEntry,
+  type SurfaceCompileTarget,
   type SurfaceInputFormat,
+  type SurfaceWritebackPatch,
 };
 
 export interface SurfaceCommandArguments {
@@ -62,9 +68,11 @@ export interface SurfaceCommandArguments {
   readonly inputDir?: string;
   readonly recursive: boolean;
   readonly format: SurfaceInputFormat;
+  readonly target: SurfaceCompileTarget;
   readonly projectDirectory: string;
   readonly policyFile?: string;
   readonly paramsFile?: string;
+  readonly patchFile?: string;
   readonly blockName?: string;
   readonly componentName?: string;
   readonly outFile?: string;
@@ -78,15 +86,17 @@ export interface SurfaceCommandArguments {
 }
 
 const SURFACE_USAGE =
-  'Usage: create-svadmin surface (<spec.json|surface.dsl|dir> | --dir <dir>) [--no-recursive] [--project-dir <dir>] [--policy <policy.json>] [--params <params.json>] [--block-name <slug>] [--component-name <Name>] [--out <file.svelte>] [--registry-name <name>] [--export-manifest [blocks.v1.json]] [--dry-run|--write|--diff|--upgrade|--remove] [--json]';
+  'Usage: create-svadmin surface (<spec.json|surface.dsl|dir> | --dir <dir>) [--target <svelte|gpui-svelte|rust-gpui>] [--patch <patch.json>] [--no-recursive] [--project-dir <dir>] [--policy <policy.json>] [--params <params.json>] [--block-name <slug>] [--component-name <Name>] [--out <file.svelte|crate-dir>] [--registry-name <name>] [--export-manifest [blocks.v1.json]] [--dry-run|--write|--diff|--upgrade|--remove] [--json]';
 
 export function parseSurfaceCommandArguments(args: string[]): SurfaceCommandArguments {
   let explicitDir: string | undefined;
   let recursive = true;
   let format: SurfaceInputFormat = 'auto';
+  let target: SurfaceCompileTarget = 'svelte';
   let projectDirectory = process.cwd();
   let policyFile: string | undefined;
   let paramsFile: string | undefined;
+  let patchFile: string | undefined;
   let blockName: string | undefined;
   let componentName: string | undefined;
   let outFile: string | undefined;
@@ -139,6 +149,19 @@ export function parseSurfaceCommandArguments(args: string[]): SurfaceCommandArgu
         throw new Error('--format expects one of: auto, json, dsl');
       }
       format = val;
+    } else if (arg === '--target') {
+      const val = args[i + 1];
+      if (val !== 'svelte' && val !== 'gpui-svelte' && val !== 'rust-gpui') {
+        throw new Error('--target expects one of: svelte, gpui-svelte, rust-gpui');
+      }
+      target = val;
+      i += 1;
+    } else if (arg.startsWith('--target=')) {
+      const val = arg.slice('--target='.length);
+      if (val !== 'svelte' && val !== 'gpui-svelte' && val !== 'rust-gpui') {
+        throw new Error('--target expects one of: svelte, gpui-svelte, rust-gpui');
+      }
+      target = val;
     } else if (arg === '--project-dir') {
       const val = args[i + 1];
       if (!val) throw new Error('--project-dir requires a directory path');
@@ -166,6 +189,15 @@ export function parseSurfaceCommandArguments(args: string[]): SurfaceCommandArgu
       const val = arg.slice('--params='.length);
       if (!val) throw new Error('--params requires a JSON file path');
       paramsFile = path.resolve(process.cwd(), val);
+    } else if (arg === '--patch') {
+      const val = args[i + 1];
+      if (!val) throw new Error('--patch requires a JSON file path');
+      patchFile = path.resolve(process.cwd(), val);
+      i += 1;
+    } else if (arg.startsWith('--patch=')) {
+      const val = arg.slice('--patch='.length);
+      if (!val) throw new Error('--patch requires a JSON file path');
+      patchFile = path.resolve(process.cwd(), val);
     } else if (arg === '--block-name') {
       const val = args[i + 1];
       if (!val) throw new Error('--block-name requires a block slug');
@@ -186,12 +218,12 @@ export function parseSurfaceCommandArguments(args: string[]): SurfaceCommandArgu
       componentName = val;
     } else if (arg === '--out') {
       const val = args[i + 1];
-      if (!val) throw new Error('--out requires an output .svelte file path');
+      if (!val) throw new Error('--out requires an output .svelte file or crate directory path');
       outFile = path.resolve(process.cwd(), val);
       i += 1;
     } else if (arg.startsWith('--out=')) {
       const val = arg.slice('--out='.length);
-      if (!val) throw new Error('--out requires an output .svelte file path');
+      if (!val) throw new Error('--out requires an output .svelte file or crate directory path');
       outFile = path.resolve(process.cwd(), val);
     } else if (arg === '--registry-name') {
       const val = args[i + 1];
@@ -255,6 +287,12 @@ export function parseSurfaceCommandArguments(args: string[]): SurfaceCommandArgu
     if (componentName !== undefined) {
       throw new Error('--dir batch directory mode cannot be combined with --component-name');
     }
+    if (patchFile !== undefined) {
+      throw new Error('--dir batch directory mode cannot be combined with --patch');
+    }
+    if (target !== 'svelte') {
+      throw new Error('--dir batch directory mode currently supports only --target svelte');
+    }
   }
 
   return {
@@ -262,6 +300,7 @@ export function parseSurfaceCommandArguments(args: string[]): SurfaceCommandArgu
     ...(inputDir !== undefined ? { inputDir } : {}),
     recursive,
     format,
+    target,
     projectDirectory,
     write,
     upgrade,
@@ -270,6 +309,7 @@ export function parseSurfaceCommandArguments(args: string[]): SurfaceCommandArgu
     json,
     ...(policyFile !== undefined ? { policyFile } : {}),
     ...(paramsFile !== undefined ? { paramsFile } : {}),
+    ...(patchFile !== undefined ? { patchFile } : {}),
     ...(blockName !== undefined ? { blockName } : {}),
     ...(componentName !== undefined ? { componentName } : {}),
     ...(outFile !== undefined ? { outFile } : {}),
@@ -327,11 +367,14 @@ export function surfaceCommand(args: string[]): void {
   const sourceText = fs.readFileSync(inputFile, 'utf8');
   const policy = options.policyFile !== undefined ? parsePolicyJsonFile(options.policyFile) : undefined;
   const paramBindings = options.paramsFile !== undefined ? parseParamBindingsFile(options.paramsFile) : undefined;
+  const patches = options.patchFile !== undefined ? parseWritebackPatchesFile(options.patchFile) : undefined;
 
   const compiled = compileSurfaceSourceInput({
     sourceText,
     sourcePath: inputFile,
     format: options.format,
+    target: options.target,
+    ...(patches !== undefined ? { patches } : {}),
     ...(policy !== undefined ? { policy } : {}),
     ...(paramBindings !== undefined ? { paramBindings } : {}),
     ...(options.blockName !== undefined ? { blockName: options.blockName } : {}),
@@ -356,6 +399,7 @@ export function surfaceCommand(args: string[]): void {
         console.log(JSON.stringify({
           exportedManifest: options.exportManifest,
           block: compiled.blockName,
+          target: compiled.target,
           componentName: compiled.artifact.componentName,
           widgetCount: compiled.artifact.widgetCount,
           sha256: sha256(compiled.artifact.svelteCode),
@@ -363,6 +407,40 @@ export function surfaceCommand(args: string[]): void {
       }
       return;
     }
+  }
+
+  if (options.outFile !== undefined && compiled.target === 'rust-gpui' && compiled.rustArtifact) {
+    const outDir = options.outFile;
+    if (options.write) {
+      for (const file of compiled.rustArtifact.files) {
+        const dest = path.join(outDir, file.path);
+        fs.mkdirSync(path.dirname(dest), { recursive: true });
+        fs.writeFileSync(dest, file.content, 'utf8');
+      }
+    }
+    if (options.json) {
+      console.log(JSON.stringify({
+        mode: 'standalone-rust-crate',
+        target: compiled.target,
+        wrote: options.write,
+        outDir,
+        crateName: compiled.rustArtifact.crateName,
+        structName: compiled.rustArtifact.structName,
+        edition: compiled.rustArtifact.edition,
+        files: compiled.rustArtifact.files.map((file) => file.path),
+        widgetCount: compiled.rustArtifact.widgetCount,
+      }, null, 2));
+      return;
+    }
+    console.log(`\nsvadmin surface --target rust-gpui — ${outDir}`);
+    for (const file of compiled.rustArtifact.files) {
+      console.log(`  ${options.write ? pc.green('✔ wrote ') : pc.green('create  ')} ${path.join(outDir, file.path)}`);
+    }
+    if (!options.write) {
+      console.log('\nDry run only; re-run with --write to emit the Rust GPUI crate.');
+    }
+    console.log();
+    return;
   }
 
   if (options.outFile !== undefined) {
@@ -374,6 +452,7 @@ export function surfaceCommand(args: string[]): void {
     if (options.json) {
       console.log(JSON.stringify({
         mode: 'standalone-file',
+        target: compiled.target,
         wrote: options.write,
         outFile: options.outFile,
         componentName: compiled.artifact.componentName,

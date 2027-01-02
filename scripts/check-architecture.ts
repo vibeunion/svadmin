@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, extname, relative, resolve } from 'node:path';
 import policy from './architecture-boundaries.json';
+import { checkWorkspaceTiers } from './check-workspace-tiers';
 
 const root = resolve(import.meta.dir, '..');
 const ignored = new Set(['node_modules', 'dist', '.svelte-kit', 'build', '.git', 'styled-system']);
@@ -295,6 +296,7 @@ if (import.meta.main) {
   checkRuntimeCycles(files);
   const extendedPolicy = policy as typeof policy & ArchitecturePolicyExtensions;
   failures.push(
+    ...checkWorkspaceTiers(root),
     ...checkForbiddenLegacyPaths(root, extendedPolicy.forbiddenLegacyUiStylePaths),
     ...checkHandAuthoredCssLineLengths(
       root,

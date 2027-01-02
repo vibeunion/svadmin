@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "tiers": {
+    "tier-0-kernel": {
+      "description": "零 DOM / 核心契约、应用外壳协议、诊断契约与 MCP 协议层",
+      "allowedRuntimeDependencyTiers": [
+        "tier-0-kernel"
+      ],
+      "packages": [
+        "@svadmin/app",
+        "@svadmin/core",
+        "@svadmin/devtools",
+        "@svadmin/devtools-contract",
+        "@svadmin/mcp"
+      ]
+    },
+    "tier-1-targets": {
+      "description": "多端渲染目标、UI 组件库、生成式 Surface、全栈集成与脚手架 CLI",
+      "allowedRuntimeDependencyTiers": [
+        "tier-0-kernel",
+        "tier-1-targets",
+        "tier-2-capabilities"
+      ],
+      "packages": [
+        "@svadmin/ai-elements",
+        "@svadmin/create",
+        "@svadmin/gpui",
+        "@svadmin/lite",
+        "@svadmin/surface",
+        "@svadmin/sveltekit",
+        "@svadmin/ui",
+        "@svadmin/ui-enterprise"
+      ]
+    },
+    "tier-2-capabilities": {
+      "description": "可插拔通用领域能力模块（图表、编辑器、工作流、SSO、存储、Webhook 等）",
+      "allowedRuntimeDependencyTiers": [
+        "tier-0-kernel",
+        "tier-2-capabilities"
+      ],
+      "packages": [
+        "@svadmin/auth-utils",
+        "@svadmin/charts",
+        "@svadmin/dock",
+        "@svadmin/editor",
+        "@svadmin/flow",
+        "@svadmin/sso",
+        "@svadmin/storage",
+        "@svadmin/webhooks"
+      ]
+    },
+    "tier-3-providers": {
+      "description": "后端数据、鉴权、检索、实时流与对象存储适配器（严禁反向依赖 UI/Target 层）",
+      "allowedRuntimeDependencyTiers": [
+        "tier-0-kernel",
+        "tier-2-capabilities",
+        "tier-3-providers"
+      ],
+      "packages": [
+        "@svadmin/ably",
+        "@svadmin/appwrite",
+        "@svadmin/auth0",
+        "@svadmin/casbin",
+        "@svadmin/cerbos",
+        "@svadmin/clerk",
+        "@svadmin/clickhouse",
+        "@svadmin/directus",
+        "@svadmin/drizzle",
+        "@svadmin/elasticsearch",
+        "@svadmin/elysia",
+        "@svadmin/jsonapi",
+        "@svadmin/keycloak",
+        "@svadmin/kinde",
+        "@svadmin/meilisearch",
+        "@svadmin/openfga",
+        "@svadmin/pocketbase",
+        "@svadmin/postgrest",
+        "@svadmin/pusher",
+        "@svadmin/qdrant",
+        "@svadmin/refine-adapter",
+        "@svadmin/rest",
+        "@svadmin/s3",
+        "@svadmin/sanity",
+        "@svadmin/simple-rest",
+        "@svadmin/sse",
+        "@svadmin/supabase",
+        "@svadmin/typesense"
+      ]
+    }
+  }
+}

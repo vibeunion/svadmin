@@ -87,6 +87,7 @@
 | `@svadmin/flow`          | Optional draggable node canvas / 可选拖拽节点画布           |
 | `@svadmin/charts`        | Optional LayerChart statistical charts / 可选高级统计图表   |
 | `@svadmin/dock`          | Optional split and dockable workspaces / 可选分栏与停靠工作区 |
+| `@svadmin/gpui`          | Experimental GPUI native desktop target via gpuix-svelte / 实验性 GPUI 原生桌面渲染靶点 |
 | `@svadmin/storage`       | Cloud storage provider and presigned upload toolkit / 云存储与预签名上传套件 |
 
 ### Data Providers / 数据适配器

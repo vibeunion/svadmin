@@ -22,6 +22,32 @@ interface EntrypointBudgetCase {
 
 const ENTRYPOINT_CASES: readonly EntrypointBudgetCase[] = [
   {
+    id: '@svadmin/core/kernel (Zero-DOM micro-kernel + domain-action + sync-stream)',
+    source: `
+      import {
+        defineResource,
+        inspectContractFields,
+        defineDomainAction,
+        executeDomainAction,
+        streamList,
+        createLocalFirstSyncEngine,
+        defineAdminConfig,
+      } from '@svadmin/core/kernel';
+      export {
+        defineResource,
+        inspectContractFields,
+        defineDomainAction,
+        executeDomainAction,
+        streamList,
+        createLocalFirstSyncEngine,
+        defineAdminConfig,
+      };
+    `,
+    // 内核自身代码约 11.7 KB gzip，其余约 22 KB 为 TypeBox 契约校验运行时。
+    maxGzipBytes: 38_000,
+    forbiddenSubstrings: ['postcss', 'jspdf', 'papaparse', 'fflate', 'graphql', 'indexedDB', 'echarts', 'codemirror', 'mermaid'],
+  },
+  {
     id: '@svadmin/core/request + request-cache (createRequestClient + invalidateRequestCache)',
     source: `
       import { createRequestClient } from '@svadmin/core/request';

@@ -199,6 +199,7 @@ async function main(): Promise<void> {
       join(packagesDirectory, 'devtools-contract'),
       join(packagesDirectory, 'dock'),
       join(packagesDirectory, 'flow'),
+      join(packagesDirectory, 'gpui'),
       join(packagesDirectory, 'surface'),
     ]);
     const parallelSuites: TestTask[] = [];

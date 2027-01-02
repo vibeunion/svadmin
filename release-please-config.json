@@ -331,6 +331,11 @@
       "component": "dock",
       "changelog-path": "CHANGELOG.md"
     },
+    "packages/gpui": {
+      "release-type": "node",
+      "component": "gpui",
+      "changelog-path": "CHANGELOG.md"
+    },
     "packages/clickhouse": {
       "release-type": "node",
       "component": "clickhouse",

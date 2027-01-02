@@ -504,6 +504,28 @@
         "svelte",
       ],
     },
+    "packages/gpui": {
+      "name": "@svadmin/gpui",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@sveltejs/vite-plugin-svelte": "^7.3.1",
+        "@testing-library/dom": "^10.4.2",
+        "@testing-library/svelte": "^5.4.2",
+        "happy-dom": "^21.0.4",
+        "svelte": "5.59.1",
+        "vitest": "^5.1.0",
+      },
+      "peerDependencies": {
+        "@svadmin/core": "workspace:*",
+        "gpuix-svelte": ">=0.6.0",
+        "svelte": "^5.59.1",
+      },
+      "optionalPeers": [
+        "@svadmin/core",
+        "gpuix-svelte",
+        "svelte",
+      ],
+    },
     "packages/jsonapi": {
       "name": "@svadmin/jsonapi",
       "version": "0.2.30",
@@ -1883,6 +1905,8 @@
     "@svadmin/elysia": ["@svadmin/elysia@workspace:packages/elysia"],
 
     "@svadmin/flow": ["@svadmin/flow@workspace:packages/flow"],
+
+    "@svadmin/gpui": ["@svadmin/gpui@workspace:packages/gpui"],
 
     "@svadmin/jsonapi": ["@svadmin/jsonapi@workspace:packages/jsonapi"],
 

@@ -66,7 +66,7 @@ describe('Horizon-45 Wave 1: 100% (8/8) @svadmin/ui Stylesheet Zero-#hex/rgb() C
   it('enforces 0 #hex and 0 rgb() across ALL 8/8 @svadmin/ui stylesheets, converges ALL 7/7 anatomy stylesheets <= 700L, and preserves 0 non-lite <style> blocks', () => {
     const prodRoots = [
       ...readdirSync(resolve(REPO_ROOT, 'packages'))
-        .filter((pkg) => pkg !== 'lite' && !pkg.endsWith('-lite'))
+        .filter((pkg) => pkg !== 'lite' && !pkg.endsWith('-lite') && pkg !== 'gpui')
         .map((pkg) => resolve(REPO_ROOT, 'packages', pkg, 'src'))
         .filter((srcDir) => {
           try {

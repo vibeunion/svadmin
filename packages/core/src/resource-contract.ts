@@ -426,6 +426,49 @@ export function getContractFormFields(contract: ResourceContract, action: Contra
   return Object.keys(formSchema(contract, action).properties);
 }
 
+export interface ContractInspectedField {
+  readonly key: string;
+  readonly kind: 'string' | 'number' | 'integer' | 'boolean' | 'enum' | 'array' | 'object';
+  readonly required: boolean;
+  readonly nullable: boolean;
+  readonly enumValues?: readonly (string | number)[];
+}
+
+/** Introspect closed TypeBox contract fields into renderer-neutral metadata (zero DOM). */
+export function inspectContractFields(
+  contract: ResourceContract,
+  action: ContractFormAction,
+): readonly ContractInspectedField[] {
+  const schema = formSchema(contract, action);
+  const requiredSet = new Set(schema.required ?? []);
+  return Object.entries(schema.properties).map(([key, rawSchema]) => {
+    const required = requiredSet.has(key);
+    let nullable = false;
+    let node: TSchema = rawSchema;
+    if (Type.IsUnion(rawSchema)) {
+      const nonNull = rawSchema.anyOf.filter((branch) => schemaKind(branch) !== 'Null');
+      nullable = nonNull.length !== rawSchema.anyOf.length;
+      if (nonNull.length > 0 && nonNull.every((branch) => Type.IsLiteral(branch) && (typeof branch.const === 'string' || typeof branch.const === 'number'))) {
+        const enumValues = nonNull.map((branch) => (branch as { const: string | number }).const);
+        return Object.freeze({ key, kind: 'enum' as const, required, nullable, enumValues: Object.freeze(enumValues) });
+      }
+      if (nonNull.length === 1 && nonNull[0]) node = nonNull[0];
+    }
+    const kindName = schemaKind(node);
+    if (Type.IsLiteral(node) && (typeof node.const === 'string' || typeof node.const === 'number')) {
+      return Object.freeze({ key, kind: 'enum' as const, required, nullable, enumValues: Object.freeze([node.const]) });
+    }
+    const kind: ContractInspectedField['kind'] =
+      kindName === 'Number' ? 'number'
+        : kindName === 'Integer' ? 'integer'
+          : kindName === 'Boolean' ? 'boolean'
+            : kindName === 'Array' ? 'array'
+              : kindName === 'Object' ? 'object'
+                : 'string';
+    return Object.freeze({ key, kind, required, nullable });
+  });
+}
+
 /** Drafts prove only plain-data shape and field ownership, never a complete business payload. */
 export function snapshotContractFormDraft<S extends ContractSchemas, A extends ContractFormAction>(
   contract: ResourceContract<S>, action: A, value: unknown,

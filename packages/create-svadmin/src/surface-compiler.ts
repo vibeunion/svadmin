@@ -21,10 +21,17 @@ import {
 import { createBusinessSurfaceDefinitions } from '@svadmin/surface/business-contracts';
 import { createChartsSurfaceDefinitions } from '@svadmin/surface/charts-contracts';
 import {
+  applySurfaceWritebackPatch,
+  compileSurfaceToGpuiSvelte,
+  compileSurfaceToRustGpui,
   compileSurfaceToSvelte,
+  computeCodegenSha256,
   exportSurfaceAsRegistryManifest,
+  type CompiledSurfaceRustGpuiArtifact,
   type CompiledSurfaceSvelteArtifact,
   type ExportSurfaceBlockOptions,
+  type SurfaceCompileTarget,
+  type SurfaceWritebackPatch,
 } from '@svadmin/surface/codegen';
 import { createRichSurfaceDefinitions } from '@svadmin/surface/rich-contracts';
 import {
@@ -34,11 +41,14 @@ import {
 import { loadScaffoldManifest } from './project-manifest';
 
 export type SurfaceInputFormat = 'auto' | 'json' | 'dsl';
+export type { SurfaceCompileTarget, SurfaceWritebackPatch };
 
 export interface CompiledSurfaceCliOutput {
   readonly spec: SurfaceSpec;
   readonly inputFormat: 'json' | 'dsl';
+  readonly target: SurfaceCompileTarget;
   readonly artifact: CompiledSurfaceSvelteArtifact;
+  readonly rustArtifact?: CompiledSurfaceRustGpuiArtifact;
   readonly manifest: BlockRegistryManifest;
   readonly blockName: string;
   readonly repairsCount: number;
@@ -229,13 +239,67 @@ export function detectSurfaceInputFormat(
   return rawText.trimStart().startsWith('{') ? 'json' : 'dsl';
 }
 
+const KNOWN_PATCH_OPS = new Set([
+  'updateSurfaceTitle',
+  'updateWidgetProps',
+  'resizeWidgetSpan',
+  'reorderWidgets',
+  'removeWidget',
+  'hideTableColumn',
+  'reorderTableColumns',
+]);
+
+export function parseWritebackPatchesFile(patchFilePath: string): readonly SurfaceWritebackPatch[] {
+  if (!fs.existsSync(patchFilePath)) {
+    throw new Error(`Surface patch file not found: ${patchFilePath}`);
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(fs.readFileSync(patchFilePath, 'utf8'));
+  } catch (err) {
+    throw new Error(
+      `Invalid JSON in patch file ${patchFilePath}: ${err instanceof Error ? err.message : String(err)}`,
+      { cause: err },
+    );
+  }
+  const list = Array.isArray(parsed) ? parsed : [parsed];
+  if (
+    list.length === 0 ||
+    !list.every(
+      (item) =>
+        isPlainRecord(item) &&
+        typeof item['op'] === 'string' &&
+        KNOWN_PATCH_OPS.has(item['op']),
+    )
+  ) {
+    throw new Error(
+      `Invalid SurfaceWritebackPatch in ${patchFilePath}: expected patch object or array with supported "op"`,
+    );
+  }
+  return list as unknown as readonly SurfaceWritebackPatch[];
+}
+
+function toBlockSlug(raw: string): string {
+  const slug = raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/gu, '-')
+    .replace(/^-+|-+$/gu, '')
+    .slice(0, 38);
+  if (!slug || !/^[a-z]/u.test(slug)) return `surface-${slug || 'view'}`.slice(0, 38);
+  return slug;
+}
+
 /**
- * 解析并校验输入的 JSON `SurfaceSpec` 或 `surface-dsl` 文本，输出编译后的 Svelte 5 构件与标准 `svadmin-block-registry/v1` 清单。
+ * 解析并校验输入的 JSON `SurfaceSpec` 或 `surface-dsl` 文本，支持可选 `SurfaceWritebackPatch` 增量回写，
+ * 并输出 `svelte`、`gpui-svelte` 或 `rust-gpui` 目标构件与标准 `svadmin-block-registry/v1` 清单。
  */
 export function compileSurfaceSourceInput(input: {
   readonly sourceText: string;
   readonly sourcePath?: string;
   readonly format?: SurfaceInputFormat;
+  readonly target?: SurfaceCompileTarget;
+  readonly patches?: readonly SurfaceWritebackPatch[];
   readonly policy?: SurfacePolicy;
   readonly paramBindings?: SurfaceParamBindingsSpec;
   readonly blockName?: string;
@@ -244,6 +308,7 @@ export function compileSurfaceSourceInput(input: {
   readonly peerRange?: string;
   readonly generatedAt?: string;
 }): CompiledSurfaceCliOutput {
+  const target: SurfaceCompileTarget = input.target ?? 'svelte';
   const format = detectSurfaceInputFormat(
     input.sourceText,
     input.sourcePath ?? 'surface.json',
@@ -251,6 +316,8 @@ export function compileSurfaceSourceInput(input: {
   );
 
   let validatedSpec: SurfaceSpec;
+  let effectiveCatalog: SurfaceCatalog;
+  let effectivePolicy: SurfacePolicy;
   let repairsCount = 0;
   let droppedWidgetsCount = 0;
 
@@ -271,9 +338,9 @@ export function compileSurfaceSourceInput(input: {
       typeof parsedJson['catalogVersion'] === 'string' && parsedJson['catalogVersion'].trim().length > 0
         ? parsedJson['catalogVersion']
         : undefined;
-    const catalog = buildCliSurfaceCatalog(candidateVersion);
-    const effectivePolicy = input.policy ?? deriveLocalDevPolicyFromJsonSpec(parsedJson, catalog);
-    const validation = validateSurfaceSpec(parsedJson, catalog, effectivePolicy);
+    effectiveCatalog = buildCliSurfaceCatalog(candidateVersion);
+    effectivePolicy = input.policy ?? deriveLocalDevPolicyFromJsonSpec(parsedJson, effectiveCatalog);
+    const validation = validateSurfaceSpec(parsedJson, effectiveCatalog, effectivePolicy);
     if (!validation.ok) {
       const formattedIssues = validation.issues
         .map((issue) => `${issue.code} at ${issue.path || '/'}: ${issue.message}`)
@@ -282,9 +349,9 @@ export function compileSurfaceSourceInput(input: {
     }
     validatedSpec = validation.value;
   } else {
-    const catalog = buildCliSurfaceCatalog();
-    const effectivePolicy = input.policy ?? deriveLocalDevPolicyFromDsl(input.sourceText);
-    const dslResult = parseSurfaceDslResilient(input.sourceText, catalog, effectivePolicy, {
+    effectiveCatalog = buildCliSurfaceCatalog();
+    effectivePolicy = input.policy ?? deriveLocalDevPolicyFromDsl(input.sourceText);
+    const dslResult = parseSurfaceDslResilient(input.sourceText, effectiveCatalog, effectivePolicy, {
       autoRepair: true,
       isolateWidgetErrors: true,
     });
@@ -309,6 +376,18 @@ export function compileSurfaceSourceInput(input: {
     droppedWidgetsCount = dslResult.droppedWidgets.length;
   }
 
+  if (input.patches && input.patches.length > 0) {
+    const patched = applySurfaceWritebackPatch(validatedSpec, input.patches);
+    const revalidation = validateSurfaceSpec(patched, effectiveCatalog, effectivePolicy);
+    if (!revalidation.ok) {
+      const formattedIssues = revalidation.issues
+        .map((issue) => `${issue.code} at ${issue.path || '/'}: ${issue.message}`)
+        .join('; ');
+      throw new Error(`Patched SurfaceSpec validation failed: ${formattedIssues}`);
+    }
+    validatedSpec = revalidation.value;
+  }
+
   const blockOptions: ExportSurfaceBlockOptions & { registryName?: string; generatedAt?: string } = {
     peerRange: input.peerRange ?? resolveShippedUiPeerRange(),
     ...(input.blockName !== undefined ? { blockName: input.blockName } : {}),
@@ -317,6 +396,101 @@ export function compileSurfaceSourceInput(input: {
     ...(input.registryName !== undefined ? { registryName: input.registryName } : {}),
     ...(input.generatedAt !== undefined ? { generatedAt: input.generatedAt } : {}),
   };
+
+  if (target === 'gpui-svelte') {
+    const blockName = toBlockSlug(input.blockName ?? validatedSpec.surfaceId);
+    const gpuiArtifact = compileSurfaceToGpuiSvelte(validatedSpec, {
+      ...(input.componentName !== undefined ? { componentName: input.componentName } : {}),
+      ...(input.paramBindings !== undefined ? { paramBindings: input.paramBindings } : {}),
+    });
+    const targetPath = `src/features/${blockName}/${gpuiArtifact.fileName}`;
+    const rawManifest = {
+      $schema: 'urn:svadmin:schema:block-registry:v1',
+      $schemaVersion: 'svadmin-block-registry/v1',
+      name: input.registryName ?? 'surface-gpui-blocks',
+      generatedAt: input.generatedAt ?? new Date().toISOString(),
+      blocks: [
+        {
+          name: blockName,
+          version: '1.0.0',
+          peerRange: blockOptions.peerRange ?? '^0.149.0',
+          requires: ['@svadmin/core', '@svadmin/gpui'],
+          title: validatedSpec.title,
+          description: `GPUI-safe Svelte 5 block compiled from SurfaceSpec "${validatedSpec.surfaceId}".`,
+          category: 'dashboard' as const,
+          registrationHint: `Render ${targetPath} via @svadmin/gpui (gpuix-svelte) or web preview.`,
+          files: [
+            {
+              path: targetPath,
+              content: gpuiArtifact.svelteCode,
+              sha256: computeCodegenSha256(gpuiArtifact.svelteCode),
+            },
+          ],
+        },
+      ],
+    };
+    const manifest = parseBlockRegistryManifest(rawManifest);
+    return {
+      spec: validatedSpec,
+      inputFormat: format,
+      target,
+      artifact: gpuiArtifact,
+      manifest,
+      blockName,
+      repairsCount,
+      droppedWidgetsCount,
+    };
+  }
+
+  if (target === 'rust-gpui') {
+    const blockName = toBlockSlug(input.blockName ?? validatedSpec.surfaceId);
+    const rustArtifact = compileSurfaceToRustGpui(validatedSpec, {
+      ...(input.componentName !== undefined ? { structName: input.componentName } : {}),
+      crateName: blockName,
+    });
+    const viewFile = rustArtifact.files.find((f) => f.path === 'src/surface_view.rs');
+    const rawManifest = {
+      $schema: 'urn:svadmin:schema:block-registry:v1',
+      $schemaVersion: 'svadmin-block-registry/v1',
+      name: input.registryName ?? 'surface-rust-gpui-blocks',
+      generatedAt: input.generatedAt ?? new Date().toISOString(),
+      blocks: [
+        {
+          name: blockName,
+          version: '0.1.0',
+          peerRange: blockOptions.peerRange ?? '^0.149.0',
+          requires: [],
+          title: validatedSpec.title,
+          description: `Route B pure Rust GPUI (Edition ${rustArtifact.edition}) crate generated from SurfaceSpec "${validatedSpec.surfaceId}".`,
+          category: 'dashboard' as const,
+          registrationHint: `Run "cargo run" inside src/features/${blockName} with Rust toolchain.`,
+          files: rustArtifact.files.map((file) => ({
+            path: `src/features/${blockName}/${file.path}`,
+            content: file.content,
+            sha256: file.sha256,
+          })),
+        },
+      ],
+    };
+    const manifest = parseBlockRegistryManifest(rawManifest);
+    return {
+      spec: validatedSpec,
+      inputFormat: format,
+      target,
+      artifact: {
+        componentName: rustArtifact.structName,
+        fileName: 'src/surface_view.rs',
+        svelteCode: viewFile?.content ?? '',
+        requiredPackages: [],
+        widgetCount: rustArtifact.widgetCount,
+      },
+      rustArtifact,
+      manifest,
+      blockName,
+      repairsCount,
+      droppedWidgetsCount,
+    };
+  }
 
   const artifact = compileSurfaceToSvelte(validatedSpec, blockOptions);
   const rawManifest = exportSurfaceAsRegistryManifest(validatedSpec, blockOptions);
@@ -329,6 +503,7 @@ export function compileSurfaceSourceInput(input: {
   return {
     spec: validatedSpec,
     inputFormat: format,
+    target: 'svelte',
     artifact,
     manifest,
     blockName: firstBlock.name,

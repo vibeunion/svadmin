@@ -46,5 +46,6 @@
   "packages/postgrest": "0.2.30",
   "packages/sse": "0.3.25",
   "packages/qdrant": "0.2.24",
-  "packages/ui-enterprise": "0.19.1"
+  "packages/ui-enterprise": "0.19.1",
+  "packages/gpui": "0.1.0"
 }

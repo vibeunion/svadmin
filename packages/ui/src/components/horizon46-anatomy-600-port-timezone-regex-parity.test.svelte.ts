@@ -62,7 +62,7 @@ describe('Horizon-46 Wave 1: 100% (7/7) @svadmin/ui Anatomy Stylesheets <= 600L,
   it('converges ALL 7/7 @svadmin/ui anatomy stylesheets <= 600L with 0 #hex and 0 rgb(), retires migrated BEM rules, and preserves 0 non-lite <style> blocks', () => {
     const prodRoots = [
       ...readdirSync(resolve(REPO_ROOT, 'packages'))
-        .filter((pkg) => pkg !== 'lite' && !pkg.endsWith('-lite'))
+        .filter((pkg) => pkg !== 'lite' && !pkg.endsWith('-lite') && pkg !== 'gpui')
         .map((pkg) => resolve(REPO_ROOT, 'packages', pkg, 'src'))
         .filter((srcDir) => {
           try {

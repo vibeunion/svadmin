@@ -306,6 +306,22 @@
     "./agent-tool": {
       "types": "./src/agent-tool.svelte.ts",
       "default": "./src/agent-tool.svelte.ts"
+    },
+    "./kernel": {
+      "types": "./src/kernel.ts",
+      "default": "./src/kernel.ts"
+    },
+    "./kernel-svelte": {
+      "types": "./src/kernel.svelte.ts",
+      "default": "./src/kernel.svelte.ts"
+    },
+    "./domain-action": {
+      "types": "./src/domain-action.ts",
+      "default": "./src/domain-action.ts"
+    },
+    "./sync-stream": {
+      "types": "./src/sync-stream.ts",
+      "default": "./src/sync-stream.ts"
     }
   },
   "bugs": {

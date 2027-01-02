@@ -125,6 +125,7 @@ const svelteCheckProjects = [
   'packages/charts/tsconfig.json',
   'packages/flow/tsconfig.svelte-check.json',
   'packages/dock/tsconfig.json',
+  'packages/gpui/tsconfig.json',
   'example/tsconfig.json',
   'scripts/fixtures/svar-grid/tsconfig.json',
   'scripts/fixtures/ui-rendering/tsconfig.svelte-check.json',

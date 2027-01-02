@@ -29,6 +29,7 @@ import type {
   DevtoolsSnapshot,
   ResourcePatchAction,
 } from '@svadmin/devtools';
+import { applyDeterministicResourceAstPatch, renderGpuiResourceComponentSnippet } from './ast-writeback';
 import { invokeBuildResourcePatch, invokeBuildSelfHealingReport } from './devtools-bridge';
 import { scanAgentReadiness, scanVibeGovernance, type GovernanceSource } from './governance';
 import {
@@ -403,6 +404,7 @@ async function handleToolCall(
       const rawPayload = args['payload'] as string;
       const idKey = (args['idKey'] as string) ?? 'id';
       const label = args['label'] as string | undefined;
+      const target = args['target'] === 'gpui' ? 'gpui' : 'web';
 
       const parsedPayload = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload;
       let result;
@@ -426,12 +428,17 @@ async function handleToolCall(
         throw new Error(`Invalid sourceType: ${sourceType}`);
       }
 
+      const componentCode = target === 'gpui'
+        ? renderGpuiResourceComponentSnippet(targetResource, result.resource.fields, definedOptions({ label, idKey }))
+        : result.componentCode;
+
       return {
         payload: {
+          target,
           resource: result.resource,
           code: result.code,
           typeboxCode: result.typeboxCode,
-          componentCode: result.componentCode,
+          componentCode,
           review: result.review,
         },
       };
@@ -443,6 +450,7 @@ async function handleToolCall(
       const field = args['field'] as string | undefined;
       const column = args['column'] as string | undefined;
       const targetComponent = args['targetComponent'] as string | undefined;
+      const sourceCode = typeof args['sourceCode'] === 'string' ? args['sourceCode'] : undefined;
       let value = args['value'];
       if (typeof value === 'string') {
         try {
@@ -451,18 +459,19 @@ async function handleToolCall(
           // Keep as string
         }
       }
-
+      const patchResult = await invokeBuildResourcePatch({
+        resource: targetResource,
+        action,
+        value,
+        ...definedOptions({ field, column, targetComponent }),
+      });
+      const astPatch = sourceCode !== undefined
+        ? applyDeterministicResourceAstPatch({ sourceCode, resource: targetResource, action, value, ...definedOptions({ field, column }) })
+        : undefined;
       return {
-        payload: await invokeBuildResourcePatch({
-          resource: targetResource,
-          action,
-          value,
-          ...definedOptions({
-            field,
-            column,
-            targetComponent,
-          }),
-        }),
+        payload: astPatch && typeof patchResult === 'object' && patchResult !== null
+          ? { ...patchResult, astPatch }
+          : patchResult,
       };
     }
 
@@ -762,3 +771,4 @@ export {
   type StandaloneMCPJsonRpcRequest,
   type StandaloneStdioServerOptions,
 } from './design-system-stdio';
+export { applyDeterministicResourceAstPatch, renderGpuiResourceComponentSnippet } from './ast-writeback';
