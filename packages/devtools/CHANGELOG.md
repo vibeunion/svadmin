@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.12.0](https://github.com/vibeunion/svadmin/compare/devtools-v0.11.0...devtools-v0.12.0) (2027-01-02)
+
+
+### 🚀 Features
+
+* **core:** slim 7 runtime dependencies and decouple contract subpaths ([4a210cd](https://github.com/vibeunion/svadmin/commit/4a210cd890100519b24e4494d88e383240458d98))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped from >=0.86.0 <0.97.0 to >=0.86.0 <0.98.0
+
 ## [0.11.0](https://github.com/vibeunion/svadmin/compare/devtools-v0.10.0...devtools-v0.11.0) (2026-12-31)
 
 

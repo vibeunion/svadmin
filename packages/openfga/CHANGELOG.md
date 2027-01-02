@@ -1,5 +1,14 @@
 # @svadmin/openfga
 
+## [0.2.31](https://github.com/vibeunion/svadmin/compare/openfga-v0.2.30...openfga-v0.2.31) (2027-01-02)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.97.0
+
 ## [0.2.30](https://github.com/vibeunion/svadmin/compare/openfga-v0.2.29...openfga-v0.2.30) (2026-12-29)
 
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.12](https://github.com/vibeunion/svadmin/compare/app-v0.4.11...app-v0.4.12) (2027-01-02)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.97.0
+
 ## [0.4.11](https://github.com/vibeunion/svadmin/compare/app-v0.4.10...app-v0.4.11) (2026-12-29)
 
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.97.0](https://github.com/vibeunion/svadmin/compare/core-v0.96.0...core-v0.97.0) (2027-01-02)
+
+
+### 🚀 Features
+
+* **core:** slim 7 runtime dependencies and decouple contract subpaths ([4a210cd](https://github.com/vibeunion/svadmin/commit/4a210cd890100519b24e4494d88e383240458d98))
+* **data:** add local-first sync DataProvider and SvelteKit 3 remote functions ([465a267](https://github.com/vibeunion/svadmin/commit/465a267e5faa598b1f00dae847b9e78077a516ff))
+
 ## [0.96.0](https://github.com/vibeunion/svadmin/compare/core-v0.95.0...core-v0.96.0) (2026-12-29)
 
 

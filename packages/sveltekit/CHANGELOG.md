@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.17.0](https://github.com/vibeunion/svadmin/compare/sveltekit-v0.16.3...sveltekit-v0.17.0) (2027-01-02)
+
+
+### 🚀 Features
+
+* **data:** add local-first sync DataProvider and SvelteKit 3 remote functions ([465a267](https://github.com/vibeunion/svadmin/commit/465a267e5faa598b1f00dae847b9e78077a516ff))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped from >=0.32.2 <0.97.0 to >=0.32.2 <0.98.0
+
 ## [0.16.3](https://github.com/vibeunion/svadmin/compare/sveltekit-v0.16.2...sveltekit-v0.16.3) (2026-12-29)
 
 
