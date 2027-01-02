@@ -7,12 +7,23 @@ import { getSchemaValidator } from 'elysia/schema';
 import {
   createElysiaSchemaValidator,
   readElysiaModels,
+  type ElysiaRawValidator,
   type SafeElysiaModelValidator,
 } from './standard-schema';
 import { typeboxAsyncStandard, typeboxStandard } from '../test/typebox-standard-schema.mjs';
 
-const validatorFactory = (schema: unknown, options?: Record<string, unknown>) =>
-  Reflect.apply(getSchemaValidator, undefined, [schema, options]);
+function isRawValidator(value: unknown): value is ElysiaRawValidator {
+  return value !== null && typeof value === 'object'
+    && typeof Reflect.get(value, 'Errors') === 'function'
+    && typeof Reflect.get(value, 'parse') === 'function'
+    && typeof Reflect.get(value, 'safeParse') === 'function';
+}
+
+const validatorFactory = (schema: unknown, options?: Record<string, unknown>): ElysiaRawValidator => {
+  const validator = Reflect.apply(getSchemaValidator, undefined, [schema, options]);
+  if (!isRawValidator(validator)) throw new TypeError('Expected Elysia schema validator');
+  return validator;
+};
 
 function isValidator(value: unknown): value is SafeElysiaModelValidator {
   return value !== null && typeof value === 'object'

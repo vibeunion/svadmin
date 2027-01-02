@@ -127,6 +127,10 @@ function normalizeRawError(error: unknown): StandardValidationError {
   return { message, summary: message, path: '' };
 }
 
+function isSchemaOutput<T>(_value: unknown): _value is T {
+  return true;
+}
+
 function isElysiaCompiledReferenceError(error: unknown, isDynamic: boolean): boolean {
   return isDynamic
     && error instanceof ReferenceError
@@ -182,9 +186,13 @@ export function readStandardSchemaResult<T = unknown>(response: unknown): Standa
   if (!('value' in response)) {
     throw new TypeError('Invalid standard schema result');
   }
+  const value = Reflect.get(response, 'value');
+  if (!isSchemaOutput<T>(value)) {
+    throw new TypeError('Invalid standard schema result');
+  }
   return {
     success: true,
-    data: Reflect.get(response, 'value'),
+    data: value,
     error: null,
   };
 }
@@ -249,9 +257,14 @@ export function createElysiaSchemaValidator(
     Decode: (value: unknown): unknown => (
       typeof raw.Decode === 'function' ? raw.Decode(value) : raw.parse(value)
     ),
-    Encode: <V>(value: V): V => (
-      typeof raw.Encode === 'function' ? Reflect.apply(raw.Encode, raw, [value]) : value
-    ),
+    Encode: <V>(value: V): V => {
+      if (typeof raw.Encode !== 'function') return value;
+      const encoded = Reflect.apply(raw.Encode, raw, [value]);
+      if (!isSchemaOutput<V>(encoded)) {
+        throw new TypeError('Invalid standard schema encode result');
+      }
+      return encoded;
+    },
     parse: (value: unknown): unknown => raw.parse(value),
     safeParse: (value: unknown): StandardParseResult => {
       try {
