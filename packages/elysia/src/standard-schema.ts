@@ -250,7 +250,7 @@ export function createElysiaSchemaValidator(
       typeof raw.Decode === 'function' ? raw.Decode(value) : raw.parse(value)
     ),
     Encode: <V>(value: V): V => (
-      typeof raw.Encode === 'function' ? raw.Encode(value) as V : value
+      typeof raw.Encode === 'function' ? Reflect.apply(raw.Encode, raw, [value]) : value
     ),
     parse: (value: unknown): unknown => raw.parse(value),
     safeParse: (value: unknown): StandardParseResult => {
@@ -291,7 +291,7 @@ export function readElysiaModels(
     const models = isObjectRecord(app) ? Reflect.get(app, 'models') : undefined;
     return isObjectRecord(models) ? models : {};
   }
-  const result: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+  const result: Record<string, unknown> = Object.create(null);
   for (const [name, schema] of Object.entries(types)) {
     if (!schema) continue;
     if (isStandardSchema(schema)) {

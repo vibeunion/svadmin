@@ -30,10 +30,9 @@
 
   // @xyflow/svelte@2.1.0 将 useSvelteFlowStore() 延迟在 $derived 内执行，
   // 须在初始化阶段同步探测上下文，避免无 Provider 时在读取 .current 或后续更新时才抛错。
-  let hasFlowContext = false;
+  let hasFlowContext = true;
   try {
     useSvelteFlowStore();
-    hasFlowContext = true;
   } catch {
     hasFlowContext = false;
   }
