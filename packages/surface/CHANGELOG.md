@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.56.0](https://github.com/vibeunion/svadmin/compare/surface-v0.55.0...surface-v0.56.0) (2027-01-02)
+
+
+### 🚀 Features
+
+* **architecture:** add gpui target, zero-dom kernel, multi-target surface codegen, and tier gate ([9a0cd87](https://github.com/vibeunion/svadmin/commit/9a0cd87c0b408b9eac5bbc1b283b30ce0280302b))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped from >=0.82.0 <0.98.0 to >=0.82.0 <0.99.0
+    * @svadmin/ui bumped from >=0.127.0 <0.180.0 to >=0.127.0 <0.181.0
+
 ## [0.55.0](https://github.com/vibeunion/svadmin/compare/surface-v0.54.0...surface-v0.55.0) (2027-01-02)
 
 

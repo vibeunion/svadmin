@@ -1,6 +1,6 @@
 {
   "name": "@svadmin/gpui",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Experimental GPUI native desktop renderer target for svadmin via gpuix-svelte",
   "type": "module",
   "license": "MIT",

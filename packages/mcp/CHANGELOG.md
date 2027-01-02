@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.36.0](https://github.com/vibeunion/svadmin/compare/mcp-v0.35.1...mcp-v0.36.0) (2027-01-02)
+
+
+### 🚀 Features
+
+* **architecture:** add gpui target, zero-dom kernel, multi-target surface codegen, and tier gate ([9a0cd87](https://github.com/vibeunion/svadmin/commit/9a0cd87c0b408b9eac5bbc1b283b30ce0280302b))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.98.0
+    * @svadmin/devtools bumped to 0.12.1
+
 ## [0.35.1](https://github.com/vibeunion/svadmin/compare/mcp-v0.35.0...mcp-v0.35.1) (2027-01-02)
 
 

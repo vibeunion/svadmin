@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.12.1](https://github.com/vibeunion/svadmin/compare/devtools-v0.12.0...devtools-v0.12.1) (2027-01-02)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped from >=0.86.0 <0.98.0 to >=0.86.0 <0.99.0
+
 ## [0.12.0](https://github.com/vibeunion/svadmin/compare/devtools-v0.11.0...devtools-v0.12.0) (2027-01-02)
 
 

@@ -32,10 +32,13 @@ function transactionClient(events: string[]) {
   };
 }
 
-function createSession(constructor: unknown, client: unknown): unknown {
+function constructRawSession(constructor: unknown, client: unknown): object {
   if (typeof constructor !== 'function') throw new TypeError('Expected a constructor');
-  const result: unknown = Reflect.construct(constructor, [client, new PgDialect(), {}]);
-  return ensureSavepointSafePostgresSession(result);
+  return Reflect.construct(constructor, [client, new PgDialect(), {}]);
+}
+
+function createSession(constructor: unknown, client: unknown): unknown {
+  return ensureSavepointSafePostgresSession(constructRawSession(constructor, client));
 }
 
 const cjs: unknown = createRequire(import.meta.url)('drizzle-orm/postgres-js/session');
@@ -94,16 +97,12 @@ for (const [format, constructor] of [
 
     it('wraps connection.session idempotently', async () => {
       const events: string[] = [];
-      const rawSession = Reflect.construct(constructor as new (...args: unknown[]) => object, [
-        transactionClient(events),
-        new PgDialect(),
-        {},
-      ]);
+      const rawSession = constructRawSession(constructor, transactionClient(events));
       const connection = { session: rawSession };
       ensureSavepointSafePostgresConnection(connection);
-      const firstRef = (connection.session as { transaction: unknown }).transaction;
+      const firstRef = Reflect.get(connection.session, 'transaction');
       ensureSavepointSafePostgresConnection(connection);
-      expect((connection.session as { transaction: unknown }).transaction).toBe(firstRef);
+      expect(Reflect.get(connection.session, 'transaction')).toBe(firstRef);
       expect(await call(connection.session, 'transaction', [async () => 'ok'])).toBe('ok');
       expect(events).toEqual(['savepoint']);
     });

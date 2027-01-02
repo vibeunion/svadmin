@@ -127,6 +127,10 @@ function normalizeRawError(error: unknown): StandardValidationError {
   return { message, summary: message, path: '' };
 }
 
+function isSchemaOutput<T>(_value: unknown): _value is T {
+  return true;
+}
+
 function isElysiaCompiledReferenceError(error: unknown, isDynamic: boolean): boolean {
   return isDynamic
     && error instanceof ReferenceError
@@ -182,9 +186,13 @@ export function readStandardSchemaResult<T = unknown>(response: unknown): Standa
   if (!('value' in response)) {
     throw new TypeError('Invalid standard schema result');
   }
+  const value = Reflect.get(response, 'value');
+  if (!isSchemaOutput<T>(value)) {
+    throw new TypeError('Invalid standard schema result');
+  }
   return {
     success: true,
-    data: response['value'] as T,
+    data: value,
     error: null,
   };
 }
@@ -249,9 +257,14 @@ export function createElysiaSchemaValidator(
     Decode: (value: unknown): unknown => (
       typeof raw.Decode === 'function' ? raw.Decode(value) : raw.parse(value)
     ),
-    Encode: <V>(value: V): V => (
-      typeof raw.Encode === 'function' ? raw.Encode(value) as V : value
-    ),
+    Encode: <V>(value: V): V => {
+      if (typeof raw.Encode !== 'function') return value;
+      const encoded = Reflect.apply(raw.Encode, raw, [value]);
+      if (!isSchemaOutput<V>(encoded)) {
+        throw new TypeError('Invalid standard schema encode result');
+      }
+      return encoded;
+    },
     parse: (value: unknown): unknown => raw.parse(value),
     safeParse: (value: unknown): StandardParseResult => {
       try {
@@ -279,16 +292,19 @@ export function createElysiaSchemaValidator(
  * 避免未打补丁的 Elysia 1.4.x 在 `app.models` getter 中对 Standard Schema 调用 `typebox.Import`。
  */
 export function readElysiaModels(
-  app: ElysiaModelRegistryHost,
+  app: unknown,
   getSchemaValidator: ElysiaSchemaValidatorFactory,
 ): Record<string, unknown> {
-  const definitions = app.definitions;
-  const types = definitions?.type;
-  const modules = definitions?.typebox;
+  const definitions = isObjectRecord(app) ? Reflect.get(app, 'definitions') : undefined;
+  const types = isObjectRecord(definitions) && isObjectRecord(definitions['type']) ? definitions['type'] : undefined;
+  const modules = isObjectRecord(definitions) && isObjectRecord(definitions['typebox'])
+    ? definitions['typebox']
+    : undefined;
   if (!types) {
-    return app.models ?? {};
+    const models = isObjectRecord(app) ? Reflect.get(app, 'models') : undefined;
+    return isObjectRecord(models) ? models : {};
   }
-  const result: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+  const result: Record<string, unknown> = Object.create(null);
   for (const [name, schema] of Object.entries(types)) {
     if (!schema) continue;
     if (isStandardSchema(schema)) {

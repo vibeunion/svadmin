@@ -34,7 +34,10 @@ export function ensureSavepointSafePostgresSession<TSession>(session: TSession):
       callback: unknown,
       config?: unknown,
     ): unknown {
-      const currentClient = isObject(this) ? this['client'] : undefined;
+      if (!isObject(this)) {
+        return Reflect.apply(originalTransaction, this, [callback, config]);
+      }
+      const currentClient = this['client'];
       if (isObject(currentClient) && typeof currentClient['savepoint'] === 'function') {
         if (config !== undefined) {
           throw new TypeError('Nested transactions do not accept transaction configuration');
@@ -58,7 +61,7 @@ export function ensureSavepointSafePostgresSession<TSession>(session: TSession):
             return value.bind(target);
           },
         });
-        const bridgedSession = new Proxy(this as object, {
+        const bridgedSession = new Proxy(this, {
           get(target, prop, receiver) {
             if (prop === 'client') return bridgedClient;
             return Reflect.get(target, prop, receiver);

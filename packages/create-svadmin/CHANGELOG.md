@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.81.0](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.80.10...create-svadmin-v0.81.0) (2027-01-02)
+
+
+### 🚀 Features
+
+* **architecture:** add gpui target, zero-dom kernel, multi-target surface codegen, and tier gate ([9a0cd87](https://github.com/vibeunion/svadmin/commit/9a0cd87c0b408b9eac5bbc1b283b30ce0280302b))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/core bumped to 0.98.0
+    * @svadmin/mcp bumped to 0.36.0
+    * @svadmin/surface bumped to 0.56.0
+
 ## [0.80.10](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.80.9...create-svadmin-v0.80.10) (2027-01-02)
 
 
