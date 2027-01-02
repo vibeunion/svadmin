@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,6 +53,14 @@ test('@svadmin/ui, @svadmin/ui-enterprise, @svadmin/ai-elements, and @svadmin/su
     'packages/ui/src/styles/compatibility.prelude.css',
     'packages/ui/src/styles/compatibility.epilogue.css',
     'packages/ui/src/styles/tailwind.generated.css',
+    'packages/ui/src/styles/anatomy.css',
+    'packages/ui/dist/styles/anatomy.css',
+    'packages/ui/src/styles/aliases.css',
+    'packages/ui/dist/styles/aliases.css',
+    'packages/ui/src/styles/component-tokens.css',
+    'packages/ui/dist/styles/component-tokens.css',
+    'packages/ui/src/styles/anatomy',
+    'packages/ui/dist/styles/anatomy',
     'packages/ui/styles-compatibility.json',
     'example/styles/compatibility.css',
   ]) {
@@ -60,16 +68,9 @@ test('@svadmin/ui, @svadmin/ui-enterprise, @svadmin/ai-elements, and @svadmin/su
   }
 });
 
-test('anatomy, enterprise, ai-elements, and surface component stylesheets keep 100% of rules inside @layer with zero @apply', () => {
-  const anatomyModules = readdirSync(resolve(root, 'packages/ui/dist/styles/anatomy'))
-    .filter((file) => file.endsWith('.css'))
-    .sort()
-    .map((file) => `packages/ui/dist/styles/anatomy/${file}`);
-  assert.equal(anatomyModules.length, 7, 'packages/ui/dist/styles/anatomy must contain 7 domain CSS modules');
-
+test('consolidated base, enterprise, ai-elements, and surface stylesheets keep 100% of rules inside @layer with zero @apply', () => {
   for (const relPath of [
-    'packages/ui/dist/styles/anatomy.css',
-    ...anatomyModules,
+    'packages/ui/dist/styles/base.css',
     'packages/ui-enterprise/styles/enterprise-components.css',
     'packages/ai-elements/dist/styles/ai-components.css',
     'packages/surface/dist/styles.css',
@@ -84,15 +85,7 @@ test('anatomy, enterprise, ai-elements, and surface component stylesheets keep 1
     ast.each((node) => {
       if (node.type === 'rule') {
         unlayeredSelectors.push(node.selector);
-      } else if (
-        node.type === 'atrule' &&
-        !['layer', 'keyframes'].includes(node.name) &&
-        !(
-          relPath === 'packages/ui/dist/styles/anatomy.css' &&
-          node.name === 'import' &&
-          /^["']\.\/anatomy\/[a-z-]+\.css["']$/u.test(node.params.trim())
-        )
-      ) {
+      } else if (node.type === 'atrule' && !['layer', 'keyframes'].includes(node.name)) {
         illegalAtRules.push(`@${node.name} ${node.params}`);
       }
     });

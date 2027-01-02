@@ -14,14 +14,11 @@ const read = (path: string) =>
 const appCss = [
   'styles/tokens.css',
   'styles/base.css',
-  'styles/component-tokens.css',
-  'styles/anatomy.css',
-  'styles/aliases.css',
 ]
   .map(read)
   .join('\n');
 const tailwindEntry = read('tailwind.css');
-const anatomyCss = read('styles/anatomy.css');
+const anatomyCss = read('styles/base.css');
 const recipes = read('recipes.ts');
 const shellComponent = read('components/AppShellPage.svelte');
 const pageSectionComponent = read('components/content/PageSection.svelte');
@@ -292,11 +289,15 @@ describe('chrome class namespaces', () => {
     for (const file of [
       './styles/tokens.css',
       './styles/base.css',
+    ]) {
+      expect(tailwindEntry).toContain(`@import "${file}";`);
+    }
+    for (const retired of [
       './styles/component-tokens.css',
       './styles/anatomy.css',
       './styles/aliases.css',
     ]) {
-      expect(tailwindEntry).toContain(`@import "${file}";`);
+      expect(tailwindEntry).not.toContain(retired);
     }
   });
 });

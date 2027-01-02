@@ -85,10 +85,11 @@ describe('R7-2A: Styles, Tokens, ConfigProvider, PopupPortal & Primitives', () =
   });
 
   it('fixes CSS tokens, clean-flat error/warning overrides, dark nav modes, split overlap, and logical margins', () => {
-    const aliasesCss = readUiFile('styles/aliases.css');
+    const tokensCss = readUiFile('styles/tokens.css');
+    const tokensLayerBase = tokensCss.slice(tokensCss.indexOf('@layer base'));
     const tailwindCss = readUiFile('tailwind.css');
     for (let i = 6; i <= 10; i += 1) {
-      expect(aliasesCss).not.toContain(`--color-chart-${i}`);
+      expect(tokensLayerBase).not.toContain(`--color-chart-${i}`);
       expect(tailwindCss).toMatch(new RegExp(`--color-chart-${i}:\\s*var\\(--chart-${i}\\);`));
     }
 
@@ -97,7 +98,7 @@ describe('R7-2A: Styles, Tokens, ConfigProvider, PopupPortal & Primitives', () =
     expect(recipeSrc).toContain('focus-within:has-[.svadmin-input[aria-invalid=true]]:border-destructive');
     expect(recipeSrc).toContain('focus-within:data-[input-state=warning]:border-[var(--warning)]');
     expect(recipeSrc).toContain('data-[input-state=error]:border-transparent');
-    const primitivesCss = readUiFile('styles/anatomy.css');
+    const primitivesCss = readUiFile('styles/base.css');
     expect(primitivesCss).toMatch(
       /(?:margin-inline-start:\s*0;\s*margin-inline-end:\s*0|margin-inline:\s*0)/u,
     );
@@ -107,7 +108,7 @@ describe('R7-2A: Styles, Tokens, ConfigProvider, PopupPortal & Primitives', () =
     expect(recipeSrc).toContain('data-[variant=outlined]:border-border');
     expect(recipeSrc).toContain('data-[variant=outlined]:bg-card');
     expect(recipeSrc).toContain('data-[variant=outlined]:aria-invalid:border-destructive');
-    const legacyCss = `${readUiFile('styles/base.css')}\n${readUiFile('styles/anatomy.css')}`;
+    const legacyCss = primitivesCss;
     expect(recipeSrc).toContain('var(--warning-light-1)');
     expect(recipeSrc).toContain('data-[status=warning]:focus-visible:border-[var(--warning)]');
     expect(legacyCss).toContain('[data-svadmin-split-rail]');

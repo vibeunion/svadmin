@@ -124,6 +124,9 @@ const expectations: PackageExpectation[] = [
       'dist/tailwind.css',
       'dist/styles/tokens.css',
       'dist/styles/base.css',
+    ],
+    excludedFiles: [
+      'dist/styles/aliases.css',
       'dist/styles/component-tokens.css',
       'dist/styles/anatomy.css',
       'dist/styles/anatomy/actions-and-badges.css',
@@ -133,7 +136,6 @@ const expectations: PackageExpectation[] = [
       'dist/styles/anatomy/activity-and-auth.css',
       'dist/styles/anatomy/pickers-and-navigation.css',
       'dist/styles/anatomy/shell-and-panels.css',
-      'dist/styles/aliases.css',
     ],
     contentAssertions: [
       {
@@ -152,18 +154,13 @@ const expectations: PackageExpectation[] = [
           '@source "./components";',
           '@source "./recipes.js";',
           '@theme inline',
-          '--color-primary:var(--primary);',
+          '--color-primary: var(--primary);',
         ],
-        excludes: ['--color-*: initial', '@apply', '@import "tailwindcss"'],
+        excludes: ['--color-*: initial', '@apply', '@import "tailwindcss"', './styles/anatomy.css', './styles/aliases.css', './styles/component-tokens.css'],
       },
       {
-        path: 'dist/styles/anatomy.css',
-        includes: ['@import "./anatomy/actions-and-badges.css";', '@import "./anatomy/shell-and-panels.css";'],
-        excludes: ['@theme', '@source', '@apply', '@import "tailwindcss"', 'dist/components.css'],
-      },
-      {
-        path: 'dist/styles/anatomy/shell-and-panels.css',
-        includes: ['@layer components', 'svadmin-app-shell', 'svadmin-filter-toolbar'],
+        path: 'dist/styles/base.css',
+        includes: ['@layer base', '@layer components', 'svadmin-app-shell', 'svadmin-filter-toolbar'],
         excludes: ['@theme', '@source', '@apply', '@import "tailwindcss"', 'dist/components.css', 'svadmin-page-header__title'],
       },
     ],
@@ -459,6 +456,7 @@ export function isUnexpectedPackedTestArtifact(packageName: string, path: string
 
 function parsePackResult(output: string, packageName: string): PackResult {
   const parsed: unknown = JSON.parse(output);
+  // npm <=11 returns an array; npm >=12 returns a map keyed by package name
   const entries: readonly unknown[] = Array.isArray(parsed)
     ? parsed
     : typeof parsed === 'object' && parsed !== null

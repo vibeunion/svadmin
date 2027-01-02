@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { readResolvedCssFile } from '../../test/read-resolved-css.js';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
@@ -103,7 +102,7 @@ describe('R6-4A ProLayout, ProTable, EditableTable, DragSortTable, ProDescriptio
   });
 
   it('2. fixes dark-sider & dark nav theme specificity and isolates SSR UiPreferences scopes', () => {
-    const legacyCss = `${readFileSync(resolve(uiDir, 'styles/base.css'), 'utf8')}\n${readResolvedCssFile(resolve(uiDir, 'styles/anatomy.css'))}`;
+    const legacyCss = readFileSync(resolve(uiDir, 'styles/base.css'), 'utf8');
     const compactLegacyCss = legacyCss.replace(/\s+/gu, '');
     expect(compactLegacyCss).toContain(
       ':is([data-svadmin-navigation-theme="dark-sider"], .layout-clean-flat[data-theme="default"][data-svadmin-navigation-theme="dark-sider"], .layout-clean-flat[data-theme="default"] [data-svadmin-navigation-theme="dark-sider"]) :is([data-svadmin-sidebar], [data-svadmin-split-rail])'.replace(/\s+/gu, ''),

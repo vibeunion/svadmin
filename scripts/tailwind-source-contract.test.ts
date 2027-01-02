@@ -8,9 +8,6 @@ const repositoryRoot = resolve(import.meta.dir, '..');
 const modularStyleFiles = [
   'styles/tokens.css',
   'styles/base.css',
-  'styles/component-tokens.css',
-  'styles/anatomy.css',
-  'styles/aliases.css',
 ] as const;
 
 function readRepositoryFile(path: string): string {
@@ -27,17 +24,16 @@ function readUiAppCss(): string {
 
 function readCleanFlatCss(): string {
   const baseCss = readRepositoryFile('packages/ui/src/styles/base.css');
-  const anatomyCss = readRepositoryFile('packages/ui/src/styles/anatomy.css');
-  const startBase = baseCss.indexOf('.layout-clean-flat {');
-  const endBase = baseCss.indexOf('.layout-clean-flat[data-theme="default"]', startBase);
-  expect(startBase).toBeGreaterThanOrEqual(0);
-  const baseSlice = baseCss.slice(startBase, endBase === -1 ? undefined : endBase);
-
-  const startAnatomy = anatomyCss.indexOf('.layout-clean-flat [data-svadmin-main]');
-  const endAnatomy = anatomyCss.indexOf('.svadmin-activity-feed {', startAnatomy);
-  expect(startAnatomy).toBeGreaterThanOrEqual(0);
-  const anatomySlice = anatomyCss.slice(startAnatomy, endAnatomy === -1 ? undefined : endAnatomy);
-  return `${baseSlice}\n${anatomySlice}`;
+  const rules: string[] = [];
+  postcss.parse(baseCss).walkRules((rule) => {
+    const hasCleanFlat = rule.selectors.some((sel) => sel.trim().startsWith('.layout-clean-flat'));
+    const hasThemePreset = rule.selectors.some((sel) => sel.includes('[data-theme='));
+    if (hasCleanFlat && !hasThemePreset) {
+      rules.push(rule.toString());
+    }
+  });
+  expect(rules.length).toBeGreaterThan(0);
+  return rules.join('\n');
 }
 
 describe('@svadmin/ui Tailwind v4 CSS-first stylesheet contract', () => {

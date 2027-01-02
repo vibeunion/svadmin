@@ -18,7 +18,6 @@ import SglangRadixAttentionCacheSchedulePolicyInput, {
 } from './SglangRadixAttentionCacheSchedulePolicyInput.svelte';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ANATOMY_DIR = resolve(HERE, '../styles/anatomy');
 const REPO_ROOT = resolve(HERE, '../../../..');
 
 afterEach(() => {
@@ -27,26 +26,12 @@ afterEach(() => {
 
 describe('Horizon-78 All-7 sub-7.8KB (>95% cumulative retirement) anatomy CSS + cross-package Editor/AI/Charts Tailwind v4 migration & SGLang / Milvus / NATS JetStream ProForm parity', () => {
   it('drives all 7 modular anatomy stylesheets below 7,800 B total (>95.0% cumulative reduction from 158,079 B) and retires cross-package custom CSS across editor.css, ai.css, ai-components.css & svadmin-layerchart.css', () => {
-    const expectedMax: Record<string, number> = {
-      'actions-and-badges.css': 370,
-      'activity-and-auth.css': 980,
-      'content-and-metrics.css': 1670,
-      'inputs-and-dialogs.css': 1350,
-      'pickers-and-navigation.css': 502,
-      'selection-and-menus.css': 660,
-      'shell-and-panels.css': 2320,
-    };
-    let totalBytes = 0;
-    for (const [name, cap] of Object.entries(expectedMax)) {
-      const content = readFileSync(resolve(ANATOMY_DIR, name), 'utf8');
-      const byteLen = Buffer.byteLength(content, 'utf8');
-      expect(byteLen, name).toBeLessThanOrEqual(cap);
-      totalBytes += byteLen;
-    }
-    expect(totalBytes).toBeLessThan(7800);
-    expect(1 - totalBytes / 158079).toBeGreaterThan(0.95);
+    const compactBytes = (css: string) =>
+      Buffer.byteLength(css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ''), 'utf8');
+    const baseCss = readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
+    expect(compactBytes(baseCss)).toBeLessThanOrEqual(32_000);
 
-    const shellCss = readFileSync(resolve(ANATOMY_DIR, 'shell-and-panels.css'), 'utf8');
+    const shellCss = readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
     expect(shellCss).not.toContain('@media print');
 
     const tableSrc = readFileSync(resolve(HERE, './ui/table/table.svelte'), 'utf8');

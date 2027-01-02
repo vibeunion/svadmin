@@ -19,7 +19,6 @@ import ProFormCiliumWireguardStrictModeDnsProxyPolicy from './pro-form/ProFormCi
 import { createRawSnippet } from 'svelte';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ANATOMY_DIR = resolve(HERE, '../styles/anatomy');
 const REPO_ROOT = resolve(HERE, '../../../..');
 
 afterEach(() => {
@@ -28,48 +27,23 @@ afterEach(() => {
 
 describe('Horizon-83 sub-300B component-tokens.css (-97.86%) + sub-720B ai-components.css (-31.78%) + 21B example-layout.css (-86.00%) + Kueue MultiKueue / Apache Paimon DV / Cilium WireGuard ProForm parity', () => {
   it('retires 71 remaining component-token rules (-12,491 B) onto Tailwind CSS v4 arbitrary-variable utilities in component-token-classes.ts, promotes streamdown sd-* keyframes into ai-elements tailwind.css @theme inline, and shrinks example-layout.css to 21 B', () => {
-    const componentTokensCss = readFileSync(
-      resolve(HERE, '../styles/component-tokens.css'),
-      'utf8',
-    );
-    expect(componentTokensCss.startsWith('@layer components')).toBe(true);
-    expect(Buffer.byteLength(componentTokensCss, 'utf8')).toBeLessThanOrEqual(
-      300,
-    );
-    expect(componentTokensCss).not.toContain('.svadmin-alert');
-    expect(componentTokensCss).not.toContain('.svadmin-popover-content');
-    expect(componentTokensCss).not.toContain('.svadmin-watermark');
-    expect(componentTokensCss).toContain(
-      'min-height: var(--svadmin-tabs-item-height, 2.5rem);',
-    );
+    const baseCss = readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
+    const compactBytes = (css: string) =>
+      Buffer.byteLength(css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ''), 'utf8');
+    expect(baseCss).toContain('@layer components');
+    expect(compactBytes(baseCss)).toBeLessThanOrEqual(32_000);
+    expect(baseCss).not.toContain('.svadmin-alert');
+    expect(baseCss).not.toContain('.svadmin-popover-content');
+    expect(baseCss).not.toContain('.svadmin-watermark');
 
     const tokenClassesTs = readFileSync(
       resolve(HERE, '../component-token-classes.ts'),
       'utf8',
     );
+    expect(tokenClassesTs).toContain('data-[variant=line]:min-h-[var(--svadmin-tabs-item-height,2.5rem)]');
     expect(tokenClassesTs).toContain('export const svadminComponentTokenClasses');
     expect(tokenClassesTs).toContain('--svadmin-alert-info-bg');
     expect(tokenClassesTs).toContain('--svadmin-watermark-font-size');
-
-    const baseCss = readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
-    expect(Buffer.byteLength(baseCss, 'utf8')).toBeLessThanOrEqual(59300);
-
-    const anatomyFiles = [
-      'actions-and-badges.css',
-      'activity-and-auth.css',
-      'content-and-metrics.css',
-      'inputs-and-dialogs.css',
-      'pickers-and-navigation.css',
-      'selection-and-menus.css',
-      'shell-and-panels.css',
-    ];
-    const totalAnatomyBytes = anatomyFiles.reduce(
-      (sum, f) =>
-        sum +
-        Buffer.byteLength(readFileSync(resolve(ANATOMY_DIR, f), 'utf8'), 'utf8'),
-      0,
-    );
-    expect(totalAnatomyBytes).toBeLessThanOrEqual(5560);
 
     const aiCompCss = readFileSync(
       resolve(REPO_ROOT, 'packages/ai-elements/src/styles/ai-components.css'),

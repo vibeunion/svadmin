@@ -28,10 +28,16 @@ for (const version of ['1.2.3', '2.0.0-rc.1']) {
   test(`npm tarball embeds manifest version ${version} without changing the override`, () => {
     fixture(version, (directory, stamp) => {
       stamp();
-      const packed = JSON.parse(execFileSync('npm', [
+      const packedOutput: unknown = JSON.parse(execFileSync('npm', [
         'pack', '--ignore-scripts', '--json', '--pack-destination', directory,
       ], { cwd: directory, encoding: 'utf8', timeout: 30_000 }));
-      const tarball = join(directory, packed[0].filename);
+      const entries = Array.isArray(packedOutput)
+        ? packedOutput
+        : typeof packedOutput === 'object' && packedOutput !== null
+          ? Object.values(packedOutput)
+          : [];
+      expect(entries.length).toBe(1);
+      const tarball = join(directory, (entries[0] as { filename: string }).filename);
       const packedManifest = JSON.parse(execFileSync('tar', ['-xOf', tarball, 'package/package.json'], { encoding: 'utf8' }));
       const packedComponent = execFileSync('tar', [
         '-xOf', tarball, 'package/dist/components/AboutSettings.svelte',

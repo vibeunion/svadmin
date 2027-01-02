@@ -23,9 +23,13 @@ describe('component style source contract', () => {
     expect(tailwindCss).toContain('@layer theme, base, components, utilities;');
     expect(tailwindCss).toContain('@source "./components";');
     expect(tailwindCss).toContain('@source "./recipes.ts";');
-    expect(tailwindCss).toContain('@import "./styles/anatomy.css";');
+    expect(tailwindCss).toContain('@import "./styles/tokens.css";');
+    expect(tailwindCss).toContain('@import "./styles/base.css";');
     expect(existsSync(resolve(process.cwd(), 'src/app.css'))).toBe(false);
     expect(existsSync(resolve(process.cwd(), 'src/styles/compatibility.prelude.css'))).toBe(false);
+    expect(existsSync(resolve(process.cwd(), 'src/styles/anatomy.css'))).toBe(false);
+    expect(existsSync(resolve(process.cwd(), 'src/styles/aliases.css'))).toBe(false);
+    expect(existsSync(resolve(process.cwd(), 'src/styles/component-tokens.css'))).toBe(false);
     expect(existsSync(resolve(process.cwd(), 'src/class-properties.generated.ts'))).toBe(false);
   });
 });

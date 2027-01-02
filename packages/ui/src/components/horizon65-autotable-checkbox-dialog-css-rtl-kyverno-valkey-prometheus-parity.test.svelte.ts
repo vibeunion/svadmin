@@ -27,7 +27,7 @@ afterEach(() => {
 describe('Horizon-65 Lane 1: Badge / Tabs / Command / Pagination / AutoTable / Checkbox / Skeleton Custom CSS Retirement (39 Rules / -8,509 B) & Kyverno/Valkey/Prometheus ProForm Parity', () => {
   it('retires 39 duplicate/bespoke custom CSS rules across inputs-and-dialogs, selection-and-menus, content-and-metrics, and shell-and-panels onto Tailwind CSS v4 utilities and logicalizes dmermaid in ai-components.css', () => {
     const inputsCss = readFileSync(
-      join(repoRoot, 'packages/ui/src/styles/anatomy/inputs-and-dialogs.css'),
+      join(repoRoot, 'packages/ui/src/styles/base.css'),
       'utf8',
     );
     expect(inputsCss).not.toContain('.svadmin-badge--default');
@@ -36,7 +36,7 @@ describe('Horizon-65 Lane 1: Badge / Tabs / Command / Pagination / AutoTable / C
     expect(inputsCss).not.toContain('[data-slot="skeleton"]:has(');
 
     const selectionCss = readFileSync(
-      join(repoRoot, 'packages/ui/src/styles/anatomy/selection-and-menus.css'),
+      join(repoRoot, 'packages/ui/src/styles/base.css'),
       'utf8',
     );
     expect(selectionCss).not.toContain('.svadmin-skeleton {');
@@ -49,7 +49,7 @@ describe('Horizon-65 Lane 1: Badge / Tabs / Command / Pagination / AutoTable / C
     expect(selectionCss).not.toContain('.svadmin-checkbox {');
 
     const contentCss = readFileSync(
-      join(repoRoot, 'packages/ui/src/styles/anatomy/content-and-metrics.css'),
+      join(repoRoot, 'packages/ui/src/styles/base.css'),
       'utf8',
     );
     expect(contentCss).not.toContain('.svadmin-pagination-item:hover:not(:disabled)');
@@ -63,7 +63,7 @@ describe('Horizon-65 Lane 1: Badge / Tabs / Command / Pagination / AutoTable / C
     );
 
     const shellCss = readFileSync(
-      join(repoRoot, 'packages/ui/src/styles/anatomy/shell-and-panels.css'),
+      join(repoRoot, 'packages/ui/src/styles/base.css'),
       'utf8',
     );
     expect(shellCss).not.toContain('[data-has-ink-bar="true"] { position: relative; }');

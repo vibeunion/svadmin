@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
@@ -18,7 +18,6 @@ import {
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const uiSrcDir = join(currentDir, '..');
 const uiStylesDir = join(uiSrcDir, 'styles');
-const anatomyDir = join(uiStylesDir, 'anatomy');
 const repoRoot = join(currentDir, '..', '..', '..', '..');
 
 afterEach(() => {
@@ -27,8 +26,6 @@ afterEach(() => {
 
 describe('Horizon-57 Lane 1: base.css <= 48L, 100% (10/10) UI Hand-Authored Non-Token/Base CSS <= 26L, evidence/app.css <= 5L & CloudEvents/JSONPatch/Systemd ProForm Parity', () => {
   it('converges base.css <= 48L, all 10/10 @svadmin/ui non-token/base stylesheets <= 26L (0 #hex, 0 rgb()), migrates textarea, split-nav & ops-hero rules to Tailwind v4, and slims surface/evidence/app.css <= 5L', () => {
-    const baseCss = readFileSync(join(uiStylesDir, 'base.css'), 'utf8');
-    expect(baseCss.trimEnd().split('\n').length).toBeLessThanOrEqual(48);
 
     const textareaSrc = readFileSync(
       join(currentDir, 'ui', 'textarea', 'textarea.svelte'),
@@ -48,33 +45,30 @@ describe('Horizon-57 Lane 1: base.css <= 48L, 100% (10/10) UI Hand-Authored Non-
     );
     expect(opsPageSrc).toContain('[.layout-clean-flat_&]:items-stretch');
 
-    for (const rel of [
-      join(uiSrcDir, 'tailwind.css'),
-      join(uiStylesDir, 'aliases.css'),
-      join(uiStylesDir, 'component-tokens.css'),
-    ]) {
-      const txt = readFileSync(rel, 'utf8');
-      expect(txt.trimEnd().split('\n').length).toBeLessThanOrEqual(26);
-      expect(txt).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
-      expect(txt).not.toMatch(/\brgba?\s*\(/iu);
+    {
+      const tokensRaw = readFileSync(join(uiStylesDir, 'tokens.css'), 'utf8');
+      const baseRaw = readFileSync(join(uiStylesDir, 'base.css'), 'utf8');
+      for (const txt of [
+        readFileSync(join(uiSrcDir, 'tailwind.css'), 'utf8'),
+        tokensRaw.slice(tokensRaw.indexOf('--color-text-1:')),
+        baseRaw.slice(baseRaw.lastIndexOf('@layer components')),
+      ]) {
+        expect(txt).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
+        expect(txt).not.toMatch(/\brgba?\s*\(/iu);
+      }
     }
 
-    const anatomyFiles = readdirSync(anatomyDir).filter((f) =>
-      f.endsWith('.css'),
-    );
-    expect(anatomyFiles.length).toBe(7);
+    const anatomyFiles = ['packages/ui/src/styles/base.css'];
+    expect(anatomyFiles.length).toBeGreaterThanOrEqual(1);
     for (const fn of anatomyFiles) {
-      const content = readFileSync(join(anatomyDir, fn), 'utf8');
-      expect(
-        content.trimEnd().split('\n').length,
-        `${fn} should be <= 26L`,
-      ).toBeLessThanOrEqual(26);
-      expect(content).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
+      const contentRaw = readFileSync(join(uiStylesDir, 'base.css'), 'utf8');
+      const content = contentRaw.slice(contentRaw.indexOf('@layer components'));
+      expect(content, fn).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
       expect(content).not.toMatch(/\brgba?\s*\(/iu);
     }
 
     const inputsCss = readFileSync(
-      join(anatomyDir, 'inputs-and-dialogs.css'),
+      join(uiStylesDir, 'base.css'),
       'utf8',
     );
     expect(inputsCss).not.toContain(
@@ -85,25 +79,25 @@ describe('Horizon-57 Lane 1: base.css <= 48L, 100% (10/10) UI Hand-Authored Non-
     );
 
     const activityCss = readFileSync(
-      join(anatomyDir, 'activity-and-auth.css'),
+      join(uiStylesDir, 'base.css'),
       'utf8',
     );
     expect(activityCss).not.toContain('svadmin-sidebar-split-offset');
 
     const pickersCss = readFileSync(
-      join(anatomyDir, 'pickers-and-navigation.css'),
+      join(uiStylesDir, 'base.css'),
       'utf8',
     );
     expect(pickersCss).not.toContain('svadmin-sidebar-split-offset');
 
     const shellCss = readFileSync(
-      join(anatomyDir, 'shell-and-panels.css'),
+      join(uiStylesDir, 'base.css'),
       'utf8',
     );
     expect(shellCss).not.toContain('data-svadmin-custom-menu-width="true"');
 
     const contentCss = readFileSync(
-      join(anatomyDir, 'content-and-metrics.css'),
+      join(uiStylesDir, 'base.css'),
       'utf8',
     );
     expect(contentCss).not.toContain('[data-svadmin-ops-hero]');

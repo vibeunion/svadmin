@@ -1,1 +1,0 @@
-@layer components{[data-slot="tabs-list"][data-variant="line"]{position:relative;height:var(--svadmin-tabs-item-height,var(--svadmin-row-h,2.5rem));min-height: var(--svadmin-tabs-item-height, 2.5rem);border-bottom-color:var(--svadmin-tabs-bar-border-color,var(--border))}}

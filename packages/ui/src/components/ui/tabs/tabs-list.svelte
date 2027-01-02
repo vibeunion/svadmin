@@ -6,6 +6,7 @@
 	import { cn, type WithElementRef } from "../../../utils.js";
 	import { joinInlineStyles } from "../../../semantic-anatomy.js";
 	import { tabsRecipe } from "../../../recipes.js";
+	import { svadminComponentTokenClasses } from "../../../component-token-classes.js";
 	import type { HTMLAttributes } from "svelte/elements";
 	import PopupPortal from "../popup-portal.svelte";
 	import { hasComponentConfig, isRtlDirection, useComponentConfig } from "../../component-config.js";
@@ -354,6 +355,7 @@
 		class={cn(
 			"relative",
 			tabStyles.list,
+			svadminComponentTokenClasses.tabsLineList,
 			(scrollable || overflow === "scroll" || overflow === "dropdown") && "max-w-full overflow-x-auto [scrollbar-width:thin] data-[orientation=vertical]:max-h-full data-[orientation=vertical]:overflow-x-visible data-[orientation=vertical]:overflow-y-auto [&_.svadmin-tabs-trigger]:shrink-0",
 			justify && "flex-1 [&>*]:flex-1",
 			orientation === "vertical" && "flex-col items-stretch",

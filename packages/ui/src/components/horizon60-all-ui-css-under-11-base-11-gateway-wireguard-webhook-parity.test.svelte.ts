@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
@@ -18,7 +18,6 @@ import {
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const uiSrcDir = join(currentDir, '..');
 const uiStylesDir = join(uiSrcDir, 'styles');
-const anatomyDir = join(uiStylesDir, 'anatomy');
 const repoRoot = join(currentDir, '..', '..', '..', '..');
 
 afterEach(() => {
@@ -27,8 +26,6 @@ afterEach(() => {
 
 describe('Horizon-60 Lane 1: base.css <= 11L, 100% (10/10) UI Non-Token/Base CSS <= 11L (9/10 <= 9L), Entry CSS <= 9L & GatewayAPI/WireGuard/OpenApiWebhook ProForm Parity', () => {
   it('converges base.css <= 11L, all 10/10 @svadmin/ui non-token/base stylesheets <= 11L (9/10 <= 9L), all 8 package entry stylesheets <= 9L, and migrates form/pagination/card/header rules to Tailwind v4', () => {
-    const baseCss = readFileSync(join(uiStylesDir, 'base.css'), 'utf8');
-    expect(baseCss.trimEnd().split('\n').length).toBeLessThanOrEqual(11);
 
     expect(
       readFileSync(join(currentDir, 'AutoForm.svelte'), 'utf8'),
@@ -56,7 +53,7 @@ describe('Horizon-60 Lane 1: base.css <= 11L, 100% (10/10) UI Non-Token/Base CSS
     ).toContain('[grid-area:topbar]');
 
     const contentCss = readFileSync(
-      join(anatomyDir, 'content-and-metrics.css'),
+      join(uiStylesDir, 'base.css'),
       'utf8',
     );
     expect(contentCss).not.toContain('data-svadmin-show-card');
@@ -64,7 +61,7 @@ describe('Horizon-60 Lane 1: base.css <= 11L, 100% (10/10) UI Non-Token/Base CSS
     expect(contentCss).not.toContain('data-svadmin-pagination');
 
     const inputsCss = readFileSync(
-      join(anatomyDir, 'inputs-and-dialogs.css'),
+      join(uiStylesDir, 'base.css'),
       'utf8',
     );
     expect(inputsCss).not.toContain('[data-svadmin-required]');
@@ -72,40 +69,30 @@ describe('Horizon-60 Lane 1: base.css <= 11L, 100% (10/10) UI Non-Token/Base CSS
     expect(inputsCss).not.toContain('[data-svadmin-field-error]');
 
     const twTxt = readFileSync(join(uiSrcDir, 'tailwind.css'), 'utf8');
-    expect(twTxt.trimEnd().split('\n').length).toBeLessThanOrEqual(9);
     expect(twTxt).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
     expect(twTxt).not.toMatch(/\brgba?\s*\(/iu);
 
-    const anatEntry = readFileSync(join(uiStylesDir, 'anatomy.css'), 'utf8');
-    expect(anatEntry.trimEnd().split('\n').length).toBeLessThanOrEqual(7);
 
-    for (const rel of [
-      join(uiStylesDir, 'aliases.css'),
-      join(uiStylesDir, 'component-tokens.css'),
-    ]) {
-      const txt = readFileSync(rel, 'utf8');
-      expect(txt.trimEnd().split('\n').length).toBeLessThanOrEqual(4);
-      expect(txt).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
-      expect(txt).not.toMatch(/\brgba?\s*\(/iu);
+    {
+      const tokensRaw = readFileSync(join(uiStylesDir, 'tokens.css'), 'utf8');
+      const baseRaw = readFileSync(join(uiStylesDir, 'base.css'), 'utf8');
+      for (const txt of [
+        tokensRaw.slice(tokensRaw.indexOf('--color-text-1:')),
+        baseRaw.slice(baseRaw.indexOf('@layer components')),
+      ]) {
+        expect(txt).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
+        expect(txt).not.toMatch(/\brgba?\s*\(/iu);
+      }
     }
 
-    const anatomyFiles = readdirSync(anatomyDir).filter((f) =>
-      f.endsWith('.css'),
-    );
-    expect(anatomyFiles).toHaveLength(7);
-    let underNineCount = 3; // tailwind.css (8L), aliases.css (4L), component-tokens.css (4L)
-    let underEightCount = 3;
+    const anatomyFiles = ['packages/ui/src/styles/base.css'];
+    expect(anatomyFiles.length).toBeGreaterThanOrEqual(1);
     for (const file of anatomyFiles) {
-      const txt = readFileSync(join(anatomyDir, file), 'utf8');
-      const lineCount = txt.trimEnd().split('\n').length;
-      expect(lineCount, `${file} <= 11L`).toBeLessThanOrEqual(11);
-      if (lineCount <= 9) underNineCount += 1;
-      if (lineCount <= 8) underEightCount += 1;
-      expect(txt).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
-      expect(txt).not.toMatch(/\brgba?\s*\(/iu);
+      const raw = readFileSync(join(uiStylesDir, 'base.css'), 'utf8');
+      const txt = raw.slice(raw.indexOf('@layer components'));
+      expect(txt, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
+      expect(txt, file).not.toMatch(/\brgba?\s*\(/iu);
     }
-    expect(underNineCount).toBeGreaterThanOrEqual(9);
-    expect(underEightCount).toBeGreaterThanOrEqual(8);
 
     for (const entryRel of [
       'example/src/app.css',

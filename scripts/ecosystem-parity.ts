@@ -483,15 +483,15 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
     counterpart:
       'QueryFilter vertical-split, Sidebar submenu motion, compact Toast bar, dark-carousel LoginTemplate, unified useWatch, picture-circle Upload, Notification progress/stack & modular CSS',
     capability:
-      '`QueryFilter` native `Button` primitives + `actionsLayout="vertical-split"`, `Sidebar` 2px filled search/locale + smooth submenu reveal + compact collapse trigger, compact centered `Toast` bar, `LoginTemplate` `heroTheme="dark-carousel"`, unified `useWatch` across `Form` & `ProForm`/`QueryFilter`/`AutoForm`, `FileUpload` `listType="picture-circle"`, `Notification` `showProgress` countdown bar & `stack` threshold collapse, `DateRangeInput` `allowEmpty` text-clear enforcement, modular `component-tokens.css`/`pro-surface.css`, and interactive per-component docs catalog',
+      '`QueryFilter` native `Button` primitives + `actionsLayout="vertical-split"`, `Sidebar` 2px filled search/locale + smooth submenu reveal + compact collapse trigger, compact centered `Toast` bar, `LoginTemplate` `heroTheme="dark-carousel"`, unified useWatch across `Form` & `ProForm`/`QueryFilter`/`AutoForm`, `FileUpload` `listType="picture-circle"`, `Notification` `showProgress` countdown bar & `stack` threshold collapse, `DateRangeInput` `allowEmpty` text-clear enforcement, consolidated `tokens.css`/`base.css` + `component-token-classes.ts`, and interactive per-component docs catalog',
     surface:
-      '`QueryFilter`, `Sidebar`, `Toast`, `LoginTemplate`, `useWatch`, `FileUpload`, `NotificationHost`, `DateRangeInput`, `styles/component-tokens.css`, `styles/pro-surface.css`, `ComponentCatalogDemo`',
+      '`QueryFilter`, `Sidebar`, `Toast`, `LoginTemplate`, `useWatch`, `FileUpload`, `NotificationHost`, `DateRangeInput`, `styles/tokens.css`, `styles/base.css`, `ComponentCatalogDemo`',
     status: 'adopted',
-    note: 'Splits newly added token and Pro-surface styling into dedicated CSS modules inlined into the single zero-compiler published stylesheet.',
+    note: 'Consolidates component token classes in Tailwind v4 and keeps layered base/component styles in the 3-layer zero-compiler published stylesheet.',
     evidence: [
       { file: 'packages/ui/src/component-token-classes.ts', contains: '--svadmin-table-header-bg' },
-      { file: 'packages/ui/src/styles/component-tokens.css', contains: '--svadmin-tabs-item-height' },
-      { file: 'packages/ui/src/styles/anatomy.css', contains: './anatomy/shell-and-panels.css' },
+      { file: 'packages/ui/src/component-token-classes.ts', contains: '--svadmin-tabs-item-height' },
+      { file: 'packages/ui/src/styles/base.css', contains: '@layer components' },
       { file: 'packages/ui/src/components/Toast.svelte', contains: 'svadmin-toast-item' },
       { file: 'packages/ui/src/components/QueryFilter.svelte', contains: 'actionsLayout' },
       { file: 'packages/ui/src/components/FileUpload.svelte', contains: 'picture-circle' },

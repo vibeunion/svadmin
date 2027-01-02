@@ -19,7 +19,6 @@ import ProFormPyroscopeEbpfContinuousProfilingPolicy from './pro-form/ProFormPyr
 import { createRawSnippet } from 'svelte';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ANATOMY_DIR = resolve(HERE, '../styles/anatomy');
 const REPO_ROOT = resolve(HERE, '../../../..');
 
 afterEach(() => {
@@ -28,42 +27,17 @@ afterEach(() => {
 
 describe('Horizon-82 sub-12.9KB component-tokens.css (-42.97%) + sub-59.3KB base.css (-4.6KB) + cross-package Tailwind v4 @theme keyframes & Envoy Gateway / Apache Polaris / Grafana Pyroscope eBPF ProForm parity', () => {
   it('migrates 52 core component-token rules (-9,616 B) onto Tailwind CSS v4 arbitrary variable utilities in recipes.ts, retires 16 duplicate .layout-clean-flat rules from base.css (-4,599 B), and promotes AI stream keyframes into tailwind.css @theme inline', () => {
-    const componentTokensCss = readFileSync(
-      resolve(HERE, '../styles/component-tokens.css'),
-      'utf8',
-    );
-    expect(componentTokensCss.startsWith('@layer components')).toBe(true);
-    expect(Buffer.byteLength(componentTokensCss, 'utf8')).toBeLessThanOrEqual(
-      12900,
-    );
-    expect(componentTokensCss).not.toContain('.layout-clean-flat [data-svadmin-sidebar]');
-    expect(componentTokensCss).not.toContain('.svadmin-transfer-panel');
-    expect(componentTokensCss).not.toContain('.svadmin-timeline__marker');
-    expect(componentTokensCss).toContain(
-      'min-height: var(--svadmin-tabs-item-height, 2.5rem);',
-    );
-
     const baseCss = readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
-    expect(baseCss.trimEnd().split('\n').length).toBeLessThanOrEqual(3);
-    expect(Buffer.byteLength(baseCss, 'utf8')).toBeLessThanOrEqual(60400);
-    expect(baseCss).not.toContain('data-input-state="warning"');
-
-    const anatomyFiles = [
-      'actions-and-badges.css',
-      'activity-and-auth.css',
-      'content-and-metrics.css',
-      'inputs-and-dialogs.css',
-      'pickers-and-navigation.css',
-      'selection-and-menus.css',
-      'shell-and-panels.css',
-    ];
-    const totalAnatomyBytes = anatomyFiles.reduce(
-      (sum, f) =>
-        sum +
-        Buffer.byteLength(readFileSync(resolve(ANATOMY_DIR, f), 'utf8'), 'utf8'),
-      0,
+    const compactBytes = (css: string) =>
+      Buffer.byteLength(css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ''), 'utf8');
+    expect(baseCss).toContain('@layer components');
+    expect(compactBytes(baseCss)).toBeLessThanOrEqual(32_000);
+    expect(baseCss).not.toContain('.svadmin-transfer-panel');
+    expect(baseCss).not.toContain('.svadmin-timeline__marker');
+    expect(readFileSync(resolve(HERE, '../component-token-classes.ts'), 'utf8')).toContain(
+      'data-[variant=line]:min-h-[var(--svadmin-tabs-item-height,2.5rem)]',
     );
-    expect(totalAnatomyBytes).toBeLessThanOrEqual(5560);
+    expect(baseCss).not.toContain('data-input-state="warning"');
 
     const aiCss = readFileSync(
       resolve(REPO_ROOT, 'packages/ai-elements/src/ai.css'),

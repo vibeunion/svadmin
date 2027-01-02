@@ -61,11 +61,10 @@ describe('Horizon-39 Wave 1: 8th-Package @svadmin/charts Tailwind v4 Entry, Cust
   });
 
   it('retires ~245L of bespoke BEM CSS from activity-and-auth.css & selection-and-menus.css and eliminates bare --color-* leaks across clean UI files', () => {
-    const activityCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/activity-and-auth.css'),
+    const activityCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
-    expect(activityCss.split('\n').length).toBeLessThanOrEqual(800);
+    ));
     expect(activityCss).not.toContain('.svadmin-activity-feed__');
     expect(activityCss).not.toContain('.svadmin-batch-action-bar');
     expect(activityCss).not.toContain('.svadmin-anomaly-badge');
@@ -74,10 +73,10 @@ describe('Horizon-39 Wave 1: 8th-Package @svadmin/charts Tailwind v4 Entry, Cust
     expect(activityCss).not.toMatch(/^\.svadmin-password-input\b/mu);
     expect(activityCss).not.toContain('var(--color-bg-white');
 
-    const selectionCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/selection-and-menus.css'),
+    const selectionCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
+    ));
     expect(selectionCss).not.toContain('.svadmin-spin__icon');
     expect(selectionCss).not.toContain('.svadmin-tree-root');
     expect(selectionCss).not.toContain('.svadmin-dropdown-align-center');
@@ -85,11 +84,10 @@ describe('Horizon-39 Wave 1: 8th-Package @svadmin/charts Tailwind v4 Entry, Cust
     expect(selectionCss).not.toContain('--color-neutral-2');
     expect(selectionCss).not.toContain('--color-bg-white');
 
-    const actionsCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/actions-and-badges.css'),
+    const actionsCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
-    expect(actionsCss.split('\n').length).toBeLessThanOrEqual(800);
+    ));
     expect(actionsCss).not.toContain('--color-link-light-3');
     expect(actionsCss).not.toContain('.svadmin-avatar-size--default');
 

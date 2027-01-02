@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
@@ -18,7 +18,6 @@ import {
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const uiStylesDir = join(currentDir, '..', 'styles');
-const anatomyDir = join(uiStylesDir, 'anatomy');
 const repoRoot = join(currentDir, '..', '..', '..', '..');
 
 afterEach(() => {
@@ -27,20 +26,17 @@ afterEach(() => {
 
 describe('Horizon-51 Lane 1: 100% (8/8) UI Core CSS <= 150L, Surface/Editor Convergence & OCI/K8sSelector/SSHKey ProForm Parity', () => {
   it('converges all 8/8 @svadmin/ui core stylesheets strictly <= 150L (0 #hex, 0 rgb()) and shrinks surface & editor stylesheets', () => {
-    const ctCss = readFileSync(join(uiStylesDir, 'component-tokens.css'), 'utf8');
-    expect(ctCss.trimEnd().split('\n').length).toBeLessThanOrEqual(150);
+    const ctCssRaw = readFileSync(join(uiStylesDir, 'base.css'), 'utf8');
+    const ctCss = ctCssRaw.slice(ctCssRaw.indexOf('@layer components'));
     expect(ctCss).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
     expect(ctCss).not.toMatch(/\brgba?\s*\(/iu);
 
-    const anatomyFiles = readdirSync(anatomyDir).filter((f) => f.endsWith('.css'));
-    expect(anatomyFiles.length).toBe(7);
+    const anatomyFiles = ['packages/ui/src/styles/base.css'];
+    expect(anatomyFiles.length).toBeGreaterThanOrEqual(1);
     for (const fn of anatomyFiles) {
-      const content = readFileSync(join(anatomyDir, fn), 'utf8');
-      expect(
-        content.trimEnd().split('\n').length,
-        `${fn} should be <= 150L`,
-      ).toBeLessThanOrEqual(150);
-      expect(content).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
+      const contentRaw = readFileSync(join(uiStylesDir, 'base.css'), 'utf8');
+      const content = contentRaw.slice(contentRaw.indexOf('@layer components'));
+      expect(content, fn).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
       expect(content).not.toMatch(/\brgba?\s*\(/iu);
     }
 

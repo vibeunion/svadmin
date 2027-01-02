@@ -28,17 +28,16 @@ afterEach(() => {
 
 describe('Horizon-40 Wave 1: 607L Anatomy Custom BEM Retirement, Bare --color-* & #hex Sweep, pickers-and-navigation <= 800L & ProForm Enterprise Parity', () => {
   it('shrinks pickers-and-navigation.css below 800L with 0 bare --color-* and retires 607L of redundant BEM across 6 core stylesheets', () => {
-    const componentTokensCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/component-tokens.css'),
+    const componentTokensCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
+    ));
     expect((componentTokensCss.match(/var\(--color-/gu) ?? []).length).toBeLessThanOrEqual(1);
 
-    const pickersCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/pickers-and-navigation.css'),
+    const pickersCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
-    expect(pickersCss.split('\n').length).toBeLessThanOrEqual(800);
+    ));
     expect(pickersCss).not.toContain('var(--color-');
     expect(pickersCss).not.toContain('.svadmin-editable-tabs__add');
     expect(pickersCss).not.toContain('.svadmin-overflow__trigger');
@@ -46,11 +45,10 @@ describe('Horizon-40 Wave 1: 607L Anatomy Custom BEM Retirement, Bare --color-* 
     expect(pickersCss).not.toContain('.svadmin-statistic-card-group--divided');
     expect(pickersCss).not.toContain('.svadmin-grouped-table__sticky');
 
-    const contentMetricsCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/content-and-metrics.css'),
+    const contentMetricsCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
-    expect(contentMetricsCss.split('\n').length).toBeLessThanOrEqual(1000);
+    ));
     expect(contentMetricsCss).not.toMatch(HEX_OR_RGB_RE);
     expect(contentMetricsCss).not.toContain('.svadmin-metric-strip');
     expect(contentMetricsCss).not.toContain('.svadmin-evidence-card__header');
@@ -58,20 +56,20 @@ describe('Horizon-40 Wave 1: 607L Anatomy Custom BEM Retirement, Bare --color-* 
     expect(contentMetricsCss).not.toContain('.svadmin-batch-action-bar');
     expect(contentMetricsCss).not.toContain('.svadmin-stats-card');
 
-    const shellPanelsCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/shell-and-panels.css'),
+    const shellPanelsCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
+    ));
     expect(shellPanelsCss).not.toContain('.svadmin-tag[data-color="red"]');
     expect(shellPanelsCss).not.toContain('.svadmin-segmented[data-has-thumb="true"]');
     expect(shellPanelsCss).not.toContain('.svadmin-form-list');
     expect(shellPanelsCss).not.toContain('.svadmin-settings-layout');
     expect(shellPanelsCss).not.toContain('.svadmin-permission-matrix__');
 
-    const selectionCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/selection-and-menus.css'),
+    const selectionCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
+    ));
     expect(selectionCss).not.toContain('.svadmin-back-top');
     expect(selectionCss).not.toContain('.svadmin-copy {');
     expect(selectionCss).not.toContain('#FDCDC5');

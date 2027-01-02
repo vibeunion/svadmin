@@ -45,8 +45,8 @@ const textSnippet = (text: string) => createRawSnippet(() => ({ render: () => `<
 describe('R4-1A CSS tokens, dark-mode inheritance & visual contracts', () => {
   it('re-declares derived --color-* aliases inside dark and light scheme blocks and aligns dark border-2 / bg-white', () => {
     const baseCss = readStyle('base.css');
-    const aliasesCss = readStyle('aliases.css');
     const tokensCss = readStyle('tokens.css');
+    const aliasesCss = tokensCss;
 
     const darkStart = baseCss.indexOf(':is(.dark, [data-color-scheme="dark"]) .svadmin-theme');
     const darkEnd = baseCss.indexOf('}', darkStart);
@@ -115,7 +115,7 @@ describe('R4-1A CSS tokens, dark-mode inheritance & visual contracts', () => {
   });
 
   it('defines title levels 5/6, motion tokens, read-only styling, aligned dialog z-index, and unscoped line tabs', () => {
-    const primitivesCss = `${readStyle('base.css')}\n${readStyle('anatomy.css')}`;
+    const primitivesCss = readStyle('base.css');
     const legacyCss = primitivesCss;
 
     expect(readComponent('Typography.svelte')).toContain('data-[level=5]:text-[length:var(--font-size-body-2,var(--svadmin-text-label))]');
@@ -328,7 +328,7 @@ describe('R4-1A P0 component visual fixes & ConfigProvider wiring', () => {
 describe('R5-2A design-token alignment & base component refinements', () => {
   it('aligns dark neutral border scale, warning foreground, light bg-3, dark menu tokens, and clean-flat overrides', () => {
     const baseCss = readStyle('base.css');
-    const legacyCss = `${baseCss}\n${readStyle('anatomy.css')}`;
+    const legacyCss = baseCss;
 
     expect(baseCss).toMatch(/--warning-foreground:\s*#FFFFFF;/);
     expect(baseCss).toMatch(/--warning-subtle:\s*var\(--color-orange-1\);/);

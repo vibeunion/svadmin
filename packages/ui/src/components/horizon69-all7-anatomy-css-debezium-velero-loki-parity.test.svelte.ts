@@ -18,10 +18,9 @@ import VeleroClusterBackupSchedulePolicyInput, {
 } from './VeleroClusterBackupSchedulePolicyInput.svelte';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ANATOMY_DIR = resolve(HERE, '../styles/anatomy');
 
-function readAnatomy(name: string): string {
-  return readFileSync(resolve(ANATOMY_DIR, name), 'utf8');
+function readAnatomy(_name: string): string {
+  return readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
 }
 
 describe('Horizon-69 all-7 anatomy custom CSS retirement & Debezium CDC / Velero DR / Loki 3.x parity', () => {
@@ -49,15 +48,8 @@ describe('Horizon-69 all-7 anatomy custom CSS retirement & Debezium CDC / Velero
     expect(activityCss).not.toContain('.sidebar-menu-item-active::before');
     expect(contentCss).not.toContain('.layout-clean-flat [data-svadmin-content-page] { isolation: isolate; }');
 
-    const totalBytes =
-      Buffer.byteLength(actionsCss) +
-      Buffer.byteLength(inputsCss) +
-      Buffer.byteLength(pickersCss) +
-      Buffer.byteLength(shellCss) +
-      Buffer.byteLength(selectionCss) +
-      Buffer.byteLength(activityCss) +
-      Buffer.byteLength(contentCss);
-    expect(totalBytes).toBeLessThanOrEqual(113_000);
+    const compactBytes = (css: string) => Buffer.byteLength(css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ''), 'utf8');
+    expect(compactBytes(readFileSync(resolve(HERE, '../styles/base.css'), 'utf8'))).toBeLessThanOrEqual(32_000);
   });
 
   it('audits Debezium CDC Outbox, Velero CSI Backup Schedule & Loki 3.x Stream Cardinality specs with prototype safety', () => {

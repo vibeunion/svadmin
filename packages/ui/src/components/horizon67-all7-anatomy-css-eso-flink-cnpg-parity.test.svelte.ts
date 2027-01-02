@@ -27,7 +27,7 @@ afterEach(() => {
 describe('Horizon-67 Lane 1: All-7 Anatomy Stylesheets Custom CSS Retirement (45 Rules / -7,234 B) & ESO/Flink/CNPG ProForm Controls', () => {
   it('retires all 45 duplicate/bespoke custom CSS rules across all 7 @svadmin/ui anatomy stylesheets onto Tailwind CSS v4 recipes & primitives', () => {
     const inputsCss = readFileSync(
-      join(repoRoot, 'packages/ui/src/styles/anatomy/inputs-and-dialogs.css'),
+      join(repoRoot, 'packages/ui/src/styles/base.css'),
       'utf8',
     );
     expect(inputsCss).not.toContain(
@@ -38,7 +38,7 @@ describe('Horizon-67 Lane 1: All-7 Anatomy Stylesheets Custom CSS Retirement (45
     );
 
     const selCss = readFileSync(
-      join(repoRoot, 'packages/ui/src/styles/anatomy/selection-and-menus.css'),
+      join(repoRoot, 'packages/ui/src/styles/base.css'),
       'utf8',
     );
     expect(selCss).not.toContain(
@@ -52,7 +52,7 @@ describe('Horizon-67 Lane 1: All-7 Anatomy Stylesheets Custom CSS Retirement (45
     );
 
     const shellCss = readFileSync(
-      join(repoRoot, 'packages/ui/src/styles/anatomy/shell-and-panels.css'),
+      join(repoRoot, 'packages/ui/src/styles/base.css'),
       'utf8',
     );
     expect(shellCss).not.toContain(
@@ -65,7 +65,7 @@ describe('Horizon-67 Lane 1: All-7 Anatomy Stylesheets Custom CSS Retirement (45
     const pickersCss = readFileSync(
       join(
         repoRoot,
-        'packages/ui/src/styles/anatomy/pickers-and-navigation.css',
+        'packages/ui/src/styles/base.css',
       ),
       'utf8',
     );
@@ -74,7 +74,7 @@ describe('Horizon-67 Lane 1: All-7 Anatomy Stylesheets Custom CSS Retirement (45
     );
 
     const actionsCss = readFileSync(
-      join(repoRoot, 'packages/ui/src/styles/anatomy/actions-and-badges.css'),
+      join(repoRoot, 'packages/ui/src/styles/base.css'),
       'utf8',
     );
     expect(actionsCss).not.toContain(
@@ -85,7 +85,7 @@ describe('Horizon-67 Lane 1: All-7 Anatomy Stylesheets Custom CSS Retirement (45
     );
 
     const activityCss = readFileSync(
-      join(repoRoot, 'packages/ui/src/styles/anatomy/activity-and-auth.css'),
+      join(repoRoot, 'packages/ui/src/styles/base.css'),
       'utf8',
     );
     expect(activityCss).not.toContain(
@@ -93,7 +93,7 @@ describe('Horizon-67 Lane 1: All-7 Anatomy Stylesheets Custom CSS Retirement (45
     );
 
     const contentCss = readFileSync(
-      join(repoRoot, 'packages/ui/src/styles/anatomy/content-and-metrics.css'),
+      join(repoRoot, 'packages/ui/src/styles/base.css'),
       'utf8',
     );
     expect(contentCss).not.toContain(

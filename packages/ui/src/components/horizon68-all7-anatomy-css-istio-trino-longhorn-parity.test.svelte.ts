@@ -18,10 +18,9 @@ import TrinoResourceGroupQueryPolicyInput, {
 } from './TrinoResourceGroupQueryPolicyInput.svelte';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ANATOMY_DIR = resolve(HERE, '../styles/anatomy');
 
-function readAnatomy(name: string): string {
-  return readFileSync(resolve(ANATOMY_DIR, name), 'utf8');
+function readAnatomy(_name: string): string {
+  return readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
 }
 
 describe('Horizon-68 all-7 anatomy custom CSS retirement & Istio Ambient / Trino / Longhorn parity', () => {
@@ -56,15 +55,8 @@ describe('Horizon-68 all-7 anatomy custom CSS retirement & Istio Ambient / Trino
     expect(contentCss).not.toContain('.layout-clean-flat [data-svadmin-content-page] table');
     expect(contentCss).not.toContain('.layout-clean-flat [data-svadmin-content-page] th');
 
-    const totalBytes =
-      Buffer.byteLength(actionsCss) +
-      Buffer.byteLength(inputsCss) +
-      Buffer.byteLength(pickersCss) +
-      Buffer.byteLength(shellCss) +
-      Buffer.byteLength(selectionCss) +
-      Buffer.byteLength(activityCss) +
-      Buffer.byteLength(contentCss);
-    expect(totalBytes).toBeLessThanOrEqual(124_100);
+    const compactBytes = (css: string) => Buffer.byteLength(css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ''), 'utf8');
+    expect(compactBytes(readFileSync(resolve(HERE, '../styles/base.css'), 'utf8'))).toBeLessThanOrEqual(32_000);
   });
 
   it('audits Istio Ambient waypoint AuthorizationPolicy specs with zero-eval prototype safety', () => {

@@ -10,9 +10,6 @@ const currentDir = dirname(fileURLToPath(import.meta.url));
 const modularStyleFiles = [
   'styles/tokens.css',
   'styles/base.css',
-  'styles/component-tokens.css',
-  'styles/anatomy.css',
-  'styles/aliases.css',
 ] as const;
 
 // src/tailwind.css is the single published CSS-first entry.
@@ -28,16 +25,15 @@ function readAppCss(): string {
 
 function readCleanFlatCss(): string {
   const baseCss = readFileSync(join(currentDir, 'styles', 'base.css'), 'utf8');
-  const anatomyCss = readResolvedCssFile(join(currentDir, 'styles', 'anatomy.css'));
   const startBase = baseCss.indexOf('.layout-clean-flat {');
   const endBase = baseCss.indexOf('.layout-clean-flat[data-theme="default"]', startBase);
   expect(startBase).toBeGreaterThanOrEqual(0);
   const baseSlice = baseCss.slice(startBase, endBase === -1 ? undefined : endBase);
 
-  const startAnatomy = anatomyCss.indexOf('.layout-clean-flat [data-svadmin-main]');
-  const endAnatomy = anatomyCss.indexOf('.svadmin-activity-feed {', startAnatomy);
+  const startAnatomy = baseCss.indexOf('.layout-clean-flat [data-svadmin-main]');
+  const endAnatomy = baseCss.indexOf('.svadmin-activity-feed {', startAnatomy);
   expect(startAnatomy).toBeGreaterThanOrEqual(0);
-  const anatomySlice = anatomyCss.slice(startAnatomy, endAnatomy === -1 ? undefined : endAnatomy);
+  const anatomySlice = baseCss.slice(startAnatomy, endAnatomy === -1 ? undefined : endAnatomy);
   return `${baseSlice}\n${anatomySlice}`;
 }
 
@@ -64,7 +60,7 @@ function readSidebar(): string {
 }
 
 function readAppShellCss(): string {
-  return readResolvedCssFile(join(currentDir, 'styles', 'anatomy.css'));
+  return readFileSync(join(currentDir, 'styles', 'base.css'), 'utf8');
 }
 
 describe('native component CSS', () => {
@@ -179,15 +175,17 @@ describe('native component CSS', () => {
 
   it('keeps the default controls aligned with the shared interaction reference', () => {
     const baseCss = readFileSync(join(currentDir, 'styles', 'base.css'), 'utf8');
-    const anatomyCss = readResolvedCssFile(join(currentDir, 'styles', 'anatomy.css'));
-    const baseRefStart = baseCss.indexOf('.layout-clean-flat[data-theme="default"] {');
-    const baseRefEnd = baseCss.indexOf(":root[data-svadmin-radius='compact']", baseRefStart);
-    const anatRefStart = anatomyCss.indexOf('.layout-clean-flat[data-theme="default"] [data-svadmin-metric-card]');
-    const anatRefEnd = anatomyCss.indexOf(
-      '[data-slot="tabs-list"][data-variant="line"] [data-slot="tabs-trigger"][data-state="active"]::after',
-      anatRefStart,
-    );
-    const defaultRefinement = `${baseCss.slice(baseRefStart, baseRefEnd === -1 ? undefined : baseRefEnd)}\n${anatomyCss.slice(anatRefStart, anatRefEnd === -1 ? undefined : anatRefEnd + 160)}`;
+    const matchedRules: string[] = [];
+    postcss.parse(baseCss).walkRules((rule) => {
+      if (
+        rule.selector.includes('.layout-clean-flat[data-theme="default"]') ||
+        rule.selector.includes('.svadmin-dropdown-item') ||
+        rule.selector.includes('[data-slot="tabs-list"][data-variant="line"]')
+      ) {
+        matchedRules.push(rule.toString());
+      }
+    });
+    const defaultRefinement = matchedRules.join('\n').replace(/\s+/gu, ' ');
 
     expect(defaultRefinement).toContain('--svadmin-shadow-control: 0 1px 3px rgb(0 0 0 / 0.08);');
     expect(defaultRefinement).toContain('--svadmin-shadow-control: 0 1px 3px rgb(0 0 0 / 0.24);');
@@ -197,12 +195,13 @@ describe('native component CSS', () => {
     expect(defaultRefinement).not.toContain('translateY(-0.125rem)');
     expect(defaultRefinement).not.toContain('scale(0.98)');
     expect(defaultRefinement).toContain(
-      'border-color: var(--svadmin-input-border-color, transparent);\n  background-color: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted)));\n  box-shadow: none;',
+      'border-color: var(--svadmin-input-border-color, transparent); background-color: var(--svadmin-input-bg, var(--svadmin-fill-2, var(--muted))); box-shadow: none;',
     );
     expect(defaultRefinement).toContain(
-      '[data-svadmin-table-head] [data-slot="table-head"] {\n  background: var(--muted);\n  font-weight: 500;',
+      '[data-svadmin-table-head] [data-slot="table-head"] { background: var(--muted); font-weight: 500;',
     );
-    expect(defaultRefinement).toContain('[data-slot="tabs-list"][data-variant="line"]');
+    const tabsListClasses = readFileSync(join(currentDir, 'component-token-classes.ts'), 'utf8');
+    expect(tabsListClasses).toContain('data-[variant=line]:border-b-[var(--svadmin-tabs-bar-border-color,var(--border))]');
     expect(defaultRefinement).toContain('min-height: 2.25rem;');
   });
 
@@ -244,15 +243,15 @@ describe('native component CSS', () => {
 
     expect(sidebar).toContain('class:svadmin-sidebar-expanded={!collapsed}');
     expect(sidebar).toContain('class:svadmin-sidebar-collapsed={collapsed}');
-    expect(css).toContain('.svadmin-sidebar-expanded {\n  --svadmin-sidebar-width: 252px;');
-    expect(css).toContain('.svadmin-sidebar-collapsed {\n  --svadmin-sidebar-width: 70px;');
-    expect(css).toContain('.svadmin-sidebar-content-expanded {\n    margin-inline-start: 252px;');
-    expect(css).toContain('.svadmin-sidebar-content-collapsed {\n    margin-inline-start: 70px;');
-    expect(css).toContain(
-      '[dir="rtl"] .svadmin-sidebar-content-expanded {\n    margin-inline-start: 252px;\n    margin-inline-end: 0;',
+    expect(css).toMatch(/\.svadmin-sidebar-expanded\s*\{\s*--svadmin-sidebar-width:\s*252px;/);
+    expect(css).toMatch(/\.svadmin-sidebar-collapsed\s*\{\s*--svadmin-sidebar-width:\s*70px;/);
+    expect(css).toMatch(/\.svadmin-sidebar-content-expanded\s*\{\s*margin-inline-start:\s*252px;/);
+    expect(css).toMatch(/\.svadmin-sidebar-content-collapsed\s*\{\s*margin-inline-start:\s*70px;/);
+    expect(css).toMatch(
+      /\[dir="rtl"\]\s+\.svadmin-sidebar-content-expanded\s*\{\s*margin-inline-start:\s*252px;\s*margin-inline-end:\s*0;/,
     );
-    expect(css).toContain(
-      '[dir="rtl"] .svadmin-sidebar-content-collapsed {\n    margin-inline-start: 70px;\n    margin-inline-end: 0;',
+    expect(css).toMatch(
+      /\[dir="rtl"\]\s+\.svadmin-sidebar-content-collapsed\s*\{\s*margin-inline-start:\s*70px;\s*margin-inline-end:\s*0;/,
     );
     expect(css).toMatch(/@media \(min-width: 768px\) \{[\s\S]*?\.svadmin-sidebar-content-expanded/);
     expect(css).not.toContain('class:w-[252px]');

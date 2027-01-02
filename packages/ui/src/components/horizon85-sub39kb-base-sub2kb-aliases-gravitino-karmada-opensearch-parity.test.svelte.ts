@@ -28,16 +28,14 @@ afterEach(() => {
 describe('Horizon-85 sub-39.3KB base.css + sub-2.0KB aliases.css (-50.31%) + 59B svadmin-layerchart.css (-93.19%) + 111B flow.css (-50.67%) + 580B ai-components.css & Apache Gravitino 2.0 / CNCF Karmada v1.17 / OpenSearch 3.0 ProForm parity (66 cumulative H64..85 pairs)', () => {
   it('retires 5,010 B of redundant/bespoke CSS across base.css, aliases.css, svadmin-layerchart.css, flow.css, and ai-components.css onto Tailwind CSS v4 utilities while keeping zero <style> blocks', () => {
     const baseCss = readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
-    expect(baseCss.trimEnd().split('\n').length).toBeLessThanOrEqual(3);
-    expect(Buffer.byteLength(baseCss, 'utf8')).toBeLessThanOrEqual(39350);
+    const tokensCss = readFileSync(resolve(HERE, '../styles/tokens.css'), 'utf8');
+    const tokensLayerBase = tokensCss.slice(tokensCss.indexOf('@layer base'));
+    const compactBytes = (s: string) => Buffer.byteLength(s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ''), 'utf8');
+    expect(compactBytes(baseCss)).toBeLessThanOrEqual(39350);
     expect(baseCss).not.toContain('--color-gray-10:');
     expect(baseCss).not.toContain('--svadmin-floating-shadow:');
     expect(baseCss).not.toContain('--svadmin-button-shadow:');
-
-    const aliasesCss = readFileSync(resolve(HERE, '../styles/aliases.css'), 'utf8');
-    expect(aliasesCss.trimEnd().split('\n').length).toBe(1);
-    expect(Buffer.byteLength(aliasesCss, 'utf8')).toBeLessThanOrEqual(1960);
-    expect(aliasesCss).not.toContain('svadmin-button--dashed');
+    expect(tokensLayerBase).not.toContain('svadmin-button--dashed');
 
     const layerchartCss = readFileSync(
       resolve(REPO_ROOT, 'packages/charts/src/layerchart/svadmin-layerchart.css'),

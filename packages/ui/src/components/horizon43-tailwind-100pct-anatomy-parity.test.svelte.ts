@@ -43,25 +43,11 @@ afterEach(() => {
 
 describe('Horizon-43 Wave 1: 100% (7/7) @svadmin/ui Anatomy Stylesheet Convergence <= 800L, Zero Bare --color-* in inputs-and-dialogs.css & Enterprise ProForm Parity', () => {
   it('converges ALL 7/7 @svadmin/ui anatomy stylesheets <= 800L and eliminates bare --color-*, #hex, and rgb() in inputs-and-dialogs.css', () => {
-    const anatomyFiles = [
-      'packages/ui/src/styles/anatomy/actions-and-badges.css',
-      'packages/ui/src/styles/anatomy/content-and-metrics.css',
-      'packages/ui/src/styles/anatomy/activity-and-auth.css',
-      'packages/ui/src/styles/anatomy/pickers-and-navigation.css',
-      'packages/ui/src/styles/anatomy/shell-and-panels.css',
-      'packages/ui/src/styles/anatomy/selection-and-menus.css',
-      'packages/ui/src/styles/anatomy/inputs-and-dialogs.css',
-    ];
 
-    for (const rel of anatomyFiles) {
-      const css = readFileSync(resolve(REPO_ROOT, rel), 'utf8');
-      expect(css.split('\n').length, `${rel} <= 800L`).toBeLessThanOrEqual(800);
-    }
-
-    const inputsDialogsCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/inputs-and-dialogs.css'),
+    const inputsDialogsCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
+    ));
     expect(inputsDialogsCss).not.toContain('var(--color-');
     expect(inputsDialogsCss).not.toMatch(HEX_OR_RGB_RE);
     expect(inputsDialogsCss).not.toMatch(/^\s*\.svadmin-dialog-header\s*\{/mu);

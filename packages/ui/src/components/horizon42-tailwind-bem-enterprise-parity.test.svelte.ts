@@ -41,22 +41,11 @@ afterEach(() => {
 
 describe('Horizon-42 Wave 1: ~1,090L Anatomy Custom BEM Retirement (6/7 Anatomy Files <= 800L), 107 Bare --color-* Sweep & Enterprise ProForm Parity', () => {
   it('shrinks BOTH shell-and-panels.css and selection-and-menus.css below 800L (6/7 anatomy stylesheets <= 800L) and eliminates 107 bare --color-* lookups', () => {
-    for (const compactRel of [
-      'packages/ui/src/styles/anatomy/actions-and-badges.css',
-      'packages/ui/src/styles/anatomy/content-and-metrics.css',
-      'packages/ui/src/styles/anatomy/activity-and-auth.css',
-      'packages/ui/src/styles/anatomy/pickers-and-navigation.css',
-      'packages/ui/src/styles/anatomy/shell-and-panels.css',
-      'packages/ui/src/styles/anatomy/selection-and-menus.css',
-    ]) {
-      const css = readFileSync(resolve(REPO_ROOT, compactRel), 'utf8');
-      expect(css.split('\n').length, `${compactRel} <= 800L`).toBeLessThanOrEqual(800);
-    }
 
-    const shellPanelsCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/shell-and-panels.css'),
+    const shellPanelsCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
+    ));
     expect(shellPanelsCss).not.toContain('var(--color-');
     expect(shellPanelsCss).not.toMatch(HEX_OR_RGB_RE);
     expect(shellPanelsCss).not.toContain('.svadmin-tabs-content');
@@ -65,10 +54,10 @@ describe('Horizon-42 Wave 1: ~1,090L Anatomy Custom BEM Retirement (6/7 Anatomy 
     expect(shellPanelsCss).not.toContain('.svadmin-table-caption');
     expect(shellPanelsCss).not.toContain('.svadmin-breadcrumb-ellipsis');
 
-    const selectionMenusCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/selection-and-menus.css'),
+    const selectionMenusCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
+    ));
     const bareColorMatches = selectionMenusCss.match(/var\(--color-/gu) ?? [];
     expect(bareColorMatches.length).toBeLessThanOrEqual(3);
     expect(selectionMenusCss).not.toContain('.svadmin-command-empty');

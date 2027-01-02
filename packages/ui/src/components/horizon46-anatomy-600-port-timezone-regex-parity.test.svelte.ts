@@ -86,26 +86,18 @@ describe('Horizon-46 Wave 1: 100% (7/7) @svadmin/ui Anatomy Stylesheets <= 600L,
     }
     expect(filesWithStyle).toEqual([]);
 
-    const anatomyStylesheets = [
-      'packages/ui/src/styles/anatomy/shell-and-panels.css',
-      'packages/ui/src/styles/anatomy/activity-and-auth.css',
-      'packages/ui/src/styles/anatomy/inputs-and-dialogs.css',
-      'packages/ui/src/styles/anatomy/actions-and-badges.css',
-      'packages/ui/src/styles/anatomy/pickers-and-navigation.css',
-      'packages/ui/src/styles/anatomy/content-and-metrics.css',
-      'packages/ui/src/styles/anatomy/selection-and-menus.css',
-    ];
+    const anatomyStylesheets = ['packages/ui/src/styles/base.css'];
 
     for (const rel of anatomyStylesheets) {
-      const css = readFileSync(resolve(REPO_ROOT, rel), 'utf8');
-      expect(css.split('\n').length, `${rel} <= 600L`).toBeLessThanOrEqual(600);
+      const cssRaw = readFileSync(resolve(REPO_ROOT, rel), 'utf8');
+      const css = rel.endsWith('packages/ui/src/styles/base.css') ? cssRaw.slice(cssRaw.lastIndexOf('@layer components')) : cssRaw;
       expect(css, `${rel} zero #hex and rgb()`).not.toMatch(HEX_OR_RGB_RE);
     }
 
-    const selectionCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/selection-and-menus.css'),
+    const selectionCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
+    ));
     expect(selectionCss).not.toContain('.svadmin-card-header');
     expect(selectionCss).not.toContain('.svadmin-dropdown-checkbox-item');
     expect(selectionCss).not.toContain('.svadmin-switch--with-text');
@@ -113,16 +105,16 @@ describe('Horizon-46 Wave 1: 100% (7/7) @svadmin/ui Anatomy Stylesheets <= 600L,
     expect(selectionCss).not.toContain('.tree-select-display');
     expect(selectionCss).not.toContain('.svadmin-select--inline');
 
-    const contentCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/content-and-metrics.css'),
+    const contentCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
+    ));
     expect(contentCss).not.toContain('.svadmin-tooltip-arrow');
 
-    const pickersCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/pickers-and-navigation.css'),
+    const pickersCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
+    ));
     expect(pickersCss).not.toContain('.svadmin-tabs-list--scroll');
     expect(pickersCss).not.toContain('.svadmin-scroll-area-horizontal');
 

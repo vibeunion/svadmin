@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const sourceDir = dirname(fileURLToPath(import.meta.url));
-const css = ['tailwind.css', 'styles/tokens.css', 'styles/component-tokens.css', 'styles/anatomy.css', 'styles/base.css', 'styles/aliases.css']
+const css = ['tailwind.css', 'styles/tokens.css', 'styles/base.css']
   .map((file) => readResolvedCssFile(join(sourceDir, file)))
   .join('\n');
 const readSource = (relativePath: string) => readFileSync(join(sourceDir, relativePath), 'utf8');

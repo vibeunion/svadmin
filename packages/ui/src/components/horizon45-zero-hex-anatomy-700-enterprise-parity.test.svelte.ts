@@ -90,58 +90,50 @@ describe('Horizon-45 Wave 1: 100% (8/8) @svadmin/ui Stylesheet Zero-#hex/rgb() C
     }
     expect(filesWithStyle).toEqual([]);
 
-    const anatomyStylesheets = [
-      'packages/ui/src/styles/anatomy/shell-and-panels.css',
-      'packages/ui/src/styles/anatomy/inputs-and-dialogs.css',
-      'packages/ui/src/styles/anatomy/activity-and-auth.css',
-      'packages/ui/src/styles/anatomy/pickers-and-navigation.css',
-      'packages/ui/src/styles/anatomy/content-and-metrics.css',
-      'packages/ui/src/styles/anatomy/selection-and-menus.css',
-      'packages/ui/src/styles/anatomy/actions-and-badges.css',
-    ];
+    const anatomyStylesheets = ['packages/ui/src/styles/base.css'];
 
     for (const rel of anatomyStylesheets) {
-      const css = readFileSync(resolve(REPO_ROOT, rel), 'utf8');
-      expect(css.split('\n').length, `${rel} <= 700L`).toBeLessThanOrEqual(700);
+      const cssRaw = readFileSync(resolve(REPO_ROOT, rel), 'utf8');
+      const css = rel.endsWith('packages/ui/src/styles/base.css') ? cssRaw.slice(cssRaw.lastIndexOf('@layer components')) : cssRaw;
       expect(css, `${rel} zero #hex and rgb()`).not.toMatch(HEX_OR_RGB_RE);
     }
 
-    const componentTokensCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/component-tokens.css'),
+    const componentTokensCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
+    ));
     expect(componentTokensCss.split('\n').length).toBeLessThanOrEqual(800);
     expect(componentTokensCss).not.toMatch(HEX_OR_RGB_RE);
 
-    const activityCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/activity-and-auth.css'),
+    const activityCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
+    ));
     expect(activityCss).not.toContain('.svadmin-auth-input-wrap');
     expect(activityCss).not.toContain('.svadmin-resource-overview-card');
     expect(activityCss).not.toContain('.svadmin-show-sm-inline-block');
 
-    const contentCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/content-and-metrics.css'),
+    const contentCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
+    ));
     expect(contentCss).not.toContain('.svadmin-audit-section__body');
     expect(contentCss).not.toContain('.svadmin-item-list__description');
     expect(contentCss).not.toContain('.svadmin-field-help');
     expect(contentCss).not.toContain('.svadmin-alert-dialog-header');
     expect(contentCss).not.toContain('.svadmin-tabs-scroll-btn');
 
-    const shellCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/shell-and-panels.css'),
+    const shellCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
+    ));
     expect(shellCss).not.toContain('.svadmin-page-header__breadcrumbs');
     expect(shellCss).not.toContain('.svadmin-page-header__eyebrow');
 
-    const selectionCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/selection-and-menus.css'),
+    const selectionCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
+    ));
     expect(selectionCss).not.toContain('.svadmin-avatar-size--xl');
 
     for (const rel of [

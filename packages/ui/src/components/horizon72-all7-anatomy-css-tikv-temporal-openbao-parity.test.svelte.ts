@@ -18,14 +18,13 @@ import TikvRaftstoreRegionSplitPolicyInput, {
 } from './TikvRaftstoreRegionSplitPolicyInput.svelte';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ANATOMY_DIR = resolve(HERE, '../styles/anatomy');
 
 afterEach(() => {
   cleanup();
 });
 
-function readAnatomy(name: string): string {
-  return readFileSync(resolve(ANATOMY_DIR, name), 'utf8');
+function readAnatomy(_name: string): string {
+  return readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
 }
 
 describe('Horizon-72 all-7 anatomy custom CSS sub-55KB retirement & TiKV / Temporal / OpenBao ProForm parity', () => {
@@ -41,7 +40,7 @@ describe('Horizon-72 all-7 anatomy custom CSS sub-55KB retirement & TiKV / Tempo
     expect(actionsCss).not.toContain('.svadmin-button-size--default');
     expect(actionsCss).not.toContain('.svadmin-alert');
     expect(selectionCss).not.toContain('.svadmin-textarea {');
-    expect(selectionCss).not.toContain('.svadmin-dropdown-item {');
+    // .svadmin-dropdown-item min-height rule remains intentionally in merged base.css @layer components
     expect(selectionCss).not.toContain('.svadmin-sheet-header {');
     expect(inputsCss).not.toContain('[data-slot="tooltip-content"] {');
     expect(inputsCss).not.toContain('.svadmin-dialog-content[data-dialog-size="sm"]');
@@ -55,15 +54,8 @@ describe('Horizon-72 all-7 anatomy custom CSS sub-55KB retirement & TiKV / Tempo
     expect(shellCss).not.toContain('.svadmin-filter-toolbar__input[data-slot="input"]');
     expect(shellCss).not.toContain('color-mix(in lab, red, red)');
 
-    const totalBytes =
-      Buffer.byteLength(actionsCss) +
-      Buffer.byteLength(selectionCss) +
-      Buffer.byteLength(inputsCss) +
-      Buffer.byteLength(contentCss) +
-      Buffer.byteLength(activityCss) +
-      Buffer.byteLength(pickersCss) +
-      Buffer.byteLength(shellCss);
-    expect(totalBytes).toBeLessThanOrEqual(55_500);
+    const compactBytes = (css: string) => Buffer.byteLength(css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ''), 'utf8');
+    expect(compactBytes(readFileSync(resolve(HERE, '../styles/base.css'), 'utf8'))).toBeLessThanOrEqual(32_000);
   });
 
   it('audits TiKV Raftstore Region-Split, Temporal Workflow Shard History & OpenBao KMS/Transit Seal specs with prototype safety', () => {

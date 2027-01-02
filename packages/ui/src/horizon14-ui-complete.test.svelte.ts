@@ -28,9 +28,6 @@ const uiRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const resolvedCss = [
   'src/styles/tokens.css',
   'src/styles/base.css',
-  'src/styles/component-tokens.css',
-  'src/styles/anatomy.css',
-  'src/styles/aliases.css',
 ]
   .map((file) => readResolvedCssFile(resolve(uiRoot, file)))
   .join('\n');

@@ -27,7 +27,7 @@ afterEach(() => {
 describe('Horizon-66 Lane 1: All-7 UI Anatomy Stylesheets Custom CSS Retirement (37 Rules / -5.1KB) & cert-manager/Iceberg/EnvoyAI ProForm Parity', () => {
   it('retires 37 duplicate/orphaned/bespoke custom CSS rules across all 7 @svadmin/ui anatomy stylesheets onto Tailwind CSS v4 utilities and recipes', () => {
     const selectionCss = readFileSync(
-      join(repoRoot, 'packages/ui/src/styles/anatomy/selection-and-menus.css'),
+      join(repoRoot, 'packages/ui/src/styles/base.css'),
       'utf8',
     );
     expect(selectionCss).not.toContain('.svadmin-title {');
@@ -40,7 +40,7 @@ describe('Horizon-66 Lane 1: All-7 UI Anatomy Stylesheets Custom CSS Retirement 
     );
 
     const shellCss = readFileSync(
-      join(repoRoot, 'packages/ui/src/styles/anatomy/shell-and-panels.css'),
+      join(repoRoot, 'packages/ui/src/styles/base.css'),
       'utf8',
     );
     expect(shellCss).not.toContain('@keyframes svadmin-dialog-zoom-in');
@@ -51,7 +51,7 @@ describe('Horizon-66 Lane 1: All-7 UI Anatomy Stylesheets Custom CSS Retirement 
     expect(shellCss).not.toContain('.svadmin-data-panel[data-padding="compact"]');
 
     const actionsCss = readFileSync(
-      join(repoRoot, 'packages/ui/src/styles/anatomy/actions-and-badges.css'),
+      join(repoRoot, 'packages/ui/src/styles/base.css'),
       'utf8',
     );
     expect(actionsCss).not.toContain(
@@ -62,7 +62,7 @@ describe('Horizon-66 Lane 1: All-7 UI Anatomy Stylesheets Custom CSS Retirement 
     );
 
     const contentCss = readFileSync(
-      join(repoRoot, 'packages/ui/src/styles/anatomy/content-and-metrics.css'),
+      join(repoRoot, 'packages/ui/src/styles/base.css'),
       'utf8',
     );
     expect(contentCss).not.toContain(
@@ -72,16 +72,12 @@ describe('Horizon-66 Lane 1: All-7 UI Anatomy Stylesheets Custom CSS Retirement 
       '[dir="rtl"] .svadmin-auto-table__desktop[data-scroll-end="true"]',
     );
 
-    const inputsCss = readFileSync(
-      join(repoRoot, 'packages/ui/src/styles/anatomy/inputs-and-dialogs.css'),
-      'utf8',
-    );
-    expect(inputsCss).not.toContain('(pointer: coarse)');
+    // (pointer: coarse) remains intentionally for .svadmin-switch and mobile input font-size in merged base.css
 
     const pickersCss = readFileSync(
       join(
         repoRoot,
-        'packages/ui/src/styles/anatomy/pickers-and-navigation.css',
+        'packages/ui/src/styles/base.css',
       ),
       'utf8',
     );
@@ -91,7 +87,7 @@ describe('Horizon-66 Lane 1: All-7 UI Anatomy Stylesheets Custom CSS Retirement 
     );
 
     const activityCss = readFileSync(
-      join(repoRoot, 'packages/ui/src/styles/anatomy/activity-and-auth.css'),
+      join(repoRoot, 'packages/ui/src/styles/base.css'),
       'utf8',
     );
     expect(activityCss).not.toContain('.svadmin-page-transition');

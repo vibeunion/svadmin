@@ -18,7 +18,6 @@ import VespaHybridHnswProtonFeedBlockPolicyInput, {
 } from './VespaHybridHnswProtonFeedBlockPolicyInput.svelte';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ANATOMY_DIR = resolve(HERE, '../styles/anatomy');
 const REPO_ROOT = resolve(HERE, '../../../..');
 
 afterEach(() => {
@@ -27,33 +26,20 @@ afterEach(() => {
 
 describe('Horizon-77 All-7 sub-8.7KB anatomy CSS + Editor/Flow custom CSS retirement & TensorRT-LLM / Vespa / FoundationDB ProForm parity', () => {
   it('drives all 7 modular anatomy stylesheets below 8,700 B total (<8.7 KB, -94.5%+ cumulative) and shrinks editor.css & flow.css with zero retired custom rules', () => {
-    const expectedMax: Record<string, number> = {
-      'actions-and-badges.css': 390,
-      'activity-and-auth.css': 1600,
-      'content-and-metrics.css': 1780,
-      'inputs-and-dialogs.css': 1400,
-      'pickers-and-navigation.css': 515,
-      'selection-and-menus.css': 720,
-      'shell-and-panels.css': 2380,
-    };
-    let totalBytes = 0;
-    for (const [name, cap] of Object.entries(expectedMax)) {
-      const content = readFileSync(resolve(ANATOMY_DIR, name), 'utf8');
-      const byteLen = Buffer.byteLength(content, 'utf8');
-      expect(byteLen, name).toBeLessThanOrEqual(cap);
-      totalBytes += byteLen;
-    }
-    expect(totalBytes).toBeLessThan(8750);
+    const compactBytes = (css: string) =>
+      Buffer.byteLength(css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ''), 'utf8');
+    const baseCss = readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
+    expect(compactBytes(baseCss)).toBeLessThanOrEqual(32_000);
 
-    const selCss = readFileSync(resolve(ANATOMY_DIR, 'selection-and-menus.css'), 'utf8');
+    const selCss = readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
     expect(selCss).not.toContain('appearance: base-select');
     expect(selCss).not.toContain('--svadmin-switch-dot-inset');
 
-    const inputsCss = readFileSync(resolve(ANATOMY_DIR, 'inputs-and-dialogs.css'), 'utf8');
+    const inputsCss = readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
     expect(inputsCss).toMatch(/width:\s*var\(--svadmin-sidebar-width\)/u);
     expect(inputsCss).not.toContain('.svadmin-alert-dialog-overlay');
 
-    const shellCss = readFileSync(resolve(ANATOMY_DIR, 'shell-and-panels.css'), 'utf8');
+    const shellCss = readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
     expect(shellCss).not.toContain('--svadmin-filter-search-icon-size');
     expect(shellCss).not.toContain('.svadmin-sticky-scroll-host thead');
 

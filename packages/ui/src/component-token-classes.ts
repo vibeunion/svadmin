@@ -110,6 +110,8 @@ export const svadminComponentTokenClasses = {
     'bg-[var(--svadmin-tour-bg,var(--popover))] rounded-[var(--svadmin-tour-radius,var(--radius-md))]',
   tourMask:
     'bg-[var(--svadmin-tour-mask-color,var(--svadmin-mask,color-mix(in_oklab,CanvasText_45%,transparent)))]',
+  tabsLineList:
+    'data-[variant=line]:relative data-[variant=line]:h-[var(--svadmin-tabs-item-height,var(--svadmin-row-h,2.5rem))] data-[variant=line]:min-h-[var(--svadmin-tabs-item-height,2.5rem)] data-[variant=line]:border-b-[var(--svadmin-tabs-bar-border-color,var(--border))]',
   watermarkOverlay:
     'text-[var(--svadmin-watermark-font-color,color-mix(in_oklab,CanvasText_16%,transparent))] text-[length:var(--svadmin-watermark-font-size,14px)]',
 } as const;

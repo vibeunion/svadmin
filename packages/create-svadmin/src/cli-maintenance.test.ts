@@ -24,6 +24,7 @@ function runCli(args: string[]) {
 
 function packedTarballFilename(packOutput: string): string {
   const parsedOutput: unknown = JSON.parse(packOutput);
+  // npm <=11 returns an array; npm >=12 returns a map keyed by package name
   const entries: readonly unknown[] = Array.isArray(parsedOutput)
     ? parsedOutput
     : typeof parsedOutput === 'object' && parsedOutput !== null

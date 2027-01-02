@@ -10,5 +10,49 @@
       "packages/ui/src/components/FieldRenderer.svelte",
       "packages/ui/src/components/fields/ArrayField.svelte"
     ]
+  ],
+  "maxHandAuthoredCssLineLength": 240,
+  "handAuthoredCssPaths": [
+    "packages/ui/src/tailwind.css",
+    "packages/ui/src/styles/tokens.css",
+    "packages/ui/src/styles/base.css"
+  ],
+  "forbiddenLegacyUiStylePaths": [
+    "packages/ui/src/styles/anatomy.css",
+    "packages/ui/src/styles/aliases.css",
+    "packages/ui/src/styles/component-tokens.css",
+    "packages/ui/src/styles/anatomy"
+  ],
+  "surfaceAreaCeilings": [
+    {
+      "directory": "packages/ui/src/components/pro-form",
+      "pattern": "\\.svelte$",
+      "maxCount": 207,
+      "remediation": "Domain-specific policy forms must be declared via JSON Schema / AutoForm data instead of adding hardcoded ProForm* components to @svadmin/ui."
+    },
+    {
+      "directory": "packages/ui/src",
+      "pattern": "^horizon-v\\d+-parity-exports\\.ts$",
+      "maxCount": 16,
+      "remediation": "Do not add new horizon-v*-parity-exports.ts barrels to @svadmin/ui; keep core exports frozen and extensible via schema or host adapters."
+    },
+    {
+      "directory": "packages/ai-elements/src",
+      "pattern": "^horizon-v\\d+-governance-exports\\.ts$",
+      "maxCount": 2,
+      "remediation": "Do not add new horizon-v*-governance-exports.ts barrels to @svadmin/ai-elements; compose domain policies from existing primitives."
+    },
+    {
+      "directory": "packages/ai-elements/src/components",
+      "pattern": "^AiMcp.*GuardCard\\.svelte$",
+      "maxCount": 28,
+      "remediation": "Do not add new single-purpose AiMcp*GuardCard components to @svadmin/ai-elements; parameterize policy checks via existing guard primitives."
+    },
+    {
+      "directory": "packages/surface/src",
+      "pattern": "^openui-.*-stdlib\\.ts$",
+      "maxCount": 73,
+      "remediation": "Inject domain-specific OpenUI stdlib functions from the host application instead of expanding @svadmin/surface built-ins."
+    }
   ]
 }

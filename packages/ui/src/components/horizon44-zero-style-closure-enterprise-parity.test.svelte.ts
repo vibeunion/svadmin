@@ -85,44 +85,28 @@ describe('Horizon-44 Wave 1: 100% Monorepo Non-Lite Production Zero-<style> Clos
     expect(auditedCount).toBeGreaterThan(700);
     expect(filesWithStyle).toEqual([]);
 
-    const uiStylesheets = [
-      'packages/ui/src/styles/component-tokens.css',
-      'packages/ui/src/styles/anatomy/actions-and-badges.css',
-      'packages/ui/src/styles/anatomy/content-and-metrics.css',
-      'packages/ui/src/styles/anatomy/activity-and-auth.css',
-      'packages/ui/src/styles/anatomy/pickers-and-navigation.css',
-      'packages/ui/src/styles/anatomy/shell-and-panels.css',
-      'packages/ui/src/styles/anatomy/selection-and-menus.css',
-      'packages/ui/src/styles/anatomy/inputs-and-dialogs.css',
-    ];
-
-    for (const rel of uiStylesheets) {
-      const css = readFileSync(resolve(REPO_ROOT, rel), 'utf8');
-      expect(css.split('\n').length, `${rel} <= 800L`).toBeLessThanOrEqual(800);
-    }
-
-    const pickersCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/pickers-and-navigation.css'),
+    const pickersCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
+    ));
     expect(pickersCss).not.toContain('var(--color-');
     expect(pickersCss).not.toMatch(HEX_OR_RGB_RE);
     expect(pickersCss).not.toContain('.svadmin-color-picker__saturation');
     expect(pickersCss).not.toContain('.svadmin-file-upload__dropzone');
     expect(pickersCss).not.toContain('.svadmin-space-compact');
 
-    const actionsCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/actions-and-badges.css'),
+    const actionsCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
+    ));
     expect(actionsCss).not.toContain('var(--color-');
     expect(actionsCss).not.toMatch(HEX_OR_RGB_RE);
     expect(actionsCss).not.toContain('.svadmin-button-group');
 
-    const selectionCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/selection-and-menus.css'),
+    const selectionCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
+    ));
     expect(selectionCss).not.toContain('@supports (appearance: base-select)');
     const nativeSelectSrc = readFileSync(resolve(REPO_ROOT, 'packages/ui/src/components/NativeCustomizableSelect.svelte'), 'utf8');
     expect(nativeSelectSrc).toContain('supports-[appearance:base-select]:[appearance:base-select]');

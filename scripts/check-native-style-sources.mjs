@@ -17,7 +17,7 @@ const tailwindCssFirstTargets = {
   ui: {
     sourceDir: 'packages/ui/src',
     entryCss: 'packages/ui/src/tailwind.css',
-    expectedImports: ['./styles/anatomy.css'],
+    expectedImports: ['./styles/tokens.css', './styles/base.css'],
   },
   'ui-enterprise-tailwind': {
     sourceDir: 'packages/ui-enterprise/src',

@@ -1,7 +1,7 @@
 /**
  * CSP-Safe, Reduced-Motion-Aware Click Wave Feedback Action (`@svadmin/ui` — Horizon-12 `h12-9`).
  *
- * Uses static CSS keyframes (`[data-svadmin-wave="active"]` in `component-tokens.css`)
+ * Uses static CSS keyframes (`--animate-sv-wave-pulse` in `tailwind.css`)
  * rather than runtime `<style>` injection so strict Content-Security-Policy headers never block,
  * and skips immediately when `prefers-reduced-motion: reduce` or `motion={false}` is active.
  */

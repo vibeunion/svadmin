@@ -212,13 +212,99 @@ function checkRuntimeCycles(files: readonly string[]): void {
   }
 }
 
-checkFeatureRoots();
-const files = policy.sourceRoots.flatMap(sourceRoot => walk(resolve(root, sourceRoot)));
-for (const file of files) {
-  checkSize(file);
-  checkFeatureImports(file);
-  checkFeaturePublicImports(file);
+export interface SurfaceAreaCeiling {
+  readonly directory: string;
+  readonly pattern: string;
+  readonly maxCount: number;
+  readonly remediation: string;
 }
-checkRuntimeCycles(files);
-if (failures.length > 0) throw new Error(`Architecture boundary check failed:\n${failures.join('\n')}`);
-console.info(`Architecture boundaries passed for ${files.length} source files (0 unexpected runtime cycles).`);
+
+export interface ArchitecturePolicyExtensions {
+  readonly maxHandAuthoredCssLineLength: number;
+  readonly handAuthoredCssPaths: readonly string[];
+  readonly forbiddenLegacyUiStylePaths: readonly string[];
+  readonly surfaceAreaCeilings: readonly SurfaceAreaCeiling[];
+}
+
+export function checkForbiddenLegacyPaths(
+  repoRoot: string,
+  forbiddenPaths: readonly string[],
+): string[] {
+  const issues: string[] = [];
+  for (const relPath of forbiddenPaths) {
+    const absPath = resolve(repoRoot, relPath);
+    if (existsSync(absPath)) {
+      issues.push(
+        `${relPath}: retired legacy UI stylesheet path must remain removed.\n  Fix: Consolidate tokens in packages/ui/src/styles/tokens.css, layered rules in packages/ui/src/styles/base.css, and @theme mappings in packages/ui/src/tailwind.css.`,
+      );
+    }
+  }
+  return issues;
+}
+
+export function checkHandAuthoredCssLineLengths(
+  repoRoot: string,
+  cssPaths: readonly string[],
+  maxLineLength: number,
+): string[] {
+  const issues: string[] = [];
+  for (const relPath of cssPaths) {
+    const absPath = resolve(repoRoot, relPath);
+    if (!existsSync(absPath)) continue;
+    const lines = readFileSync(absPath, 'utf8').split(/\r?\n/u);
+    for (let index = 0; index < lines.length; index += 1) {
+      const line = lines[index] ?? '';
+      if (line.length > maxLineLength) {
+        issues.push(
+          `${relPath}:${index + 1}: line length ${line.length} exceeds readable CSS limit ${maxLineLength}.\n  Fix: Format hand-authored CSS as multi-line indented rules instead of minifying into single lines.`,
+        );
+        break;
+      }
+    }
+  }
+  return issues;
+}
+
+export function checkSurfaceAreaCeilings(
+  repoRoot: string,
+  ceilings: readonly SurfaceAreaCeiling[],
+): string[] {
+  const issues: string[] = [];
+  for (const ceiling of ceilings) {
+    const absDir = resolve(repoRoot, ceiling.directory);
+    if (!existsSync(absDir)) continue;
+    const matcher = new RegExp(ceiling.pattern, 'u');
+    const count = readdirSync(absDir).filter(name => matcher.test(name)).length;
+    if (count > ceiling.maxCount) {
+      issues.push(
+        `${ceiling.directory} (/${ceiling.pattern}/): ${count} files exceeds frozen ceiling ${ceiling.maxCount}.\n  Fix: ${ceiling.remediation}`,
+      );
+    }
+  }
+  return issues;
+}
+
+if (import.meta.main) {
+  checkFeatureRoots();
+  const files = policy.sourceRoots.flatMap(sourceRoot => walk(resolve(root, sourceRoot)));
+  for (const file of files) {
+    checkSize(file);
+    checkFeatureImports(file);
+    checkFeaturePublicImports(file);
+  }
+  checkRuntimeCycles(files);
+  const extendedPolicy = policy as typeof policy & ArchitecturePolicyExtensions;
+  failures.push(
+    ...checkForbiddenLegacyPaths(root, extendedPolicy.forbiddenLegacyUiStylePaths),
+    ...checkHandAuthoredCssLineLengths(
+      root,
+      extendedPolicy.handAuthoredCssPaths,
+      extendedPolicy.maxHandAuthoredCssLineLength,
+    ),
+    ...checkSurfaceAreaCeilings(root, extendedPolicy.surfaceAreaCeilings),
+  );
+  if (failures.length > 0) throw new Error(`Architecture boundary check failed:\n${failures.join('\n')}`);
+  console.info(
+    `Architecture boundaries passed for ${files.length} source files (0 unexpected runtime cycles, CSS readability & surface ceilings intact).`,
+  );
+}

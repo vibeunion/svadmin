@@ -4,7 +4,7 @@
  *
  * Each entry maps a camelCase component token key (for example `headerBg` on
  * `Table`) to the real CSS custom property (`--svadmin-table-header-bg`) read
- * by `styles/component-tokens.css` and `styles/anatomy.css`.
+ * by `component-token-classes.ts`, `recipes.ts`, and `styles/base.css`.
  */
 
 export interface ComponentTokenSpec {

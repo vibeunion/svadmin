@@ -9,9 +9,6 @@ const currentDir = dirname(fileURLToPath(import.meta.url));
 const css = [
   'styles/tokens.css',
   'styles/base.css',
-  'styles/component-tokens.css',
-  'styles/anatomy.css',
-  'styles/aliases.css',
 ]
   .map((file) => readResolvedCssFile(resolve(currentDir, file)))
   .join('\n');

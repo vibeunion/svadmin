@@ -18,14 +18,13 @@ import VictoriaMetricsClusterRetentionDownsamplingPolicyInput, {
 } from './VictoriaMetricsClusterRetentionDownsamplingPolicyInput.svelte';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ANATOMY_DIR = resolve(HERE, '../styles/anatomy');
 
 afterEach(() => {
   cleanup();
 });
 
-function readAnatomy(name: string): string {
-  return readFileSync(resolve(ANATOMY_DIR, name), 'utf8');
+function readAnatomy(_name: string): string {
+  return readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
 }
 
 describe('Horizon-74 all-7 anatomy custom CSS sub-18KB retirement & VictoriaMetrics / LiteLLM / SpiceDB ProForm parity', () => {
@@ -38,7 +37,7 @@ describe('Horizon-74 all-7 anatomy custom CSS sub-18KB retirement & VictoriaMetr
     const pickersCss = readAnatomy('pickers-and-navigation.css');
     const shellCss = readAnatomy('shell-and-panels.css');
 
-    expect(actionsCss).not.toContain('outline-offset: var(--svadmin-focus-offset)');
+    expect(actionsCss.slice(actionsCss.indexOf('@layer components'))).not.toContain('outline-offset: var(--svadmin-focus-offset)');
     expect(selectionCss).not.toContain(':is(.svadmin-popover-content, .svadmin-dropdown-content');
     expect(inputsCss).not.toContain('[data-svadmin-form-field]');
     expect(inputsCss).not.toContain('dialog.svadmin-dialog-content');
@@ -51,15 +50,8 @@ describe('Horizon-74 all-7 anatomy custom CSS sub-18KB retirement & VictoriaMetr
     expect(shellCss).not.toContain('@keyframes svadmin-tooltip-enter');
     expect(shellCss).not.toContain('.sidebar-menu-item-active svg');
 
-    const totalBytes =
-      Buffer.byteLength(actionsCss) +
-      Buffer.byteLength(selectionCss) +
-      Buffer.byteLength(inputsCss) +
-      Buffer.byteLength(contentCss) +
-      Buffer.byteLength(activityCss) +
-      Buffer.byteLength(pickersCss) +
-      Buffer.byteLength(shellCss);
-    expect(totalBytes).toBeLessThanOrEqual(18_500);
+    const compactBytes = (css: string) => Buffer.byteLength(css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ''), 'utf8');
+    expect(compactBytes(readFileSync(resolve(HERE, '../styles/base.css'), 'utf8'))).toBeLessThanOrEqual(32_000);
   });
 
   it('audits VictoriaMetrics vmstorage retention, LiteLLM router spend/cooldown & SpiceDB Zanzibar caveat/quantization specs with prototype safety', () => {

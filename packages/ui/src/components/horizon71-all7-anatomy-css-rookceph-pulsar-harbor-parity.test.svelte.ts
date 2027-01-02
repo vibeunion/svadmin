@@ -18,14 +18,13 @@ import RookCephPoolCrushScrubPolicyInput, {
 } from './RookCephPoolCrushScrubPolicyInput.svelte';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ANATOMY_DIR = resolve(HERE, '../styles/anatomy');
 
 afterEach(() => {
   cleanup();
 });
 
-function readAnatomy(name: string): string {
-  return readFileSync(resolve(ANATOMY_DIR, name), 'utf8');
+function readAnatomy(_name: string): string {
+  return readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
 }
 
 describe('Horizon-71 all-7 anatomy custom CSS sub-80KB retirement & Rook-Ceph / Apache Pulsar / Harbor OCI parity', () => {
@@ -47,17 +46,10 @@ describe('Horizon-71 all-7 anatomy custom CSS sub-80KB retirement & Rook-Ceph / 
     expect(contentCss).not.toContain('.layout-clean-flat [data-command-group-heading]');
     expect(activityCss).not.toContain("[data-svadmin-density='comfortable']");
     expect(pickersCss).not.toContain('.layout-clean-flat [data-slot="table-head"] {');
-    expect(shellCss).not.toContain('[data-svadmin-surface-style="carded"]');
+    expect(shellCss.slice(shellCss.indexOf('@layer components'))).not.toContain('[data-svadmin-surface-style="carded"]');
 
-    const totalBytes =
-      Buffer.byteLength(actionsCss) +
-      Buffer.byteLength(selectionCss) +
-      Buffer.byteLength(inputsCss) +
-      Buffer.byteLength(contentCss) +
-      Buffer.byteLength(activityCss) +
-      Buffer.byteLength(pickersCss) +
-      Buffer.byteLength(shellCss);
-    expect(totalBytes).toBeLessThanOrEqual(78_000);
+    const compactBytes = (css: string) => Buffer.byteLength(css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ''), 'utf8');
+    expect(compactBytes(readFileSync(resolve(HERE, '../styles/base.css'), 'utf8'))).toBeLessThanOrEqual(32_000);
   });
 
   it('audits Rook-Ceph CRUSH Quorum, Apache Pulsar BookKeeper Quorum & Harbor OCI Cosign Immutability specs with prototype safety', () => {

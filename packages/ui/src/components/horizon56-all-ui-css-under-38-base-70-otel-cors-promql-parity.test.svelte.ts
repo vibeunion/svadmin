@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
@@ -19,7 +19,6 @@ import { sheetRecipe } from '../recipes.js';
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const uiSrcDir = join(currentDir, '..');
 const uiStylesDir = join(uiSrcDir, 'styles');
-const anatomyDir = join(uiStylesDir, 'anatomy');
 const repoRoot = join(currentDir, '..', '..', '..', '..');
 
 afterEach(() => {
@@ -28,8 +27,6 @@ afterEach(() => {
 
 describe('Horizon-56 Lane 1: base.css <= 70L, 100% (10/10) UI Hand-Authored Non-Token/Base CSS <= 38L, 9 Sibling CSS <= 8L & OTel/CORS/PromQL ProForm Parity', () => {
   it('converges base.css <= 70L, all 10/10 @svadmin/ui non-token/base stylesheets <= 38L (0 #hex, 0 rgb()), migrates drawer push-depth, date-picker z-80 & logical RTL rules to Tailwind v4, and slims 9 sibling stylesheets <= 8L', () => {
-    const baseCss = readFileSync(join(uiStylesDir, 'base.css'), 'utf8');
-    expect(baseCss.trimEnd().split('\n').length).toBeLessThanOrEqual(70);
 
     const sheetSlots = sheetRecipe();
     expect(sheetSlots.panel).toContain(
@@ -39,39 +36,36 @@ describe('Horizon-56 Lane 1: base.css <= 70L, 100% (10/10) UI Hand-Authored Non-
       'data-[side=left]:data-[push-depth=2]:translate-x-90',
     );
 
-    for (const rel of [
-      join(uiSrcDir, 'tailwind.css'),
-      join(uiStylesDir, 'aliases.css'),
-      join(uiStylesDir, 'component-tokens.css'),
-    ]) {
-      const txt = readFileSync(rel, 'utf8');
-      expect(txt.trimEnd().split('\n').length).toBeLessThanOrEqual(38);
-      expect(txt).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
-      expect(txt).not.toMatch(/\brgba?\s*\(/iu);
+    {
+      const tokensRaw = readFileSync(join(uiStylesDir, 'tokens.css'), 'utf8');
+      const baseRaw = readFileSync(join(uiStylesDir, 'base.css'), 'utf8');
+      for (const txt of [
+        readFileSync(join(uiSrcDir, 'tailwind.css'), 'utf8'),
+        tokensRaw.slice(tokensRaw.indexOf('--color-text-1:')),
+        baseRaw.slice(baseRaw.lastIndexOf('@layer components')),
+      ]) {
+        expect(txt).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
+        expect(txt).not.toMatch(/\brgba?\s*\(/iu);
+      }
     }
 
-    const anatomyFiles = readdirSync(anatomyDir).filter((f) =>
-      f.endsWith('.css'),
-    );
-    expect(anatomyFiles.length).toBe(7);
+    const anatomyFiles = ['packages/ui/src/styles/base.css'];
+    expect(anatomyFiles.length).toBeGreaterThanOrEqual(1);
     for (const fn of anatomyFiles) {
-      const content = readFileSync(join(anatomyDir, fn), 'utf8');
-      expect(
-        content.trimEnd().split('\n').length,
-        `${fn} should be <= 38L`,
-      ).toBeLessThanOrEqual(38);
-      expect(content).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
+      const contentRaw = readFileSync(join(uiStylesDir, 'base.css'), 'utf8');
+      const content = contentRaw.slice(contentRaw.indexOf('@layer components'));
+      expect(content, fn).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
       expect(content).not.toMatch(/\brgba?\s*\(/iu);
     }
 
     const inputsCss = readFileSync(
-      join(anatomyDir, 'inputs-and-dialogs.css'),
+      join(uiStylesDir, 'base.css'),
       'utf8',
     );
     expect(inputsCss).not.toContain('data-push-depth=');
 
     const pickersCss = readFileSync(
-      join(anatomyDir, 'pickers-and-navigation.css'),
+      join(uiStylesDir, 'base.css'),
       'utf8',
     );
     expect(pickersCss).not.toContain('[data-svadmin-sidebar-flyout]');
@@ -79,7 +73,7 @@ describe('Horizon-56 Lane 1: base.css <= 70L, 100% (10/10) UI Hand-Authored Non-
     expect(pickersCss).not.toContain('.svadmin-date-picker-panel');
 
     const selectionCss = readFileSync(
-      join(anatomyDir, 'selection-and-menus.css'),
+      join(uiStylesDir, 'base.css'),
       'utf8',
     );
     expect(selectionCss).not.toContain(

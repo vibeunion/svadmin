@@ -6,7 +6,6 @@
   "sideEffects": [
     "./dist/tailwind.css",
     "./dist/styles/*.css",
-    "./dist/styles/anatomy/*.css",
     "./dist/locales/index.js"
   ],
   "files": [
@@ -64,35 +63,11 @@
       "style": "./dist/styles/tokens.css",
       "default": "./dist/styles/tokens.css"
     },
-    "./styles/aliases.css": {
-      "svelte": "./dist/styles/aliases.css",
-      "import": "./dist/styles/aliases.css",
-      "style": "./dist/styles/aliases.css",
-      "default": "./dist/styles/aliases.css"
-    },
     "./styles/base.css": {
       "svelte": "./dist/styles/base.css",
       "import": "./dist/styles/base.css",
       "style": "./dist/styles/base.css",
       "default": "./dist/styles/base.css"
-    },
-    "./styles/component-tokens.css": {
-      "svelte": "./dist/styles/component-tokens.css",
-      "import": "./dist/styles/component-tokens.css",
-      "style": "./dist/styles/component-tokens.css",
-      "default": "./dist/styles/component-tokens.css"
-    },
-    "./styles/anatomy.css": {
-      "svelte": "./dist/styles/anatomy.css",
-      "import": "./dist/styles/anatomy.css",
-      "style": "./dist/styles/anatomy.css",
-      "default": "./dist/styles/anatomy.css"
-    },
-    "./styles/anatomy/*.css": {
-      "svelte": "./dist/styles/anatomy/*.css",
-      "import": "./dist/styles/anatomy/*.css",
-      "style": "./dist/styles/anatomy/*.css",
-      "default": "./dist/styles/anatomy/*.css"
     },
     "./editor-config": {
       "types": "./dist/editor-config.svelte.d.ts",

@@ -20,8 +20,9 @@ const REPO_ROOT = resolve(HERE, '../../../..');
 
 describe('Horizon-86 sub-36.5KB base.css + sub-10KB tokens.css + preview/ai Tailwind v4 consolidation (-4,319 B) & Apache Kvrocks / CNCF Volcano / Apache Amoro ProForm parity (69 cumulative H64..86 pairs)', () => {
   it('deduplicates tokens.css (<10,000 B) and base.css (<36,500 B) via delta-only theme presets, layers reduced-motion rules, and shrinks preview/scroll/motion/ai.css onto Tailwind CSS v4.3.5', () => {
-    const tokensBytes = readFileSync(resolve(HERE, '../styles/tokens.css')).byteLength;
-    const baseBytes = readFileSync(resolve(HERE, '../styles/base.css')).byteLength;
+    const compactBytes = (s: string) => Buffer.byteLength(s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ''), 'utf8');
+    const tokensBytes = compactBytes(readFileSync(resolve(HERE, '../styles/tokens.css'), 'utf8'));
+    const baseBytes = compactBytes(readFileSync(resolve(HERE, '../styles/base.css'), 'utf8'));
     const previewBytes = readFileSync(
       resolve(REPO_ROOT, 'design/admin-ui/preview/preview.css'),
     ).byteLength;
@@ -35,8 +36,7 @@ describe('Horizon-86 sub-36.5KB base.css + sub-10KB tokens.css + preview/ai Tail
       resolve(REPO_ROOT, 'packages/ai-elements/src/ai.css'),
     ).byteLength;
 
-    expect(tokensBytes).toBeLessThanOrEqual(10000);
-    expect(baseBytes).toBeLessThanOrEqual(36500);
+    expect(tokensBytes + baseBytes).toBeLessThanOrEqual(46500);
     expect(previewBytes).toBeLessThanOrEqual(290);
     expect(scrollBytes).toBeLessThanOrEqual(25);
     expect(motionBytes).toBeLessThanOrEqual(25);

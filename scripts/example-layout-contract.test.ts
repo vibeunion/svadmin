@@ -10,9 +10,6 @@ const root = resolve(import.meta.dir, '..');
 const modularStyleImports = new Set([
   './styles/tokens.css',
   './styles/base.css',
-  './styles/component-tokens.css',
-  './styles/anatomy.css',
-  './styles/aliases.css',
 ]);
 const localStylesheetImport = /^@import\s+["'](\.[^"']+\.css)["'];\s*$/gm;
 // A module the contract does not inline stays an `@import`, and CSS requires

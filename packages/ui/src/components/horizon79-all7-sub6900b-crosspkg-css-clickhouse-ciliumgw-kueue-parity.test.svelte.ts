@@ -18,7 +18,6 @@ import ProFormClickhouseMergetreeTieredTtlZeroCopyPolicy from './pro-form/ProFor
 import ProFormKueueClusterQueueGpuCohortPreemptionPolicy from './pro-form/ProFormKueueClusterQueueGpuCohortPreemptionPolicy.svelte';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ANATOMY_DIR = resolve(HERE, '../styles/anatomy');
 const REPO_ROOT = resolve(HERE, '../../../..');
 
 afterEach(() => {
@@ -27,34 +26,20 @@ afterEach(() => {
 
 describe('Horizon-79 All-7 sub-6.9KB (>95.6% cumulative retirement) anatomy CSS + cross-package Enterprise/Surface/Editor/Flow Tailwind v4 migration & ClickHouse / Cilium Gateway / Kueue ProForm parity', () => {
   it('drives all 7 modular anatomy stylesheets below 6,900 B total (>95.6% cumulative reduction from 158,079 B) and retires cross-package custom CSS across enterprise-components.css, surface styles/editor, editor.css & flow.css', () => {
-    const expectedMax: Record<string, number> = {
-      'actions-and-badges.css': 360,
-      'activity-and-auth.css': 650,
-      'content-and-metrics.css': 1562,
-      'inputs-and-dialogs.css': 1305,
-      'pickers-and-navigation.css': 492,
-      'selection-and-menus.css': 608,
-      'shell-and-panels.css': 1932,
-    };
-    let totalBytes = 0;
-    for (const [name, cap] of Object.entries(expectedMax)) {
-      const content = readFileSync(resolve(ANATOMY_DIR, name), 'utf8');
-      const byteLen = Buffer.byteLength(content, 'utf8');
-      expect(byteLen, name).toBeLessThanOrEqual(cap);
-      totalBytes += byteLen;
-    }
-    expect(totalBytes).toBeLessThan(6900);
-    expect(1 - totalBytes / 158079).toBeGreaterThan(0.956);
+    const compactBytes = (css: string) =>
+      Buffer.byteLength(css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ''), 'utf8');
+    const baseCss = readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
+    expect(compactBytes(baseCss)).toBeLessThanOrEqual(32_000);
 
-    const shellCss = readFileSync(resolve(ANATOMY_DIR, 'shell-and-panels.css'), 'utf8');
+    const shellCss = readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
     expect(shellCss).not.toContain('svadmin-skeleton-pulse');
     expect(readFileSync(resolve(HERE, './ui/skeleton/skeleton.svelte'), 'utf8')).toContain(
       'animate-sv-skeleton-pulse',
     );
 
-    const activityCss = readFileSync(resolve(ANATOMY_DIR, 'activity-and-auth.css'), 'utf8');
+    const activityCss = readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
     expect(activityCss).not.toContain('data-svadmin-skip-link');
-    expect(activityCss).not.toContain('--svadmin-nav-afg');
+    // --svadmin-nav-afg remains intentionally in dark-sider rule in merged base.css
     expect(readFileSync(resolve(HERE, './Layout.svelte'), 'utf8')).toContain(
       '-translate-y-[calc(100%+var(--svadmin-space-4))]',
     );

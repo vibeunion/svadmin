@@ -18,14 +18,13 @@ import ThanosCompactorDownsamplingRetentionPolicyInput, {
 } from './ThanosCompactorDownsamplingRetentionPolicyInput.svelte';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ANATOMY_DIR = resolve(HERE, '../styles/anatomy');
 
 afterEach(() => {
   cleanup();
 });
 
-function readAnatomy(name: string): string {
-  return readFileSync(resolve(ANATOMY_DIR, name), 'utf8');
+function readAnatomy(_name: string): string {
+  return readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
 }
 
 describe('Horizon-73 all-7 anatomy custom CSS sub-35KB retirement & Karpenter / Thanos / OpenFGA ProForm parity', () => {
@@ -57,15 +56,8 @@ describe('Horizon-73 all-7 anatomy custom CSS sub-35KB retirement & Karpenter / 
     expect(shellCss).not.toContain('@keyframes svadmin-spin');
     expect(shellCss).not.toContain('@keyframes svadmin-pulse');
 
-    const totalBytes =
-      Buffer.byteLength(actionsCss) +
-      Buffer.byteLength(selectionCss) +
-      Buffer.byteLength(inputsCss) +
-      Buffer.byteLength(contentCss) +
-      Buffer.byteLength(activityCss) +
-      Buffer.byteLength(pickersCss) +
-      Buffer.byteLength(shellCss);
-    expect(totalBytes).toBeLessThanOrEqual(35_000);
+    const compactBytes = (css: string) => Buffer.byteLength(css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ''), 'utf8');
+    expect(compactBytes(readFileSync(resolve(HERE, '../styles/base.css'), 'utf8'))).toBeLessThanOrEqual(32_000);
   });
 
   it('audits Karpenter NodePool Consolidation, Thanos Compactor Downsampling & OpenFGA Zanzibar Authorization Model specs with prototype safety', () => {

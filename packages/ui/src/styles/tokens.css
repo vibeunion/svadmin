@@ -1,5 +1,4 @@
-:root,
-.svadmin-theme {
+:root, .svadmin-theme {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -159,4 +158,78 @@
   --svadmin-color-gamut-black: #000000;
   --svadmin-color-gamut-hue-stops: #FF0000, #FFFF00, #00FF00, #00FFFF, #0000FF, #FF00FF, #FF0000;
 }
-.dark,.svadmin-theme-dark,[data-color-scheme="dark"],[data-theme="dark"]{--primary-light-1:color-mix(in srgb,var(--primary) 16%,var(--card));--primary-light-2:color-mix(in srgb,var(--primary) 24%,var(--card));--primary-light-3:color-mix(in srgb,var(--primary) 34%,var(--card));--danger-light-1:color-mix(in srgb,var(--destructive) 16%,var(--card));--danger-light-2:color-mix(in srgb,var(--destructive) 24%,var(--card));--danger-light-3:color-mix(in srgb,var(--destructive) 34%,var(--card));--warning-light-1:color-mix(in srgb,var(--warning) 16%,var(--card));--warning-light-2:color-mix(in srgb,var(--warning) 24%,var(--card));--warning-light-3:color-mix(in srgb,var(--warning) 34%,var(--card));--success-light-1:color-mix(in srgb,var(--success) 16%,var(--card));--success-light-2:color-mix(in srgb,var(--success) 24%,var(--card));--success-light-3:color-mix(in srgb,var(--success) 34%,var(--card))}[data-motion='reduced'],[data-motion='reduced'] .svadmin-theme{--svadmin-motion-fast:0ms;--svadmin-motion-standard:0ms;--svadmin-motion-slow:0ms;--svadmin-duration-1:0s;--svadmin-duration-2:0s;--svadmin-duration-3:0s;--svadmin-duration-4:0s;--svadmin-duration-5:0s;--svadmin-duration-loading:0s}@layer base{:root,.svadmin-theme,:is(.light,[data-color-scheme="light"]),:is(.light,[data-color-scheme="light"]) .svadmin-theme{--color-magenta-1:#FFE8F1;--color-magenta-3:#FB9DC7;--color-magenta-6:#F5319D;--color-gray-1:#F7F8FA;--color-gray-3:#E5E6EB;--color-gray-6:#86909C}[data-motion='reduced'] *,[data-motion='reduced'] *::before,[data-motion='reduced'] *::after{animation-duration:0.01ms !important;animation-iteration-count:1 !important;scroll-behavior:auto !important;transition-duration:0.01ms !important}}
+
+.dark,.svadmin-theme-dark,[data-color-scheme="dark"],[data-theme="dark"] {
+  --primary-light-1: color-mix(in srgb,var(--primary) 16%,var(--card));
+  --primary-light-2: color-mix(in srgb,var(--primary) 24%,var(--card));
+  --primary-light-3: color-mix(in srgb,var(--primary) 34%,var(--card));
+  --danger-light-1: color-mix(in srgb,var(--destructive) 16%,var(--card));
+  --danger-light-2: color-mix(in srgb,var(--destructive) 24%,var(--card));
+  --danger-light-3: color-mix(in srgb,var(--destructive) 34%,var(--card));
+  --warning-light-1: color-mix(in srgb,var(--warning) 16%,var(--card));
+  --warning-light-2: color-mix(in srgb,var(--warning) 24%,var(--card));
+  --warning-light-3: color-mix(in srgb,var(--warning) 34%,var(--card));
+  --success-light-1: color-mix(in srgb,var(--success) 16%,var(--card));
+  --success-light-2: color-mix(in srgb,var(--success) 24%,var(--card));
+  --success-light-3: color-mix(in srgb,var(--success) 34%,var(--card));
+}
+
+[data-motion='reduced'],[data-motion='reduced'] .svadmin-theme {
+  --svadmin-motion-fast: 0ms;
+  --svadmin-motion-standard: 0ms;
+  --svadmin-motion-slow: 0ms;
+  --svadmin-duration-1: 0s;
+  --svadmin-duration-2: 0s;
+  --svadmin-duration-3: 0s;
+  --svadmin-duration-4: 0s;
+  --svadmin-duration-5: 0s;
+  --svadmin-duration-loading: 0s;
+}
+
+@layer base {
+  :root,.svadmin-theme,:is(.light,[data-color-scheme="light"]),:is(.light,[data-color-scheme="light"]) .svadmin-theme {
+    --color-magenta-1: #FFE8F1;
+    --color-magenta-3: #FB9DC7;
+    --color-magenta-6: #F5319D;
+    --color-gray-1: #F7F8FA;
+    --color-gray-3: #E5E6EB;
+    --color-gray-6: #86909C;
+  }
+  [data-motion='reduced'] *,[data-motion='reduced'] *::before,[data-motion='reduced'] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+  :root,.svadmin-theme,.light,.dark,.svadmin-theme-dark,[data-color-scheme="dark"],[data-theme] {
+    --color-text-1: var(--foreground);
+    --color-text-2: var(--muted-foreground);
+    --color-text-3: var(--svadmin-text-3);
+    --color-text-4: var(--svadmin-text-4);
+    --color-fill-1: var(--svadmin-fill-1);
+    --color-fill-2: var(--svadmin-fill-2);
+    --color-fill-3: var(--svadmin-fill-3);
+    --color-fill-4: var(--svadmin-fill-4);
+    --color-bg-4: var(--svadmin-bg-4);
+    --color-bg-5: var(--svadmin-bg-5);
+    --color-bg-popup: var(--popover);
+    --color-mask-bg: var(--svadmin-mask);
+    --color-secondary-hover: var(--svadmin-fill-3);
+    --color-secondary-active: var(--svadmin-fill-4);
+    --color-secondary-disabled: var(--svadmin-fill-1);
+    --color-primary-1: var(--primary-1);
+    --color-primary-6: var(--primary-6);
+    --color-primary-10: var(--primary-10);
+    --color-primary-light-1: var(--primary-light-1);
+    --color-primary-light-3: var(--primary-light-3);
+    --color-primary-light-4: var(--primary-light-4);
+    --color-neutral-8: var(--muted-foreground);
+    --color-neutral-10: var(--foreground);
+  }
+  :root,.svadmin-theme,.light {
+    --color-neutral-1: var(--svadmin-fill-1);
+    --color-neutral-2: var(--svadmin-fill-2);
+    --color-neutral-3: var(--svadmin-fill-3);
+    --color-neutral-4: var(--svadmin-fill-4);
+  }
+}

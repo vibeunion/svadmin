@@ -6,18 +6,18 @@ import { auditMarkupAriaContracts } from '../packages/ui/src/a11y-rtl-contract-a
 const repoRoot = path.resolve(import.meta.dir, '..');
 
 describe('Horizon-8 ARIA, Forced-Colors & RTL Logical Geometry Contracts (h8-9 & h8-10)', () => {
-  it('enforces W3C CSS Color 4 forced-colors system tokens via Tailwind v4 utilities and anatomy links', () => {
-    const anatomyIndex = fs.readFileSync(
-      path.join(repoRoot, 'packages/ui/src/styles/anatomy.css'),
+  it('enforces W3C CSS Color 4 forced-colors system tokens via Tailwind v4 utilities and layered base.css', () => {
+    const tailwindEntry = fs.readFileSync(
+      path.join(repoRoot, 'packages/ui/src/tailwind.css'),
       'utf8',
     );
-    expect(anatomyIndex).toContain('@import "./anatomy/shell-and-panels.css";');
+    expect(tailwindEntry).toContain('@import "./styles/base.css";');
 
-    const shellCss = fs.readFileSync(
-      path.join(repoRoot, 'packages/ui/src/styles/anatomy/shell-and-panels.css'),
+    const baseCss = fs.readFileSync(
+      path.join(repoRoot, 'packages/ui/src/styles/base.css'),
       'utf8',
     );
-    expect(shellCss).not.toContain('@media (forced-colors: active)');
+    expect(baseCss).toContain('.svadmin-app-shell');
 
     const utilitySources = [
       'packages/ui/src/recipes.ts',

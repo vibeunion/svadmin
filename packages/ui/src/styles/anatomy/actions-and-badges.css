@@ -1,1 +1,0 @@
-@layer components{[data-svadmin-filter-toolbar] .svadmin-filter-toolbar-advanced[hidden]{display:none}.sidebar-menu-item:focus-visible{outline:var(--svadmin-focus-width) solid var(--ring);outline:var(--svadmin-focus-width) solid color-mix(in oklch, var(--ring) 48%, transparent)}}

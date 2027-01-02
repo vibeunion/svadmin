@@ -77,9 +77,6 @@ describe('R8-2A: Tokens, ThemeProvider, Scroll-Lock & Overlays', () => {
       expect(css, styleFile).toMatch(/--radius-md:\s*var\(--radius\);/);
       expect(css, styleFile).toMatch(/--radius-lg:\s*calc\(var\(--radius\) \+ 2px\);/);
     }
-    const aliasesCss = readUiFile('styles/aliases.css');
-    expect(aliasesCss, 'styles/aliases.css').not.toContain('--radius-sm:');
-
     const baseCss = readUiFile('styles/base.css');
     expect(baseCss).not.toContain('--color-bg-3: var(--background);');
     expect(baseCss.match(/--color-bg-3:\s*#FFFFFF;/g)?.length).toBe(1);
@@ -88,7 +85,7 @@ describe('R8-2A: Tokens, ThemeProvider, Scroll-Lock & Overlays', () => {
     expect(tokensCss).toContain("[data-motion='reduced']");
     expect(tokensCss).toMatch(/--svadmin-duration-1:\s*0s;/);
 
-    const primitivesCss = readUiFile('styles/anatomy.css');
+    const primitivesCss = baseCss;
     const recipesSrc = readUiFile('recipes.ts');
     expect(readUiFile('components/Slider.svelte')).toContain('rtl:translate-x-1/2');
     expect(readUiFile('components/RangeSlider.svelte')).toContain('rtl:translate-x-1/2');

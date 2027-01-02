@@ -34,7 +34,7 @@ export interface WaitForNpmPackageVersionResult {
 }
 
 function runNpmView(name: string, version: string): NpmViewCommandResult {
-  const commandResult = spawnSync('npm', ['view', `${name}@${version}`, 'version'], {
+  const commandResult = spawnSync('npm', ['view', '--prefer-online', `${name}@${version}`, 'version'], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
     timeout: 30_000,

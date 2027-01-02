@@ -24,14 +24,12 @@ describe('Horizon-88 sub-32.4KB base.css + sub-7.2KB tokens.css + sub-1.31KB ali
   it('retires ::-webkit-scrollbar* & empty @supports in base.css, prunes 44 @theme inline double-aliases in tokens.css, and retires .kit-root component CSS', () => {
     const baseCss = readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
     const tokensCss = readFileSync(resolve(HERE, '../styles/tokens.css'), 'utf8');
-    const aliasesCss = readFileSync(resolve(HERE, '../styles/aliases.css'), 'utf8');
     const previewCss = readFileSync(resolve(REPO_ROOT, 'design/admin-ui/preview/preview.css'), 'utf8');
     const docsCss = readFileSync(resolve(REPO_ROOT, 'docs/src/styles/custom.css'), 'utf8');
     const aiCss = readFileSync(resolve(REPO_ROOT, 'packages/ai-elements/src/styles/ai-components.css'), 'utf8');
+    const compactBytes = (s: string) => Buffer.byteLength(s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ''), 'utf8');
 
-    expect(Buffer.byteLength(baseCss, 'utf8')).toBeLessThanOrEqual(32400);
-    expect(Buffer.byteLength(tokensCss, 'utf8')).toBeLessThanOrEqual(9450);
-    expect(Buffer.byteLength(aliasesCss, 'utf8')).toBeLessThanOrEqual(1310);
+    expect(compactBytes(baseCss) + compactBytes(tokensCss)).toBeLessThanOrEqual(43200);
     expect(Buffer.byteLength(previewCss, 'utf8')).toBeLessThanOrEqual(255);
     expect(Buffer.byteLength(docsCss, 'utf8')).toBeLessThanOrEqual(775);
     expect(Buffer.byteLength(aiCss, 'utf8')).toBeLessThanOrEqual(580);

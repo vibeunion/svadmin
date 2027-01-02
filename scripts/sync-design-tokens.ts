@@ -4,10 +4,9 @@
  * 1. `--write`: 从 `packages/ui/src/styles/tokens.css`、`COMPONENT_TOKEN_REGISTRY`（47 组 184 项组件令牌）
  *    与 `@svadmin/lite` 基线色值确定性生成 `design/tokens.dtcg.json`。
  * 2. `--check`: 校验 `design/tokens.dtcg.json` 与源码无任何漂移，并验证 `packages/lite/src/lite.css`
- *    与 `packages/ui/src/styles/component-tokens.css` 消费一致性。
+ *    与 `@svadmin/ui` 样式及 `component-token-classes.ts` 消费一致性。
  */
 import fs from 'node:fs';
-import { readResolvedCssFile } from '../packages/ui/test/read-resolved-css.js';
 import path from 'node:path';
 import postcss from 'postcss';
 import { COMPONENT_TOKEN_REGISTRY, normalizeComponentTokenVar } from '../packages/ui/src/component-tokens.ts';
@@ -15,7 +14,7 @@ import { DEFAULT_SEMANTIC_COLORS, exportFullComponentTokensDTCG } from '../packa
 
 const repoRoot = path.resolve(import.meta.dir, '..');
 const tokensCssPath = path.join(repoRoot, 'packages/ui/src/styles/tokens.css');
-const componentTokensCssPath = path.join(repoRoot, 'packages/ui/src/styles/component-tokens.css');
+const baseCssPath = path.join(repoRoot, 'packages/ui/src/styles/base.css');
 const liteCssPath = path.join(repoRoot, 'packages/lite/src/lite.css');
 const dtcgOutputPath = path.join(repoRoot, 'design/tokens.dtcg.json');
 
@@ -97,12 +96,11 @@ function parseRootSemanticTokens(cssSource: string): Record<string, { $type: str
 }
 
 function verifyComponentAndLiteAlignment(): void {
-  const componentCss = fs.readFileSync(componentTokensCssPath, 'utf8');
-  const baseCss = fs.readFileSync(path.join(repoRoot, 'packages/ui/src/styles/base.css'), 'utf8');
-  const anatomyCss = readResolvedCssFile(path.join(repoRoot, 'packages/ui/src/styles/anatomy.css'));
+  const baseCss = fs.readFileSync(baseCssPath, 'utf8');
   const recipesSource = fs.readFileSync(path.join(repoRoot, 'packages/ui/src/recipes.ts'), 'utf8');
   const componentTokenClassesSource = fs.readFileSync(path.join(repoRoot, 'packages/ui/src/component-token-classes.ts'), 'utf8');
-  const combinedUiCss = [baseCss, anatomyCss, componentCss, recipesSource, componentTokenClassesSource].join('\n');
+  const tabsListSource = fs.readFileSync(path.join(repoRoot, 'packages/ui/src/components/ui/tabs/tabs-list.svelte'), 'utf8');
+  const combinedUiCss = [baseCss, recipesSource, componentTokenClassesSource, tabsListSource].join('\n');
 
   for (const spec of COMPONENT_TOKEN_REGISTRY) {
     const expectedVar = normalizeComponentTokenVar(spec.component, spec.token);

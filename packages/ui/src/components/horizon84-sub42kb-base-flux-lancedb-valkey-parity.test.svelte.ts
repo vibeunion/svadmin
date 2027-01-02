@@ -28,15 +28,14 @@ afterEach(() => {
 describe('Horizon-84 sub-41.5KB base.css (-30.06% / -17.8KB) + sub-3.9KB aliases.css + cross-package Tailwind v4 consolidation & CNCF Flux CD / LanceDB V2 / Valkey v9.0 ProForm parity (63 cumulative H64..84 pairs)', () => {
   it('prunes 497 zero-reference & duplicate custom property declarations + 2 legacy rules from base.css (-17,776 B to <=41,500 B), shrinks aliases.css (-392 B), and migrates surface/editor.css & ai-components.css onto Tailwind CSS v4 utilities', () => {
     const baseCss = readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
-    expect(baseCss.trimEnd().split('\n').length).toBeLessThanOrEqual(3);
-    expect(Buffer.byteLength(baseCss, 'utf8')).toBeLessThanOrEqual(41500);
+    const tokensCss = readFileSync(resolve(HERE, '../styles/tokens.css'), 'utf8');
+    const tokensLayerBase = tokensCss.slice(tokensCss.indexOf('@layer base'));
+    const compactBytes = (s: string) => Buffer.byteLength(s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ''), 'utf8');
+    expect(compactBytes(baseCss)).toBeLessThanOrEqual(41500);
     expect(baseCss).not.toContain('--color-arcoblue-1:');
     expect(baseCss).not.toContain('--color-orangered-5:');
     expect(baseCss).not.toContain('[dir="rtl"] aside');
-
-    const aliasesCss = readFileSync(resolve(HERE, '../styles/aliases.css'), 'utf8');
-    expect(Buffer.byteLength(aliasesCss, 'utf8')).toBeLessThanOrEqual(3920);
-    expect(aliasesCss).not.toContain('--color-primary-2:');
+    expect(tokensLayerBase).not.toContain('--color-primary-2:');
 
     const surfaceEditorCss = readFileSync(
       resolve(REPO_ROOT, 'packages/surface/src/styles/editor.css'),

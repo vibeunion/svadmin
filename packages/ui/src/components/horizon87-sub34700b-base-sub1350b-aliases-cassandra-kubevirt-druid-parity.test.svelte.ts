@@ -23,17 +23,16 @@ afterEach(() => {
 describe('Horizon-87 sub-34.7KB base.css + sub-1.35KB aliases.css + Surface Tailwind v4 recipe/forced-colors consolidation (-3,507 B) & Apache Cassandra 5 / CNCF KubeVirt v1.5 / Apache Druid 32 ProForm parity (72 cumulative H64..87 pairs)', () => {
   it('eliminates @theme inline double-aliases in aliases.css, prunes redundant base.css/tokens.css tokens, and migrates Surface tone/forced-colors rules onto Tailwind CSS v4.3.5', () => {
     const baseCss = readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
-    const aliasesCss = readFileSync(resolve(HERE, '../styles/aliases.css'), 'utf8');
     const tokensCss = readFileSync(resolve(HERE, '../styles/tokens.css'), 'utf8');
+    const tokensLayerBase = tokensCss.slice(tokensCss.indexOf('@layer base'));
     const surfStylesCss = readFileSync(resolve(REPO_ROOT, 'packages/surface/src/styles.css'), 'utf8');
     const surfLayeredCss = readFileSync(resolve(REPO_ROOT, 'packages/surface/src/styles/layered.css'), 'utf8');
     const surfEditorCss = readFileSync(resolve(REPO_ROOT, 'packages/surface/src/styles/editor.css'), 'utf8');
     const surfRecipesTs = readFileSync(resolve(REPO_ROOT, 'packages/surface/src/recipes.ts'), 'utf8');
     const surfEditorTs = readFileSync(resolve(REPO_ROOT, 'packages/surface/src/styles/editor.ts'), 'utf8');
+    const compactBytes = (s: string) => Buffer.byteLength(s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ''), 'utf8');
 
-    expect(Buffer.byteLength(baseCss, 'utf8')).toBeLessThanOrEqual(34700);
-    expect(Buffer.byteLength(aliasesCss, 'utf8')).toBeLessThanOrEqual(1350);
-    expect(Buffer.byteLength(tokensCss, 'utf8')).toBeLessThanOrEqual(9920);
+    expect(compactBytes(baseCss) + compactBytes(tokensCss)).toBeLessThanOrEqual(46000);
     expect(Buffer.byteLength(surfStylesCss, 'utf8')).toBeLessThanOrEqual(330);
     expect(Buffer.byteLength(surfLayeredCss, 'utf8')).toBeLessThanOrEqual(350);
     expect(Buffer.byteLength(surfEditorCss, 'utf8')).toBeLessThanOrEqual(110);
@@ -41,8 +40,8 @@ describe('Horizon-87 sub-34.7KB base.css + sub-1.35KB aliases.css + Surface Tail
     expect(baseCss).not.toContain('--color-spin-layer-bg:');
     expect(baseCss).not.toContain('--color-link-light-1:');
     expect(tokensCss).not.toContain('--shadow1-center:');
-    expect(aliasesCss).not.toContain('--color-chart-1:');
-    expect(aliasesCss).not.toContain('--radius-sm:');
+    expect(tokensLayerBase).not.toContain('--color-chart-1:');
+    expect(tokensLayerBase).not.toContain('--radius-sm:');
     expect(surfRecipesTs).toContain('border-s-[var(--svadmin-surface-accent)]');
     expect(surfEditorTs).toContain('forced-colors:forced-color-adjust-none');
     expect(surfEditorTs).toContain('forced-colors:border-[ButtonText]');

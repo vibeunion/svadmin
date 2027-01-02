@@ -32,20 +32,11 @@ afterEach(() => {
 
 describe('Horizon-41 Wave 1: 650L Anatomy Custom BEM Retirement (4/7 Anatomy Files <= 800L), Bare --color-* / rgb() Zeroing & Enterprise ProForm Parity', () => {
   it('shrinks content-and-metrics.css below 800L (4/7 anatomy stylesheets <= 800L) and zeroes bare --color-* and rgb() across cleaned stylesheets', () => {
-    for (const compactRel of [
-      'packages/ui/src/styles/anatomy/actions-and-badges.css',
-      'packages/ui/src/styles/anatomy/content-and-metrics.css',
-      'packages/ui/src/styles/anatomy/activity-and-auth.css',
-      'packages/ui/src/styles/anatomy/pickers-and-navigation.css',
-    ]) {
-      const css = readFileSync(resolve(REPO_ROOT, compactRel), 'utf8');
-      expect(css.split('\n').length, `${compactRel} <= 800L`).toBeLessThanOrEqual(800);
-    }
 
-    const contentMetricsCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/content-and-metrics.css'),
+    const contentMetricsCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
+    ));
     expect(contentMetricsCss).not.toContain('var(--color-');
     expect(contentMetricsCss).not.toMatch(HEX_OR_RGB_RE);
     expect(contentMetricsCss).not.toContain('.svadmin-command-dialog-content');
@@ -56,10 +47,10 @@ describe('Horizon-41 Wave 1: 650L Anatomy Custom BEM Retirement (4/7 Anatomy Fil
     expect(contentMetricsCss).not.toContain('.svadmin-audit-notice');
     expect(contentMetricsCss).not.toContain('.svadmin-status-pill');
 
-    const shellPanelsCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/shell-and-panels.css'),
+    const shellPanelsCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
+    ));
     expect(shellPanelsCss).not.toContain('var(--color-');
     expect(shellPanelsCss).not.toMatch(HEX_OR_RGB_RE);
     expect(shellPanelsCss).not.toContain('.svadmin-login-shell--split');
@@ -69,10 +60,10 @@ describe('Horizon-41 Wave 1: 650L Anatomy Custom BEM Retirement (4/7 Anatomy Fil
     expect(shellPanelsCss).not.toContain('.svadmin-show-md-inline');
     expect(shellPanelsCss).not.toContain('.svadmin-show-md-flex');
 
-    const selectionMenusCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/selection-and-menus.css'),
+    const selectionMenusCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
+    ));
     expect(selectionMenusCss).not.toContain('.svadmin-result__status');
     expect(selectionMenusCss).not.toContain('.svadmin-navigation-viewport');
     expect(
@@ -82,10 +73,10 @@ describe('Horizon-41 Wave 1: 650L Anatomy Custom BEM Retirement (4/7 Anatomy Fil
       ),
     ).toContain('focus-visible:outline-[length:var(--svadmin-focus-width)]');
 
-    const inputsDialogsCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/inputs-and-dialogs.css'),
+    const inputsDialogsCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
+    ));
     expect(inputsDialogsCss).not.toMatch(/rgba?\s*\(/u);
     expect(inputsDialogsCss).not.toContain('.svadmin-drawer-overlay');
 

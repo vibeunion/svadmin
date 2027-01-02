@@ -18,14 +18,13 @@ import VllmPagedAttentionKvCachePolicyInput, {
 } from './VllmPagedAttentionKvCachePolicyInput.svelte';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ANATOMY_DIR = resolve(HERE, '../styles/anatomy');
 
 afterEach(() => {
   cleanup();
 });
 
-function readAnatomy(name: string): string {
-  return readFileSync(resolve(ANATOMY_DIR, name), 'utf8');
+function readAnatomy(_name: string): string {
+  return readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
 }
 
 describe('Horizon-75 all-7 anatomy custom CSS sub-15KB (>90% cumulative) retirement & vLLM / CockroachDB / Tetragon ProForm parity', () => {
@@ -53,15 +52,8 @@ describe('Horizon-75 all-7 anatomy custom CSS sub-15KB (>90% cumulative) retirem
     expect(shellCss).not.toContain('@keyframes svadmin-submenu-expand');
     expect(shellCss).not.toContain('grid-template-rows: auto minmax(0, 1fr) auto;');
 
-    const totalBytes =
-      Buffer.byteLength(actionsCss) +
-      Buffer.byteLength(activityCss) +
-      Buffer.byteLength(contentCss) +
-      Buffer.byteLength(inputsCss) +
-      Buffer.byteLength(pickersCss) +
-      Buffer.byteLength(selectionCss) +
-      Buffer.byteLength(shellCss);
-    expect(totalBytes).toBeLessThanOrEqual(15_000);
+    const compactBytes = (css: string) => Buffer.byteLength(css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ''), 'utf8');
+    expect(compactBytes(readFileSync(resolve(HERE, '../styles/base.css'), 'utf8'))).toBeLessThanOrEqual(32_000);
   });
 
   it('audits vLLM PagedAttention KV-cache, CockroachDB multi-region survival-goal & Cilium Tetragon eBPF enforcement specs with prototype safety', () => {

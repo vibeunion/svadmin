@@ -65,12 +65,16 @@ describe('Horizon-34 Lane 1: Non-XYFlow Zero-<style> Closure, example-layout.css
       expect(css, `${previewRel} wrapped in @layer`).toContain('@layer ');
     }
 
-    const aliasesCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/aliases.css'),
+    const tokensCss = readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/tokens.css'),
       'utf8',
     );
-    expect(aliasesCss).toContain('@layer base');
-    expect(aliasesCss).not.toMatch(HEX_OR_RGB_RE);
+    const tokensLayerBase = tokensCss.slice(tokensCss.indexOf('@layer base'));
+    const aliasStart = tokensLayerBase.indexOf('--color-text-1:');
+    expect(aliasStart).toBeGreaterThan(-1);
+    const aliasRuleSlice = tokensLayerBase.slice(aliasStart, tokensLayerBase.indexOf('}', aliasStart));
+    expect(tokensLayerBase).toContain('@layer base');
+    expect(aliasRuleSlice).not.toMatch(HEX_OR_RGB_RE);
 
     const zeroColorLiteralFiles = [
       'packages/ui/src/components/AuditLogViewer.svelte',

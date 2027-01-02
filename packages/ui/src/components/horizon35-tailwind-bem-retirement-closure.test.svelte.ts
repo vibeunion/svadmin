@@ -61,11 +61,10 @@ describe('Horizon-35 Lane 1: Bespoke .svadmin-ai__* BEM Custom CSS Retirement (1
   });
 
   it('eliminates remaining #1D2129 hex literals in actions-and-badges.css, bare --color-white & inline mask style in avatar.svelte, and hardcoded rgba() in WatermarkContainer.svelte', () => {
-    const actionsCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/actions-and-badges.css'),
+    const actionsCss = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
-    );
-    expect(actionsCss.split('\n').length).toBeLessThanOrEqual(800);
+    ));
     expect(actionsCss).toContain('@layer components');
     expect(actionsCss).not.toMatch(HEX_OR_RGB_RE);
     const recipesSrc = readFileSync(resolve(REPO_ROOT, 'packages/ui/src/recipes.ts'), 'utf8');

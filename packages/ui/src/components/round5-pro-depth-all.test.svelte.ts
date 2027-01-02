@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/svelte';
 import { readFileSync } from 'node:fs';
-import { readResolvedCssFile } from '../../test/read-resolved-css.js';
 import { resolve } from 'node:path';
 import { resetContext } from '@svadmin/core';
 import { renderWithI18n } from '../../test/fixtures/render-with-i18n';
@@ -22,7 +21,7 @@ afterEach(() => {
 
 describe('Round 5 (P0): Neutral outline buttons and filled .svadmin-select CSS', () => {
   it('uses neutral border and foreground tokens for clean-flat outline buttons and filled tokens for .svadmin-select', () => {
-    const legacyCss = `${readFileSync(resolve(import.meta.dirname, '../styles/base.css'), 'utf8')}\n${readResolvedCssFile(resolve(import.meta.dirname, '../styles/anatomy.css'))}`;
+    const legacyCss = readFileSync(resolve(import.meta.dirname, '../styles/base.css'), 'utf8');
 
     const recipeSrc = readFileSync(resolve(import.meta.dirname, '../recipes.ts'), 'utf8');
     expect(recipeSrc).toContain('[.layout-clean-flat_&]:border-[var(--svadmin-border-strong,var(--border))]');

@@ -28,7 +28,7 @@ afterEach(() => {
 describe('Horizon-64 Lane 1: Avatar / DatePicker Trigger / Header Search Custom CSS Retirement, UI Anatomy Directional RTL Logicalization & SPIFFE/Kafka/OTel ProForm Parity', () => {
   it('retires duplicate .svadmin-avatar, standalone .svadmin-date-picker__trigger*, and .svadmin-header-search custom CSS rules to Tailwind v4 recipes/components and converts directional physical LTR rules to W3C logical properties', () => {
     const inputsCss = readFileSync(
-      join(repoRoot, 'packages/ui/src/styles/anatomy/inputs-and-dialogs.css'),
+      join(repoRoot, 'packages/ui/src/styles/base.css'),
       'utf8',
     );
     expect(inputsCss).not.toContain('.svadmin-avatar-size--mini');
@@ -47,7 +47,7 @@ describe('Horizon-64 Lane 1: Avatar / DatePicker Trigger / Header Search Custom 
     const pickersCss = readFileSync(
       join(
         repoRoot,
-        'packages/ui/src/styles/anatomy/pickers-and-navigation.css',
+        'packages/ui/src/styles/base.css',
       ),
       'utf8',
     );
@@ -79,7 +79,7 @@ describe('Horizon-64 Lane 1: Avatar / DatePicker Trigger / Header Search Custom 
     }
 
     const contentCss = readFileSync(
-      join(repoRoot, 'packages/ui/src/styles/anatomy/content-and-metrics.css'),
+      join(repoRoot, 'packages/ui/src/styles/base.css'),
       'utf8',
     );
     expect(contentCss).not.toContain('.svadmin-header-search');
@@ -88,7 +88,7 @@ describe('Horizon-64 Lane 1: Avatar / DatePicker Trigger / Header Search Custom 
     );
 
     const activityCss = readFileSync(
-      join(repoRoot, 'packages/ui/src/styles/anatomy/activity-and-auth.css'),
+      join(repoRoot, 'packages/ui/src/styles/base.css'),
       'utf8',
     );
     expect(activityCss).not.toContain('.svadmin-header-search');
@@ -101,7 +101,7 @@ describe('Horizon-64 Lane 1: Avatar / DatePicker Trigger / Header Search Custom 
     );
     expect(tabsListSvelte).toContain('svadmin-tabs-ink-bar pointer-events-none absolute z-1');
     expect(tabsListSvelte).toContain('-bottom-px left-0 h-0.5');
-    expect(readFileSync(join(repoRoot, 'packages/ui/src/styles/anatomy/shell-and-panels.css'), 'utf8')).not.toContain('.svadmin-tabs-ink-bar {');
+    expect(readFileSync(join(repoRoot, 'packages/ui/src/styles/base.css'), 'utf8')).not.toContain('.svadmin-tabs-ink-bar {');
 
     const headerSvelte = readFileSync(
       join(currentDir, 'Header.svelte'),

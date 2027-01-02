@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { readResolvedCssFile } from '../test/read-resolved-css.js';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -7,8 +6,8 @@ import postcss from 'postcss';
 
 const sourceDir = dirname(fileURLToPath(import.meta.url));
 const components = ['PageHeader.svelte', 'Breadcrumbs.svelte', 'content/FilterToolbar.svelte'];
-const anatomyCss = readResolvedCssFile(join(sourceDir, 'styles', 'anatomy.css'));
 const baseCss = readFileSync(join(sourceDir, 'styles', 'base.css'), 'utf8');
+const anatomyCss = baseCss;
 
 describe('semantic page chrome', () => {
   it.each(components)('%s never depends on hashed utility aliases', (file) => {
@@ -18,7 +17,7 @@ describe('semantic page chrome', () => {
   });
 
   it('ships layered CSS in @layer components through tailwind.css and binds semantic tokens via Tailwind v4 utilities', () => {
-    expect(readFileSync(join(sourceDir, 'tailwind.css'), 'utf8')).toContain('@import "./styles/anatomy.css";');
+    expect(readFileSync(join(sourceDir, 'tailwind.css'), 'utf8')).toContain('@import "./styles/base.css";');
     const root = postcss.parse(anatomyCss);
     const unlayeredRules: string[] = [];
     root.each((node) => {

@@ -957,7 +957,7 @@ Do not edit by hand. Refresh with `bun scripts/component-docs.ts --write`.
 </Cascader>
 ```
 
-## Props API Summary (Auto-Parsed from TypeScript `$props()`, 797 Components)
+## Props API Summary (Auto-Parsed from TypeScript `$props()`, 1270 Components)
 
 Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspection of `interface Props`, JSDoc comments, utility type expansion (`Pick`/`Partial`/`Omit`), events/callbacks, and Svelte 5 snippets.
 
@@ -1454,40 +1454,38 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 
 ### AlertBanner
 
-- Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/AnnouncementBanner.svelte`
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/AlertBanner.svelte`
 
 #### Props
 
 | Prop | Type | Required | Bindable | Default | Description |
 | --- | --- | --- | --- | --- | --- |
-| `message` | `string` |  |  |  | 单条公告文案（与 items 互斥，简易单条模式） |
-| `items` | `AnnouncementItem[]` |  |  |  | 多条公告列表，支持自动轮播与手动翻页 |
-| `tone` | `'info' \| 'warning' \| 'error' \| 'success'` |  |  | `'warning'` | 严重级别/色彩语义，默认 'warning' |
-| `live` | `'off' \| 'polite' \| 'assertive'` |  |  |  | 屏幕阅读器播报策略；未指定时由 blocking 推导 |
-| `blocking` | `boolean` |  |  | `true` | 是否阻断当前任务；非阻断提示应设置为 false |
-| `countdownTo` | `Date \| string \| number` |  |  |  | 维护/停服倒计时目标时间，自动计算并展示倒计时 |
-| `countdownPrefix` | `string` |  |  | `'距系统维护还剩: '` | 倒计时前缀文案，默认 "距系统维护还剩: " |
-| `closable` | `boolean` |  |  | `true` | 是否可手动关闭，默认 true |
-| `storageKey` | `string` |  |  |  | 点击关闭后保存至 localStorage 的 key，下次访问直接隐藏 |
-| `interval` | `number` |  |  | `4000` | 多条公告轮播间隔（毫秒），默认 4000ms，为 0 时不自动轮播 |
-| `actionText` | `string` |  |  |  | 快捷操作按钮文本 |
-| `actionHref` | `string` |  |  |  | 快捷操作按钮跳转链接 |
-| `size` | `'sm' \| 'md'` |  |  | `'md'` | 尺寸规格：'sm' (紧凑) 或 'md' (标准) |
+| `tone` | `AlertBannerTone` |  |  | `'info'` |  |
+| `title` | `string \| Snippet` |  |  |  |  |
+| `description` | `string \| Snippet` |  |  |  |  |
+| `actionLabel` | `string` |  |  |  |  |
+| `closable` | `boolean` |  |  | `false` |  |
+| `closeLabel` | `string` |  |  | `'Dismiss announcement'` |  |
+| `bordered` | `boolean` |  |  | `true` |  |
+| `compact` | `boolean` |  |  | `false` |  |
+| `visible` | `boolean` |  | $bindable | `undefined` |  |
+| `defaultVisible` | `boolean` |  |  | `true` |  |
 | `class` | `string` |  |  | `''` |  |
 
 #### Events & Callbacks
 
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
-| `oncountdownend` | `(() => void)` |  | 倒计时结束时回调 |
-| `onaction` | `(() => void)` |  | 快捷操作按钮点击回调 |
-| `onclose` | `(() => void)` |  | 关闭横幅回调 |
+| `onAction` | `(() => void)` |  |  |
+| `onClose` | `(() => void)` |  |  |
 
 #### Snippets
 
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
-| `actions` | `Snippet` |  | 自定义右侧操作区插槽 |
+| `icon` | `Snippet` |  |  |
+| `actions` | `Snippet` |  |  |
+| `children` | `Snippet` |  |  |
 
 ### AlertIncidentTimeline
 
@@ -1513,6 +1511,32 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `onAddNote` | `((note: string) => void)` |  |  |
 | `onTriggerMitigation` | `((actionName: string) => void)` |  |  |
 | `onResolveIncident` | `((id: string) => void)` |  |  |
+
+### AmoroLakehouseSelfOptimizingQuotaPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/AmoroLakehouseSelfOptimizingQuotaPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_AMORO_SPEC` |  |
+| `presets` | `readonly AmoroSelfOptimizingPolicyPresetOption[]` |  |  | `DEFAULT_AMORO_LAKEHOUSE_SELF_OPTIMIZING_QUOTA_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_AMORO_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( amoroSelfOptimizingPolicySpec: string, analysis: AmoroSelfOptimizingPolicyInspectResult, ) => void)` |  |  |
 
 ### AnalysisTemplate
 
@@ -1678,7 +1702,7 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `rotate` | `number` |  |  | `-22` |  |
 | `fontSize` | `number` |  |  | `14` |  |
 | `fontFamily` | `string` |  |  | `'sans-serif'` |  |
-| `color` | `string` |  |  | `'rgba(128, 128, 128, 0.18)'` |  |
+| `color` | `string` |  |  | `'currentColor'` |  |
 | `gapX` | `number` |  |  | `48` |  |
 | `gapY` | `number` |  |  | `48` |  |
 | `zIndex` | `number` |  |  | `9999` |  |
@@ -2019,6 +2043,58 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `onBrushChange` | `(range: [number, number] \| null) => void` |  |  |
 | `onretry` | `() => void` |  |  |
 | `onSelect` | `(payload: AreaSelectPayload) => void` |  |  |
+
+### ArgoRolloutsCanaryAnalysisGatePolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/ArgoRolloutsCanaryAnalysisGatePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_ARGO_SPEC` |  |
+| `presets` | `readonly ArgoRolloutsAnalysisPresetOption[]` |  |  | `DEFAULT_ARGO_ROLLOUTS_CANARY_ANALYSIS_GATE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_ARGO_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((rolloutAnalysisSpec: string, analysis: ArgoRolloutsAnalysisInspectResult) => void)` |  |  |
+
+### AsyncApiChannelSpecInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/AsyncApiChannelSpecInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'asyncapi=3.0.0; address=ledger.orders.settled.v1; action=receive; binding=kafka; schema=urn:svadmin:schema:ledger.order.settled:v1'` |  |
+| `presets` | `readonly AsyncApiChannelPresetOption[]` |  |  | `DEFAULT_ASYNCAPI_CHANNEL_SPEC_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'asyncapi=3.0.0; address=domain.events.v1; action=receive; binding=kafka; schema=urn:svadmin:schema:event:v1'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spec: string, analysis: AsyncApiChannelParseResult) => void)` |  |  |
 
 ### AsyncExportModal
 
@@ -3247,7 +3323,7 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `separator` | `'slash' \| 'arrow' \| string \| Snippet` |  |  | `'slash'` |  |
 | `maxItems` | `number` |  |  | `0` |  |
 | `maxCount` | `number` |  |  |  |  |
-| `class` | `string` |  |  | `'svadmin-breadcrumbs--spaced'` |  |
+| `class` | `string` |  |  | `'mb-4'` |  |
 
 #### Snippets
 
@@ -3350,6 +3426,90 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
 | `children` | `Snippet` |  |  |
+
+### BYTE_SIZE_MULTIPLIERS_IEC
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/ByteSizeInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `number` |  | $bindable | `256 * 1024 ** 2` | Value stored in exact integer bytes. |
+| `defaultUnit` | `ByteSizeUnit` |  |  | `'MB'` |  |
+| `baseMode` | `ByteSizeBaseMode` |  |  | `'iec-1024'` |  |
+| `minBytes` | `number` |  |  | `0` |  |
+| `maxBytes` | `number` |  |  | `1024 ** 5` |  |
+| `presets` | `readonly ByteSizePresetOption[]` |  |  | `DEFAULT_BYTE_SIZE_PRESETS` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `ariaLabel` | `string` |  |  | `'Byte capacity quota'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((bytes: number, canonical: string) => void)` |  |  |
+
+### BYTE_SIZE_MULTIPLIERS_SI
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/ByteSizeInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `number` |  | $bindable | `256 * 1024 ** 2` | Value stored in exact integer bytes. |
+| `defaultUnit` | `ByteSizeUnit` |  |  | `'MB'` |  |
+| `baseMode` | `ByteSizeBaseMode` |  |  | `'iec-1024'` |  |
+| `minBytes` | `number` |  |  | `0` |  |
+| `maxBytes` | `number` |  |  | `1024 ** 5` |  |
+| `presets` | `readonly ByteSizePresetOption[]` |  |  | `DEFAULT_BYTE_SIZE_PRESETS` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `ariaLabel` | `string` |  |  | `'Byte capacity quota'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((bytes: number, canonical: string) => void)` |  |  |
+
+### ByteSizeInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/ByteSizeInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `number` |  | $bindable | `256 * 1024 ** 2` | Value stored in exact integer bytes. |
+| `defaultUnit` | `ByteSizeUnit` |  |  | `'MB'` |  |
+| `baseMode` | `ByteSizeBaseMode` |  |  | `'iec-1024'` |  |
+| `minBytes` | `number` |  |  | `0` |  |
+| `maxBytes` | `number` |  |  | `1024 ** 5` |  |
+| `presets` | `readonly ByteSizePresetOption[]` |  |  | `DEFAULT_BYTE_SIZE_PRESETS` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `ariaLabel` | `string` |  |  | `'Byte capacity quota'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((bytes: number, canonical: string) => void)` |  |  |
 
 ### Calendar
 
@@ -3797,6 +3957,112 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- |
 | `onChange` | `((targetKeys: string[], targetNodes: TreeTransferSelectNode[]) => void)` |  |  |
 
+### CassandraSaiUcsCompactionTombstonePolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CassandraSaiUcsCompactionTombstonePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_CASSANDRA_SPEC` |  |
+| `presets` | `readonly CassandraSaiUcsPolicyPresetOption[]` |  |  | `DEFAULT_CASSANDRA_SAI_UCS_COMPACTION_TOMBSTONE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_CASSANDRA_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( cassandraSaiUcsPolicySpec: string, analysis: CassandraSaiUcsPolicyInspectResult, ) => void)` |  |  |
+
+### CatalogCombobox
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CatalogCombobox.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `''` |  |
+| `options` | `readonly CatalogComboboxOption[]` | yes |  |  |  |
+| `retainedOption` | `CatalogRetainedOption \| null` |  |  | `null` |  |
+| `placeholder` | `string` |  |  | `'输入编码或名称检索…'` |  |
+| `emptyText` | `string` |  |  | `'无匹配目录项'` |  |
+| `ariaLabel` | `string` |  |  |  |  |
+| `density` | `'comfortable' \| 'default' \| 'compact'` |  |  | `'comfortable'` |  |
+| `showCodePrefix` | `boolean` |  |  | `true` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `allowClear` | `boolean` |  |  | `true` |  |
+| `clearCode` | `string` |  |  | `''` |  |
+| `maxResults` | `number` |  |  | `120` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((code: string) => void)` |  |  |
+| `oncommit` | `((code: string) => void)` |  |  |
+
+### CelPolicyExpressionInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CelPolicyExpressionInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'request.auth.claims.iss == "https://idp.corp.example" && resource.tenant_id == request.auth.claims.tid'` |  |
+| `presets` | `readonly CelPolicyExpressionPresetOption[]` |  |  | `DEFAULT_CEL_POLICY_EXPRESSION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'request.auth.claims.tid == resource.tenant_id'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'CEL admission policy expression input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((expression: string, analysis: CelPolicyExpressionParseResult) => void)` |  |  |
+
+### CertManagerClusterIssuerPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CertManagerClusterIssuerPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'issuerName=letsencrypt-prod-dns01; acmeServer=https://acme-v02.pki-directory.internal/directory; solver=dns01-workload-identity; privateKeyAlgorithm=ECDSA-P384; renewBeforeHours=720; enforceCaaCheck=true'` |  |
+| `presets` | `readonly CertManagerClusterIssuerPresetOption[]` |  |  | `DEFAULT_CERT_MANAGER_CLUSTER_ISSUER_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'issuerName=letsencrypt-prod-dns01; acmeServer=tls-acme-dir; solver=dns01-workload-identity; privateKeyAlgorithm=ECDSA-P384; renewBeforeHours=720; enforceCaaCheck=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((issuerSpec: string, analysis: CertManagerClusterIssuerInspectResult) => void)` |  |  |
+
 ### Chart
 
 - Package: `@svadmin/charts` · Source: `packages/charts/src/components/Chart.svelte`
@@ -3995,21 +4261,30 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 
 | Prop | Type | Required | Bindable | Default | Description |
 | --- | --- | --- | --- | --- | --- |
-| `checked` | `boolean` |  | $bindable | `false` |  |
-| `disabled` | `boolean` |  |  | `false` |  |
-| `size` | `'mini' \| 'small' \| 'default' \| 'large' \| 'compact'` |  |  | `'default'` |  |
+| `checked` | `boolean` |  | $bindable | `undefined` |  |
+| `defaultChecked` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `bordered` | `boolean` |  |  | `true` |  |
+| `size` | `CheckableTagSize` |  |  |  |  |
+| `tone` | `CheckableTagTone` |  |  | `'primary'` |  |
+| `value` | `string \| number` |  |  |  |  |
 | `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  |  |  |
 
 #### Events & Callbacks
 
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
-| `onchange` | `((checked: boolean) => void)` |  |  |
+| `onChange` | `((checked: boolean, value?: string \| number) => void)` |  |  |
+| `onchange` | `((checked: boolean, value?: string \| number) => void)` |  |  |
+| `onclick` | `((event: MouseEvent) => void)` |  |  |
 
 #### Snippets
 
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
+| `icon` | `Snippet` |  |  |
 | `children` | `Snippet` |  |  |
 
 #### Component Tokens
@@ -4124,6 +4399,34 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- |
 | `children` | `Snippet` |  |  |
 
+### CheckTagGroup
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CheckTagGroup.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `options` | `readonly (CheckTagOption \| string)[]` | yes |  |  |  |
+| `value` | `string \| string[]` |  | $bindable | `undefined` |  |
+| `defaultValue` | `string \| string[]` |  |  |  |  |
+| `multiple` | `boolean` |  |  | `true` |  |
+| `allowClear` | `boolean` |  |  | `true` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `bordered` | `boolean` |  |  | `true` |  |
+| `size` | `CheckableTagSize` |  |  |  |  |
+| `tone` | `CheckableTagTone` |  |  | `'primary'` |  |
+| `ariaLabel` | `string` |  |  | `'Filter tag group'` |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onChange` | `((nextValue: string \| string[]) => void)` |  |  |
+| `onchange` | `((nextValue: string \| string[]) => void)` |  |  |
+
 ### ChordChart
 
 - Package: `@svadmin/charts` · Source: `packages/charts/src/components/ChordChart.svelte`
@@ -4152,6 +4455,111 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- |
 | `onretry` | `() => void` |  |  |
 
+### CidrInput
+
+基于 'ip-address' ('Address4' / 'Address6') 解析并归一化 IPv4/IPv6 CIDR 网段： 自动掩码主机位（'startAddress().correctForm()'），精准识别 IPv4 映射 IPv6、'0:0:0:0:0:0:0:1'、RFC 6598 CGNAT、多播与 'fe80::/10' 链路本地作用域。
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CidrInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'10.0.1.0/24'` |  |
+| `placeholder` | `string` |  |  | `'10.0.1.0/24 or fd00::/64'` |  |
+| `presets` | `readonly CidrPresetOption[]` |  |  | `DEFAULT_CIDR_PRESETS` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `ariaLabel` | `string` |  |  | `'CIDR network block'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((cidr: string, validation: CidrValidationResult) => void)` |  |  |
+
+### CiliumGatewayMtlsExtAuthzPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CiliumGatewayMtlsExtAuthzPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_CILIUM_GW_SPEC` |  |
+| `presets` | `readonly CiliumGatewayPresetOption[]` |  |  | `DEFAULT_CILIUM_GATEWAY_MTLS_EXT_AUTHZ_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_CILIUM_GW_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((ciliumGatewaySpec: string, analysis: CiliumGatewayInspectResult) => void)` |  |  |
+
+### CiliumTetragonEbpfEnforcementPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CiliumTetragonEbpfEnforcementPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_TETRAGON_SPEC` |  |
+| `presets` | `readonly CiliumTetragonEbpfEnforcementPresetOption[]` |  |  | `DEFAULT_CILIUM_TETRAGON_EBPF_ENFORCEMENT_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_TETRAGON_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((tetragonSpec: string, analysis: CiliumTetragonEbpfEnforcementInspectResult) => void)` |  |  |
+
+### CiliumWireguardStrictModeDnsProxyPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CiliumWireguardStrictModeDnsProxyPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_CILIUM_WG_SPEC` |  |
+| `presets` | `readonly CiliumWireguardPolicyPresetOption[]` |  |  | `DEFAULT_CILIUM_WIREGUARD_STRICT_MODE_DNS_PROXY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_CILIUM_WG_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( ciliumWireguardPolicySpec: string, analysis: CiliumWireguardPolicyInspectResult, ) => void)` |  |  |
+
 ### CircuitBreakerCard
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/RateLimitPolicyPanel.svelte`
@@ -4170,6 +4578,58 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- |
 | `onsave` | `(config: RateLimitPolicyConfig) => void \| Promise<void>` |  |  |
 | `onresetCircuitBreaker` | `() => void` |  |  |
+
+### ClickHouseMergeTreeOrderInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/ClickHouseMergeTreeOrderInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'engine=ReplacingMergeTree; partitionBy=toYYYYMM(event_ts); orderBy=tenant_id,service_name,event_ts; indexGranularity=8192; ttlDays=90'` |  |
+| `presets` | `readonly ClickHouseMergeTreePresetOption[]` |  |  | `DEFAULT_CLICKHOUSE_MERGETREE_ORDER_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'engine=MergeTree; partitionBy=toYYYYMM(ts); orderBy=tenant_id,ts; indexGranularity=8192; ttlDays=90'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((ddlSpec: string, analysis: ClickHouseMergeTreeInspectResult) => void)` |  |  |
+
+### ClickhouseMergetreeTieredTtlZeroCopyPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/ClickhouseMergetreeTieredTtlZeroCopyPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_CH_SPEC` |  |
+| `presets` | `readonly ClickhouseMergetreePresetOption[]` |  |  | `DEFAULT_CLICKHOUSE_MERGETREE_TIERED_TTL_ZERO_COPY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_CH_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((clickhouseSpec: string, analysis: ClickhouseMergetreeInspectResult) => void)` |  |  |
 
 ### CloneButton
 
@@ -4191,6 +4651,32 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
 | `children` | `Snippet` |  |  |
+
+### CloudEventsEnvelopeInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CloudEventsEnvelopeInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'specversion=1.0; id=evt_01J9Z8K4M2; source=urn:svadmin:ledger:orders; type=com.svadmin.ledger.invoice.paid.v1; datacontenttype=application/json'` |  |
+| `presets` | `readonly CloudEventsEnvelopePresetOption[]` |  |  | `DEFAULT_CLOUDEVENTS_ENVELOPE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'specversion=1.0; id=evt_01; source=urn:svadmin:bus:orders; type=com.svadmin.order.created.v1'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((envelope: string, analysis: CloudEventsEnvelopeParseResult) => void)` |  |  |
 
 ### ClusterHealthMatrix
 
@@ -4258,6 +4744,58 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
 | `actions` | `Snippet` |  | 自定义操作插槽 |
+
+### CnpgClusterWalQuorumPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CnpgClusterWalQuorumPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'clusterName=pg-ledger-ha; instances=3; minSyncReplicas=1; maxSyncReplicas=1; walArchiveTls=true; failFastReplicationSlots=true'` |  |
+| `presets` | `readonly CnpgClusterWalQuorumPresetOption[]` |  |  | `DEFAULT_CNPG_CLUSTER_WAL_QUORUM_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'clusterName=pg-ledger-ha; instances=3; minSyncReplicas=1; maxSyncReplicas=1; walArchiveTls=true; failFastReplicationSlots=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((cnpgSpec: string, analysis: CnpgClusterWalQuorumInspectResult) => void)` |  |  |
+
+### CockroachdbMultiRegionSurvivalGoalPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CockroachdbMultiRegionSurvivalGoalPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_CRDB_SPEC` |  |
+| `presets` | `readonly CockroachdbMultiRegionSurvivalGoalPresetOption[]` |  |  | `DEFAULT_COCKROACHDB_MULTI_REGION_SURVIVAL_GOAL_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_CRDB_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( cockroachdbSpec: string, analysis: CockroachdbMultiRegionSurvivalGoalInspectResult, ) => void)` |  |  |
 
 ### CodeField
 
@@ -4764,6 +5302,29 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onsubmit` | `(content: string) => void \| Promise<void>` |  |  |
+
+### Compact
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/SpaceCompact.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `direction` | `'horizontal' \| 'vertical'` |  |  | `'horizontal'` |  |
+| `block` | `boolean` |  |  | `false` |  |
+| `size` | `'mini' \| 'small' \| 'default' \| 'large'` |  |  | `'default'` |  |
+| `focusGroup` | `boolean` |  |  | `true` |  |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'SpaceCompact'>>` |  |  |  |  |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<'SpaceCompact'>>` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `unknown` |  |  |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `children` | `Snippet` |  |  |
 
 ### ComplianceEvidenceCard
 
@@ -5282,6 +5843,32 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- |
 | `oncopy` | `(value: string) => void` |  |  |
 
+### CorsOriginPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CorsOriginPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'https://console.corp.example, https://admin.corp.example; credentials=true'` |  |
+| `presets` | `readonly CorsOriginPolicyPresetOption[]` |  |  | `DEFAULT_CORS_ORIGIN_POLICY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'https://console.corp.example; credentials=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((policy: string, analysis: CorsOriginPolicyInspectResult) => void)` |  |  |
+
 ### Countdown
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/Countdown.svelte`
@@ -5404,6 +5991,33 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- |
 | `onchange` | `((cron: string) => void)` |  | Change callback |
 
+### CronInput
+
+基于 'croner' 校验 5 段式 POSIX Cron 表达式语法（支持 'JAN-DEC' / 'MON-SUN' 别名）并执行下一次真实日历触发探测， 拦截 '0 0 31 2 *'（2 月 31 日）等语法看似合法但永远无法触发的无效日期。
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CronInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'0 * * * *'` |  |
+| `presets` | `readonly CronPresetOption[]` |  |  | `DEFAULT_CRON_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'*/5 * * * *'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'Cron schedule expression'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((expression: string, validation: CronValidationResult) => void)` |  |  |
+
 ### CronSchedulerMatrix
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/ScheduledJobManager.svelte`
@@ -5445,6 +6059,32 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- |
 | `onBroadcast` | `((msg: MicroAppStateMessage) => void)` |  |  |
 
+### CrossplaneCompositionFunctionRevisionDriftPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CrossplaneCompositionFunctionRevisionDriftPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_CROSSPLANE_SPEC` |  |
+| `presets` | `readonly CrossplaneCompositionPolicyPresetOption[]` |  |  | `DEFAULT_CROSSPLANE_COMPOSITION_FUNCTION_REVISION_DRIFT_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_CROSSPLANE_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( crossplaneCompositionPolicySpec: string, analysis: CrossplaneCompositionPolicyInspectResult, ) => void)` |  |  |
+
 ### CrossTableSummary
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/PivotMatrix.svelte`
@@ -5475,6 +6115,57 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onCellClick` | `((params: { rowKey: string; colKey: string; value: number; records: Record<string, unknown>[] }) => void)` |  |  |
+
+### CspDirectivePolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CspDirectivePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `DEFAULT_CSP_DIRECTIVE_POLICY_PRESETS[0]?.policy ?? ''` |  |
+| `presets` | `readonly CspDirectivePolicyPresetOption[]` |  |  | `DEFAULT_CSP_DIRECTIVE_POLICY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `"default-src 'none'; script-src 'nonce-xyz' 'strict-dynamic'; frame-ancestors 'none'"` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'W3C Content-Security-Policy directive input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((policy: string, analysis: CspDirectivePolicyInspectResult) => void)` |  |  |
+
+### CurrencyCodeInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CurrencyCodeInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'USD'` |  |
+| `presets` | `readonly CurrencyCodePresetOption[]` |  |  | `DEFAULT_ISO4217_CURRENCY_PRESETS` |  |
+| `displayLocale` | `string` |  |  | `'en'` |  |
+| `placeholder` | `string` |  |  | `'USD / CNY / EUR / JPY'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'ISO 4217 currency code input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((code: string, validation: CurrencyCodeValidationResult) => void)` |  |  |
 
 ### CurrencyField
 
@@ -5520,6 +6211,32 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- |
 | `onPrevious` | `() => void` | yes |  |
 | `onNext` | `() => void` | yes |  |
+
+### DaprActorPlacementWorkflowResiliencyPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/DaprActorPlacementWorkflowResiliencyPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_DAPR_SPEC` |  |
+| `presets` | `readonly DaprActorWorkflowPolicyPresetOption[]` |  |  | `DEFAULT_DAPR_ACTOR_PLACEMENT_WORKFLOW_RESILIENCY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_DAPR_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( daprActorWorkflowPolicySpec: string, analysis: DaprActorWorkflowPolicyInspectResult, ) => void)` |  |  |
 
 ### DashboardGridLayout
 
@@ -6370,6 +7087,32 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `triggerRadius` | `--svadmin-date-picker-trigger-radius` | `var(--border-radius-small, 2px)` | DatePicker trigger border radius |
 | `cellActiveBg` | `--svadmin-date-picker-cell-active-bg` | `var(--primary)` | Selected calendar cell background |
 
+### DebeziumCdcOutboxSlotPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/DebeziumCdcOutboxSlotPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'connectorName=ledger-outbox-pg-cdc; snapshotMode=no_data; heartbeatIntervalMs=10000; decimalHandlingMode=precise; tombstonesOnDelete=true; maxQueueSize=8192'` |  |
+| `presets` | `readonly DebeziumCdcOutboxSlotPresetOption[]` |  |  | `DEFAULT_DEBEZIUM_CDC_OUTBOX_SLOT_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'connectorName=ledger-outbox-pg-cdc; snapshotMode=no_data; heartbeatIntervalMs=10000; decimalHandlingMode=precise; tombstonesOnDelete=true; maxQueueSize=8192'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((debeziumSpec: string, analysis: DebeziumCdcOutboxSlotInspectResult) => void)` |  |  |
+
 ### DecisionTable
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/DecisionTable.svelte`
@@ -6416,6 +7159,3677 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `onretry` | `(() => void)` |  |  |
 | `onSelectNode` | `((node: DecompositionNode) => void)` |  |  |
 | `onSelect` | `((node: DecompositionNode) => void)` |  |  |
+
+### DEFAULT_AMORO_LAKEHOUSE_SELF_OPTIMIZING_QUOTA_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/AmoroLakehouseSelfOptimizingQuotaPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_AMORO_SPEC` |  |
+| `presets` | `readonly AmoroSelfOptimizingPolicyPresetOption[]` |  |  | `DEFAULT_AMORO_LAKEHOUSE_SELF_OPTIMIZING_QUOTA_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_AMORO_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( amoroSelfOptimizingPolicySpec: string, analysis: AmoroSelfOptimizingPolicyInspectResult, ) => void)` |  |  |
+
+### DEFAULT_ARGO_ROLLOUTS_CANARY_ANALYSIS_GATE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/ArgoRolloutsCanaryAnalysisGatePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_ARGO_SPEC` |  |
+| `presets` | `readonly ArgoRolloutsAnalysisPresetOption[]` |  |  | `DEFAULT_ARGO_ROLLOUTS_CANARY_ANALYSIS_GATE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_ARGO_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((rolloutAnalysisSpec: string, analysis: ArgoRolloutsAnalysisInspectResult) => void)` |  |  |
+
+### DEFAULT_ASYNCAPI_CHANNEL_SPEC_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/AsyncApiChannelSpecInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'asyncapi=3.0.0; address=ledger.orders.settled.v1; action=receive; binding=kafka; schema=urn:svadmin:schema:ledger.order.settled:v1'` |  |
+| `presets` | `readonly AsyncApiChannelPresetOption[]` |  |  | `DEFAULT_ASYNCAPI_CHANNEL_SPEC_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'asyncapi=3.0.0; address=domain.events.v1; action=receive; binding=kafka; schema=urn:svadmin:schema:event:v1'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spec: string, analysis: AsyncApiChannelParseResult) => void)` |  |  |
+
+### DEFAULT_BCP47_LOCALE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/LocaleCodeInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'en-US'` |  |
+| `presets` | `readonly LocaleCodePresetOption[]` |  |  | `DEFAULT_BCP47_LOCALE_PRESETS` |  |
+| `displayLocale` | `string` |  |  | `'en'` |  |
+| `placeholder` | `string` |  |  | `'en-US / zh-Hans-CN / ar-AE'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'BCP 47 locale tag input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((localeTag: string, validation: LocaleValidationResult) => void)` |  |  |
+
+### DEFAULT_BYTE_SIZE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/ByteSizeInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `number` |  | $bindable | `256 * 1024 ** 2` | Value stored in exact integer bytes. |
+| `defaultUnit` | `ByteSizeUnit` |  |  | `'MB'` |  |
+| `baseMode` | `ByteSizeBaseMode` |  |  | `'iec-1024'` |  |
+| `minBytes` | `number` |  |  | `0` |  |
+| `maxBytes` | `number` |  |  | `1024 ** 5` |  |
+| `presets` | `readonly ByteSizePresetOption[]` |  |  | `DEFAULT_BYTE_SIZE_PRESETS` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `ariaLabel` | `string` |  |  | `'Byte capacity quota'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((bytes: number, canonical: string) => void)` |  |  |
+
+### DEFAULT_CASSANDRA_SAI_UCS_COMPACTION_TOMBSTONE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CassandraSaiUcsCompactionTombstonePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_CASSANDRA_SPEC` |  |
+| `presets` | `readonly CassandraSaiUcsPolicyPresetOption[]` |  |  | `DEFAULT_CASSANDRA_SAI_UCS_COMPACTION_TOMBSTONE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_CASSANDRA_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( cassandraSaiUcsPolicySpec: string, analysis: CassandraSaiUcsPolicyInspectResult, ) => void)` |  |  |
+
+### DEFAULT_CEL_POLICY_EXPRESSION_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CelPolicyExpressionInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'request.auth.claims.iss == "https://idp.corp.example" && resource.tenant_id == request.auth.claims.tid'` |  |
+| `presets` | `readonly CelPolicyExpressionPresetOption[]` |  |  | `DEFAULT_CEL_POLICY_EXPRESSION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'request.auth.claims.tid == resource.tenant_id'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'CEL admission policy expression input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((expression: string, analysis: CelPolicyExpressionParseResult) => void)` |  |  |
+
+### DEFAULT_CERT_MANAGER_CLUSTER_ISSUER_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CertManagerClusterIssuerPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'issuerName=letsencrypt-prod-dns01; acmeServer=https://acme-v02.pki-directory.internal/directory; solver=dns01-workload-identity; privateKeyAlgorithm=ECDSA-P384; renewBeforeHours=720; enforceCaaCheck=true'` |  |
+| `presets` | `readonly CertManagerClusterIssuerPresetOption[]` |  |  | `DEFAULT_CERT_MANAGER_CLUSTER_ISSUER_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'issuerName=letsencrypt-prod-dns01; acmeServer=tls-acme-dir; solver=dns01-workload-identity; privateKeyAlgorithm=ECDSA-P384; renewBeforeHours=720; enforceCaaCheck=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((issuerSpec: string, analysis: CertManagerClusterIssuerInspectResult) => void)` |  |  |
+
+### DEFAULT_CIDR_PRESETS
+
+基于 'ip-address' ('Address4' / 'Address6') 解析并归一化 IPv4/IPv6 CIDR 网段： 自动掩码主机位（'startAddress().correctForm()'），精准识别 IPv4 映射 IPv6、'0:0:0:0:0:0:0:1'、RFC 6598 CGNAT、多播与 'fe80::/10' 链路本地作用域。
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CidrInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'10.0.1.0/24'` |  |
+| `placeholder` | `string` |  |  | `'10.0.1.0/24 or fd00::/64'` |  |
+| `presets` | `readonly CidrPresetOption[]` |  |  | `DEFAULT_CIDR_PRESETS` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `ariaLabel` | `string` |  |  | `'CIDR network block'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((cidr: string, validation: CidrValidationResult) => void)` |  |  |
+
+### DEFAULT_CILIUM_GATEWAY_MTLS_EXT_AUTHZ_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CiliumGatewayMtlsExtAuthzPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_CILIUM_GW_SPEC` |  |
+| `presets` | `readonly CiliumGatewayPresetOption[]` |  |  | `DEFAULT_CILIUM_GATEWAY_MTLS_EXT_AUTHZ_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_CILIUM_GW_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((ciliumGatewaySpec: string, analysis: CiliumGatewayInspectResult) => void)` |  |  |
+
+### DEFAULT_CILIUM_TETRAGON_EBPF_ENFORCEMENT_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CiliumTetragonEbpfEnforcementPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_TETRAGON_SPEC` |  |
+| `presets` | `readonly CiliumTetragonEbpfEnforcementPresetOption[]` |  |  | `DEFAULT_CILIUM_TETRAGON_EBPF_ENFORCEMENT_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_TETRAGON_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((tetragonSpec: string, analysis: CiliumTetragonEbpfEnforcementInspectResult) => void)` |  |  |
+
+### DEFAULT_CILIUM_WIREGUARD_STRICT_MODE_DNS_PROXY_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CiliumWireguardStrictModeDnsProxyPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_CILIUM_WG_SPEC` |  |
+| `presets` | `readonly CiliumWireguardPolicyPresetOption[]` |  |  | `DEFAULT_CILIUM_WIREGUARD_STRICT_MODE_DNS_PROXY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_CILIUM_WG_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( ciliumWireguardPolicySpec: string, analysis: CiliumWireguardPolicyInspectResult, ) => void)` |  |  |
+
+### DEFAULT_CLICKHOUSE_MERGETREE_ORDER_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/ClickHouseMergeTreeOrderInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'engine=ReplacingMergeTree; partitionBy=toYYYYMM(event_ts); orderBy=tenant_id,service_name,event_ts; indexGranularity=8192; ttlDays=90'` |  |
+| `presets` | `readonly ClickHouseMergeTreePresetOption[]` |  |  | `DEFAULT_CLICKHOUSE_MERGETREE_ORDER_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'engine=MergeTree; partitionBy=toYYYYMM(ts); orderBy=tenant_id,ts; indexGranularity=8192; ttlDays=90'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((ddlSpec: string, analysis: ClickHouseMergeTreeInspectResult) => void)` |  |  |
+
+### DEFAULT_CLICKHOUSE_MERGETREE_TIERED_TTL_ZERO_COPY_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/ClickhouseMergetreeTieredTtlZeroCopyPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_CH_SPEC` |  |
+| `presets` | `readonly ClickhouseMergetreePresetOption[]` |  |  | `DEFAULT_CLICKHOUSE_MERGETREE_TIERED_TTL_ZERO_COPY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_CH_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((clickhouseSpec: string, analysis: ClickhouseMergetreeInspectResult) => void)` |  |  |
+
+### DEFAULT_CLOUDEVENTS_ENVELOPE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CloudEventsEnvelopeInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'specversion=1.0; id=evt_01J9Z8K4M2; source=urn:svadmin:ledger:orders; type=com.svadmin.ledger.invoice.paid.v1; datacontenttype=application/json'` |  |
+| `presets` | `readonly CloudEventsEnvelopePresetOption[]` |  |  | `DEFAULT_CLOUDEVENTS_ENVELOPE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'specversion=1.0; id=evt_01; source=urn:svadmin:bus:orders; type=com.svadmin.order.created.v1'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((envelope: string, analysis: CloudEventsEnvelopeParseResult) => void)` |  |  |
+
+### DEFAULT_CNPG_CLUSTER_WAL_QUORUM_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CnpgClusterWalQuorumPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'clusterName=pg-ledger-ha; instances=3; minSyncReplicas=1; maxSyncReplicas=1; walArchiveTls=true; failFastReplicationSlots=true'` |  |
+| `presets` | `readonly CnpgClusterWalQuorumPresetOption[]` |  |  | `DEFAULT_CNPG_CLUSTER_WAL_QUORUM_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'clusterName=pg-ledger-ha; instances=3; minSyncReplicas=1; maxSyncReplicas=1; walArchiveTls=true; failFastReplicationSlots=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((cnpgSpec: string, analysis: CnpgClusterWalQuorumInspectResult) => void)` |  |  |
+
+### DEFAULT_COCKROACHDB_MULTI_REGION_SURVIVAL_GOAL_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CockroachdbMultiRegionSurvivalGoalPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_CRDB_SPEC` |  |
+| `presets` | `readonly CockroachdbMultiRegionSurvivalGoalPresetOption[]` |  |  | `DEFAULT_COCKROACHDB_MULTI_REGION_SURVIVAL_GOAL_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_CRDB_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( cockroachdbSpec: string, analysis: CockroachdbMultiRegionSurvivalGoalInspectResult, ) => void)` |  |  |
+
+### DEFAULT_CORS_ORIGIN_POLICY_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CorsOriginPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'https://console.corp.example, https://admin.corp.example; credentials=true'` |  |
+| `presets` | `readonly CorsOriginPolicyPresetOption[]` |  |  | `DEFAULT_CORS_ORIGIN_POLICY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'https://console.corp.example; credentials=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((policy: string, analysis: CorsOriginPolicyInspectResult) => void)` |  |  |
+
+### DEFAULT_CRON_PRESETS
+
+基于 'croner' 校验 5 段式 POSIX Cron 表达式语法（支持 'JAN-DEC' / 'MON-SUN' 别名）并执行下一次真实日历触发探测， 拦截 '0 0 31 2 *'（2 月 31 日）等语法看似合法但永远无法触发的无效日期。
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CronInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'0 * * * *'` |  |
+| `presets` | `readonly CronPresetOption[]` |  |  | `DEFAULT_CRON_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'*/5 * * * *'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'Cron schedule expression'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((expression: string, validation: CronValidationResult) => void)` |  |  |
+
+### DEFAULT_CROSSPLANE_COMPOSITION_FUNCTION_REVISION_DRIFT_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CrossplaneCompositionFunctionRevisionDriftPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_CROSSPLANE_SPEC` |  |
+| `presets` | `readonly CrossplaneCompositionPolicyPresetOption[]` |  |  | `DEFAULT_CROSSPLANE_COMPOSITION_FUNCTION_REVISION_DRIFT_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_CROSSPLANE_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( crossplaneCompositionPolicySpec: string, analysis: CrossplaneCompositionPolicyInspectResult, ) => void)` |  |  |
+
+### DEFAULT_CSP_DIRECTIVE_POLICY_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CspDirectivePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `DEFAULT_CSP_DIRECTIVE_POLICY_PRESETS[0]?.policy ?? ''` |  |
+| `presets` | `readonly CspDirectivePolicyPresetOption[]` |  |  | `DEFAULT_CSP_DIRECTIVE_POLICY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `"default-src 'none'; script-src 'nonce-xyz' 'strict-dynamic'; frame-ancestors 'none'"` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'W3C Content-Security-Policy directive input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((policy: string, analysis: CspDirectivePolicyInspectResult) => void)` |  |  |
+
+### DEFAULT_DAPR_ACTOR_PLACEMENT_WORKFLOW_RESILIENCY_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/DaprActorPlacementWorkflowResiliencyPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_DAPR_SPEC` |  |
+| `presets` | `readonly DaprActorWorkflowPolicyPresetOption[]` |  |  | `DEFAULT_DAPR_ACTOR_PLACEMENT_WORKFLOW_RESILIENCY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_DAPR_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( daprActorWorkflowPolicySpec: string, analysis: DaprActorWorkflowPolicyInspectResult, ) => void)` |  |  |
+
+### DEFAULT_DEBEZIUM_CDC_OUTBOX_SLOT_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/DebeziumCdcOutboxSlotPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'connectorName=ledger-outbox-pg-cdc; snapshotMode=no_data; heartbeatIntervalMs=10000; decimalHandlingMode=precise; tombstonesOnDelete=true; maxQueueSize=8192'` |  |
+| `presets` | `readonly DebeziumCdcOutboxSlotPresetOption[]` |  |  | `DEFAULT_DEBEZIUM_CDC_OUTBOX_SLOT_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'connectorName=ledger-outbox-pg-cdc; snapshotMode=no_data; heartbeatIntervalMs=10000; decimalHandlingMode=precise; tombstonesOnDelete=true; maxQueueSize=8192'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((debeziumSpec: string, analysis: DebeziumCdcOutboxSlotInspectResult) => void)` |  |  |
+
+### DEFAULT_DID_IDENTIFIER_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/DidIdentifierInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'did:web:trust.corp.example:agents:treasury-signer#key-1'` |  |
+| `presets` | `readonly DidIdentifierPresetOption[]` |  |  | `DEFAULT_DID_IDENTIFIER_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'did:web:trust.example:agents:signer#key-1'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'W3C Decentralized Identifier input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((did: string, analysis: DidIdentifierParseResult) => void)` |  |  |
+
+### DEFAULT_DORIS_COMPUTE_STORAGE_VAULT_FILE_CACHE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/DorisComputeStorageVaultFileCachePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_DORIS_SPEC` |  |
+| `presets` | `readonly DorisVaultCachePresetOption[]` |  |  | `DEFAULT_DORIS_COMPUTE_STORAGE_VAULT_FILE_CACHE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_DORIS_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((dorisVaultCachePolicySpec: string, analysis: DorisVaultCachePolicyInspectResult) => void)` |  |  |
+
+### DEFAULT_DRAGONFLY_P2P_OCI_MODEL_PREHEAT_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/DragonflyP2pOciModelPreheatPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_DRAGONFLY_SPEC` |  |
+| `presets` | `readonly DragonflyP2pPresetOption[]` |  |  | `DEFAULT_DRAGONFLY_P2P_OCI_MODEL_PREHEAT_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_DRAGONFLY_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((dragonflySpec: string, analysis: DragonflyP2pInspectResult) => void)` |  |  |
+
+### DEFAULT_DRUID_MSQ_DART_SEGMENT_CACHE_HANDOFF_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/DruidMsqDartSegmentCacheHandoffPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_DRUID_SPEC` |  |
+| `presets` | `readonly DruidMsqDartPolicyPresetOption[]` |  |  | `DEFAULT_DRUID_MSQ_DART_SEGMENT_CACHE_HANDOFF_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_DRUID_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( druidMsqDartPolicySpec: string, analysis: DruidMsqDartPolicyInspectResult, ) => void)` |  |  |
+
+### DEFAULT_DURATION_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/DurationInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `number` |  | $bindable | `30_000` | Duration value in milliseconds. |
+| `defaultUnit` | `DurationUnit` |  |  | `'s'` |  |
+| `minMs` | `number` |  |  | `0` |  |
+| `maxMs` | `number` |  |  | `31_536_000_000` |  |
+| `presets` | `readonly DurationPresetOption[]` |  |  | `DEFAULT_DURATION_PRESETS` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `ariaLabel` | `string` |  |  | `'Duration value'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((milliseconds: number, canonical: string) => void)` |  |  |
+
+### DEFAULT_ENDPOINT_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/EndpointInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'https://hooks.enterprise.example/v1/events'` |  |
+| `placeholder` | `string` |  |  | `'https://hooks.enterprise.example/v1/events'` |  |
+| `requireTls` | `boolean` |  |  | `false` |  |
+| `disallowPrivateHosts` | `boolean` |  |  | `true` |  |
+| `presets` | `readonly EndpointPresetOption[]` |  |  | `DEFAULT_ENDPOINT_PRESETS` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `ariaLabel` | `string` |  |  | `'Upstream or webhook endpoint URL'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((url: string, validation: EndpointValidationResult) => void)` |  |  |
+
+### DEFAULT_ENV_VAR_NAME_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/EnvVarNameInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'SVADMIN_LOG_LEVEL'` |  |
+| `presets` | `readonly EnvVarNamePresetOption[]` |  |  | `DEFAULT_ENV_VAR_NAME_PRESETS` |  |
+| `requireUppercase` | `boolean` |  |  | `true` |  |
+| `autoUppercaseOnBlur` | `boolean` |  |  | `true` |  |
+| `placeholder` | `string` |  |  | `'SVADMIN_LOG_LEVEL'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'POSIX environment variable name input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((envName: string, analysis: EnvVarNameValidationResult) => void)` |  |  |
+
+### DEFAULT_ENVOY_AI_GATEWAY_RATELIMIT_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/EnvoyAiGatewayTokenRateLimitInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'routePolicy=enterprise-tenant-tier1; tokensPerMinuteLimit=240000; requestsPerMinuteLimit=300; burstMultiplier=1.5; countPromptAndCompletion=true; shadowMode=false'` |  |
+| `presets` | `readonly EnvoyAiGatewayRateLimitPresetOption[]` |  |  | `DEFAULT_ENVOY_AI_GATEWAY_RATELIMIT_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'routePolicy=enterprise-tenant-tier1; tokensPerMinuteLimit=240000; requestsPerMinuteLimit=300; burstMultiplier=1.5; countPromptAndCompletion=true; shadowMode=false'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((ratelimitSpec: string, analysis: EnvoyAiGatewayRateLimitInspectResult) => void)` |  |  |
+
+### DEFAULT_ENVOY_CIRCUIT_BREAKER_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/EnvoyCircuitBreakerOutlierInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'cluster=checkout-grpc-v2; maxConnections=2048; maxPendingRequests=512; maxRetries=3; consecutive5xx=5; maxEjectionPercent=30'` |  |
+| `presets` | `readonly EnvoyCircuitBreakerPresetOption[]` |  |  | `DEFAULT_ENVOY_CIRCUIT_BREAKER_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'cluster=checkout-grpc; maxConnections=2048; maxPendingRequests=512; maxRetries=3; consecutive5xx=5; maxEjectionPercent=30'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((envoySpec: string, analysis: EnvoyCircuitBreakerInspectResult) => void)` |  |  |
+
+### DEFAULT_ENVOY_GATEWAY_BACKEND_TRAFFIC_SECURITY_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/EnvoyGatewayBackendTrafficSecurityPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_ENVOY_GW_SPEC` |  |
+| `presets` | `readonly EnvoyGatewayPolicyPresetOption[]` |  |  | `DEFAULT_ENVOY_GATEWAY_BACKEND_TRAFFIC_SECURITY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_ENVOY_GW_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( envoyGatewayPolicySpec: string, analysis: EnvoyGatewayPolicyInspectResult, ) => void)` |  |  |
+
+### DEFAULT_EXTERNAL_SECRETS_CLUSTER_STORE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/ExternalSecretsClusterStorePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'storeName=vault-prod-cluster-store; providerUrl=https://vault.security.internal:8200; authMode=workload-identity-jwt; refreshIntervalSec=300; enforceNamespaceAllowlist=true; caVerification=cabundle-pinned'` |  |
+| `presets` | `readonly ExternalSecretsClusterStorePresetOption[]` |  |  | `DEFAULT_EXTERNAL_SECRETS_CLUSTER_STORE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'storeName=vault-prod-cluster-store; providerUrl=tls-vault; authMode=workload-identity-jwt; refreshIntervalSec=300; enforceNamespaceAllowlist=true; caVerification=cabundle-pinned'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((esoSpec: string, analysis: ExternalSecretsClusterStoreInspectResult) => void)` |  |  |
+
+### DEFAULT_FLINK_CHECKPOINT_STATE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/FlinkCheckpointStatePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'jobPipeline=payments-fraud-enrichment; mode=EXACTLY_ONCE; checkpointIntervalSec=60; minPauseSec=30; incrementalRocksDb=true; unalignedCheckpoints=true; retainOnCancel=true'` |  |
+| `presets` | `readonly FlinkCheckpointStatePresetOption[]` |  |  | `DEFAULT_FLINK_CHECKPOINT_STATE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'jobPipeline=payments-fraud-enrichment; mode=EXACTLY_ONCE; checkpointIntervalSec=60; minPauseSec=30; incrementalRocksDb=true; unalignedCheckpoints=true; retainOnCancel=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((flinkSpec: string, analysis: FlinkCheckpointStateInspectResult) => void)` |  |  |
+
+### DEFAULT_FLUENT_BIT_BUFFER_BACKPRESSURE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/FluentBitBufferBackpressurePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'pipelineName=k8s-audit-otel-forwarder; storageType=filesystem; memBufLimitMb=128; storageMaxChunksUp=96; storageBacklogMemLimitMb=32; retryLimit=5'` |  |
+| `presets` | `readonly FluentBitBufferBackpressurePresetOption[]` |  |  | `DEFAULT_FLUENT_BIT_BUFFER_BACKPRESSURE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'pipelineName=k8s-audit-otel-forwarder; storageType=filesystem; memBufLimitMb=128; storageMaxChunksUp=96; storageBacklogMemLimitMb=32; retryLimit=5'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( fluentBitSpec: string, analysis: FluentBitBufferBackpressureInspectResult, ) => void)` |  |  |
+
+### DEFAULT_FLUID_DATASET_TIERED_CACHE_FUSE_RECOVERY_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/FluidDatasetTieredCacheFuseRecoveryPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_FLUID_SPEC` |  |
+| `presets` | `readonly FluidDatasetPolicyPresetOption[]` |  |  | `DEFAULT_FLUID_DATASET_TIERED_CACHE_FUSE_RECOVERY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_FLUID_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( fluidDatasetPolicySpec: string, analysis: FluidDatasetPolicyInspectResult, ) => void)` |  |  |
+
+### DEFAULT_FLUSS_LAKEHOUSE_TIERED_LOG_KV_ISR_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/FlussLakehouseTieredLogKvIsrPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_FLUSS_SPEC` |  |
+| `presets` | `readonly FlussLakehousePolicyPresetOption[]` |  |  | `DEFAULT_FLUSS_LAKEHOUSE_TIERED_LOG_KV_ISR_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_FLUSS_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( flussLakehousePolicySpec: string, analysis: FlussLakehousePolicyInspectResult, ) => void)` |  |  |
+
+### DEFAULT_FLUX_OCI_VERIFY_DRIFT_REMEDIATION_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/FluxOciVerifyDriftRemediationPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_FLUX_SPEC` |  |
+| `presets` | `readonly FluxOciVerifyPolicyPresetOption[]` |  |  | `DEFAULT_FLUX_OCI_VERIFY_DRIFT_REMEDIATION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_FLUX_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((fluxOciVerifyPolicySpec: string, analysis: FluxOciVerifyPolicyInspectResult) => void)` |  |  |
+
+### DEFAULT_FOUNDATIONDB_STORAGE_QUEUE_TLOG_QUORUM_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/FoundationdbStorageQueueTlogQuorumPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_FDB_SPEC` |  |
+| `presets` | `readonly FoundationdbStorageQueueTlogPresetOption[]` |  |  | `DEFAULT_FOUNDATIONDB_STORAGE_QUEUE_TLOG_QUORUM_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_FDB_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((fdbSpec: string, analysis: FoundationdbStorageQueueTlogInspectResult) => void)` |  |  |
+
+### DEFAULT_GATEWAY_API_HTTPROUTE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/GatewayApiHttpRouteInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'parent=prod-edge-gw; path=/api/v2/orders; requestTimeoutMs=3000; backendTimeoutMs=2000; backends=orders-stable:90,orders-canary:10'` |  |
+| `presets` | `readonly GatewayApiHttpRoutePresetOption[]` |  |  | `DEFAULT_GATEWAY_API_HTTPROUTE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'parent=edge-gw; path=/api/v1; requestTimeoutMs=3000; backendTimeoutMs=2000; backends=svc-a:90,svc-b:10'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spec: string, analysis: GatewayApiHttpRouteInspectResult) => void)` |  |  |
+
+### DEFAULT_GATEWAY_API_INFERENCE_POOL_EPP_KV_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/GatewayApiInferencePoolEppKvPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_INFERENCE_POOL_SPEC` |  |
+| `presets` | `readonly GatewayApiInferencePoolPresetOption[]` |  |  | `DEFAULT_GATEWAY_API_INFERENCE_POOL_EPP_KV_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_INFERENCE_POOL_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((inferencePoolSpec: string, analysis: GatewayApiInferencePoolInspectResult) => void)` |  |  |
+
+### DEFAULT_GRAPHQL_SELECTION_SET_PRESETS
+
+基于 'graphql' 官方语法解析器构建真实 AST： - 自动跳过 GraphQL 注释行，不再被注释内的花括号欺骗； - 区分参数 Input Object 字面量 '{ filter: { ... } }' 与真实字段 'SelectionSet'，消除误报别名与虚高深度； - 严格拦截非法词法标记（如 'query { !@$ }'）、SDL 类型定义与原型污染标识符。
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/GraphqlSelectionSetInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'query GetTenantInvoice($id: ID!) { invoice(id: $id) { id totalMinor status } }'` |  |
+| `presets` | `readonly GraphqlSelectionSetPresetOption[]` |  |  | `DEFAULT_GRAPHQL_SELECTION_SET_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'query GetOrder($id: ID!) { order(id: $id) { id status } }'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'GraphQL operation selection-set input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((query: string, analysis: GraphqlSelectionSetParseResult) => void)` |  |  |
+
+### DEFAULT_GRAVITINO_METALAKE_FILESET_CREDENTIAL_VENDING_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/GravitinoMetalakeFilesetCredentialVendingPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_GRAVITINO_SPEC` |  |
+| `presets` | `readonly GravitinoMetalakePolicyPresetOption[]` |  |  | `DEFAULT_GRAVITINO_METALAKE_FILESET_CREDENTIAL_VENDING_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_GRAVITINO_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( gravitinoMetalakePolicySpec: string, analysis: GravitinoMetalakePolicyInspectResult, ) => void)` |  |  |
+
+### DEFAULT_HARBOR_OCI_ARTIFACT_IMMUTABILITY_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/HarborOciArtifactImmutabilityPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'projectRepo=prod-core/payment-gateway; severityGate=high; requireCosignSignature=true; immutableReleaseTags=true; preventUnsignedPull=true; untaggedGcWindowHours=72'` |  |
+| `presets` | `readonly HarborOciArtifactImmutabilityPresetOption[]` |  |  | `DEFAULT_HARBOR_OCI_ARTIFACT_IMMUTABILITY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'projectRepo=prod-core/payment-gateway; severityGate=high; requireCosignSignature=true; immutableReleaseTags=true; preventUnsignedPull=true; untaggedGcWindowHours=72'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((harborSpec: string, analysis: HarborOciArtifactImmutabilityInspectResult) => void)` |  |  |
+
+### DEFAULT_HASH_DIGEST_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/HashDigestInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'` |  |
+| `presets` | `readonly HashDigestPresetOption[]` |  |  | `DEFAULT_HASH_DIGEST_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'sha256:<64-char-hex-digest>'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'Cryptographic artifact hash digest input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((digest: string, validation: HashDigestValidationResult) => void)` |  |  |
+
+### DEFAULT_HOSTNAME_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/HostnameInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'api.gateway.example.com'` |  |
+| `presets` | `readonly HostnamePresetOption[]` |  |  | `DEFAULT_HOSTNAME_PRESETS` |  |
+| `allowWildcard` | `boolean` |  |  | `true` |  |
+| `allowSingleLabel` | `boolean` |  |  | `true` |  |
+| `allowUnderscoreLabels` | `boolean` |  |  | `false` |  |
+| `placeholder` | `string` |  |  | `'api.gateway.example.com'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'RFC 1123 DNS hostname input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((hostname: string, analysis: HostnameValidationResult) => void)` |  |  |
+
+### DEFAULT_HTTP_HEADER_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/HttpHeaderInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `readonly HttpHeaderEntry[]` |  | $bindable | `[ { name: 'Content-Type', value: 'application/json' }, ]` |  |
+| `presets` | `readonly HttpHeaderPresetOption[]` |  |  | `DEFAULT_HTTP_HEADER_PRESETS` |  |
+| `maskSensitiveValues` | `boolean` |  |  | `true` |  |
+| `maxHeaders` | `number` |  |  | `24` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'HTTP request and webhook headers editor'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( entries: readonly HttpHeaderEntry[], validation: HttpHeaderValidationResult, ) => void)` |  |  |
+
+### DEFAULT_IANA_TIMEZONE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/TimezoneInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'Asia/Singapore'` |  |
+| `presets` | `readonly TimezonePresetOption[]` |  |  | `DEFAULT_IANA_TIMEZONE_PRESETS` |  |
+| `referenceDateMs` | `number` |  |  | `1_735_689_600_000` |  |
+| `placeholder` | `string` |  |  | `'Asia/Singapore or UTC'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `ariaLabel` | `string` |  |  | `'IANA timezone identifier'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((zone: string, validation: TimezoneValidationResult) => void)` |  |  |
+
+### DEFAULT_IBAN_ACCOUNT_PRESETS
+
+基于 'ibantools'（'countrySpecs' / 'electronicFormatIBAN' / 'isValidIBAN'）覆盖全部 ~88 个 SWIFT ISO 13616 注册国家/地区， 校验国家代码注册表、定长位数、国家专属 BBAN 正则/校验位以及 ISO 7064 Mod-97-10 余数。
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/IbanAccountInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'DE89 3704 0044 0532 0130 00'` |  |
+| `presets` | `readonly IbanAccountPresetOption[]` |  |  | `DEFAULT_IBAN_ACCOUNT_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'DE89 3704 0044 0532 0130 00'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'ISO 13616 IBAN bank account input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((iban: string, analysis: IbanAccountValidationResult) => void)` |  |  |
+
+### DEFAULT_ICEBERG_SNAPSHOT_COMPACTION_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/IcebergSnapshotCompactionPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'tableIdentifier=lakehouse.billing_events; targetFileSizeMib=512; minSnapshotsToKeep=10; orphanFileRetentionHours=72; deleteFileThreshold=5'` |  |
+| `presets` | `readonly IcebergSnapshotCompactionPresetOption[]` |  |  | `DEFAULT_ICEBERG_SNAPSHOT_COMPACTION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'tableIdentifier=lakehouse.billing_events; targetFileSizeMib=512; minSnapshotsToKeep=10; orphanFileRetentionHours=72; deleteFileThreshold=5'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((icebergSpec: string, analysis: IcebergSnapshotCompactionInspectResult) => void)` |  |  |
+
+### DEFAULT_ISO4217_CURRENCY_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/CurrencyCodeInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'USD'` |  |
+| `presets` | `readonly CurrencyCodePresetOption[]` |  |  | `DEFAULT_ISO4217_CURRENCY_PRESETS` |  |
+| `displayLocale` | `string` |  |  | `'en'` |  |
+| `placeholder` | `string` |  |  | `'USD / CNY / EUR / JPY'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'ISO 4217 currency code input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((code: string, validation: CurrencyCodeValidationResult) => void)` |  |  |
+
+### DEFAULT_ISTIO_AMBIENT_WAYPOINT_AUTHZ_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/IstioAmbientWaypointAuthzPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'policyName=payments-waypoint-authz; targetRefKind=Gateway; hboneMtlsMode=STRICT; principalSpiffePrefix=spiffe://prod.mesh.internal/ns/checkout/sa/; allowedMethods=GET,POST; explicitDenyPrecedence=true'` |  |
+| `presets` | `readonly IstioAmbientWaypointAuthzPresetOption[]` |  |  | `DEFAULT_ISTIO_AMBIENT_WAYPOINT_AUTHZ_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'policyName=payments-waypoint-authz; targetRefKind=Gateway; hboneMtlsMode=STRICT; principalSpiffePrefix=spiffe://mesh/ns/app/sa/; allowedMethods=GET,POST; explicitDenyPrecedence=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((istioSpec: string, analysis: IstioAmbientWaypointAuthzInspectResult) => void)` |  |  |
+
+### DEFAULT_JSON_PATCH_OPERATION_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/JsonPatchOperationInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'[{"op":"test","path":"/metadata/resourceVersion","value":"42"},{"op":"replace","path":"/spec/replicas","value":4}]'` |  |
+| `presets` | `readonly JsonPatchOperationPresetOption[]` |  |  | `DEFAULT_JSON_PATCH_OPERATION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'[{"op":"test","path":"/rev","value":"1"},{"op":"replace","path":"/status","value":"ready"}]'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((patch: string, analysis: JsonPatchOperationInspectResult) => void)` |  |  |
+
+### DEFAULT_JSON_PATH_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/JsonPathInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'$.data.order.id'` |  |
+| `presets` | `readonly JsonPathPresetOption[]` |  |  | `DEFAULT_JSON_PATH_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'$.data.items[*].id'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'RFC 9535 JSONPath query input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((jsonPath: string, analysis: JsonPathValidationResult) => void)` |  |  |
+
+### DEFAULT_JWT_SAMPLE_PRESETS
+
+基于 'jose' ('decodeProtectedHeader' / 'decodeJwt') 解码并审计紧凑型 JWS Header 与 Claims。
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/JwtClaimsInspectorInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `DEFAULT_JWT_SAMPLE_PRESETS[0]?.token ?? ''` |  |
+| `presets` | `readonly JwtPresetOption[]` |  |  | `DEFAULT_JWT_SAMPLE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'eyJhbGciOiJFUzI1NiIs... (header.payload.signature)'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'RFC 7519 JWT claims inspector input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((token: string, analysis: JwtStructureInspectionResult) => void)` |  |  |
+
+### DEFAULT_K8S_DRA_DEVICE_CLASS_GPU_PARTITION_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/K8sDraDeviceClassGpuPartitionPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_DRA_SPEC` |  |
+| `presets` | `readonly K8sDraDeviceClassPresetOption[]` |  |  | `DEFAULT_K8S_DRA_DEVICE_CLASS_GPU_PARTITION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_DRA_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((draPolicySpec: string, analysis: K8sDraDeviceClassInspectResult) => void)` |  |  |
+
+### DEFAULT_K8S_LABEL_SELECTOR_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/K8sLabelSelectorInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'app.kubernetes.io/name=ledger-api,tier=backend'` |  |
+| `presets` | `readonly K8sLabelSelectorPresetOption[]` |  |  | `DEFAULT_K8S_LABEL_SELECTOR_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'app.kubernetes.io/name=api,env in (prod,staging)'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'Kubernetes label selector input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( selector: string, analysis: K8sLabelSelectorValidationResult, ) => void)` |  |  |
+
+### DEFAULT_K8S_RESOURCE_QUANTITY_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/K8sResourceQuantityInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'2Gi'` |  |
+| `resourceKind` | `K8sResourceQuantityKind` |  |  | `'memory'` |  |
+| `presets` | `readonly K8sResourceQuantityPresetOption[]` |  |  | `DEFAULT_K8S_RESOURCE_QUANTITY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'500m or 2Gi'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'Kubernetes resource quantity input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((quantity: string, analysis: K8sResourceQuantityParseResult) => void)` |  |  |
+
+### DEFAULT_KAFKA_TOPIC_PARTITION_URI_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KafkaTopicPartitionUriInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'kafka://prod-events-eu1/ledger.settlement.v2/12@849201'` |  |
+| `presets` | `readonly KafkaTopicPartitionUriPresetOption[]` |  |  | `DEFAULT_KAFKA_TOPIC_PARTITION_URI_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'kafka://cluster-id/topic.v1/0@1024'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'Kafka or Redpanda topic partition URI input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((uri: string, analysis: KafkaTopicPartitionUriParseResult) => void)` |  |  |
+
+### DEFAULT_KAFKA_TOPIC_RETENTION_ACL_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KafkaTopicRetentionAclPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'topic=orders.settlement.v1; replicationFactor=3; minInsyncReplicas=2; acks=all; uncleanLeaderElection=false; retentionHours=168; principal=User:svc-settlement'` |  |
+| `presets` | `readonly KafkaTopicRetentionAclPresetOption[]` |  |  | `DEFAULT_KAFKA_TOPIC_RETENTION_ACL_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'topic=orders.v1; replicationFactor=3; minInsyncReplicas=2; acks=all; uncleanLeaderElection=false; retentionHours=168; principal=User:svc-orders'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((kafkaSpec: string, analysis: KafkaTopicRetentionAclInspectResult) => void)` |  |  |
+
+### DEFAULT_KARMADA_MULTI_CLUSTER_PROPAGATION_FAILOVER_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KarmadaMultiClusterPropagationFailoverPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_KARMADA_SPEC` |  |
+| `presets` | `readonly KarmadaPropagationPolicyPresetOption[]` |  |  | `DEFAULT_KARMADA_MULTI_CLUSTER_PROPAGATION_FAILOVER_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_KARMADA_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( karmadaPropagationPolicySpec: string, analysis: KarmadaPropagationPolicyInspectResult, ) => void)` |  |  |
+
+### DEFAULT_KARPENTER_NODEPOOL_CONSOLIDATION_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KarpenterNodepoolConsolidationPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'nodepoolName=gpu-inference-spot; consolidationPolicy=WhenEmptyOrUnderutilized; consolidateAfterSec=30; maxDisruptedNodesPct=10; spotFallbackToOnDemand=true; doNotDisruptPodBudgetEnforced=true'` |  |
+| `presets` | `readonly KarpenterNodepoolConsolidationPresetOption[]` |  |  | `DEFAULT_KARPENTER_NODEPOOL_CONSOLIDATION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'nodepoolName=gpu-inference-spot; consolidationPolicy=WhenEmptyOrUnderutilized; consolidateAfterSec=30; maxDisruptedNodesPct=10; spotFallbackToOnDemand=true; doNotDisruptPodBudgetEnforced=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((karpenterSpec: string, analysis: KarpenterNodepoolConsolidationInspectResult) => void)` |  |  |
+
+### DEFAULT_KUBERAY_SERVE_AUTOSCALING_GCS_FT_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KuberayServeAutoscalingGcsFtPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_KUBERAY_SPEC` |  |
+| `presets` | `readonly KuberayServePresetOption[]` |  |  | `DEFAULT_KUBERAY_SERVE_AUTOSCALING_GCS_FT_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_KUBERAY_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((kuberaySpec: string, analysis: KuberayServeInspectResult) => void)` |  |  |
+
+### DEFAULT_KUBERNETES_NETPOL_EGRESS_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KubernetesNetworkPolicyEgressInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'namespace=prod-payments; policyTypes=Ingress,Egress; egressCidrs=10.24.0.0/16; exceptCidrs=169.254.169.254/32; dnsPort53=kube-system-only'` |  |
+| `presets` | `readonly KubernetesNetpolEgressPresetOption[]` |  |  | `DEFAULT_KUBERNETES_NETPOL_EGRESS_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'namespace=prod; policyTypes=Ingress,Egress; egressCidrs=10.24.0.0/16; exceptCidrs=169.254.169.254/32; dnsPort53=kube-system-only'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((netpolSpec: string, analysis: KubernetesNetpolEgressInspectResult) => void)` |  |  |
+
+### DEFAULT_KUBERNETES_PDB_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KubernetesPodDisruptionBudgetInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'target=checkout-api; replicas=6; budget=maxUnavailable:2; unhealthyEviction=AlwaysAllow'` |  |
+| `presets` | `readonly KubernetesPdbPresetOption[]` |  |  | `DEFAULT_KUBERNETES_PDB_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'target=service-name; replicas=4; budget=maxUnavailable:1; unhealthyEviction=AlwaysAllow'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((pdbSpec: string, analysis: KubernetesPdbInspectResult) => void)` |  |  |
+
+### DEFAULT_KUBEVIRT_LIVE_MIGRATION_NUMA_HUGEPAGES_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KubevirtLiveMigrationNumaHugepagesPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_KUBEVIRT_SPEC` |  |
+| `presets` | `readonly KubevirtLiveMigrationPolicyPresetOption[]` |  |  | `DEFAULT_KUBEVIRT_LIVE_MIGRATION_NUMA_HUGEPAGES_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_KUBEVIRT_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( kubevirtLiveMigrationPolicySpec: string, analysis: KubevirtLiveMigrationPolicyInspectResult, ) => void)` |  |  |
+
+### DEFAULT_KUEUE_CLUSTER_QUEUE_GPU_COHORT_PREEMPTION_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KueueClusterQueueGpuCohortPreemptionPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_KUEUE_SPEC` |  |
+| `presets` | `readonly KueueClusterQueuePresetOption[]` |  |  | `DEFAULT_KUEUE_CLUSTER_QUEUE_GPU_COHORT_PREEMPTION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_KUEUE_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((kueueSpec: string, analysis: KueueClusterQueueInspectResult) => void)` |  |  |
+
+### DEFAULT_KUEUE_MULTIKUEUE_TOPOLOGY_AWARE_ADMISSION_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KueueMultiKueueTopologyAwareAdmissionPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_KUEUE_SPEC` |  |
+| `presets` | `readonly KueueMultiKueuePolicyPresetOption[]` |  |  | `DEFAULT_KUEUE_MULTIKUEUE_TOPOLOGY_AWARE_ADMISSION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_KUEUE_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( kueueMultiKueuePolicySpec: string, analysis: KueueMultiKueuePolicyInspectResult, ) => void)` |  |  |
+
+### DEFAULT_KVROCKS_ROCKSDB_SLOT_MIGRATION_COMPACTION_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KvrocksRocksdbSlotMigrationCompactionPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_KVROCKS_SPEC` |  |
+| `presets` | `readonly KvrocksRocksdbPolicyPresetOption[]` |  |  | `DEFAULT_KVROCKS_ROCKSDB_SLOT_MIGRATION_COMPACTION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_KVROCKS_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( kvrocksRocksdbPolicySpec: string, analysis: KvrocksRocksdbPolicyInspectResult, ) => void)` |  |  |
+
+### DEFAULT_KYVERNO_ADMISSION_POLICY_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KyvernoClusterAdmissionPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'policyName=disallow-privileged-containers; validationFailureAction=Enforce; failurePolicy=Fail; webhookTimeoutSeconds=10; excludeSystemNamespaces=true; ruleType=validate'` |  |
+| `presets` | `readonly KyvernoAdmissionPolicyPresetOption[]` |  |  | `DEFAULT_KYVERNO_ADMISSION_POLICY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'policyName=disallow-privileged; validationFailureAction=Enforce; failurePolicy=Fail; webhookTimeoutSeconds=10; excludeSystemNamespaces=true; ruleType=validate'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((kyvernoSpec: string, analysis: KyvernoAdmissionPolicyInspectResult) => void)` |  |  |
+
+### DEFAULT_KYVERNO_CLUSTER_POLICY_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KyvernoClusterPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'policy=require-non-root-digests; validationFailureAction=Enforce; failurePolicy=Fail; background=true; excludeNamespaces=kube-system'` |  |
+| `presets` | `readonly KyvernoClusterPolicyPresetOption[]` |  |  | `DEFAULT_KYVERNO_CLUSTER_POLICY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'policy=require-non-root; validationFailureAction=Enforce; failurePolicy=Fail; background=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((policy: string, analysis: KyvernoClusterPolicyInspectResult) => void)` |  |  |
+
+### DEFAULT_LANCEDB_FRAGMENT_COMPACTION_VERSION_RETENTION_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/LancedbFragmentCompactionVersionRetentionPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_LANCEDB_SPEC` |  |
+| `presets` | `readonly LancedbCompactionPolicyPresetOption[]` |  |  | `DEFAULT_LANCEDB_FRAGMENT_COMPACTION_VERSION_RETENTION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_LANCEDB_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((lancedbCompactionPolicySpec: string, analysis: LancedbCompactionPolicyInspectResult) => void)` |  |  |
+
+### DEFAULT_LITELLM_PROXY_FALLBACK_SPEND_BUDGET_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/LitellmProxyFallbackSpendBudgetPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'routerGroup=frontier-reasoning-tier; routingStrategy=latency-based-routing-v2; maxBudgetUsdPerDay=500; rpmLimitPerKey=1200; cooldownTimeSec=60; numRetriesCap=2; blockPromptCachingCrossTenantLeak=true'` |  |
+| `presets` | `readonly LitellmProxyFallbackSpendBudgetPresetOption[]` |  |  | `DEFAULT_LITELLM_PROXY_FALLBACK_SPEND_BUDGET_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'routerGroup=frontier-reasoning-tier; routingStrategy=latency-based-routing-v2; maxBudgetUsdPerDay=500; rpmLimitPerKey=1200; cooldownTimeSec=60; numRetriesCap=2; blockPromptCachingCrossTenantLeak=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((litellmSpec: string, analysis: LitellmProxyFallbackSpendBudgetInspectResult) => void)` |  |  |
+
+### DEFAULT_LOG_FILTER_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/LogFilterQueryInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'service="api-gateway" status>=500 duration_ms>250'` |  |
+| `presets` | `readonly LogFilterPresetOption[]` |  |  | `DEFAULT_LOG_FILTER_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'service="api-gateway" status>=500'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'Structured observability log filter query input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((query: string, analysis: LogFilterValidationResult) => void)` |  |  |
+
+### DEFAULT_LOKI_LOG_STREAM_CARDINALITY_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/LokiLogStreamCardinalityPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'tenantId=prod-observability; maxActiveStreamsPerUser=20000; ingestionRateMbPerSec=32; maxLabelNamesPerSeries=12; structuredMetadataEnabled=true; retentionPeriodDays=30'` |  |
+| `presets` | `readonly LokiLogStreamCardinalityPresetOption[]` |  |  | `DEFAULT_LOKI_LOG_STREAM_CARDINALITY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'tenantId=prod-observability; maxActiveStreamsPerUser=20000; ingestionRateMbPerSec=32; maxLabelNamesPerSeries=12; structuredMetadataEnabled=true; retentionPeriodDays=30'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( lokiSpec: string, analysis: LokiLogStreamCardinalityInspectResult, ) => void)` |  |  |
+
+### DEFAULT_LONGHORN_VOLUME_REPLICA_LOCALITY_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/LonghornVolumeReplicaLocalityPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'storageClassName=longhorn-ha-prod; numberOfReplicas=3; dataLocality=best-effort; replicaZoneAntiAffinity=true; snapshotMaxCount=32; recurringBackupEnabled=true'` |  |
+| `presets` | `readonly LonghornVolumeReplicaLocalityPresetOption[]` |  |  | `DEFAULT_LONGHORN_VOLUME_REPLICA_LOCALITY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'storageClassName=longhorn-ha-prod; numberOfReplicas=3; dataLocality=best-effort; replicaZoneAntiAffinity=true; snapshotMaxCount=32; recurringBackupEnabled=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((longhornSpec: string, analysis: LonghornVolumeReplicaLocalityInspectResult) => void)` |  |  |
+
+### DEFAULT_MAC_ADDRESS_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/MacAddressInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'00:1A:2B:3C:4D:5E'` |  |
+| `presets` | `readonly MacAddressPresetOption[]` |  |  | `DEFAULT_MAC_ADDRESS_PRESETS` |  |
+| `allowEui64` | `boolean` |  |  | `true` |  |
+| `placeholder` | `string` |  |  | `'00:1A:2B:3C:4D:5E'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'IEEE 802 MAC address input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((mac: string, analysis: MacAddressValidationResult) => void)` |  |  |
+
+### DEFAULT_MILVUS_KNOWHERE_DISKANN_SEGMENT_COMPACTION_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/MilvusKnowhereDiskannSegmentCompactionPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_MILVUS_SPEC` |  |
+| `presets` | `readonly MilvusKnowhereDiskannPresetOption[]` |  |  | `DEFAULT_MILVUS_KNOWHERE_DISKANN_SEGMENT_COMPACTION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_MILVUS_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((milvusSpec: string, analysis: MilvusKnowhereDiskannInspectResult) => void)` |  |  |
+
+### DEFAULT_MIME_TYPE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/MimeTypeInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'application/json'` |  |
+| `presets` | `readonly MimeTypePresetOption[]` |  |  | `DEFAULT_MIME_TYPE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'application/json; charset=utf-8'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'RFC 6838 MIME media type input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((mime: string, analysis: MimeTypeValidationResult) => void)` |  |  |
+
+### DEFAULT_NATS_JETSTREAM_RAFT_MIRROR_ACK_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/NatsJetstreamRaftMirrorAckPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_NATS_SPEC` |  |
+| `presets` | `readonly NatsJetstreamRaftPresetOption[]` |  |  | `DEFAULT_NATS_JETSTREAM_RAFT_MIRROR_ACK_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_NATS_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((natsSpec: string, analysis: NatsJetstreamRaftInspectResult) => void)` |  |  |
+
+### DEFAULT_NGINX_UPSTREAM_KEEPALIVE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/NginxUpstreamKeepaliveInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'upstream=ledger_api_backend; keepalive=64; keepalive_requests=1000; keepalive_timeout=60s; max_fails=3; proxy_http_version=1.1'` |  |
+| `presets` | `readonly NginxUpstreamKeepalivePresetOption[]` |  |  | `DEFAULT_NGINX_UPSTREAM_KEEPALIVE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'upstream=api_backend; keepalive=64; keepalive_requests=1000; max_fails=3; proxy_http_version=1.1'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( config: string, analysis: NginxUpstreamKeepaliveInspectResult, ) => void)` |  |  |
+
+### DEFAULT_NVIDIA_DYNAMO_DISAGGREGATED_KV_ROUTER_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/NvidiaDynamoDisaggregatedKvRouterPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_DYNAMO_SPEC` |  |
+| `presets` | `readonly NvidiaDynamoKvRouterPresetOption[]` |  |  | `DEFAULT_NVIDIA_DYNAMO_DISAGGREGATED_KV_ROUTER_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_DYNAMO_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((dynamoRouterSpec: string, analysis: NvidiaDynamoKvRouterInspectResult) => void)` |  |  |
+
+### DEFAULT_OAUTH2_PKCE_CLIENT_GRANT_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/OAuth2PkceClientGrantInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'clientType=public; pkce=S256; redirectUri=https://console.enterprise.internal/oauth/callback; refreshRotation=reuse_detect; accessTtlSec=900'` |  |
+| `presets` | `readonly OAuth2PkcePresetOption[]` |  |  | `DEFAULT_OAUTH2_PKCE_CLIENT_GRANT_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'clientType=public; pkce=S256; redirectUri=tls-origin/callback; refreshRotation=reuse_detect; accessTtlSec=900'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((grantSpec: string, analysis: OAuth2PkceInspectResult) => void)` |  |  |
+
+### DEFAULT_OCI_IMAGE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/OciImageRefInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'ghcr.io/org/ledger-api:1.24.2@sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08'` |  |
+| `presets` | `readonly OciImagePresetOption[]` |  |  | `DEFAULT_OCI_IMAGE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'ghcr.io/org/service:1.0.0@sha256:...'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'OCI container image reference input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((imageRef: string, analysis: OciImageRefValidationResult) => void)` |  |  |
+
+### DEFAULT_OPENAPI_WEBHOOK_CALLBACK_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/OpenApiWebhookCallbackInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'event=payment.settled; expr={$request.body#/callbackUrl}; scheme=tls; sigHeader=X-Webhook-Signature-256; idempotencyHeader=X-Webhook-Delivery-Id; maxRetries=5'` |  |
+| `presets` | `readonly OpenApiWebhookPresetOption[]` |  |  | `DEFAULT_OPENAPI_WEBHOOK_CALLBACK_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'event=domain.action; expr={$request.body#/callbackUrl}; scheme=tls; sigHeader=X-Webhook-Signature-256; idempotencyHeader=X-Delivery-Id; maxRetries=5'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((callbackSpec: string, analysis: OpenApiWebhookInspectResult) => void)` |  |  |
+
+### DEFAULT_OPENBAO_TRANSIT_LEASE_SEAL_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/OpenbaoTransitLeaseSealPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'mountRealm=transit/ledger-kek-prod; sealMode=kms-hsm; keyRotationDays=30; maxLeaseTtlHours=12; minDecryptionVersionPinned=true; auditDeviceFailClosed=true'` |  |
+| `presets` | `readonly OpenbaoTransitLeaseSealPresetOption[]` |  |  | `DEFAULT_OPENBAO_TRANSIT_LEASE_SEAL_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'mountRealm=transit/ledger-kek-prod; sealMode=kms-hsm; keyRotationDays=30; maxLeaseTtlHours=12; minDecryptionVersionPinned=true; auditDeviceFailClosed=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((openbaoSpec: string, analysis: OpenbaoTransitLeaseSealInspectResult) => void)` |  |  |
+
+### DEFAULT_OPENCOST_FOCUS_IDLE_ALLOCATION_RESOLUTION_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/OpencostFocusIdleAllocationResolutionPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_OPENCOST_SPEC` |  |
+| `presets` | `readonly OpencostAllocationPolicyPresetOption[]` |  |  | `DEFAULT_OPENCOST_FOCUS_IDLE_ALLOCATION_RESOLUTION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_OPENCOST_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( opencostAllocationPolicySpec: string, analysis: OpencostAllocationPolicyInspectResult, ) => void)` |  |  |
+
+### DEFAULT_OPENFEATURE_TARGETING_RULE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/OpenFeatureTargetingRuleInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'flag=checkout.v3-settlement; contextKey=targetingKey; defaultVariant=control; weights=control:85,treatment:15'` |  |
+| `presets` | `readonly OpenFeatureTargetingPresetOption[]` |  |  | `DEFAULT_OPENFEATURE_TARGETING_RULE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'flag=domain.feature; contextKey=targetingKey; defaultVariant=control; weights=control:90,treatment:10'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((rule: string, analysis: OpenFeatureTargetingInspectResult) => void)` |  |  |
+
+### DEFAULT_OPENFGA_TUPLE_AUTHORIZATION_MODEL_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/OpenfgaTupleAuthorizationModelPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'storeModelId=fga-ledger-prod/01HV8Z9K4M; resolveNodeLimit=25; resolveNodeBreadthLimit=100; listObjectsDeadlineMs=1500; changelogCacheTtlSec=10; schemaVersion11Pinned=true'` |  |
+| `presets` | `readonly OpenfgaTupleAuthorizationModelPresetOption[]` |  |  | `DEFAULT_OPENFGA_TUPLE_AUTHORIZATION_MODEL_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'storeModelId=fga-ledger-prod/01HV8Z9K4M; resolveNodeLimit=25; resolveNodeBreadthLimit=100; listObjectsDeadlineMs=1500; changelogCacheTtlSec=10; schemaVersion11Pinned=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((openfgaSpec: string, analysis: OpenfgaTupleAuthorizationModelInspectResult) => void)` |  |  |
+
+### DEFAULT_OPENSEARCH_ON_DISK_VECTOR_REMOTE_STORE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/OpensearchOnDiskVectorRemoteStorePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_OPENSEARCH_SPEC` |  |
+| `presets` | `readonly OpensearchOnDiskVectorPolicyPresetOption[]` |  |  | `DEFAULT_OPENSEARCH_ON_DISK_VECTOR_REMOTE_STORE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_OPENSEARCH_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( opensearchVectorPolicySpec: string, analysis: OpensearchOnDiskVectorPolicyInspectResult, ) => void)` |  |  |
+
+### DEFAULT_OTEL_EBPF_OBI_CAPABILITY_PROPAGATION_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/OtelEbpfObiCapabilityPropagationPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_OBI_SPEC` |  |
+| `presets` | `readonly OtelEbpfObiPresetOption[]` |  |  | `DEFAULT_OTEL_EBPF_OBI_CAPABILITY_PROPAGATION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_OBI_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((otelEbpfObiPolicySpec: string, analysis: OtelEbpfObiPolicyInspectResult) => void)` |  |  |
+
+### DEFAULT_OTEL_TAIL_SAMPLING_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/OtelCollectorTailSamplingRuleInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'pipeline=traces/prod-mesh; memoryLimiterMib=1536; decisionWaitSec=10; numTraces=50000; errorSamplePct=100; baselineSamplePct=5'` |  |
+| `presets` | `readonly OtelTailSamplingPresetOption[]` |  |  | `DEFAULT_OTEL_TAIL_SAMPLING_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'pipeline=traces/prod; memoryLimiterMib=1536; decisionWaitSec=10; numTraces=50000; errorSamplePct=100; baselineSamplePct=5'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((otelSpec: string, analysis: OtelTailSamplingInspectResult) => void)` |  |  |
+
+### DEFAULT_OTEL_TRACEPARENT_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/OtelTraceparentInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01'` |  |
+| `presets` | `readonly OtelTraceparentPresetOption[]` |  |  | `DEFAULT_OTEL_TRACEPARENT_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((header: string, analysis: OtelTraceparentParseResult) => void)` |  |  |
+
+### DEFAULT_PAIMON_DELETION_VECTOR_LOOKUP_CHANGELOG_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/PaimonDeletionVectorLookupChangelogPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_PAIMON_SPEC` |  |
+| `presets` | `readonly PaimonDeletionVectorPolicyPresetOption[]` |  |  | `DEFAULT_PAIMON_DELETION_VECTOR_LOOKUP_CHANGELOG_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_PAIMON_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( paimonPolicySpec: string, analysis: PaimonDeletionVectorPolicyInspectResult, ) => void)` |  |  |
+
+### DEFAULT_PEM_CERTIFICATE_CHAIN_PRESETS
+
+基于 '@peculiar/x509' ('X509Certificate') 解析真实 RFC 5280 ASN.1 DER X.509 证书结构， 拦截伪造/损坏 Base64 载荷与私钥泄露（'PRIVATE KEY'）。
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/PemCertificateChainInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `DEFAULT_PEM_CERTIFICATE_CHAIN_PRESETS[0]?.pem ?? ''` |  |
+| `presets` | `readonly PemCertificateChainPresetOption[]` |  |  | `DEFAULT_PEM_CERTIFICATE_CHAIN_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'RFC 7468 PEM X.509 certificate chain input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((pem: string, analysis: PemCertificateChainInspectResult) => void)` |  |  |
+
+### DEFAULT_PG_CONNECTION_URI_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/PgConnectionUriInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'postgresql://ledger_ro@pgbouncer-rw.db.internal:6432/ledger_prod?sslmode=verify-full&pgbouncer=true'` |  |
+| `presets` | `readonly PgConnectionUriPresetOption[]` |  |  | `DEFAULT_PG_CONNECTION_URI_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'postgresql://user@host:6432/dbname?sslmode=verify-full'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'PostgreSQL connection URI input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((uri: string, analysis: PgConnectionUriInspectionResult) => void)` |  |  |
+
+### DEFAULT_PGBOUNCER_POOL_CONFIG_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/PgBouncerPoolConfigInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'pool_mode=transaction; max_client_conn=2000; default_pool_size=40; max_prepared_statements=200; server_tls_sslmode=verify-full'` |  |
+| `presets` | `readonly PgBouncerPoolConfigPresetOption[]` |  |  | `DEFAULT_PGBOUNCER_POOL_CONFIG_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'pool_mode=transaction; max_client_conn=2000; default_pool_size=40; max_prepared_statements=200'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((config: string, analysis: PgBouncerPoolConfigInspectResult) => void)` |  |  |
+
+### DEFAULT_POLARIS_ICEBERG_REST_VENDED_CREDENTIAL_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/PolarisIcebergRestVendedCredentialPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_POLARIS_SPEC` |  |
+| `presets` | `readonly PolarisIcebergPolicyPresetOption[]` |  |  | `DEFAULT_POLARIS_ICEBERG_REST_VENDED_CREDENTIAL_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_POLARIS_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( polarisPolicySpec: string, analysis: PolarisIcebergPolicyInspectResult, ) => void)` |  |  |
+
+### DEFAULT_PORT_RANGE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/PortRangeInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'8080-8090'` |  |
+| `protocol` | `PortTransportProtocol` |  | $bindable | `'TCP'` |  |
+| `disallowPrivileged` | `boolean` |  |  | `false` |  |
+| `maxSpan` | `number` |  |  |  |  |
+| `presets` | `readonly PortRangePresetOption[]` |  |  | `DEFAULT_PORT_RANGE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'443 or 8000-8080'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `ariaLabel` | `string` |  |  | `'Network port or port range'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `(( spec: string, protocol: PortTransportProtocol, validation: PortRangeValidationResult, ) => void)` |  |  |
+
+### DEFAULT_POSTGRES_LOGICAL_SLOT_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/PostgresLogicalReplicationSlotInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'slotName=cdc_orders_v1; plugin=pgoutput; maxSlotWalKeepMb=16384; failover=true; twoPhase=true'` |  |
+| `presets` | `readonly PostgresLogicalSlotPresetOption[]` |  |  | `DEFAULT_POSTGRES_LOGICAL_SLOT_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'slotName=cdc_slot; plugin=pgoutput; maxSlotWalKeepMb=16384; failover=true; twoPhase=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((slotSpec: string, analysis: PostgresLogicalSlotInspectResult) => void)` |  |  |
+
+### DEFAULT_PROMETHEUS_CARDINALITY_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/PrometheusRemoteWriteCardinalityRuleInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'endpoint=https://mimir-distributor-internal/api/v1/push; sampleLimit=15000; maxShards=24; queueCapacity=10000; dropHighCardinalityLabels=true; seriesChurnLimitPct=10'` |  |
+| `presets` | `readonly PrometheusCardinalityPresetOption[]` |  |  | `DEFAULT_PROMETHEUS_CARDINALITY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'endpoint=tls-remote-write; sampleLimit=15000; maxShards=24; queueCapacity=10000; dropHighCardinalityLabels=true; seriesChurnLimitPct=10'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((prometheusSpec: string, analysis: PrometheusCardinalityInspectResult) => void)` |  |  |
+
+### DEFAULT_PROMQL_ALERT_EXPR_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/PromqlAlertExprInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'sum(rate(http_requests_total{job="api-gateway",status=~"5.."}[5m])) > 0.05'` |  |
+| `presets` | `readonly PromqlAlertExprPresetOption[]` |  |  | `DEFAULT_PROMQL_ALERT_EXPR_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'sum(rate(http_requests_total{job="api"}[5m])) > 0.05'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((expr: string, analysis: PromqlAlertExprInspectResult) => void)` |  |  |
+
+### DEFAULT_PULSAR_TOPIC_BOOKKEEPER_QUORUM_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/PulsarTopicBookkeeperQuorumPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'topicNamespace=persistent.payments/ledger-events; ensembleSize=3; writeQuorum=3; ackQuorum=2; deduplicationEnabled=true; backlogQuotaRetentionPolicy=producer_request_hold'` |  |
+| `presets` | `readonly PulsarTopicBookkeeperQuorumPresetOption[]` |  |  | `DEFAULT_PULSAR_TOPIC_BOOKKEEPER_QUORUM_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'topicNamespace=persistent.payments/ledger-events; ensembleSize=3; writeQuorum=3; ackQuorum=2; deduplicationEnabled=true; backlogQuotaRetentionPolicy=producer_request_hold'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((pulsarSpec: string, analysis: PulsarTopicBookkeeperQuorumInspectResult) => void)` |  |  |
+
+### DEFAULT_PYROSCOPE_EBPF_CONTINUOUS_PROFILING_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/PyroscopeEbpfContinuousProfilingPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_PYROSCOPE_SPEC` |  |
+| `presets` | `readonly PyroscopeEbpfPolicyPresetOption[]` |  |  | `DEFAULT_PYROSCOPE_EBPF_CONTINUOUS_PROFILING_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_PYROSCOPE_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( pyroscopePolicySpec: string, analysis: PyroscopeEbpfPolicyInspectResult, ) => void)` |  |  |
+
+### DEFAULT_QDRANT_HNSW_QUANTIZATION_PAYLOAD_INDEX_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/QdrantHnswQuantizationPayloadIndexPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_QDRANT_SPEC` |  |
+| `presets` | `readonly QdrantHnswQuantizationPresetOption[]` |  |  | `DEFAULT_QDRANT_HNSW_QUANTIZATION_PAYLOAD_INDEX_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_QDRANT_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((qdrantSpec: string, analysis: QdrantHnswQuantizationInspectResult) => void)` |  |  |
+
+### DEFAULT_RABBITMQ_QUORUM_QUEUE_DELIVERY_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/RabbitmqQuorumQueueDeliveryPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'queueName=orders.settlement.quorum; initialGroupSize=5; deliveryLimit=10; deadLetterStrategy=at_least_once; overflowBehavior=reject_publish; consumerTimeoutMs=900000'` |  |
+| `presets` | `readonly RabbitmqQuorumQueueDeliveryPresetOption[]` |  |  | `DEFAULT_RABBITMQ_QUORUM_QUEUE_DELIVERY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'queueName=orders.settlement.quorum; initialGroupSize=5; deliveryLimit=10; deadLetterStrategy=at_least_once; overflowBehavior=reject_publish; consumerTimeoutMs=900000'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((rabbitmqSpec: string, analysis: RabbitmqQuorumQueueDeliveryInspectResult) => void)` |  |  |
+
+### DEFAULT_REDIS_RESP_URI_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/RedisRespUriInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'rediss://svc_ledger@cache-eu1.corp.internal:6379/0?protocol=3'` |  |
+| `presets` | `readonly RedisRespUriPresetOption[]` |  |  | `DEFAULT_REDIS_RESP_URI_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'rediss://svc_user@host:6379/0?protocol=3'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'Redis or Valkey RESP connection URI input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((uri: string, analysis: RedisRespUriInspectResult) => void)` |  |  |
+
+### DEFAULT_REDPANDA_TIERED_STORAGE_RACK_AWARENESS_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/RedpandaTieredStorageRackAwarenessPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_REDPANDA_SPEC` |  |
+| `presets` | `readonly RedpandaTieredStoragePresetOption[]` |  |  | `DEFAULT_REDPANDA_TIERED_STORAGE_RACK_AWARENESS_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_REDPANDA_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((redpandaSpec: string, analysis: RedpandaTieredStorageInspectResult) => void)` |  |  |
+
+### DEFAULT_REGEX_PATTERN_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/RegexPatternInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'^/v[1-9]/tenants/[a-z0-9-]+$'` |  |
+| `flags` | `string` |  | $bindable | `''` |  |
+| `sampleText` | `string` |  | $bindable | `'/v2/tenants/core-ledger'` |  |
+| `presets` | `readonly RegexPatternPresetOption[]` |  |  | `DEFAULT_REGEX_PATTERN_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'^/v[1-9]/resource/[a-z0-9-]+$'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `ariaLabel` | `string` |  |  | `'ReDoS-guarded regular expression pattern'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `(( pattern: string, flags: string, analysis: RegexSafetyAnalysisResult, ) => void)` |  |  |
+
+### DEFAULT_RESERVED_SLUGS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/SlugInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'apac-settlement-ops'` |  |
+| `urlPrefix` | `string` |  |  | `'https://console.internal/t/'` |  |
+| `sourceText` | `string` |  |  | `''` |  |
+| `minLength` | `number` |  |  | `3` |  |
+| `maxLength` | `number` |  |  | `63` |  |
+| `reservedSlugs` | `readonly string[]` |  |  | `DEFAULT_RESERVED_SLUGS` |  |
+| `placeholder` | `string` |  |  | `'workspace-slug'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `ariaLabel` | `string` |  |  | `'Workspace or resource slug'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((slug: string, validation: SlugValidationResult) => void)` |  |  |
+
+### DEFAULT_ROOK_CEPH_POOL_CRUSH_SCRUB_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/RookCephPoolCrushScrubPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'poolName=rbd-nvme-prod; replicaSize=3; minSize=2; failureDomain=zone; pgAutoscaleMode=on; deepScrubIntervalHours=168'` |  |
+| `presets` | `readonly RookCephPoolCrushScrubPresetOption[]` |  |  | `DEFAULT_ROOK_CEPH_POOL_CRUSH_SCRUB_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'poolName=rbd-nvme-prod; replicaSize=3; minSize=2; failureDomain=zone; pgAutoscaleMode=on; deepScrubIntervalHours=168'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((rookCephSpec: string, analysis: RookCephPoolCrushScrubInspectResult) => void)` |  |  |
+
+### DEFAULT_S3_OBJECT_LOCK_LIFECYCLE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/S3ObjectLockLifecycleRuleInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'bucket=audit-ledger-worm-prod; lockMode=COMPLIANCE; retentionDays=365; noncurrentExpireDays=730; abortMultipartDays=7'` |  |
+| `presets` | `readonly S3ObjectLockLifecyclePresetOption[]` |  |  | `DEFAULT_S3_OBJECT_LOCK_LIFECYCLE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'bucket=audit-worm-prod; lockMode=COMPLIANCE; retentionDays=365; noncurrentExpireDays=730; abortMultipartDays=7'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((lockSpec: string, analysis: S3ObjectLockLifecycleInspectResult) => void)` |  |  |
+
+### DEFAULT_S3_OBJECT_URI_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/S3ObjectUriInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'s3://corp-lakehouse-prod/warehouse/orders/dt=2026-12-26/'` |  |
+| `presets` | `readonly S3ObjectUriPresetOption[]` |  |  | `DEFAULT_S3_OBJECT_URI_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'s3://bucket-name/prefix/object.parquet'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'Cloud object storage URI input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((uri: string, analysis: S3ObjectUriParseResult) => void)` |  |  |
+
+### DEFAULT_SCYLLADB_SHARD_COMPACTION_TOMBSTONE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/ScylladbShardCompactionTombstonePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'keyspaceTable=ledger_prod.outbox_events; compactionStrategy=ics; gcGraceSeconds=259200; tombstoneWarnThreshold=5000; bypassCacheForRepair=true; perShardMaxSstables=24'` |  |
+| `presets` | `readonly ScylladbShardCompactionTombstonePresetOption[]` |  |  | `DEFAULT_SCYLLADB_SHARD_COMPACTION_TOMBSTONE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'keyspaceTable=ledger_prod.outbox_events; compactionStrategy=ics; gcGraceSeconds=259200; tombstoneWarnThreshold=5000; bypassCacheForRepair=true; perShardMaxSstables=24'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( scylladbSpec: string, analysis: ScylladbShardCompactionTombstoneInspectResult, ) => void)` |  |  |
+
+### DEFAULT_SEATUNNEL_ZETA_CHECKPOINT_CDC_BACKPRESSURE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/SeatunnelZetaCheckpointCdcBackpressurePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SEATUNNEL_SPEC` |  |
+| `presets` | `readonly SeatunnelZetaPolicyPresetOption[]` |  |  | `DEFAULT_SEATUNNEL_ZETA_CHECKPOINT_CDC_BACKPRESSURE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_SEATUNNEL_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( seatunnelZetaPolicySpec: string, analysis: SeatunnelZetaPolicyInspectResult, ) => void)` |  |  |
+
+### DEFAULT_SGLANG_RADIX_ATTENTION_CACHE_SCHEDULE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/SglangRadixAttentionCacheSchedulePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SGLANG_SPEC` |  |
+| `presets` | `readonly SglangRadixAttentionPresetOption[]` |  |  | `DEFAULT_SGLANG_RADIX_ATTENTION_CACHE_SCHEDULE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_SGLANG_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((sglangSpec: string, analysis: SglangRadixAttentionInspectResult) => void)` |  |  |
+
+### DEFAULT_SIGSTORE_COSIGN_POLICY_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/SigstoreCosignVerificationPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'imagePattern=registry-prod/*@sha256:*; oidcIssuer=https://oidc-issuer-internal; subjectRegExp=^https://ci-pipelines-internal/release@refs/tags/v.*; rekorTlog=enforce; slsaPredicate=slsa-v1.0'` |  |
+| `presets` | `readonly SigstoreCosignPolicyPresetOption[]` |  |  | `DEFAULT_SIGSTORE_COSIGN_POLICY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'imagePattern=registry/*@sha256:*; oidcIssuer=tls-issuer; subjectRegExp=^workflow; rekorTlog=enforce; slsaPredicate=slsa-v1.0'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((cosignSpec: string, analysis: SigstoreCosignPolicyInspectResult) => void)` |  |  |
+
+### DEFAULT_SPICEDB_ZANZIBAR_CAVEAT_QUANTIZATION_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/SpicedbZanzibarCaveatQuantizationPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'datastoreEngine=cockroachdb; quantizationIntervalSec=5; followerReadDelaySec=4; maxCaveatExpressionBytes=2048; dispatchChunkSize=100; zedTokenFullConsistencyOnWrite=true'` |  |
+| `presets` | `readonly SpicedbZanzibarCaveatQuantizationPresetOption[]` |  |  | `DEFAULT_SPICEDB_ZANZIBAR_CAVEAT_QUANTIZATION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'datastoreEngine=cockroachdb; quantizationIntervalSec=5; followerReadDelaySec=4; maxCaveatExpressionBytes=2048; dispatchChunkSize=100; zedTokenFullConsistencyOnWrite=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spicedbSpec: string, analysis: SpicedbZanzibarCaveatQuantizationInspectResult) => void)` |  |  |
+
+### DEFAULT_SPIFFE_ID_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/SpiffeIdInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'spiffe://prod.mesh.internal/ns/payments/sa/ledger-settler'` |  |
+| `presets` | `readonly SpiffeIdPresetOption[]` |  |  | `DEFAULT_SPIFFE_ID_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'spiffe://trust-domain/ns/namespace/sa/workload'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'SPIFFE workload identity URI input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spiffeId: string, analysis: SpiffeIdValidationResult) => void)` |  |  |
+
+### DEFAULT_SPIFFE_TRUST_DOMAIN_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/SpiffeTrustDomainFederationInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'trustDomain=prod-mesh-internal; bundleEndpoint=https://spire-bundle-internal:8443/bundle; profile=https_spiffe; x509SvidMaxTtlMin=60; jwtSvidMaxTtlMin=15; allowedSpiffeIdPrefix=/ns/payments/sa/'` |  |
+| `presets` | `readonly SpiffeTrustDomainPresetOption[]` |  |  | `DEFAULT_SPIFFE_TRUST_DOMAIN_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'trustDomain=prod-mesh; bundleEndpoint=tls-endpoint; profile=https_spiffe; x509SvidMaxTtlMin=60; jwtSvidMaxTtlMin=15; allowedSpiffeIdPrefix=/ns/app/sa/'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spiffeSpec: string, analysis: SpiffeTrustDomainInspectResult) => void)` |  |  |
+
+### DEFAULT_SSH_PUBLIC_KEY_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/SshPublicKeyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG5vcnRoLXN0YXItZGVwbG95LWtleS1zcGVjaW1lbi0wMQ== deploy@prod-cluster'` |  |
+| `presets` | `readonly SshPublicKeyPresetOption[]` |  |  | `DEFAULT_SSH_PUBLIC_KEY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... user@host'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'OpenSSH public key input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((publicKey: string, analysis: SshPublicKeyInspectionResult) => void)` |  |  |
+
+### DEFAULT_STRIMZI_KAFKA_KRAFT_NODEPOOL_QUORUM_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/StrimziKafkaKraftNodepoolQuorumPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_STRIMZI_SPEC` |  |
+| `presets` | `readonly StrimziKraftNodepoolPresetOption[]` |  |  | `DEFAULT_STRIMZI_KAFKA_KRAFT_NODEPOOL_QUORUM_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_STRIMZI_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((strimziKraftPolicySpec: string, analysis: StrimziKraftNodepoolPolicyInspectResult) => void)` |  |  |
+
+### DEFAULT_SYSTEMD_TIMER_CALENDAR_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/SystemdTimerCalendarInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'OnCalendar=*-*-* 02:15:00; RandomizedDelaySec=120s; AccuracySec=30s; Persistent=true'` |  |
+| `presets` | `readonly SystemdTimerCalendarPresetOption[]` |  |  | `DEFAULT_SYSTEMD_TIMER_CALENDAR_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'OnCalendar=*-*-* 02:15:00; RandomizedDelaySec=120s; AccuracySec=30s; Persistent=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spec: string, analysis: SystemdTimerCalendarParseResult) => void)` |  |  |
+
+### DEFAULT_SYSTEMD_UNIT_HARDENING_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/SystemdUnitHardeningInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'User=svadmin; NoNewPrivileges=yes; ProtectSystem=strict; ProtectHome=yes; PrivateTmp=yes; CapabilityBoundingSet='` |  |
+| `presets` | `readonly SystemdUnitHardeningPresetOption[]` |  |  | `DEFAULT_SYSTEMD_UNIT_HARDENING_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'User=svadmin; NoNewPrivileges=yes; ProtectSystem=strict; ProtectHome=yes; PrivateTmp=yes'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( directives: string, analysis: SystemdUnitHardeningInspectResult, ) => void)` |  |  |
+
+### DEFAULT_TAILSCALE_ACL_SSH_SESSION_RECORDING_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/TailscaleAclSshSessionRecordingPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_TAILSCALE_SPEC` |  |
+| `presets` | `readonly TailscaleAclSshPresetOption[]` |  |  | `DEFAULT_TAILSCALE_ACL_SSH_SESSION_RECORDING_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_TAILSCALE_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((tailscaleSpec: string, analysis: TailscaleAclSshInspectResult) => void)` |  |  |
+
+### DEFAULT_TEMPORAL_WORKFLOW_SHARD_HISTORY_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/TemporalWorkflowShardHistoryPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'namespacePool=payments-saga-prod; numHistoryShards=4096; maxHistoryEvents=10000; retentionDays=30; stickyScheduleToStartTimeoutSec=5; continueAsNewEnforced=true'` |  |
+| `presets` | `readonly TemporalWorkflowShardHistoryPresetOption[]` |  |  | `DEFAULT_TEMPORAL_WORKFLOW_SHARD_HISTORY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'namespacePool=payments-saga-prod; numHistoryShards=4096; maxHistoryEvents=10000; retentionDays=30; stickyScheduleToStartTimeoutSec=5; continueAsNewEnforced=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((temporalSpec: string, analysis: TemporalWorkflowShardHistoryInspectResult) => void)` |  |  |
+
+### DEFAULT_TENSORRT_LLM_INFLIGHT_BATCH_KV_CACHE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/TensorrtLlmInflightBatchKvCachePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_TRTLLM_SPEC` |  |
+| `presets` | `readonly TensorrtLlmInflightBatchPresetOption[]` |  |  | `DEFAULT_TENSORRT_LLM_INFLIGHT_BATCH_KV_CACHE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_TRTLLM_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((trtllmSpec: string, analysis: TensorrtLlmInflightBatchInspectResult) => void)` |  |  |
+
+### DEFAULT_THANOS_COMPACTOR_DOWNSAMPLING_RETENTION_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/ThanosCompactorDownsamplingRetentionPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'objstoreBucket=s3://thanos-metrics-prod; retentionRawDays=14; retention5mDays=90; retention1hDays=365; compactionConcurrency=4; verticalCompactionDeduplication=true'` |  |
+| `presets` | `readonly ThanosCompactorDownsamplingRetentionPresetOption[]` |  |  | `DEFAULT_THANOS_COMPACTOR_DOWNSAMPLING_RETENTION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'objstoreBucket=s3://thanos-metrics-prod; retentionRawDays=14; retention5mDays=90; retention1hDays=365; compactionConcurrency=4; verticalCompactionDeduplication=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((thanosSpec: string, analysis: ThanosCompactorDownsamplingRetentionInspectResult) => void)` |  |  |
+
+### DEFAULT_TIKV_RAFTSTORE_REGION_SPLIT_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/TikvRaftstoreRegionSplitPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'keyspaceCluster=tidb-ledger-prod; regionSplitSizeMb=96; raftStoreThreads=4; hibernateRegions=true; coprocessorReadTimeoutMs=5000; flowControlHardPendingCompactionGb=256'` |  |
+| `presets` | `readonly TikvRaftstoreRegionSplitPresetOption[]` |  |  | `DEFAULT_TIKV_RAFTSTORE_REGION_SPLIT_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'keyspaceCluster=tidb-ledger-prod; regionSplitSizeMb=96; raftStoreThreads=4; hibernateRegions=true; coprocessorReadTimeoutMs=5000; flowControlHardPendingCompactionGb=256'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((tikvSpec: string, analysis: TikvRaftstoreRegionSplitInspectResult) => void)` |  |  |
+
+### DEFAULT_TRINO_RESOURCE_GROUP_QUERY_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/TrinoResourceGroupQueryPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'groupName=bi-interactive-prod; softMemoryLimitPct=75; hardConcurrencyLimit=24; maxQueuedQueries=120; queryMaxMemoryPerNodeGb=16; encryptedDiskSpill=true'` |  |
+| `presets` | `readonly TrinoResourceGroupQueryPresetOption[]` |  |  | `DEFAULT_TRINO_RESOURCE_GROUP_QUERY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'groupName=bi-interactive-prod; softMemoryLimitPct=75; hardConcurrencyLimit=24; maxQueuedQueries=120; queryMaxMemoryPerNodeGb=16; encryptedDiskSpill=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((trinoSpec: string, analysis: TrinoResourceGroupQueryInspectResult) => void)` |  |  |
+
+### DEFAULT_URN_RESOURCE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/UrnResourceInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'urn:enterprise:kms:ap-east-1:tenant-prod:key/ledger-signing-v2'` |  |
+| `presets` | `readonly UrnResourcePresetOption[]` |  |  | `DEFAULT_URN_RESOURCE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'urn:enterprise:service:region:tenant:resource/id'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'Cloud-neutral IAM URN resource identifier input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((urn: string, analysis: UrnResourceValidationResult) => void)` |  |  |
+
+### DEFAULT_VALKEY_MEMORY_EVICTION_LUA_ACL_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/ValkeyMemoryEvictionLuaAclPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_VALKEY_SPEC` |  |
+| `presets` | `readonly ValkeyMemoryEvictionPolicyPresetOption[]` |  |  | `DEFAULT_VALKEY_MEMORY_EVICTION_LUA_ACL_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_VALKEY_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((valkeyMemoryEvictionPolicySpec: string, analysis: ValkeyMemoryEvictionPolicyInspectResult) => void)` |  |  |
+
+### DEFAULT_VALKEY_SLOT_MIGRATION_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/ValkeyClusterSlotMigrationPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'cluster=valkey-session-prod; replicasPerMaster=2; minReplicasToWrite=1; clusterRequireFullCoverage=no; migrationBatchKeys=128; nodeTimeoutMs=5000'` |  |
+| `presets` | `readonly ValkeySlotMigrationPresetOption[]` |  |  | `DEFAULT_VALKEY_SLOT_MIGRATION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'cluster=valkey-prod; replicasPerMaster=2; minReplicasToWrite=1; clusterRequireFullCoverage=no; migrationBatchKeys=128; nodeTimeoutMs=5000'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((valkeySpec: string, analysis: ValkeySlotMigrationInspectResult) => void)` |  |  |
+
+### DEFAULT_VELERO_CLUSTER_BACKUP_SCHEDULE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/VeleroClusterBackupSchedulePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'scheduleName=prod-cluster-hourly-dr; csiSnapshotDataMover=velero-kopia; ttlHours=720; rpoTargetMinutes=60; defaultVolumesToFsBackup=false; immutableObjectLockRequired=true'` |  |
+| `presets` | `readonly VeleroClusterBackupSchedulePresetOption[]` |  |  | `DEFAULT_VELERO_CLUSTER_BACKUP_SCHEDULE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'scheduleName=prod-cluster-hourly-dr; csiSnapshotDataMover=velero-kopia; ttlHours=720; rpoTargetMinutes=60; defaultVolumesToFsBackup=false; immutableObjectLockRequired=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( veleroSpec: string, analysis: VeleroClusterBackupScheduleInspectResult, ) => void)` |  |  |
+
+### DEFAULT_VESPA_HYBRID_HNSW_PROTON_FEED_BLOCK_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/VespaHybridHnswProtonFeedBlockPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_VESPA_SPEC` |  |
+| `presets` | `readonly VespaHybridHnswProtonPresetOption[]` |  |  | `DEFAULT_VESPA_HYBRID_HNSW_PROTON_FEED_BLOCK_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_VESPA_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((vespaSpec: string, analysis: VespaHybridHnswProtonInspectResult) => void)` |  |  |
+
+### DEFAULT_VICTORIAMETRICS_CLUSTER_RETENTION_DOWNSAMPLING_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/VictoriaMetricsClusterRetentionDownsamplingPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'vmClusterName=vmcluster-telemetry-prod; retentionPeriodMonths=18; downsample5mAfterDays=14; downsample1hAfterDays=90; dedupMinScrapeIntervalSec=15; maxUniqueTimeseriesPerTenant=2000000; denyHighCardinalityLabelDropEnforced=true'` |  |
+| `presets` | `readonly VictoriaMetricsClusterRetentionDownsamplingPresetOption[]` |  |  | `DEFAULT_VICTORIAMETRICS_CLUSTER_RETENTION_DOWNSAMPLING_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'vmClusterName=vmcluster-telemetry-prod; retentionPeriodMonths=18; downsample5mAfterDays=14; downsample1hAfterDays=90; dedupMinScrapeIntervalSec=15; maxUniqueTimeseriesPerTenant=2000000; denyHighCardinalityLabelDropEnforced=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( victoriametricsSpec: string, analysis: VictoriaMetricsClusterRetentionDownsamplingInspectResult, ) => void)` |  |  |
+
+### DEFAULT_VLLM_PAGED_ATTENTION_KV_CACHE_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/VllmPagedAttentionKvCachePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_VLLM_SPEC` |  |
+| `presets` | `readonly VllmPagedAttentionKvCachePresetOption[]` |  |  | `DEFAULT_VLLM_PAGED_ATTENTION_KV_CACHE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_VLLM_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((vllmSpec: string, analysis: VllmPagedAttentionKvCacheInspectResult) => void)` |  |  |
+
+### DEFAULT_VOLCANO_PODGROUP_HYPERNODE_TOPOLOGY_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/VolcanoPodgroupHypernodeTopologyPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_VOLCANO_SPEC` |  |
+| `presets` | `readonly VolcanoHypernodePolicyPresetOption[]` |  |  | `DEFAULT_VOLCANO_PODGROUP_HYPERNODE_TOPOLOGY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_VOLCANO_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( volcanoHypernodePolicySpec: string, analysis: VolcanoHypernodePolicyInspectResult, ) => void)` |  |  |
+
+### DEFAULT_WEBAUTHN_PASSKEY_RP_PRESETS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/WebAuthnPasskeyRelyingPartyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'rpId=enterprise.internal; origin=https://id.enterprise.internal; userVerification=required; residentKey=required; attestation=direct'` |  |
+| `presets` | `readonly WebAuthnPasskeyRpPresetOption[]` |  |  | `DEFAULT_WEBAUTHN_PASSKEY_RP_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'rpId=enterprise.internal; origin=tls-origin; userVerification=required; residentKey=required; attestation=direct'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((rpSpec: string, analysis: WebAuthnPasskeyRpInspectResult) => void)` |  |  |
+
+### DEFAULT_WIREGUARD_PEER_ENDPOINT_PRESETS
+
+校验 WireGuard Peer 配置规格： 支持单行 ';' 分隔指令格式与官方多行 '[Peer]' INI 配置块格式， 基于 'ip-address' 严格校验 'AllowedIPs' IPv4/IPv6 CIDR 八位组/十六位组及 '[IPv6]:port' 端点。
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/WireGuardPeerEndpointInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'publicKey=xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=; endpoint=wg-sgp1.mesh.internal:51820; allowedIPs=10.88.12.0/24,fd42:88:12::/64; psk=enabled; keepaliveSec=25'` |  |
+| `presets` | `readonly WireGuardPeerPresetOption[]` |  |  | `DEFAULT_WIREGUARD_PEER_ENDPOINT_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'publicKey=<44-char-base64>; endpoint=host:51820; allowedIPs=10.88.0.0/24; psk=enabled; keepaliveSec=25'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((peerConfig: string, analysis: WireGuardPeerInspectResult) => void)` |  |  |
 
 ### DeleteButton
 
@@ -6527,6 +10941,41 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `borderColor` | `--svadmin-descriptions-border-color` | `var(--border)` | Bordered descriptions cell divider color |
 | `headerBg` | `--svadmin-descriptions-header-bg` | `color-mix(in oklch, var(--muted) 40%, transparent)` | Bordered descriptions label cell background |
 
+### DescriptionsItem
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/ProDescriptionsItem.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `itemKey` | `string` |  |  |  |  |
+| `label` | `string` | yes |  |  |  |
+| `dataIndex` | `string \| string[]` |  |  |  |  |
+| `value` | `unknown` |  |  |  |  |
+| `span` | `number \| 'filled'` |  |  |  |  |
+| `editable` | `boolean` |  |  |  |  |
+| `copyable` | `boolean` |  |  |  |  |
+| `ellipsis` | `boolean` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `currency` | `string` |  |  |  |  |
+| `scale` | `'100' \| '1' \| 'points' \| 'ratio'` |  |  |  |  |
+| `dict` | `string` |  |  |  |  |
+| `valueEnum` | `ValueEnumMap` |  |  |  |  |
+| `options` | `Array<{ label: string; value: string \| number; disabled?: boolean }>` |  |  |  |  |
+| `type` | `ProDescriptionFieldType` |  |  |  |  |
+| `valueType` | `ProDescriptionFieldType` |  |  |  |  |
+| `tone` | `'primary' \| 'success' \| 'warning' \| 'danger' \| 'neutral'` |  |  |  |  |
+| `rules` | `FormRule[]` |  |  |  |  |
+| `renderText` | `((value: unknown, item: ProDescriptionItem, record: Record<string, unknown>) => string)` |  |  |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `render` | `Snippet<[{ value: unknown; item: ProDescriptionItem; record: Record<string, unknown> }]>` |  |  |
+| `children` | `Snippet` |  |  |
+
 ### DetailDrawer
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/DetailDrawer.svelte`
@@ -6603,7 +11052,34 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `onCheckSingle` | `((serviceId: string) => Promise<void>)` |  |  |
 | `onExportReport` | `((report: Record<string, unknown>) => void)` |  |  |
 
+### DidIdentifierInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/DidIdentifierInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'did:web:trust.corp.example:agents:treasury-signer#key-1'` |  |
+| `presets` | `readonly DidIdentifierPresetOption[]` |  |  | `DEFAULT_DID_IDENTIFIER_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'did:web:trust.example:agents:signer#key-1'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'W3C Decentralized Identifier input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((did: string, analysis: DidIdentifierParseResult) => void)` |  |  |
+
 ### DiffViewer
+
+使用 Myers O((N+M)D) 行级差分算法（'diffLines'），消除 500 行 O(m*n) 内存悬崖退化。
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/TextDiffViewer.svelte`
 
@@ -6765,6 +11241,39 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | `onSave` | `(config: PrintTemplateConfig) => void` |  |  |
 | `onPreview` | `(config: PrintTemplateConfig) => void` |  |  |
 
+### DocumentVerifyWorkbench
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/DocumentVerifyWorkbench.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `documentSrc` | `string` |  |  | `''` |  |
+| `documentAlt` | `string` |  |  | `'待核对原始单据影像'` |  |
+| `documentTitle` | `string` |  |  | `'原件影像核对'` |  |
+| `regions` | `readonly DocumentVerifyRegion[]` |  |  | `[]` |  |
+| `diagnostics` | `readonly DocumentVerifyDiagnostic[]` |  |  | `[]` |  |
+| `activeFieldKey` | `string` |  | $bindable | `''` |  |
+| `zoomPercent` | `number` |  | $bindable | `100` |  |
+| `customLayout` | `boolean` |  |  | `false` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onselectfield` | `((fieldKey: string) => void)` |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `documentPane` | `Snippet` |  |  |
+| `customStage` | `Snippet` |  |  |
+| `actions` | `Snippet` |  |  |
+| `children` | `Snippet` |  |  |
+
 ### DonutChart
 
 - Package: `@svadmin/charts` · Source: `packages/charts/src/components/DonutChart.svelte`
@@ -6794,6 +11303,32 @@ Generated automatically by `scripts/component-docs.ts` via TypeScript AST inspec
 | --- | --- | --- | --- |
 | `onretry` | `(() => void)` |  |  |
 | `onSelect` | `(slice: Slice, index: number) => void` |  |  |
+
+### DorisComputeStorageVaultFileCachePolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/DorisComputeStorageVaultFileCachePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_DORIS_SPEC` |  |
+| `presets` | `readonly DorisVaultCachePresetOption[]` |  |  | `DEFAULT_DORIS_COMPUTE_STORAGE_VAULT_FILE_CACHE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_DORIS_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((dorisVaultCachePolicySpec: string, analysis: DorisVaultCachePolicyInspectResult) => void)` |  |  |
 
 ### DoubleCheckModal
 
@@ -6913,6 +11448,32 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
 | `dragSortHandlerRender` | `Snippet<[{ rowData: Record<string, unknown>; index: number; id: string \| number }]>` |  |  |
+
+### DragonflyP2pOciModelPreheatPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/DragonflyP2pOciModelPreheatPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_DRAGONFLY_SPEC` |  |
+| `presets` | `readonly DragonflyP2pPresetOption[]` |  |  | `DEFAULT_DRAGONFLY_P2P_OCI_MODEL_PREHEAT_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_DRAGONFLY_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((dragonflySpec: string, analysis: DragonflyP2pInspectResult) => void)` |  |  |
 
 ### DragSortTable
 
@@ -7057,28 +11618,39 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 
 | Prop | Type | Required | Bindable | Default | Description |
 | --- | --- | --- | --- | --- | --- |
-| `items` | `DropdownButtonItem[]` |  |  | `[]` |  |
-| `variant` | `ButtonVariant` |  |  | `'outline'` |  |
-| `size` | `ButtonSize` |  |  | `'default'` |  |
+| `items` | `readonly DropdownButtonMenuItem[]` |  |  | `[]` |  |
+| `type` | `DropdownButtonType` |  |  |  |  |
+| `variant` | `ButtonVariant` |  |  |  |  |
+| `size` | `DropdownButtonSize \| ButtonSize` |  |  |  |  |
+| `align` | `DropdownButtonAlign` |  |  | `'end'` |  |
 | `trigger` | `'click' \| 'hover'` |  |  | `'click'` |  |
 | `popupMaxHeight` | `number \| string` |  |  |  |  |
-| `disabled` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `loading` | `boolean` |  |  | `false` |  |
+| `danger` | `boolean` |  |  | `false` |  |
+| `open` | `boolean` |  | $bindable | `false` |  |
+| `triggerAriaLabel` | `string` |  |  |  |  |
 | `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
 
 #### Events & Callbacks
 
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
-| `onclick` | `(event: MouseEvent) => void` |  |  |
+| `onclick` | `((event: MouseEvent) => void)` |  |  |
+| `onClick` | `((event: MouseEvent) => void)` |  |  |
+| `onSelect` | `((key: string, item: DropdownButtonMenuItem) => void)` |  |  |
 | `onselect` | `((key: string) => void)` |  |  |
+| `onOpenChange` | `((open: boolean) => void)` |  |  |
 
 #### Snippets
 
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
 | `icon` | `Snippet` |  |  |
-| `children` | `Snippet` |  |  |
+| `menu` | `Snippet` |  |  |
 | `overlay` | `Snippet` |  |  |
+| `children` | `Snippet` |  |  |
 
 #### Component Tokens
 
@@ -7089,6 +11661,32 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `radius` | `--svadmin-dropdown-radius` | `var(--radius)` | Dropdown menu border radius |
 | `itemHoverBg` | `--svadmin-dropdown-item-hover-bg` | `var(--svadmin-select-option-hover-bg, var(--muted))` | Dropdown item hover background |
 | `shadow` | `--svadmin-dropdown-shadow` | `var(--svadmin-shadow-popup, var(--svadmin-shadow-overlay))` | Dropdown menu elevation shadow |
+
+### DruidMsqDartSegmentCacheHandoffPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/DruidMsqDartSegmentCacheHandoffPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_DRUID_SPEC` |  |
+| `presets` | `readonly DruidMsqDartPolicyPresetOption[]` |  |  | `DEFAULT_DRUID_MSQ_DART_SEGMENT_CACHE_HANDOFF_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_DRUID_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( druidMsqDartPolicySpec: string, analysis: DruidMsqDartPolicyInspectResult, ) => void)` |  |  |
 
 ### DualApprovalGate
 
@@ -7176,6 +11774,60 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `onBrushChange` | `(range: [number, number] \| null) => void` |  |  |
 | `onretry` | `() => void` |  |  |
 | `onSelect` | `(payload: DualAxesSelectPayload) => void` |  |  |
+
+### DURATION_UNIT_MULTIPLIERS
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/DurationInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `number` |  | $bindable | `30_000` | Duration value in milliseconds. |
+| `defaultUnit` | `DurationUnit` |  |  | `'s'` |  |
+| `minMs` | `number` |  |  | `0` |  |
+| `maxMs` | `number` |  |  | `31_536_000_000` |  |
+| `presets` | `readonly DurationPresetOption[]` |  |  | `DEFAULT_DURATION_PRESETS` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `ariaLabel` | `string` |  |  | `'Duration value'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((milliseconds: number, canonical: string) => void)` |  |  |
+
+### DurationInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/DurationInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `number` |  | $bindable | `30_000` | Duration value in milliseconds. |
+| `defaultUnit` | `DurationUnit` |  |  | `'s'` |  |
+| `minMs` | `number` |  |  | `0` |  |
+| `maxMs` | `number` |  |  | `31_536_000_000` |  |
+| `presets` | `readonly DurationPresetOption[]` |  |  | `DEFAULT_DURATION_PRESETS` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `ariaLabel` | `string` |  |  | `'Duration value'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((milliseconds: number, canonical: string) => void)` |  |  |
 
 ### DynamicFormList
 
@@ -7719,6 +12371,33 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `extra` | `Snippet` |  |  |
 | `children` | `Snippet` |  |  |
 
+### EndpointInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/EndpointInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'https://hooks.enterprise.example/v1/events'` |  |
+| `placeholder` | `string` |  |  | `'https://hooks.enterprise.example/v1/events'` |  |
+| `requireTls` | `boolean` |  |  | `false` |  |
+| `disallowPrivateHosts` | `boolean` |  |  | `true` |  |
+| `presets` | `readonly EndpointPresetOption[]` |  |  | `DEFAULT_ENDPOINT_PRESETS` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `ariaLabel` | `string` |  |  | `'Upstream or webhook endpoint URL'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((url: string, validation: EndpointValidationResult) => void)` |  |  |
+
 ### EntityComparisonDrawer
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/RecordCompareModal.svelte`
@@ -7748,6 +12427,84 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `onclose` | `(() => void)` |  | Callback when user closes the modal |
 | `onsync` | `((sourceRecord: Record<string, unknown>, targetRecord: Record<string, unknown>, fieldKey: string) => void)` |  | Callback when user clicks sync button from benchmark to target record |
 
+### EnvoyAiGatewayTokenRateLimitInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/EnvoyAiGatewayTokenRateLimitInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'routePolicy=enterprise-tenant-tier1; tokensPerMinuteLimit=240000; requestsPerMinuteLimit=300; burstMultiplier=1.5; countPromptAndCompletion=true; shadowMode=false'` |  |
+| `presets` | `readonly EnvoyAiGatewayRateLimitPresetOption[]` |  |  | `DEFAULT_ENVOY_AI_GATEWAY_RATELIMIT_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'routePolicy=enterprise-tenant-tier1; tokensPerMinuteLimit=240000; requestsPerMinuteLimit=300; burstMultiplier=1.5; countPromptAndCompletion=true; shadowMode=false'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((ratelimitSpec: string, analysis: EnvoyAiGatewayRateLimitInspectResult) => void)` |  |  |
+
+### EnvoyCircuitBreakerOutlierInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/EnvoyCircuitBreakerOutlierInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'cluster=checkout-grpc-v2; maxConnections=2048; maxPendingRequests=512; maxRetries=3; consecutive5xx=5; maxEjectionPercent=30'` |  |
+| `presets` | `readonly EnvoyCircuitBreakerPresetOption[]` |  |  | `DEFAULT_ENVOY_CIRCUIT_BREAKER_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'cluster=checkout-grpc; maxConnections=2048; maxPendingRequests=512; maxRetries=3; consecutive5xx=5; maxEjectionPercent=30'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((envoySpec: string, analysis: EnvoyCircuitBreakerInspectResult) => void)` |  |  |
+
+### EnvoyGatewayBackendTrafficSecurityPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/EnvoyGatewayBackendTrafficSecurityPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_ENVOY_GW_SPEC` |  |
+| `presets` | `readonly EnvoyGatewayPolicyPresetOption[]` |  |  | `DEFAULT_ENVOY_GATEWAY_BACKEND_TRAFFIC_SECURITY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_ENVOY_GW_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( envoyGatewayPolicySpec: string, analysis: EnvoyGatewayPolicyInspectResult, ) => void)` |  |  |
+
 ### EnvVariableEditor
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/EnvVariableEditor.svelte`
@@ -7767,6 +12524,33 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onSaveEnv` | `((variables: Record<string, string>, environment: string) => void)` |  |  |
+
+### EnvVarNameInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/EnvVarNameInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'SVADMIN_LOG_LEVEL'` |  |
+| `presets` | `readonly EnvVarNamePresetOption[]` |  |  | `DEFAULT_ENV_VAR_NAME_PRESETS` |  |
+| `requireUppercase` | `boolean` |  |  | `true` |  |
+| `autoUppercaseOnBlur` | `boolean` |  |  | `true` |  |
+| `placeholder` | `string` |  |  | `'SVADMIN_LOG_LEVEL'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'POSIX environment variable name input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((envName: string, analysis: EnvVarNameValidationResult) => void)` |  |  |
 
 ### ErrorBoundary
 
@@ -8034,6 +12818,32 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onExportAuditRecord` | `((audit: ExportAuditPayload) => void \| Promise<void>)` |  |  |
+
+### ExternalSecretsClusterStorePolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/ExternalSecretsClusterStorePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'storeName=vault-prod-cluster-store; providerUrl=https://vault.security.internal:8200; authMode=workload-identity-jwt; refreshIntervalSec=300; enforceNamespaceAllowlist=true; caVerification=cabundle-pinned'` |  |
+| `presets` | `readonly ExternalSecretsClusterStorePresetOption[]` |  |  | `DEFAULT_EXTERNAL_SECRETS_CLUSTER_STORE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'storeName=vault-prod-cluster-store; providerUrl=tls-vault; authMode=workload-identity-jwt; refreshIntervalSec=300; enforceNamespaceAllowlist=true; caVerification=cabundle-pinned'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((esoSpec: string, analysis: ExternalSecretsClusterStoreInspectResult) => void)` |  |  |
 
 ### FacetChart
 
@@ -8412,6 +13222,32 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | --- | --- | --- | --- |
 | `children` | `Snippet` |  |  |
 
+### FlinkCheckpointStatePolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/FlinkCheckpointStatePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'jobPipeline=payments-fraud-enrichment; mode=EXACTLY_ONCE; checkpointIntervalSec=60; minPauseSec=30; incrementalRocksDb=true; unalignedCheckpoints=true; retainOnCancel=true'` |  |
+| `presets` | `readonly FlinkCheckpointStatePresetOption[]` |  |  | `DEFAULT_FLINK_CHECKPOINT_STATE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'jobPipeline=payments-fraud-enrichment; mode=EXACTLY_ONCE; checkpointIntervalSec=60; minPauseSec=30; incrementalRocksDb=true; unalignedCheckpoints=true; retainOnCancel=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((flinkSpec: string, analysis: FlinkCheckpointStateInspectResult) => void)` |  |  |
+
 ### FloatButtonBackTop
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/FloatButtonBackTop.svelte`
@@ -8473,6 +13309,110 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `icon` | `Snippet` |  |  |
 | `closeIcon` | `Snippet` |  |  |
 | `children` | `Snippet` |  |  |
+
+### FluentBitBufferBackpressurePolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/FluentBitBufferBackpressurePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'pipelineName=k8s-audit-otel-forwarder; storageType=filesystem; memBufLimitMb=128; storageMaxChunksUp=96; storageBacklogMemLimitMb=32; retryLimit=5'` |  |
+| `presets` | `readonly FluentBitBufferBackpressurePresetOption[]` |  |  | `DEFAULT_FLUENT_BIT_BUFFER_BACKPRESSURE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'pipelineName=k8s-audit-otel-forwarder; storageType=filesystem; memBufLimitMb=128; storageMaxChunksUp=96; storageBacklogMemLimitMb=32; retryLimit=5'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( fluentBitSpec: string, analysis: FluentBitBufferBackpressureInspectResult, ) => void)` |  |  |
+
+### FluidDatasetTieredCacheFuseRecoveryPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/FluidDatasetTieredCacheFuseRecoveryPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_FLUID_SPEC` |  |
+| `presets` | `readonly FluidDatasetPolicyPresetOption[]` |  |  | `DEFAULT_FLUID_DATASET_TIERED_CACHE_FUSE_RECOVERY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_FLUID_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( fluidDatasetPolicySpec: string, analysis: FluidDatasetPolicyInspectResult, ) => void)` |  |  |
+
+### FlussLakehouseTieredLogKvIsrPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/FlussLakehouseTieredLogKvIsrPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_FLUSS_SPEC` |  |
+| `presets` | `readonly FlussLakehousePolicyPresetOption[]` |  |  | `DEFAULT_FLUSS_LAKEHOUSE_TIERED_LOG_KV_ISR_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_FLUSS_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( flussLakehousePolicySpec: string, analysis: FlussLakehousePolicyInspectResult, ) => void)` |  |  |
+
+### FluxOciVerifyDriftRemediationPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/FluxOciVerifyDriftRemediationPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_FLUX_SPEC` |  |
+| `presets` | `readonly FluxOciVerifyPolicyPresetOption[]` |  |  | `DEFAULT_FLUX_OCI_VERIFY_DRIFT_REMEDIATION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_FLUX_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((fluxOciVerifyPolicySpec: string, analysis: FluxOciVerifyPolicyInspectResult) => void)` |  |  |
 
 ### FooterToolbar
 
@@ -8754,6 +13694,32 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | --- | --- | --- | --- |
 | `onchange` | `((computedValue: number \| null, isManual: boolean) => void)` |  |  |
 
+### FoundationdbStorageQueueTlogQuorumPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/FoundationdbStorageQueueTlogQuorumPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_FDB_SPEC` |  |
+| `presets` | `readonly FoundationdbStorageQueueTlogPresetOption[]` |  |  | `DEFAULT_FOUNDATIONDB_STORAGE_QUEUE_TLOG_QUORUM_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_FDB_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((fdbSpec: string, analysis: FoundationdbStorageQueueTlogInspectResult) => void)` |  |  |
+
 ### FreshnessPill
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/DataFreshnessIndicator.svelte`
@@ -8879,6 +13845,8 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `dayLabelPrefix` | `string` |  |  | `'D'` |  |
 | `zoomScale` | `GanttZoomScale` |  |  | `'day'` |  |
 | `showControls` | `boolean` |  |  | `false` |  |
+| `todayDay` | `number` |  |  |  |  |
+| `groupByCategory` | `boolean` |  |  | `true` |  |
 | `enableExport` | `boolean` |  |  | `false` |  |
 | `loading` | `boolean` |  |  | `false` |  |
 | `error` | `string` |  |  |  |  |
@@ -8892,6 +13860,58 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `onselecttask` | `(task: GanttTask) => void` |  |  |
 | `onreschedule` | `(params: { task: GanttTask; startDay: number; durationDays: number }) => void` |  |  |
 | `onRetry` | `() => void` |  |  |
+
+### GatewayApiHttpRouteInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/GatewayApiHttpRouteInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'parent=prod-edge-gw; path=/api/v2/orders; requestTimeoutMs=3000; backendTimeoutMs=2000; backends=orders-stable:90,orders-canary:10'` |  |
+| `presets` | `readonly GatewayApiHttpRoutePresetOption[]` |  |  | `DEFAULT_GATEWAY_API_HTTPROUTE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'parent=edge-gw; path=/api/v1; requestTimeoutMs=3000; backendTimeoutMs=2000; backends=svc-a:90,svc-b:10'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spec: string, analysis: GatewayApiHttpRouteInspectResult) => void)` |  |  |
+
+### GatewayApiInferencePoolEppKvPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/GatewayApiInferencePoolEppKvPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_INFERENCE_POOL_SPEC` |  |
+| `presets` | `readonly GatewayApiInferencePoolPresetOption[]` |  |  | `DEFAULT_GATEWAY_API_INFERENCE_POOL_EPP_KV_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_INFERENCE_POOL_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((inferencePoolSpec: string, analysis: GatewayApiInferencePoolInspectResult) => void)` |  |  |
 
 ### GatewayRouteEditor
 
@@ -9143,6 +14163,59 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `onselect` | `(node: GraphNode) => void` |  |  |
 | `onSelect` | `(node: GraphNode) => void` |  |  |
 
+### GraphqlSelectionSetInput
+
+基于 'graphql' 官方语法解析器构建真实 AST： - 自动跳过 GraphQL 注释行，不再被注释内的花括号欺骗； - 区分参数 Input Object 字面量 '{ filter: { ... } }' 与真实字段 'SelectionSet'，消除误报别名与虚高深度； - 严格拦截非法词法标记（如 'query { !@$ }'）、SDL 类型定义与原型污染标识符。
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/GraphqlSelectionSetInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'query GetTenantInvoice($id: ID!) { invoice(id: $id) { id totalMinor status } }'` |  |
+| `presets` | `readonly GraphqlSelectionSetPresetOption[]` |  |  | `DEFAULT_GRAPHQL_SELECTION_SET_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'query GetOrder($id: ID!) { order(id: $id) { id status } }'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'GraphQL operation selection-set input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((query: string, analysis: GraphqlSelectionSetParseResult) => void)` |  |  |
+
+### GravitinoMetalakeFilesetCredentialVendingPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/GravitinoMetalakeFilesetCredentialVendingPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_GRAVITINO_SPEC` |  |
+| `presets` | `readonly GravitinoMetalakePolicyPresetOption[]` |  |  | `DEFAULT_GRAVITINO_METALAKE_FILESET_CREDENTIAL_VENDING_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_GRAVITINO_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( gravitinoMetalakePolicySpec: string, analysis: GravitinoMetalakePolicyInspectResult, ) => void)` |  |  |
+
 ### GrayReleaseManager
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/FeatureFlagStudio.svelte`
@@ -9308,6 +14381,57 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `onSignoff` | `(role: 'hr' \| 'manager' \| 'it' \| 'finance') => void` |  |  |
 | `onExportAuditReport` | `() => void` |  |  |
 
+### HarborOciArtifactImmutabilityPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/HarborOciArtifactImmutabilityPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'projectRepo=prod-core/payment-gateway; severityGate=high; requireCosignSignature=true; immutableReleaseTags=true; preventUnsignedPull=true; untaggedGcWindowHours=72'` |  |
+| `presets` | `readonly HarborOciArtifactImmutabilityPresetOption[]` |  |  | `DEFAULT_HARBOR_OCI_ARTIFACT_IMMUTABILITY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'projectRepo=prod-core/payment-gateway; severityGate=high; requireCosignSignature=true; immutableReleaseTags=true; preventUnsignedPull=true; untaggedGcWindowHours=72'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((harborSpec: string, analysis: HarborOciArtifactImmutabilityInspectResult) => void)` |  |  |
+
+### HashDigestInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/HashDigestInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'` |  |
+| `presets` | `readonly HashDigestPresetOption[]` |  |  | `DEFAULT_HASH_DIGEST_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'sha256:<64-char-hex-digest>'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'Cryptographic artifact hash digest input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((digest: string, validation: HashDigestValidationResult) => void)` |  |  |
+
 ### Header
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/Header.svelte`
@@ -9342,6 +14466,10 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `identity` | `Identity \| null` |  |  | `null` |  |
 | `tenants` | `Tenant[]` |  |  |  |  |
 | `currentTenantId` | `string` |  |  |  |  |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'AppShell'>>` |  |  |  |  |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<'AppShell'>>` |  |  |  |  |
+| `style` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
 
 #### Events & Callbacks
 
@@ -9464,6 +14592,34 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `algorithm` | `HmacAlgorithm` |  |  | `'SHA-256'` |  |
 | `class` | `string` |  |  | `''` |  |
 
+### HostnameInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/HostnameInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'api.gateway.example.com'` |  |
+| `presets` | `readonly HostnamePresetOption[]` |  |  | `DEFAULT_HOSTNAME_PRESETS` |  |
+| `allowWildcard` | `boolean` |  |  | `true` |  |
+| `allowSingleLabel` | `boolean` |  |  | `true` |  |
+| `allowUnderscoreLabels` | `boolean` |  |  | `false` |  |
+| `placeholder` | `string` |  |  | `'api.gateway.example.com'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'RFC 1123 DNS hostname input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((hostname: string, analysis: HostnameValidationResult) => void)` |  |  |
+
 ### HotkeysGuideModal
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/HotkeysHelpModal.svelte`
@@ -9507,6 +14663,32 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onOpenChange` | `(open: boolean) => void` |  |  |
+
+### HttpHeaderInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/HttpHeaderInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `readonly HttpHeaderEntry[]` |  | $bindable | `[ { name: 'Content-Type', value: 'application/json' }, ]` |  |
+| `presets` | `readonly HttpHeaderPresetOption[]` |  |  | `DEFAULT_HTTP_HEADER_PRESETS` |  |
+| `maskSensitiveValues` | `boolean` |  |  | `true` |  |
+| `maxHeaders` | `number` |  |  | `24` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'HTTP request and webhook headers editor'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( entries: readonly HttpHeaderEntry[], validation: HttpHeaderValidationResult, ) => void)` |  |  |
 
 ### HttpQuickRunner
 
@@ -9569,6 +14751,59 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `onApplyLive` | `(locale: string, dict: Record<string, string>) => void` |  | Callback when user live-applies translations |
 | `onExport` | `(locale: string, dict: Record<string, string>) => void` |  | Callback when user exports dictionary |
 | `onImport` | `(locale: string, dict: Record<string, string>) => void` |  | Callback when user imports dictionary |
+
+### IbanAccountInput
+
+基于 'ibantools'（'countrySpecs' / 'electronicFormatIBAN' / 'isValidIBAN'）覆盖全部 ~88 个 SWIFT ISO 13616 注册国家/地区， 校验国家代码注册表、定长位数、国家专属 BBAN 正则/校验位以及 ISO 7064 Mod-97-10 余数。
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/IbanAccountInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'DE89 3704 0044 0532 0130 00'` |  |
+| `presets` | `readonly IbanAccountPresetOption[]` |  |  | `DEFAULT_IBAN_ACCOUNT_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'DE89 3704 0044 0532 0130 00'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'ISO 13616 IBAN bank account input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((iban: string, analysis: IbanAccountValidationResult) => void)` |  |  |
+
+### IcebergSnapshotCompactionPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/IcebergSnapshotCompactionPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'tableIdentifier=lakehouse.billing_events; targetFileSizeMib=512; minSnapshotsToKeep=10; orphanFileRetentionHours=72; deleteFileThreshold=5'` |  |
+| `presets` | `readonly IcebergSnapshotCompactionPresetOption[]` |  |  | `DEFAULT_ICEBERG_SNAPSHOT_COMPACTION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'tableIdentifier=lakehouse.billing_events; targetFileSizeMib=512; minSnapshotsToKeep=10; orphanFileRetentionHours=72; deleteFileThreshold=5'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((icebergSpec: string, analysis: IcebergSnapshotCompactionInspectResult) => void)` |  |  |
 
 ### Icon
 
@@ -9796,6 +15031,29 @@ DraggableHeader — Wraps table header cells with HTML5 Drag and Drop to enable 
 | `actions` | `Snippet` |  |  |
 | `error` | `Snippet` |  |  |
 | `children` | `Snippet` |  |  |
+
+### ImageAnnotator
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/ImageAnnotator.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `src` | `string` | yes |  |  |  |
+| `alt` | `string` |  |  | `'待标注试验证据图谱'` |  |
+| `annotations` | `ImageAnnotationShape[]` |  | $bindable | `[]` |  |
+| `defaultTool` | `ImageAnnotationTool` |  |  | `'arrow'` |  |
+| `scaleLabel` | `string` |  | $bindable | `'100 μm'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((next: ImageAnnotationShape[]) => void)` |  |  |
 
 ### ImageCropModal
 
@@ -10485,6 +15743,32 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `onClose` | `() => void` |  |  |
 | `onModeChange` | `(mode: IpAccessMode) => void \| Promise<void>` |  |  |
 
+### IstioAmbientWaypointAuthzPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/IstioAmbientWaypointAuthzPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'policyName=payments-waypoint-authz; targetRefKind=Gateway; hboneMtlsMode=STRICT; principalSpiffePrefix=spiffe://prod.mesh.internal/ns/checkout/sa/; allowedMethods=GET,POST; explicitDenyPrecedence=true'` |  |
+| `presets` | `readonly IstioAmbientWaypointAuthzPresetOption[]` |  |  | `DEFAULT_ISTIO_AMBIENT_WAYPOINT_AUTHZ_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'policyName=payments-waypoint-authz; targetRefKind=Gateway; hboneMtlsMode=STRICT; principalSpiffePrefix=spiffe://mesh/ns/app/sa/; allowedMethods=GET,POST; explicitDenyPrecedence=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((istioSpec: string, analysis: IstioAmbientWaypointAuthzInspectResult) => void)` |  |  |
+
 ### ItemList
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/ItemList.svelte`
@@ -10564,6 +15848,57 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Prop | Type | Required | Bindable | Default | Description |
 | --- | --- | --- | --- | --- | --- |
 | `value` | `unknown` | yes |  |  |  |
+
+### JsonPatchOperationInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/JsonPatchOperationInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'[{"op":"test","path":"/metadata/resourceVersion","value":"42"},{"op":"replace","path":"/spec/replicas","value":4}]'` |  |
+| `presets` | `readonly JsonPatchOperationPresetOption[]` |  |  | `DEFAULT_JSON_PATCH_OPERATION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'[{"op":"test","path":"/rev","value":"1"},{"op":"replace","path":"/status","value":"ready"}]'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((patch: string, analysis: JsonPatchOperationInspectResult) => void)` |  |  |
+
+### JsonPathInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/JsonPathInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'$.data.order.id'` |  |
+| `presets` | `readonly JsonPathPresetOption[]` |  |  | `DEFAULT_JSON_PATH_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'$.data.items[*].id'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'RFC 9535 JSONPath query input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((jsonPath: string, analysis: JsonPathValidationResult) => void)` |  |  |
 
 ### JsonSchemaForm
 
@@ -10659,6 +15994,161 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `onCopyPath` | `((path: string, value: unknown) => void)` |  | 复制指定属性路径时的回调 |
 
+### JwtClaimsInspectorInput
+
+基于 'jose' ('decodeProtectedHeader' / 'decodeJwt') 解码并审计紧凑型 JWS Header 与 Claims。
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/JwtClaimsInspectorInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `DEFAULT_JWT_SAMPLE_PRESETS[0]?.token ?? ''` |  |
+| `presets` | `readonly JwtPresetOption[]` |  |  | `DEFAULT_JWT_SAMPLE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'eyJhbGciOiJFUzI1NiIs... (header.payload.signature)'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'RFC 7519 JWT claims inspector input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((token: string, analysis: JwtStructureInspectionResult) => void)` |  |  |
+
+### K8sDraDeviceClassGpuPartitionPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/K8sDraDeviceClassGpuPartitionPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_DRA_SPEC` |  |
+| `presets` | `readonly K8sDraDeviceClassPresetOption[]` |  |  | `DEFAULT_K8S_DRA_DEVICE_CLASS_GPU_PARTITION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_DRA_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((draPolicySpec: string, analysis: K8sDraDeviceClassInspectResult) => void)` |  |  |
+
+### K8sLabelSelectorInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/K8sLabelSelectorInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'app.kubernetes.io/name=ledger-api,tier=backend'` |  |
+| `presets` | `readonly K8sLabelSelectorPresetOption[]` |  |  | `DEFAULT_K8S_LABEL_SELECTOR_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'app.kubernetes.io/name=api,env in (prod,staging)'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'Kubernetes label selector input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( selector: string, analysis: K8sLabelSelectorValidationResult, ) => void)` |  |  |
+
+### K8sResourceQuantityInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/K8sResourceQuantityInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'2Gi'` |  |
+| `resourceKind` | `K8sResourceQuantityKind` |  |  | `'memory'` |  |
+| `presets` | `readonly K8sResourceQuantityPresetOption[]` |  |  | `DEFAULT_K8S_RESOURCE_QUANTITY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'500m or 2Gi'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'Kubernetes resource quantity input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((quantity: string, analysis: K8sResourceQuantityParseResult) => void)` |  |  |
+
+### KafkaTopicPartitionUriInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KafkaTopicPartitionUriInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'kafka://prod-events-eu1/ledger.settlement.v2/12@849201'` |  |
+| `presets` | `readonly KafkaTopicPartitionUriPresetOption[]` |  |  | `DEFAULT_KAFKA_TOPIC_PARTITION_URI_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'kafka://cluster-id/topic.v1/0@1024'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'Kafka or Redpanda topic partition URI input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((uri: string, analysis: KafkaTopicPartitionUriParseResult) => void)` |  |  |
+
+### KafkaTopicRetentionAclPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KafkaTopicRetentionAclPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'topic=orders.settlement.v1; replicationFactor=3; minInsyncReplicas=2; acks=all; uncleanLeaderElection=false; retentionHours=168; principal=User:svc-settlement'` |  |
+| `presets` | `readonly KafkaTopicRetentionAclPresetOption[]` |  |  | `DEFAULT_KAFKA_TOPIC_RETENTION_ACL_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'topic=orders.v1; replicationFactor=3; minInsyncReplicas=2; acks=all; uncleanLeaderElection=false; retentionHours=168; principal=User:svc-orders'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((kafkaSpec: string, analysis: KafkaTopicRetentionAclInspectResult) => void)` |  |  |
+
 ### KanbanBoard
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/KanbanBoard.svelte`
@@ -10670,6 +16160,7 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `columns` | `KanbanColumn[]` |  |  | `[]` |  |
 | `cards` | `KanbanCard[]` |  | $bindable | `[]` |  |
 | `allowAddCard` | `boolean` |  |  | `true` |  |
+| `searchable` | `boolean` |  |  | `true` |  |
 | `canMoveCard` | `(card: KanbanCard, targetColumnId: string) => boolean` |  |  |  |  |
 | `scopeKey` | `string \| number` |  |  |  |  |
 | `loading` | `boolean` |  |  | `false` |  |
@@ -10686,6 +16177,58 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `oncardclick` | `(card: KanbanCard) => void` |  |  |
 | `oncardadd` | `(columnId: string, title: string) => KanbanCard \| Promise<KanbanCard>` |  |  |
 | `onRetry` | `() => void` |  |  |
+
+### KarmadaMultiClusterPropagationFailoverPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KarmadaMultiClusterPropagationFailoverPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_KARMADA_SPEC` |  |
+| `presets` | `readonly KarmadaPropagationPolicyPresetOption[]` |  |  | `DEFAULT_KARMADA_MULTI_CLUSTER_PROPAGATION_FAILOVER_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_KARMADA_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( karmadaPropagationPolicySpec: string, analysis: KarmadaPropagationPolicyInspectResult, ) => void)` |  |  |
+
+### KarpenterNodepoolConsolidationPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KarpenterNodepoolConsolidationPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'nodepoolName=gpu-inference-spot; consolidationPolicy=WhenEmptyOrUnderutilized; consolidateAfterSec=30; maxDisruptedNodesPct=10; spotFallbackToOnDemand=true; doNotDisruptPodBudgetEnforced=true'` |  |
+| `presets` | `readonly KarpenterNodepoolConsolidationPresetOption[]` |  |  | `DEFAULT_KARPENTER_NODEPOOL_CONSOLIDATION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'nodepoolName=gpu-inference-spot; consolidationPolicy=WhenEmptyOrUnderutilized; consolidateAfterSec=30; maxDisruptedNodesPct=10; spotFallbackToOnDemand=true; doNotDisruptPodBudgetEnforced=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((karpenterSpec: string, analysis: KarpenterNodepoolConsolidationInspectResult) => void)` |  |  |
 
 ### KeyboardShortcuts
 
@@ -10719,6 +16262,31 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onAction` | `((shortcutId: string) => void)` |  |  |
+
+### KeyValueInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KeyValueInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `entries` | `readonly KeyValueEntry[]` |  | $bindable | `[]` |  |
+| `keyPlaceholder` | `string` |  |  | `'Header / Label key'` |  |
+| `valuePlaceholder` | `string` |  |  | `'Value'` |  |
+| `addLabel` | `string` |  |  | `'Add Pair'` |  |
+| `maxItems` | `number` |  |  | `50` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `allowDuplicateKeys` | `boolean` |  |  | `false` |  |
+| `ariaLabel` | `string` |  |  | `'Key-value pairs'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((entries: KeyValueEntry[], record: Record<string, string>) => void)` |  |  |
 
 ### KpiCard
 
@@ -10754,6 +16322,266 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `extra` | `Snippet` |  | 自定义卡片右上角操作区或底部插槽 |
 | `children` | `Snippet` |  |  |
+
+### KuberayServeAutoscalingGcsFtPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KuberayServeAutoscalingGcsFtPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_KUBERAY_SPEC` |  |
+| `presets` | `readonly KuberayServePresetOption[]` |  |  | `DEFAULT_KUBERAY_SERVE_AUTOSCALING_GCS_FT_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_KUBERAY_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((kuberaySpec: string, analysis: KuberayServeInspectResult) => void)` |  |  |
+
+### KubernetesNetworkPolicyEgressInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KubernetesNetworkPolicyEgressInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'namespace=prod-payments; policyTypes=Ingress,Egress; egressCidrs=10.24.0.0/16; exceptCidrs=169.254.169.254/32; dnsPort53=kube-system-only'` |  |
+| `presets` | `readonly KubernetesNetpolEgressPresetOption[]` |  |  | `DEFAULT_KUBERNETES_NETPOL_EGRESS_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'namespace=prod; policyTypes=Ingress,Egress; egressCidrs=10.24.0.0/16; exceptCidrs=169.254.169.254/32; dnsPort53=kube-system-only'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((netpolSpec: string, analysis: KubernetesNetpolEgressInspectResult) => void)` |  |  |
+
+### KubernetesPodDisruptionBudgetInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KubernetesPodDisruptionBudgetInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'target=checkout-api; replicas=6; budget=maxUnavailable:2; unhealthyEviction=AlwaysAllow'` |  |
+| `presets` | `readonly KubernetesPdbPresetOption[]` |  |  | `DEFAULT_KUBERNETES_PDB_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'target=service-name; replicas=4; budget=maxUnavailable:1; unhealthyEviction=AlwaysAllow'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((pdbSpec: string, analysis: KubernetesPdbInspectResult) => void)` |  |  |
+
+### KubevirtLiveMigrationNumaHugepagesPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KubevirtLiveMigrationNumaHugepagesPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_KUBEVIRT_SPEC` |  |
+| `presets` | `readonly KubevirtLiveMigrationPolicyPresetOption[]` |  |  | `DEFAULT_KUBEVIRT_LIVE_MIGRATION_NUMA_HUGEPAGES_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_KUBEVIRT_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( kubevirtLiveMigrationPolicySpec: string, analysis: KubevirtLiveMigrationPolicyInspectResult, ) => void)` |  |  |
+
+### KueueClusterQueueGpuCohortPreemptionPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KueueClusterQueueGpuCohortPreemptionPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_KUEUE_SPEC` |  |
+| `presets` | `readonly KueueClusterQueuePresetOption[]` |  |  | `DEFAULT_KUEUE_CLUSTER_QUEUE_GPU_COHORT_PREEMPTION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_KUEUE_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((kueueSpec: string, analysis: KueueClusterQueueInspectResult) => void)` |  |  |
+
+### KueueMultiKueueTopologyAwareAdmissionPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KueueMultiKueueTopologyAwareAdmissionPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_KUEUE_SPEC` |  |
+| `presets` | `readonly KueueMultiKueuePolicyPresetOption[]` |  |  | `DEFAULT_KUEUE_MULTIKUEUE_TOPOLOGY_AWARE_ADMISSION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_KUEUE_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( kueueMultiKueuePolicySpec: string, analysis: KueueMultiKueuePolicyInspectResult, ) => void)` |  |  |
+
+### KvrocksRocksdbSlotMigrationCompactionPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KvrocksRocksdbSlotMigrationCompactionPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_KVROCKS_SPEC` |  |
+| `presets` | `readonly KvrocksRocksdbPolicyPresetOption[]` |  |  | `DEFAULT_KVROCKS_ROCKSDB_SLOT_MIGRATION_COMPACTION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_KVROCKS_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( kvrocksRocksdbPolicySpec: string, analysis: KvrocksRocksdbPolicyInspectResult, ) => void)` |  |  |
+
+### KyvernoClusterAdmissionPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KyvernoClusterAdmissionPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'policyName=disallow-privileged-containers; validationFailureAction=Enforce; failurePolicy=Fail; webhookTimeoutSeconds=10; excludeSystemNamespaces=true; ruleType=validate'` |  |
+| `presets` | `readonly KyvernoAdmissionPolicyPresetOption[]` |  |  | `DEFAULT_KYVERNO_ADMISSION_POLICY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'policyName=disallow-privileged; validationFailureAction=Enforce; failurePolicy=Fail; webhookTimeoutSeconds=10; excludeSystemNamespaces=true; ruleType=validate'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((kyvernoSpec: string, analysis: KyvernoAdmissionPolicyInspectResult) => void)` |  |  |
+
+### KyvernoClusterPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/KyvernoClusterPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'policy=require-non-root-digests; validationFailureAction=Enforce; failurePolicy=Fail; background=true; excludeNamespaces=kube-system'` |  |
+| `presets` | `readonly KyvernoClusterPolicyPresetOption[]` |  |  | `DEFAULT_KYVERNO_CLUSTER_POLICY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'policy=require-non-root; validationFailureAction=Enforce; failurePolicy=Fail; background=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((policy: string, analysis: KyvernoClusterPolicyInspectResult) => void)` |  |  |
+
+### LancedbFragmentCompactionVersionRetentionPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/LancedbFragmentCompactionVersionRetentionPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_LANCEDB_SPEC` |  |
+| `presets` | `readonly LancedbCompactionPolicyPresetOption[]` |  |  | `DEFAULT_LANCEDB_FRAGMENT_COMPACTION_VERSION_RETENTION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_LANCEDB_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((lancedbCompactionPolicySpec: string, analysis: LancedbCompactionPolicyInspectResult) => void)` |  |  |
 
 ### Layout
 
@@ -10833,6 +16661,9 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `currentTenantId` | `string` |  |  |  |  |
 | `tenantPlacement` | `'sidebar' \| 'header' \| 'auto'` |  |  |  |  |
 | `devtoolsEnabled` | `boolean` |  |  |  |  |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'AppShell'>>` |  |  |  |  |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<'AppShell'>>` |  |  |  |  |
+| `style` | `string` |  |  |  |  |
 
 #### Events & Callbacks
 
@@ -11415,6 +17246,32 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `itemActiveBg` | `--svadmin-pagination-item-active-bg` | `var(--primary-light-1, var(--accent))` | Active page item background |
 | `itemActiveColor` | `--svadmin-pagination-item-active-color` | `var(--primary)` | Active page item text color |
 
+### LitellmProxyFallbackSpendBudgetPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/LitellmProxyFallbackSpendBudgetPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'routerGroup=frontier-reasoning-tier; routingStrategy=latency-based-routing-v2; maxBudgetUsdPerDay=500; rpmLimitPerKey=1200; cooldownTimeSec=60; numRetriesCap=2; blockPromptCachingCrossTenantLeak=true'` |  |
+| `presets` | `readonly LitellmProxyFallbackSpendBudgetPresetOption[]` |  |  | `DEFAULT_LITELLM_PROXY_FALLBACK_SPEND_BUDGET_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'routerGroup=frontier-reasoning-tier; routingStrategy=latency-based-routing-v2; maxBudgetUsdPerDay=500; rpmLimitPerKey=1200; cooldownTimeSec=60; numRetriesCap=2; blockPromptCachingCrossTenantLeak=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((litellmSpec: string, analysis: LitellmProxyFallbackSpendBudgetInspectResult) => void)` |  |  |
+
 ### LiveIndicator
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/LiveIndicator.svelte`
@@ -11450,6 +17307,32 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `onclear` | `(() => void)` |  |  |
 | `ontogglestream` | `((active: boolean) => void)` |  |  |
 
+### LocaleCodeInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/LocaleCodeInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'en-US'` |  |
+| `presets` | `readonly LocaleCodePresetOption[]` |  |  | `DEFAULT_BCP47_LOCALE_PRESETS` |  |
+| `displayLocale` | `string` |  |  | `'en'` |  |
+| `placeholder` | `string` |  |  | `'en-US / zh-Hans-CN / ar-AE'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'BCP 47 locale tag input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((localeTag: string, validation: LocaleValidationResult) => void)` |  |  |
+
 ### LockScreen
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/LockScreen.svelte`
@@ -11476,6 +17359,31 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
 | `children` | `Snippet` |  |  |
+
+### LogFilterQueryInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/LogFilterQueryInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'service="api-gateway" status>=500 duration_ms>250'` |  |
+| `presets` | `readonly LogFilterPresetOption[]` |  |  | `DEFAULT_LOG_FILTER_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'service="api-gateway" status>=500'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'Structured observability log filter query input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((query: string, analysis: LogFilterValidationResult) => void)` |  |  |
 
 ### LogicalRuleTree
 
@@ -11698,6 +17606,84 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `footer` | `Snippet` |  |  |
 | `brandMark` | `Snippet` |  |  |
 
+### LokiLogStreamCardinalityPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/LokiLogStreamCardinalityPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'tenantId=prod-observability; maxActiveStreamsPerUser=20000; ingestionRateMbPerSec=32; maxLabelNamesPerSeries=12; structuredMetadataEnabled=true; retentionPeriodDays=30'` |  |
+| `presets` | `readonly LokiLogStreamCardinalityPresetOption[]` |  |  | `DEFAULT_LOKI_LOG_STREAM_CARDINALITY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'tenantId=prod-observability; maxActiveStreamsPerUser=20000; ingestionRateMbPerSec=32; maxLabelNamesPerSeries=12; structuredMetadataEnabled=true; retentionPeriodDays=30'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( lokiSpec: string, analysis: LokiLogStreamCardinalityInspectResult, ) => void)` |  |  |
+
+### LonghornVolumeReplicaLocalityPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/LonghornVolumeReplicaLocalityPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'storageClassName=longhorn-ha-prod; numberOfReplicas=3; dataLocality=best-effort; replicaZoneAntiAffinity=true; snapshotMaxCount=32; recurringBackupEnabled=true'` |  |
+| `presets` | `readonly LonghornVolumeReplicaLocalityPresetOption[]` |  |  | `DEFAULT_LONGHORN_VOLUME_REPLICA_LOCALITY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'storageClassName=longhorn-ha-prod; numberOfReplicas=3; dataLocality=best-effort; replicaZoneAntiAffinity=true; snapshotMaxCount=32; recurringBackupEnabled=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((longhornSpec: string, analysis: LonghornVolumeReplicaLocalityInspectResult) => void)` |  |  |
+
+### MacAddressInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/MacAddressInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'00:1A:2B:3C:4D:5E'` |  |
+| `presets` | `readonly MacAddressPresetOption[]` |  |  | `DEFAULT_MAC_ADDRESS_PRESETS` |  |
+| `allowEui64` | `boolean` |  |  | `true` |  |
+| `placeholder` | `string` |  |  | `'00:1A:2B:3C:4D:5E'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'IEEE 802 MAC address input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((mac: string, analysis: MacAddressValidationResult) => void)` |  |  |
+
 ### MarimekkoChart
 
 - Package: `@svadmin/charts` · Source: `packages/charts/src/components/MarimekkoChart.svelte`
@@ -11728,6 +17714,8 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 
 ### MarkdownField
 
+将 Markdown 中内嵌的原始 HTML 片段转为 HAST 节点，随后统一交由 'rehype-sanitize' 白名单净化。
+
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/fields/MarkdownField.svelte`
 
 #### Props
@@ -11735,7 +17723,7 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Prop | Type | Required | Bindable | Default | Description |
 | --- | --- | --- | --- | --- | --- |
 | `value` | `string \| null` |  |  |  |  |
-| `class` | `string` |  |  | `""` |  |
+| `class` | `string` |  |  | `''` |  |
 
 ### Marquee
 
@@ -12639,6 +18627,57 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `onBroadcast` | `((msg: MicroAppStateMessage) => void)` |  |  |
 
+### MilvusKnowhereDiskannSegmentCompactionPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/MilvusKnowhereDiskannSegmentCompactionPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_MILVUS_SPEC` |  |
+| `presets` | `readonly MilvusKnowhereDiskannPresetOption[]` |  |  | `DEFAULT_MILVUS_KNOWHERE_DISKANN_SEGMENT_COMPACTION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_MILVUS_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((milvusSpec: string, analysis: MilvusKnowhereDiskannInspectResult) => void)` |  |  |
+
+### MimeTypeInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/MimeTypeInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'application/json'` |  |
+| `presets` | `readonly MimeTypePresetOption[]` |  |  | `DEFAULT_MIME_TYPE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'application/json; charset=utf-8'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'RFC 6838 MIME media type input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((mime: string, analysis: MimeTypeValidationResult) => void)` |  |  |
+
 ### MockDataInterceptor
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/MockDataInterceptor.svelte`
@@ -13054,6 +19093,32 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `onchange` | `((value: string) => void)` |  |  |
 
+### NatsJetstreamRaftMirrorAckPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/NatsJetstreamRaftMirrorAckPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_NATS_SPEC` |  |
+| `presets` | `readonly NatsJetstreamRaftPresetOption[]` |  |  | `DEFAULT_NATS_JETSTREAM_RAFT_MIRROR_ACK_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_NATS_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((natsSpec: string, analysis: NatsJetstreamRaftInspectResult) => void)` |  |  |
+
 ### NestedRecordExplorer
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/MasterSubTableDrawer.svelte`
@@ -13135,6 +19200,32 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
 | `footer` | `Snippet` |  |  |
+
+### NginxUpstreamKeepaliveInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/NginxUpstreamKeepaliveInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'upstream=ledger_api_backend; keepalive=64; keepalive_requests=1000; keepalive_timeout=60s; max_fails=3; proxy_http_version=1.1'` |  |
+| `presets` | `readonly NginxUpstreamKeepalivePresetOption[]` |  |  | `DEFAULT_NGINX_UPSTREAM_KEEPALIVE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'upstream=api_backend; keepalive=64; keepalive_requests=1000; max_fails=3; proxy_http_version=1.1'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( config: string, analysis: NginxUpstreamKeepaliveInspectResult, ) => void)` |  |  |
 
 ### NotificationCenter
 
@@ -13390,6 +19481,83 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `onchange` | `((value: number \| null) => void)` |  |  |
 | `onChange` | `((value: number \| null) => void)` |  |  |
 
+### NvidiaDynamoDisaggregatedKvRouterPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/NvidiaDynamoDisaggregatedKvRouterPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_DYNAMO_SPEC` |  |
+| `presets` | `readonly NvidiaDynamoKvRouterPresetOption[]` |  |  | `DEFAULT_NVIDIA_DYNAMO_DISAGGREGATED_KV_ROUTER_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_DYNAMO_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((dynamoRouterSpec: string, analysis: NvidiaDynamoKvRouterInspectResult) => void)` |  |  |
+
+### OAuth2PkceClientGrantInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/OAuth2PkceClientGrantInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'clientType=public; pkce=S256; redirectUri=https://console.enterprise.internal/oauth/callback; refreshRotation=reuse_detect; accessTtlSec=900'` |  |
+| `presets` | `readonly OAuth2PkcePresetOption[]` |  |  | `DEFAULT_OAUTH2_PKCE_CLIENT_GRANT_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'clientType=public; pkce=S256; redirectUri=tls-origin/callback; refreshRotation=reuse_detect; accessTtlSec=900'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((grantSpec: string, analysis: OAuth2PkceInspectResult) => void)` |  |  |
+
+### OciImageRefInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/OciImageRefInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'ghcr.io/org/ledger-api:1.24.2@sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08'` |  |
+| `presets` | `readonly OciImagePresetOption[]` |  |  | `DEFAULT_OCI_IMAGE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'ghcr.io/org/service:1.0.0@sha256:...'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'OCI container image reference input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((imageRef: string, analysis: OciImageRefValidationResult) => void)` |  |  |
+
 ### OfflineBanner
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/OfflineSyncBanner.svelte`
@@ -13495,6 +19663,162 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `onSelect` | `((item: CommandPaletteItem) => void)` |  |  |
 | `onClose` | `(() => void)` |  |  |
 
+### OpenApiWebhookCallbackInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/OpenApiWebhookCallbackInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'event=payment.settled; expr={$request.body#/callbackUrl}; scheme=tls; sigHeader=X-Webhook-Signature-256; idempotencyHeader=X-Webhook-Delivery-Id; maxRetries=5'` |  |
+| `presets` | `readonly OpenApiWebhookPresetOption[]` |  |  | `DEFAULT_OPENAPI_WEBHOOK_CALLBACK_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'event=domain.action; expr={$request.body#/callbackUrl}; scheme=tls; sigHeader=X-Webhook-Signature-256; idempotencyHeader=X-Delivery-Id; maxRetries=5'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((callbackSpec: string, analysis: OpenApiWebhookInspectResult) => void)` |  |  |
+
+### OpenbaoTransitLeaseSealPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/OpenbaoTransitLeaseSealPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'mountRealm=transit/ledger-kek-prod; sealMode=kms-hsm; keyRotationDays=30; maxLeaseTtlHours=12; minDecryptionVersionPinned=true; auditDeviceFailClosed=true'` |  |
+| `presets` | `readonly OpenbaoTransitLeaseSealPresetOption[]` |  |  | `DEFAULT_OPENBAO_TRANSIT_LEASE_SEAL_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'mountRealm=transit/ledger-kek-prod; sealMode=kms-hsm; keyRotationDays=30; maxLeaseTtlHours=12; minDecryptionVersionPinned=true; auditDeviceFailClosed=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((openbaoSpec: string, analysis: OpenbaoTransitLeaseSealInspectResult) => void)` |  |  |
+
+### OpencostFocusIdleAllocationResolutionPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/OpencostFocusIdleAllocationResolutionPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_OPENCOST_SPEC` |  |
+| `presets` | `readonly OpencostAllocationPolicyPresetOption[]` |  |  | `DEFAULT_OPENCOST_FOCUS_IDLE_ALLOCATION_RESOLUTION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_OPENCOST_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( opencostAllocationPolicySpec: string, analysis: OpencostAllocationPolicyInspectResult, ) => void)` |  |  |
+
+### OpenFeatureTargetingRuleInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/OpenFeatureTargetingRuleInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'flag=checkout.v3-settlement; contextKey=targetingKey; defaultVariant=control; weights=control:85,treatment:15'` |  |
+| `presets` | `readonly OpenFeatureTargetingPresetOption[]` |  |  | `DEFAULT_OPENFEATURE_TARGETING_RULE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'flag=domain.feature; contextKey=targetingKey; defaultVariant=control; weights=control:90,treatment:10'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((rule: string, analysis: OpenFeatureTargetingInspectResult) => void)` |  |  |
+
+### OpenfgaTupleAuthorizationModelPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/OpenfgaTupleAuthorizationModelPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'storeModelId=fga-ledger-prod/01HV8Z9K4M; resolveNodeLimit=25; resolveNodeBreadthLimit=100; listObjectsDeadlineMs=1500; changelogCacheTtlSec=10; schemaVersion11Pinned=true'` |  |
+| `presets` | `readonly OpenfgaTupleAuthorizationModelPresetOption[]` |  |  | `DEFAULT_OPENFGA_TUPLE_AUTHORIZATION_MODEL_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'storeModelId=fga-ledger-prod/01HV8Z9K4M; resolveNodeLimit=25; resolveNodeBreadthLimit=100; listObjectsDeadlineMs=1500; changelogCacheTtlSec=10; schemaVersion11Pinned=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((openfgaSpec: string, analysis: OpenfgaTupleAuthorizationModelInspectResult) => void)` |  |  |
+
+### OpensearchOnDiskVectorRemoteStorePolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/OpensearchOnDiskVectorRemoteStorePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_OPENSEARCH_SPEC` |  |
+| `presets` | `readonly OpensearchOnDiskVectorPolicyPresetOption[]` |  |  | `DEFAULT_OPENSEARCH_ON_DISK_VECTOR_REMOTE_STORE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_OPENSEARCH_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( opensearchVectorPolicySpec: string, analysis: OpensearchOnDiskVectorPolicyInspectResult, ) => void)` |  |  |
+
 ### OrganizationGraph
 
 - Package: `@svadmin/charts` · Source: `packages/charts/src/components/OrganizationGraph.svelte`
@@ -13570,6 +19894,84 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onchange` | `((selectedIds: string[], selectedMembers: OrgMember[]) => void)` |  | Callback when selection changes |
+
+### OtelCollectorTailSamplingRuleInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/OtelCollectorTailSamplingRuleInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'pipeline=traces/prod-mesh; memoryLimiterMib=1536; decisionWaitSec=10; numTraces=50000; errorSamplePct=100; baselineSamplePct=5'` |  |
+| `presets` | `readonly OtelTailSamplingPresetOption[]` |  |  | `DEFAULT_OTEL_TAIL_SAMPLING_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'pipeline=traces/prod; memoryLimiterMib=1536; decisionWaitSec=10; numTraces=50000; errorSamplePct=100; baselineSamplePct=5'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((otelSpec: string, analysis: OtelTailSamplingInspectResult) => void)` |  |  |
+
+### OtelEbpfObiCapabilityPropagationPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/OtelEbpfObiCapabilityPropagationPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_OBI_SPEC` |  |
+| `presets` | `readonly OtelEbpfObiPresetOption[]` |  |  | `DEFAULT_OTEL_EBPF_OBI_CAPABILITY_PROPAGATION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_OBI_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((otelEbpfObiPolicySpec: string, analysis: OtelEbpfObiPolicyInspectResult) => void)` |  |  |
+
+### OtelTraceparentInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/OtelTraceparentInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01'` |  |
+| `presets` | `readonly OtelTraceparentPresetOption[]` |  |  | `DEFAULT_OTEL_TRACEPARENT_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((header: string, analysis: OtelTraceparentParseResult) => void)` |  |  |
 
 ### OtpInput
 
@@ -13846,6 +20248,32 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `trailing` | `Snippet` |  |  |
 | `children` | `Snippet` |  |  |
 
+### PaimonDeletionVectorLookupChangelogPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/PaimonDeletionVectorLookupChangelogPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_PAIMON_SPEC` |  |
+| `presets` | `readonly PaimonDeletionVectorPolicyPresetOption[]` |  |  | `DEFAULT_PAIMON_DELETION_VECTOR_LOOKUP_CHANGELOG_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_PAIMON_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( paimonPolicySpec: string, analysis: PaimonDeletionVectorPolicyInspectResult, ) => void)` |  |  |
+
 ### Paragraph
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/TypographyText.svelte`
@@ -13986,6 +20414,33 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `onprint` | `() => void` |  |  |
 | `onerror` | `(cause: unknown) => void` |  | Called when the optional EmbedPDF renderer fails to initialize and falls back. |
 
+### PemCertificateChainInput
+
+基于 '@peculiar/x509' ('X509Certificate') 解析真实 RFC 5280 ASN.1 DER X.509 证书结构， 拦截伪造/损坏 Base64 载荷与私钥泄露（'PRIVATE KEY'）。
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/PemCertificateChainInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `DEFAULT_PEM_CERTIFICATE_CHAIN_PRESETS[0]?.pem ?? ''` |  |
+| `presets` | `readonly PemCertificateChainPresetOption[]` |  |  | `DEFAULT_PEM_CERTIFICATE_CHAIN_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'RFC 7468 PEM X.509 certificate chain input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((pem: string, analysis: PemCertificateChainInspectResult) => void)` |  |  |
+
 ### PercentField
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/fields/PercentField.svelte`
@@ -14124,6 +20579,57 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onSimulate` | `((user: SimulationTargetUser) => void)` |  |  |
+
+### PgBouncerPoolConfigInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/PgBouncerPoolConfigInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'pool_mode=transaction; max_client_conn=2000; default_pool_size=40; max_prepared_statements=200; server_tls_sslmode=verify-full'` |  |
+| `presets` | `readonly PgBouncerPoolConfigPresetOption[]` |  |  | `DEFAULT_PGBOUNCER_POOL_CONFIG_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'pool_mode=transaction; max_client_conn=2000; default_pool_size=40; max_prepared_statements=200'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((config: string, analysis: PgBouncerPoolConfigInspectResult) => void)` |  |  |
+
+### PgConnectionUriInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/PgConnectionUriInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'postgresql://ledger_ro@pgbouncer-rw.db.internal:6432/ledger_prod?sslmode=verify-full&pgbouncer=true'` |  |
+| `presets` | `readonly PgConnectionUriPresetOption[]` |  |  | `DEFAULT_PG_CONNECTION_URI_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'postgresql://user@host:6432/dbname?sslmode=verify-full'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'PostgreSQL connection URI input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((uri: string, analysis: PgConnectionUriInspectionResult) => void)` |  |  |
 
 ### PhoneField
 
@@ -14412,6 +20918,32 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `onupgrade` | `(() => void)` |  | 点击升级套餐回调 |
 
+### PolarisIcebergRestVendedCredentialPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/PolarisIcebergRestVendedCredentialPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_POLARIS_SPEC` |  |
+| `presets` | `readonly PolarisIcebergPolicyPresetOption[]` |  |  | `DEFAULT_POLARIS_ICEBERG_REST_VENDED_CREDENTIAL_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_POLARIS_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( polarisPolicySpec: string, analysis: PolarisIcebergPolicyInspectResult, ) => void)` |  |  |
+
 ### Popconfirm
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/Popconfirm.svelte`
@@ -14457,6 +20989,60 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `icon` | `Snippet` |  |  |
 | `children` | `Snippet` | yes |  |
+
+### PortRangeInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/PortRangeInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'8080-8090'` |  |
+| `protocol` | `PortTransportProtocol` |  | $bindable | `'TCP'` |  |
+| `disallowPrivileged` | `boolean` |  |  | `false` |  |
+| `maxSpan` | `number` |  |  |  |  |
+| `presets` | `readonly PortRangePresetOption[]` |  |  | `DEFAULT_PORT_RANGE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'443 or 8000-8080'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `ariaLabel` | `string` |  |  | `'Network port or port range'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `(( spec: string, protocol: PortTransportProtocol, validation: PortRangeValidationResult, ) => void)` |  |  |
+
+### PostgresLogicalReplicationSlotInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/PostgresLogicalReplicationSlotInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'slotName=cdc_orders_v1; plugin=pgoutput; maxSlotWalKeepMb=16384; failover=true; twoPhase=true'` |  |
+| `presets` | `readonly PostgresLogicalSlotPresetOption[]` |  |  | `DEFAULT_POSTGRES_LOGICAL_SLOT_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'slotName=cdc_slot; plugin=pgoutput; maxSlotWalKeepMb=16384; failover=true; twoPhase=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((slotSpec: string, analysis: PostgresLogicalSlotInspectResult) => void)` |  |  |
 
 ### PresenceAvatarGroup
 
@@ -15148,6 +21734,178 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `labelColor` | `--svadmin-form-label-color` | `var(--foreground)` | Form field label text color |
 | `labelFontSize` | `--svadmin-form-label-font-size` | `var(--svadmin-text-body)` | Form field label font size |
 
+### ProFormAmoroLakehouseSelfOptimizingQuotaPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormAmoroLakehouseSelfOptimizingQuotaPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly AmoroSelfOptimizingPolicyPresetOption[]` |  |  | `DEFAULT_AMORO_LAKEHOUSE_SELF_OPTIMIZING_QUOTA_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowDanglingDeletesOrDualCompactorRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((spec: string, analysis: AmoroSelfOptimizingPolicyInspectResult) => void)` |  |  |
+
+### ProFormArgoRolloutsCanaryAnalysisGatePolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormArgoRolloutsCanaryAnalysisGatePolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly ArgoRolloutsAnalysisPresetOption[]` |  |  | `DEFAULT_ARGO_ROLLOUTS_CANARY_ANALYSIS_GATE_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowAllSecretsExfiltrationOrUnguardedNanRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spec: string, analysis: ArgoRolloutsAnalysisInspectResult) => void)` |  |  |
+
+### ProFormAsyncApiChannelSpec
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormAsyncApiChannelSpec.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly AsyncApiChannelPresetOption[]` |  |  | `DEFAULT_ASYNCAPI_CHANNEL_SPEC_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spec: string, analysis: AsyncApiChannelParseResult) => void)` |  |  |
+
+### ProFormAutoComplete
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormAutoComplete.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `placeholder` | `string` |  |  |  |  |
+| `value` | `string \| number \| null` |  | $bindable | `null` |  |
+| `options` | `readonly (string \| AutoCompleteOption)[]` |  |  |  |  |
+| `valueEnum` | `ValueEnumMap` |  |  |  |  |
+| `dict` | `string` |  |  |  |  |
+| `request` | `(() => Promise<readonly FieldOption[]>)` |  |  |  |  |
+| `allowClear` | `boolean` |  |  | `true` |  |
+| `freeSolo` | `boolean` |  |  |  |  |
+| `strict` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: string \| number \| null) => void)` |  |  |
+
+### ProFormByteSize
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormByteSize.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `number` |  | $bindable | `256 * 1024 ** 2` |  |
+| `defaultUnit` | `ByteSizeUnit` |  |  | `'MB'` |  |
+| `baseMode` | `ByteSizeBaseMode` |  |  | `'iec-1024'` |  |
+| `minBytes` | `number` |  |  |  |  |
+| `maxBytes` | `number` |  |  |  |  |
+| `presets` | `readonly ByteSizePresetOption[]` |  |  | `DEFAULT_BYTE_SIZE_PRESETS` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((bytes: number, canonical: string) => void)` |  |  |
+
 ### ProFormCaptcha
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/ProFormCaptcha.svelte`
@@ -15220,6 +21978,106 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `onchange` | `((value: CascaderValue) => void)` |  |  |
 
+### ProFormCassandraSaiUcsCompactionTombstonePolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormCassandraSaiUcsCompactionTombstonePolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly CassandraSaiUcsPolicyPresetOption[]` |  |  | `DEFAULT_CASSANDRA_SAI_UCS_COMPACTION_TOMBSTONE_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowUnsafeExpirationOrTombstoneStormRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((spec: string, analysis: CassandraSaiUcsPolicyInspectResult) => void)` |  |  |
+
+### ProFormCelPolicyExpression
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormCelPolicyExpression.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_CEL` |  |
+| `presets` | `readonly CelPolicyExpressionPresetOption[]` |  |  | `DEFAULT_CEL_POLICY_EXPRESSION_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((expression: string, analysis: CelPolicyExpressionParseResult) => void)` |  |  |
+
+### ProFormCertManagerClusterIssuerPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormCertManagerClusterIssuerPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly CertManagerClusterIssuerPresetOption[]` |  |  | `DEFAULT_CERT_MANAGER_CLUSTER_ISSUER_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((nextSpec: string, analysis: CertManagerClusterIssuerInspectResult) => void)` |  |  |
+
 ### ProFormCheckbox
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormCheckbox.svelte`
@@ -15252,6 +22110,478 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `onchange` | `((value: CheckboxValue) => void)` |  |  |
 
+### ProFormCheckboxGroup
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormCheckbox.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `CheckboxValue` |  | $bindable | `[]` |  |
+| `options` | `readonly CheckboxGroupOption<string \| number>[]` |  |  |  |  |
+| `valueEnum` | `ValueEnumMap` |  |  |  |  |
+| `dict` | `string` |  |  |  |  |
+| `request` | `(() => Promise<readonly FieldOption[]>)` |  |  |  |  |
+| `direction` | `'horizontal' \| 'vertical'` |  |  | `'horizontal'` |  |
+| `showSelectAll` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: CheckboxValue) => void)` |  |  |
+
+### ProFormCheckCardGroup
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormCheckCardGroup.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `unknown` |  | $bindable | `undefined` |  |
+| `options` | `readonly CheckCardOption[]` |  |  |  |  |
+| `valueEnum` | `ValueEnumMap` |  |  |  |  |
+| `dict` | `string` |  |  |  |  |
+| `request` | `(() => Promise<readonly FieldOption[]>)` |  |  |  |  |
+| `multiple` | `boolean` |  |  | `false` |  |
+| `columns` | `number \| CheckCardGroupBreakpoints` |  |  | `2` |  |
+| `gutter` | `number \| [number, number]` |  |  |  |  |
+| `size` | `'default' \| 'small'` |  |  | `'default'` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: unknown) => void)` |  |  |
+
+### ProFormCheckTagGroup
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormCheckTagGroup.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `options` | `readonly (CheckTagOption \| string)[]` | yes |  |  |  |
+| `multiple` | `boolean` |  |  | `true` |  |
+| `value` | `string \| string[]` |  | $bindable | `undefined` |  |
+| `allowClear` | `boolean` |  |  | `true` |  |
+| `size` | `CheckableTagSize` |  |  | `'default'` |  |
+| `bordered` | `boolean` |  |  | `true` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `convertValue` | `ProFormValueHook` |  |  |  |  |
+| `transform` | `ProFormValueHook` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: string \| string[]) => void)` |  |  |
+| `onChange` | `((value: string \| string[]) => void)` |  |  |
+
+### ProFormCidr
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormCidr.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `placeholder` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'10.0.1.0/24'` |  |
+| `presets` | `readonly CidrPresetOption[]` |  |  | `DEFAULT_CIDR_PRESETS` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((cidr: string, validation: CidrValidationResult) => void)` |  |  |
+
+### ProFormCiliumGatewayMtlsExtAuthzPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormCiliumGatewayMtlsExtAuthzPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly CiliumGatewayPresetOption[]` |  |  | `DEFAULT_CILIUM_GATEWAY_MTLS_EXT_AUTHZ_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowFailOpenExtAuthzOrUnsanitizedXfccRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spec: string, analysis: CiliumGatewayInspectResult) => void)` |  |  |
+
+### ProFormCiliumTetragonEbpfEnforcementPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormCiliumTetragonEbpfEnforcementPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly CiliumTetragonEbpfEnforcementPresetOption[]` |  |  | `DEFAULT_CILIUM_TETRAGON_EBPF_ENFORCEMENT_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowUnscopedSigkillOrRingbufDrop` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((tetragonSpec: string, analysis: CiliumTetragonEbpfEnforcementInspectResult) => void)` |  |  |
+
+### ProFormCiliumWireguardStrictModeDnsProxyPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormCiliumWireguardStrictModeDnsProxyPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly CiliumWireguardPolicyPresetOption[]` |  |  | `DEFAULT_CILIUM_WIREGUARD_STRICT_MODE_DNS_PROXY_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowUnencryptedLeakOrDnsStallOrCve202649445Risk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((spec: string, analysis: CiliumWireguardPolicyInspectResult) => void)` |  |  |
+
+### ProFormClickHouseMergeTreeOrder
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormClickHouseMergeTreeOrder.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly ClickHouseMergeTreePresetOption[]` |  |  | `DEFAULT_CLICKHOUSE_MERGETREE_ORDER_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((nextSpec: string, analysis: ClickHouseMergeTreeInspectResult) => void)` |  |  |
+
+### ProFormClickhouseMergetreeTieredTtlZeroCopyPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormClickhouseMergetreeTieredTtlZeroCopyPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly ClickhouseMergetreePresetOption[]` |  |  | `DEFAULT_CLICKHOUSE_MERGETREE_TIERED_TTL_ZERO_COPY_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowZeroCopyCorruptionOrUnisolatedRowPolicyRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spec: string, analysis: ClickhouseMergetreeInspectResult) => void)` |  |  |
+
+### ProFormCloudEventsEnvelope
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormCloudEventsEnvelope.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_ENVELOPE` |  |
+| `presets` | `readonly CloudEventsEnvelopePresetOption[]` |  |  | `DEFAULT_CLOUDEVENTS_ENVELOPE_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((envelope: string, analysis: CloudEventsEnvelopeParseResult) => void)` |  |  |
+
+### ProFormCnpgClusterWalQuorumPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormCnpgClusterWalQuorumPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly CnpgClusterWalQuorumPresetOption[]` |  |  | `DEFAULT_CNPG_CLUSTER_WAL_QUORUM_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((nextSpec: string, analysis: CnpgClusterWalQuorumInspectResult) => void)` |  |  |
+
+### ProFormCockroachdbMultiRegionSurvivalGoalPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormCockroachdbMultiRegionSurvivalGoalPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly CockroachdbMultiRegionSurvivalGoalPresetOption[]` |  |  | `DEFAULT_COCKROACHDB_MULTI_REGION_SURVIVAL_GOAL_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowQuorumLossOrDomicileLeak` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((cockroachdbSpec: string, analysis: CockroachdbMultiRegionSurvivalGoalInspectResult) => void)` |  |  |
+
+### ProFormCode
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormCode.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `placeholder` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `''` |  |
+| `lineNumbers` | `boolean` |  |  | `true` |  |
+| `lineWrapping` | `boolean` |  |  | `true` |  |
+| `tabSize` | `number` |  |  | `2` |  |
+| `extensions` | `readonly unknown[]` |  |  |  |  |
+| `lang` | `unknown` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: string) => void)` |  |  |
+
+### ProFormColor
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormColorPicker.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_CUSTOM_BRAND_COLOR` |  |
+| `showText` | `boolean` |  |  | `true` |  |
+| `showAlpha` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: string) => void)` |  |  |
+
 ### ProFormColorPicker
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormColorPicker.svelte`
@@ -15279,6 +22609,201 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onchange` | `((value: string) => void)` |  |  |
+
+### ProFormCorsOriginPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormCorsOriginPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_POLICY` |  |
+| `presets` | `readonly CorsOriginPolicyPresetOption[]` |  |  | `DEFAULT_CORS_ORIGIN_POLICY_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((policy: string, analysis: CorsOriginPolicyInspectResult) => void)` |  |  |
+
+### ProFormCron
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormCron.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `placeholder` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'0 * * * *'` |  |
+| `presets` | `readonly CronPresetOption[]` |  |  | `DEFAULT_CRON_PRESETS` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((expression: string, validation: CronValidationResult) => void)` |  |  |
+
+### ProFormCrossplaneCompositionFunctionRevisionDriftPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormCrossplaneCompositionFunctionRevisionDriftPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly CrossplaneCompositionPolicyPresetOption[]` |  |  | `DEFAULT_CROSSPLANE_COMPOSITION_FUNCTION_REVISION_DRIFT_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowOrphanOverrideOrEmptyManagementPauseRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((spec: string, analysis: CrossplaneCompositionPolicyInspectResult) => void)` |  |  |
+
+### ProFormCspDirectivePolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormCspDirectivePolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_CSP` |  |
+| `presets` | `readonly CspDirectivePolicyPresetOption[]` |  |  | `DEFAULT_CSP_DIRECTIVE_POLICY_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((policy: string, analysis: CspDirectivePolicyInspectResult) => void)` |  |  |
+
+### ProFormCurrencyCode
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormCurrencyCode.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'USD'` |  |
+| `presets` | `readonly CurrencyCodePresetOption[]` |  |  | `DEFAULT_ISO4217_CURRENCY_PRESETS` |  |
+| `displayLocale` | `string` |  |  | `'en'` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((code: string, validation: CurrencyCodeValidationResult) => void)` |  |  |
+
+### ProFormDaprActorPlacementWorkflowResiliencyPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormDaprActorPlacementWorkflowResiliencyPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly DaprActorWorkflowPolicyPresetOption[]` |  |  | `DEFAULT_DAPR_ACTOR_PLACEMENT_WORKFLOW_RESILIENCY_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowPlacementStreamResetOrOutboxProjectionMismatchRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((spec: string, analysis: DaprActorWorkflowPolicyInspectResult) => void)` |  |  |
 
 ### ProFormDatePicker
 
@@ -15311,6 +22836,38 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onchange` | `((value: string \| null) => void)` |  |  |
+
+### ProFormDateRange
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormDateRangePicker.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `ProFormDateRangeValue` |  | $bindable | `{ start: null, end: null }` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `colSize` | `number` |  |  |  |  |
+| `dataFormat` | `string \| ((value: string \| null) => string)` |  |  |  |  |
+| `valueFormat` | `'object' \| 'tuple'` |  |  |  |  |
+| `transformKeys` | `readonly [string, string]` |  |  |  |  |
+| `convertValue` | `ProFormValueHook` |  |  |  |  |
+| `transform` | `ProFormValueHook` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: ProFormDateRangeValue) => void)` |  |  |
 
 ### ProFormDateRangePicker
 
@@ -15372,6 +22929,39 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `onchange` | `((value: string \| null) => void)` |  |  |
 
+### ProFormDateTimeRange
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormDateTimeRangePicker.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `ProFormDateTimeRangeValue` |  | $bindable | `{ start: null, end: null }` |  |
+| `showTime` | `boolean` |  |  | `true` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `colSize` | `number` |  |  |  |  |
+| `dataFormat` | `string \| ((value: string \| null) => string)` |  |  |  |  |
+| `valueFormat` | `'object' \| 'tuple'` |  |  |  |  |
+| `transformKeys` | `readonly [string, string]` |  |  |  |  |
+| `convertValue` | `ProFormValueHook` |  |  |  |  |
+| `transform` | `ProFormValueHook` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: ProFormDateTimeRangeValue) => void)` |  |  |
+
 ### ProFormDateTimeRangePicker
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormDateTimeRangePicker.svelte`
@@ -15405,6 +22995,41 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `onchange` | `((value: ProFormDateTimeRangeValue) => void)` |  |  |
 
+### ProFormDebeziumCdcOutboxSlotPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormDebeziumCdcOutboxSlotPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly DebeziumCdcOutboxSlotPresetOption[]` |  |  | `DEFAULT_DEBEZIUM_CDC_OUTBOX_SLOT_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowWalBloatOrPrecisionLossRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((debeziumSpec: string, analysis: DebeziumCdcOutboxSlotInspectResult) => void)` |  |  |
+
 ### ProFormDependency
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormDependency.svelte`
@@ -15432,6 +23057,37 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
 | `children` | `Snippet<[Record<string, unknown>, FormDependencyAsyncState]>` |  |  |
+
+### ProFormDidIdentifier
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormDidIdentifier.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_DID` |  |
+| `presets` | `readonly DidIdentifierPresetOption[]` |  |  | `DEFAULT_DID_IDENTIFIER_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((did: string, analysis: DidIdentifierParseResult) => void)` |  |  |
 
 ### ProFormDigit
 
@@ -15495,6 +23151,347 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onchange` | `((value: DigitRangeValue) => void)` |  |  |
+
+### ProFormDorisComputeStorageVaultFileCachePolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormDorisComputeStorageVaultFileCachePolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly DorisVaultCachePresetOption[]` |  |  | `DEFAULT_DORIS_COMPUTE_STORAGE_VAULT_FILE_CACHE_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowCacheThrashingOrDisabledRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((spec: string, analysis: DorisVaultCachePolicyInspectResult) => void)` |  |  |
+
+### ProFormDragonflyP2pOciModelPreheatPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormDragonflyP2pOciModelPreheatPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly DragonflyP2pPresetOption[]` |  |  | `DEFAULT_DRAGONFLY_P2P_OCI_MODEL_PREHEAT_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowOriginThunderingHerdOrUnverifiedDigestRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spec: string, analysis: DragonflyP2pInspectResult) => void)` |  |  |
+
+### ProFormDruidMsqDartSegmentCacheHandoffPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormDruidMsqDartSegmentCacheHandoffPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly DruidMsqDartPolicyPresetOption[]` |  |  | `DEFAULT_DRUID_MSQ_DART_SEGMENT_CACHE_HANDOFF_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowOrphanedShuffleLeakOrSilentParseDropRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((spec: string, analysis: DruidMsqDartPolicyInspectResult) => void)` |  |  |
+
+### ProFormDuration
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormDuration.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `number` |  | $bindable | `30_000` |  |
+| `defaultUnit` | `DurationUnit` |  |  | `'s'` |  |
+| `minMs` | `number` |  |  |  |  |
+| `maxMs` | `number` |  |  |  |  |
+| `presets` | `readonly DurationPresetOption[]` |  |  | `DEFAULT_DURATION_PRESETS` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((milliseconds: number, canonical: string) => void)` |  |  |
+
+### ProFormEndpoint
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormEndpoint.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'https://hooks.enterprise.example/v1/events'` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `requireTls` | `boolean` |  |  | `false` |  |
+| `disallowPrivateHosts` | `boolean` |  |  | `true` |  |
+| `presets` | `readonly EndpointPresetOption[]` |  |  | `DEFAULT_ENDPOINT_PRESETS` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((url: string, validation: EndpointValidationResult) => void)` |  |  |
+
+### ProFormEnvoyAiGatewayTokenRateLimit
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormEnvoyAiGatewayTokenRateLimit.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly EnvoyAiGatewayRateLimitPresetOption[]` |  |  | `DEFAULT_ENVOY_AI_GATEWAY_RATELIMIT_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((nextSpec: string, analysis: EnvoyAiGatewayRateLimitInspectResult) => void)` |  |  |
+
+### ProFormEnvoyCircuitBreakerOutlier
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormEnvoyCircuitBreakerOutlier.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly EnvoyCircuitBreakerPresetOption[]` |  |  | `DEFAULT_ENVOY_CIRCUIT_BREAKER_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((nextSpec: string, analysis: EnvoyCircuitBreakerInspectResult) => void)` |  |  |
+
+### ProFormEnvoyGatewayBackendTrafficSecurityPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormEnvoyGatewayBackendTrafficSecurityPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly EnvoyGatewayPolicyPresetOption[]` |  |  | `DEFAULT_ENVOY_GATEWAY_BACKEND_TRAFFIC_SECURITY_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowBufferedExtprocOrQuic0RttReplayRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spec: string, analysis: EnvoyGatewayPolicyInspectResult) => void)` |  |  |
+
+### ProFormEnvVarName
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormEnvVarName.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'SVADMIN_LOG_LEVEL'` |  |
+| `presets` | `readonly EnvVarNamePresetOption[]` |  |  | `DEFAULT_ENV_VAR_NAME_PRESETS` |  |
+| `requireUppercase` | `boolean` |  |  | `true` |  |
+| `autoUppercaseOnBlur` | `boolean` |  |  | `true` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((envName: string, analysis: EnvVarNameValidationResult) => void)` |  |  |
+
+### ProFormExternalSecretsClusterStorePolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormExternalSecretsClusterStorePolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly ExternalSecretsClusterStorePresetOption[]` |  |  | `DEFAULT_EXTERNAL_SECRETS_CLUSTER_STORE_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((nextSpec: string, analysis: ExternalSecretsClusterStoreInspectResult) => void)` |  |  |
 
 ### ProFormFieldSet
 
@@ -15572,14 +23569,358 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `debounceTime` | `number` |  |  | `0` |  |
 | `clearOnDependencyChange` | `boolean` |  |  |  |  |
 | `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
 | `class` | `string` |  |  | `''` |  |
 
 #### Snippets
 
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
-| `children` | `Snippet<[{ controlId: string; disabled: boolean; readonly: boolean; invalid: boolean; resolvedOptions: readonly FieldOption[]; fieldProps: Record<string, unknown>; }]>` | yes |  |
+| `children` | `Snippet<[{ controlId: string; disabled: boolean; readonly: boolean; invalid: boolean; error: string; resolvedOptions: readonly FieldOption[]; fieldProps: Record<string, unknown>; }]>` | yes |  |
 | `renderReadonly` | `Snippet<[{ value: unknown; resolvedOptions: readonly FieldOption[] }]>` |  |  |
+
+### ProFormFlinkCheckpointStatePolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormFlinkCheckpointStatePolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly FlinkCheckpointStatePresetOption[]` |  |  | `DEFAULT_FLINK_CHECKPOINT_STATE_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((nextSpec: string, analysis: FlinkCheckpointStateInspectResult) => void)` |  |  |
+
+### ProFormFluentBitBufferBackpressurePolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormFluentBitBufferBackpressurePolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly FluentBitBufferBackpressurePresetOption[]` |  |  | `DEFAULT_FLUENT_BIT_BUFFER_BACKPRESSURE_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowMemoryOnlyOrOomBackpressureRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( fluentBitSpec: string, analysis: FluentBitBufferBackpressureInspectResult, ) => void)` |  |  |
+
+### ProFormFluidDatasetTieredCacheFuseRecoveryPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormFluidDatasetTieredCacheFuseRecoveryPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly FluidDatasetPolicyPresetOption[]` |  |  | `DEFAULT_FLUID_DATASET_TIERED_CACHE_FUSE_RECOVERY_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowShmOomOrDisabledFuseRecoveryRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((spec: string, analysis: FluidDatasetPolicyInspectResult) => void)` |  |  |
+
+### ProFormFlussLakehouseTieredLogKvIsrPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormFlussLakehouseTieredLogKvIsrPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly FlussLakehousePolicyPresetOption[]` |  |  | `DEFAULT_FLUSS_LAKEHOUSE_TIERED_LOG_KV_ISR_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowSingleReplicaOrUnboundedRocksdbFdRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((spec: string, analysis: FlussLakehousePolicyInspectResult) => void)` |  |  |
+
+### ProFormFluxOciVerifyDriftRemediationPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormFluxOciVerifyDriftRemediationPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly FluxOciVerifyPolicyPresetOption[]` |  |  | `DEFAULT_FLUX_OCI_VERIFY_DRIFT_REMEDIATION_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowUnverifiedOciForceRecreateOrCve202647680Risk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((spec: string, analysis: FluxOciVerifyPolicyInspectResult) => void)` |  |  |
+
+### ProFormFoundationdbStorageQueueTlogQuorumPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormFoundationdbStorageQueueTlogQuorumPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly FoundationdbStorageQueueTlogPresetOption[]` |  |  | `DEFAULT_FOUNDATIONDB_STORAGE_QUEUE_TLOG_QUORUM_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowSingleReplicaOrRatekeeperBypassDataLossRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((fdbSpec: string, analysis: FoundationdbStorageQueueTlogInspectResult) => void)` |  |  |
+
+### ProFormGatewayApiHttpRoute
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormGatewayApiHttpRoute.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly GatewayApiHttpRoutePresetOption[]` |  |  | `DEFAULT_GATEWAY_API_HTTPROUTE_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spec: string, analysis: GatewayApiHttpRouteInspectResult) => void)` |  |  |
+
+### ProFormGatewayApiInferencePoolEppKvPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormGatewayApiInferencePoolEppKvPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly GatewayApiInferencePoolPresetOption[]` |  |  | `DEFAULT_GATEWAY_API_INFERENCE_POOL_EPP_KV_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowFailOpenEppOrLegacyInferenceModelMixRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spec: string, analysis: GatewayApiInferencePoolInspectResult) => void)` |  |  |
+
+### ProFormGraphqlSelectionSet
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormGraphqlSelectionSet.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_QUERY` |  |
+| `presets` | `readonly GraphqlSelectionSetPresetOption[]` |  |  | `DEFAULT_GRAPHQL_SELECTION_SET_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((query: string, analysis: GraphqlSelectionSetParseResult) => void)` |  |  |
+
+### ProFormGravitinoMetalakeFilesetCredentialVendingPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormGravitinoMetalakeFilesetCredentialVendingPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly GravitinoMetalakePolicyPresetOption[]` |  |  | `DEFAULT_GRAVITINO_METALAKE_FILESET_CREDENTIAL_VENDING_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowDisabledAuthOwnerlessOrStaticAkskRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((spec: string, analysis: GravitinoMetalakePolicyInspectResult) => void)` |  |  |
 
 ### ProFormGroup
 
@@ -15607,6 +23948,1084 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `extra` | `Snippet` |  |  |
 | `children` | `Snippet` |  |  |
+
+### ProFormHarborOciArtifactImmutabilityPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormHarborOciArtifactImmutabilityPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly HarborOciArtifactImmutabilityPresetOption[]` |  |  | `DEFAULT_HARBOR_OCI_ARTIFACT_IMMUTABILITY_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowUnsignedOrMutableTagRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((harborSpec: string, analysis: HarborOciArtifactImmutabilityInspectResult) => void)` |  |  |
+
+### ProFormHashDigest
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormHashDigest.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_DIGEST` |  |
+| `presets` | `readonly HashDigestPresetOption[]` |  |  | `DEFAULT_HASH_DIGEST_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((digest: string, validation: HashDigestValidationResult) => void)` |  |  |
+
+### ProFormHostname
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormHostname.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'api.gateway.example.com'` |  |
+| `presets` | `readonly HostnamePresetOption[]` |  |  | `DEFAULT_HOSTNAME_PRESETS` |  |
+| `allowWildcard` | `boolean` |  |  | `true` |  |
+| `allowSingleLabel` | `boolean` |  |  | `true` |  |
+| `allowUnderscoreLabels` | `boolean` |  |  | `false` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((hostname: string, analysis: HostnameValidationResult) => void)` |  |  |
+
+### ProFormHttpHeaders
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormHttpHeaders.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `readonly HttpHeaderEntry[]` |  | $bindable | `DEFAULT_ENTRIES` |  |
+| `presets` | `readonly HttpHeaderPresetOption[]` |  |  | `DEFAULT_HTTP_HEADER_PRESETS` |  |
+| `maskSensitiveValues` | `boolean` |  |  | `true` |  |
+| `maxHeaders` | `number` |  |  | `24` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( entries: readonly HttpHeaderEntry[], validation: HttpHeaderValidationResult, ) => void)` |  |  |
+
+### ProFormIbanAccount
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormIbanAccount.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_IBAN` |  |
+| `presets` | `readonly IbanAccountPresetOption[]` |  |  | `DEFAULT_IBAN_ACCOUNT_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((iban: string, analysis: IbanAccountValidationResult) => void)` |  |  |
+
+### ProFormIcebergSnapshotCompactionPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormIcebergSnapshotCompactionPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly IcebergSnapshotCompactionPresetOption[]` |  |  | `DEFAULT_ICEBERG_SNAPSHOT_COMPACTION_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((nextSpec: string, analysis: IcebergSnapshotCompactionInspectResult) => void)` |  |  |
+
+### ProFormInputPair
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormInputPair.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `placeholder` | `[string, string]` |  |  |  |  |
+| `separator` | `string` |  |  | `'~'` |  |
+| `value` | `InputPairValue` |  | $bindable | `undefined` |  |
+| `size` | `InputPairSize` |  |  |  |  |
+| `allowClear` | `boolean` |  |  | `true` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean \| [boolean, boolean]` |  |  |  |  |
+| `disabled` | `boolean \| [boolean, boolean]` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((values: InputPairValue) => void)` |  |  |
+| `onChange` | `((values: InputPairValue) => void)` |  |  |
+
+### ProFormInputTag
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormTags.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string[]` |  | $bindable | `[]` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `maxItems` | `number` |  |  |  |  |
+| `maxTagCount` | `number \| 'responsive'` |  |  |  |  |
+| `dragToSort` | `boolean` |  |  | `false` |  |
+| `saveOnBlur` | `boolean` |  |  | `false` |  |
+| `allowClear` | `boolean` |  |  | `true` |  |
+| `validate` | `((input: string, values: string[]) => TagsInputValidationResult \| Promise<TagsInputValidationResult>)` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: string[], meta: TagsInputChangeMeta) => void)` |  |  |
+
+### ProFormIstioAmbientWaypointAuthzPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormIstioAmbientWaypointAuthzPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly IstioAmbientWaypointAuthzPresetOption[]` |  |  | `DEFAULT_ISTIO_AMBIENT_WAYPOINT_AUTHZ_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((nextSpec: string, analysis: IstioAmbientWaypointAuthzInspectResult) => void)` |  |  |
+
+### ProFormItem
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormItem.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `extra` | `string \| Snippet` |  |  |  |  |
+| `help` | `string` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `colSize` | `number` |  |  |  |  |
+| `layout` | `'vertical' \| 'horizontal' \| 'inline'` |  |  |  |  |
+| `labelWidth` | `number \| string` |  |  |  |  |
+| `labelAlign` | `'left' \| 'right'` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `convertValue` | `ProFormValueHook` |  |  |  |  |
+| `transform` | `ProFormValueHook` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+| `value` | `unknown` |  | $bindable | `undefined` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: unknown) => void)` |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `children` | `Snippet<[{ value: unknown; setValue: (next: unknown) => void; error: string; disabled: boolean; readonly: boolean; controlId: string; invalid: boolean; fieldProps?: Record<string, unknown>; }]>` |  |  |
+
+### ProFormJson
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormJson.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `unknown` |  | $bindable | `undefined` |  |
+| `mode` | `'tree' \| 'text' \| 'table'` |  |  | `'text'` |  |
+| `height` | `string` |  |  | `'14rem'` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: unknown) => void)` |  |  |
+| `onerror` | `((message: string) => void)` |  |  |
+
+### ProFormJsonPatchOperation
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormJsonPatchOperation.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_PATCH` |  |
+| `presets` | `readonly JsonPatchOperationPresetOption[]` |  |  | `DEFAULT_JSON_PATCH_OPERATION_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((patch: string, analysis: JsonPatchOperationInspectResult) => void)` |  |  |
+
+### ProFormJsonPath
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormJsonPath.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'$.data.order.id'` |  |
+| `presets` | `readonly JsonPathPresetOption[]` |  |  | `DEFAULT_JSON_PATH_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((jsonPath: string, analysis: JsonPathValidationResult) => void)` |  |  |
+
+### ProFormJwtClaims
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormJwtClaims.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `defaultSample` |  |
+| `presets` | `readonly JwtPresetOption[]` |  |  | `DEFAULT_JWT_SAMPLE_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((token: string, analysis: JwtStructureInspectionResult) => void)` |  |  |
+
+### ProFormK8sDraDeviceClassGpuPartitionPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormK8sDraDeviceClassGpuPartitionPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly K8sDraDeviceClassPresetOption[]` |  |  | `DEFAULT_K8S_DRA_DEVICE_CLASS_GPU_PARTITION_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowLegacyDevicePluginConflictOrAdminAccessRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spec: string, analysis: K8sDraDeviceClassInspectResult) => void)` |  |  |
+
+### ProFormK8sLabelSelector
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormK8sLabelSelector.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SELECTOR` |  |
+| `presets` | `readonly K8sLabelSelectorPresetOption[]` |  |  | `DEFAULT_K8S_LABEL_SELECTOR_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( selector: string, analysis: K8sLabelSelectorValidationResult, ) => void)` |  |  |
+
+### ProFormK8sResourceQuantity
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormK8sResourceQuantity.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_QTY` |  |
+| `resourceKind` | `K8sResourceQuantityKind` |  |  | `'memory'` |  |
+| `presets` | `readonly K8sResourceQuantityPresetOption[]` |  |  | `DEFAULT_K8S_RESOURCE_QUANTITY_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((quantity: string, analysis: K8sResourceQuantityParseResult) => void)` |  |  |
+
+### ProFormKafkaTopicPartitionUri
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormKafkaTopicPartitionUri.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_KAFKA_URI` |  |
+| `presets` | `readonly KafkaTopicPartitionUriPresetOption[]` |  |  | `DEFAULT_KAFKA_TOPIC_PARTITION_URI_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((uri: string, analysis: KafkaTopicPartitionUriParseResult) => void)` |  |  |
+
+### ProFormKafkaTopicRetentionAclPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormKafkaTopicRetentionAclPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly KafkaTopicRetentionAclPresetOption[]` |  |  | `DEFAULT_KAFKA_TOPIC_RETENTION_ACL_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((nextSpec: string, analysis: KafkaTopicRetentionAclInspectResult) => void)` |  |  |
+
+### ProFormKarmadaMultiClusterPropagationFailoverPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormKarmadaMultiClusterPropagationFailoverPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly KarmadaPropagationPolicyPresetOption[]` |  |  | `DEFAULT_KARMADA_MULTI_CLUSTER_PROPAGATION_FAILOVER_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowImmediatePurgeSplitBrainOrUnpreservedStatefulRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((spec: string, analysis: KarmadaPropagationPolicyInspectResult) => void)` |  |  |
+
+### ProFormKarpenterNodepoolConsolidationPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormKarpenterNodepoolConsolidationPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly KarpenterNodepoolConsolidationPresetOption[]` |  |  | `DEFAULT_KARPENTER_NODEPOOL_CONSOLIDATION_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowUnboundedChurnOrDisabledConsolidation` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((karpenterSpec: string, analysis: KarpenterNodepoolConsolidationInspectResult) => void)` |  |  |
+
+### ProFormKeyValue
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormKeyValue.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `readonly KeyValueEntry[] \| Record<string, string>` |  | $bindable | `[]` |  |
+| `valueFormat` | `'entries' \| 'record'` |  |  | `'record'` |  |
+| `keyPlaceholder` | `string` |  |  |  |  |
+| `valuePlaceholder` | `string` |  |  |  |  |
+| `addLabel` | `string` |  |  |  |  |
+| `maxItems` | `number` |  |  | `50` |  |
+| `allowDuplicateKeys` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((entries: KeyValueEntry[], record: Record<string, string>) => void)` |  |  |
+
+### ProFormKuberayServeAutoscalingGcsFtPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormKuberayServeAutoscalingGcsFtPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly KuberayServePresetOption[]` |  |  | `DEFAULT_KUBERAY_SERVE_AUTOSCALING_GCS_FT_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowQueuePileupOrGcsRedisLeakRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spec: string, analysis: KuberayServeInspectResult) => void)` |  |  |
+
+### ProFormKubernetesNetworkPolicyEgress
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormKubernetesNetworkPolicyEgress.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly KubernetesNetpolEgressPresetOption[]` |  |  | `DEFAULT_KUBERNETES_NETPOL_EGRESS_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((nextSpec: string, analysis: KubernetesNetpolEgressInspectResult) => void)` |  |  |
+
+### ProFormKubernetesPodDisruptionBudget
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormKubernetesPodDisruptionBudget.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly KubernetesPdbPresetOption[]` |  |  | `DEFAULT_KUBERNETES_PDB_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((nextSpec: string, analysis: KubernetesPdbInspectResult) => void)` |  |  |
+
+### ProFormKubevirtLiveMigrationNumaHugepagesPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormKubevirtLiveMigrationNumaHugepagesPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly KubevirtLiveMigrationPolicyPresetOption[]` |  |  | `DEFAULT_KUBEVIRT_LIVE_MIGRATION_NUMA_HUGEPAGES_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowBridgeUnboundedNicOrPlaintextTlsRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((spec: string, analysis: KubevirtLiveMigrationPolicyInspectResult) => void)` |  |  |
+
+### ProFormKueueClusterQueueGpuCohortPreemptionPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormKueueClusterQueueGpuCohortPreemptionPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly KueueClusterQueuePresetOption[]` |  |  | `DEFAULT_KUEUE_CLUSTER_QUEUE_GPU_COHORT_PREEMPTION_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowUnboundedBorrowingOrMissingTasDeadlockRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spec: string, analysis: KueueClusterQueueInspectResult) => void)` |  |  |
+
+### ProFormKueueMultiKueueTopologyAwareAdmissionPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormKueueMultiKueueTopologyAwareAdmissionPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly KueueMultiKueuePolicyPresetOption[]` |  |  | `DEFAULT_KUEUE_MULTIKUEUE_TOPOLOGY_AWARE_ADMISSION_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowUnvalidatedKubeConfigPathOrTasDeadlockRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((spec: string, analysis: KueueMultiKueuePolicyInspectResult) => void)` |  |  |
+
+### ProFormKvrocksRocksdbSlotMigrationCompactionPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormKvrocksRocksdbSlotMigrationCompactionPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly KvrocksRocksdbPolicyPresetOption[]` |  |  | `DEFAULT_KVROCKS_ROCKSDB_SLOT_MIGRATION_COMPACTION_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowL0WriteStallOrWalFullResyncRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((spec: string, analysis: KvrocksRocksdbPolicyInspectResult) => void)` |  |  |
+
+### ProFormKyvernoClusterAdmissionPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormKyvernoClusterAdmissionPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly KyvernoAdmissionPolicyPresetOption[]` |  |  | `DEFAULT_KYVERNO_ADMISSION_POLICY_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((nextSpec: string, analysis: KyvernoAdmissionPolicyInspectResult) => void)` |  |  |
+
+### ProFormKyvernoClusterPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormKyvernoClusterPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_POLICY` |  |
+| `presets` | `readonly KyvernoClusterPolicyPresetOption[]` |  |  | `DEFAULT_KYVERNO_CLUSTER_POLICY_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((policy: string, analysis: KyvernoClusterPolicyInspectResult) => void)` |  |  |
+
+### ProFormLancedbFragmentCompactionVersionRetentionPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormLancedbFragmentCompactionVersionRetentionPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly LancedbCompactionPolicyPresetOption[]` |  |  | `DEFAULT_LANCEDB_FRAGMENT_COMPACTION_VERSION_RETENTION_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowDeleteUnverifiedOrUnstableV23Risk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((spec: string, analysis: LancedbCompactionPolicyInspectResult) => void)` |  |  |
 
 ### ProFormList
 
@@ -15659,6 +25078,317 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `itemContainerRender` | `Snippet<[{ item: T; index: number; content: Snippet }]>` |  |  |
 | `children` | `Snippet<[{ item: T; index: number; remove: () => void; moveUp: () => void; moveDown: () => void; duplicate: () => void; isFirst: boolean; isLast: boolean; }]>` |  |  |
 
+### ProFormLitellmProxyFallbackSpendBudgetPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormLitellmProxyFallbackSpendBudgetPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly LitellmProxyFallbackSpendBudgetPresetOption[]` |  |  | `DEFAULT_LITELLM_PROXY_FALLBACK_SPEND_BUDGET_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowRunawaySpendOrCacheBleed` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((litellmSpec: string, analysis: LitellmProxyFallbackSpendBudgetInspectResult) => void)` |  |  |
+
+### ProFormLocaleCode
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormLocaleCode.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'en-US'` |  |
+| `presets` | `readonly LocaleCodePresetOption[]` |  |  | `DEFAULT_BCP47_LOCALE_PRESETS` |  |
+| `displayLocale` | `string` |  |  | `'en'` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((localeTag: string, validation: LocaleValidationResult) => void)` |  |  |
+
+### ProFormLogFilterQuery
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormLogFilterQuery.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'service="api-gateway" status>=500 duration_ms>250'` |  |
+| `presets` | `readonly LogFilterPresetOption[]` |  |  | `DEFAULT_LOG_FILTER_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((query: string, analysis: LogFilterValidationResult) => void)` |  |  |
+
+### ProFormLokiLogStreamCardinalityPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormLokiLogStreamCardinalityPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly LokiLogStreamCardinalityPresetOption[]` |  |  | `DEFAULT_LOKI_LOG_STREAM_CARDINALITY_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowStreamExplosionRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( lokiSpec: string, analysis: LokiLogStreamCardinalityInspectResult, ) => void)` |  |  |
+
+### ProFormLonghornVolumeReplicaLocalityPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormLonghornVolumeReplicaLocalityPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly LonghornVolumeReplicaLocalityPresetOption[]` |  |  | `DEFAULT_LONGHORN_VOLUME_REPLICA_LOCALITY_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((nextSpec: string, analysis: LonghornVolumeReplicaLocalityInspectResult) => void)` |  |  |
+
+### ProFormMacAddress
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormMacAddress.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'00:1A:2B:3C:4D:5E'` |  |
+| `presets` | `readonly MacAddressPresetOption[]` |  |  | `DEFAULT_MAC_ADDRESS_PRESETS` |  |
+| `allowEui64` | `boolean` |  |  | `true` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((mac: string, analysis: MacAddressValidationResult) => void)` |  |  |
+
+### ProFormMentions
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormMentions.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `placeholder` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `''` |  |
+| `options` | `MentionOption[]` |  |  |  |  |
+| `users` | `MentionOption[]` |  |  |  |  |
+| `tags` | `MentionOption[]` |  |  |  |  |
+| `prefixOptions` | `Record<string, MentionOption[]>` |  |  |  |  |
+| `triggers` | `string[]` |  |  |  |  |
+| `prefix` | `string \| string[]` |  |  |  |  |
+| `split` | `string` |  |  |  |  |
+| `rows` | `number` |  |  | `3` |  |
+| `autoSize` | `boolean \| { minRows?: number; maxRows?: number }` |  |  |  |  |
+| `allowClear` | `boolean` |  |  | `false` |  |
+| `placement` | `'top' \| 'bottom'` |  |  |  |  |
+| `notFoundContent` | `string` |  |  |  |  |
+| `debounceMs` | `number` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `convertValue` | `ProFormValueHook` |  |  |  |  |
+| `transform` | `ProFormValueHook` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onSearch` | `\| ((query: string, prefix: string) => MentionOption[] \| Promise<MentionOption[]>) \| ((query: string, prefix: string) => Promise<void>) \| ((query: string, prefix: string) => void)` |  |  |
+| `onchange` | `((value: string) => void)` |  |  |
+
+### ProFormMilvusKnowhereDiskannSegmentCompactionPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormMilvusKnowhereDiskannSegmentCompactionPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly MilvusKnowhereDiskannPresetOption[]` |  |  | `DEFAULT_MILVUS_KNOWHERE_DISKANN_SEGMENT_COMPACTION_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowL0DeleteBacklogOomOrUnisolatedPartitionScanRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spec: string, analysis: MilvusKnowhereDiskannInspectResult) => void)` |  |  |
+
+### ProFormMimeType
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormMimeType.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'application/json'` |  |
+| `presets` | `readonly MimeTypePresetOption[]` |  |  | `DEFAULT_MIME_TYPE_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((mime: string, analysis: MimeTypeValidationResult) => void)` |  |  |
+
 ### ProFormMoney
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormMoney.svelte`
@@ -15693,6 +25423,587 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `onchange` | `((value: number \| null) => void)` |  |  |
 
+### ProFormMonthPicker
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormMonthPicker.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `unknown` |  | $bindable | `undefined` |  |
+
+### ProFormNatsJetstreamRaftMirrorAckPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormNatsJetstreamRaftMirrorAckPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly NatsJetstreamRaftPresetOption[]` |  |  | `DEFAULT_NATS_JETSTREAM_RAFT_MIRROR_ACK_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowSingleReplicaNoAckOrDomainColocationRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spec: string, analysis: NatsJetstreamRaftInspectResult) => void)` |  |  |
+
+### ProFormNginxUpstreamKeepalive
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormNginxUpstreamKeepalive.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_CONFIG` |  |
+| `presets` | `readonly NginxUpstreamKeepalivePresetOption[]` |  |  | `DEFAULT_NGINX_UPSTREAM_KEEPALIVE_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( config: string, analysis: NginxUpstreamKeepaliveInspectResult, ) => void)` |  |  |
+
+### ProFormNumber
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormDigit.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `placeholder` | `string` |  |  |  |  |
+| `value` | `number \| null` |  | $bindable | `null` |  |
+| `min` | `number` |  |  |  |  |
+| `max` | `number` |  |  |  |  |
+| `step` | `number` |  |  |  |  |
+| `precision` | `number` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `colSize` | `number` |  |  |  |  |
+| `convertValue` | `ProFormValueHook` |  |  |  |  |
+| `transform` | `ProFormValueHook` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: number \| null) => void)` |  |  |
+
+### ProFormNvidiaDynamoDisaggregatedKvRouterPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormNvidiaDynamoDisaggregatedKvRouterPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly NvidiaDynamoKvRouterPresetOption[]` |  |  | `DEFAULT_NVIDIA_DYNAMO_DISAGGREGATED_KV_ROUTER_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowTcpFallbackOrDecodeKvReuseUndercountRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spec: string, analysis: NvidiaDynamoKvRouterInspectResult) => void)` |  |  |
+
+### ProFormOAuth2PkceClientGrant
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormOAuth2PkceClientGrant.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly OAuth2PkcePresetOption[]` |  |  | `DEFAULT_OAUTH2_PKCE_CLIENT_GRANT_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((nextSpec: string, analysis: OAuth2PkceInspectResult) => void)` |  |  |
+
+### ProFormOciImageRef
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormOciImageRef.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_REF` |  |
+| `presets` | `readonly OciImagePresetOption[]` |  |  | `DEFAULT_OCI_IMAGE_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((imageRef: string, analysis: OciImageRefValidationResult) => void)` |  |  |
+
+### ProFormOpenApiWebhookCallback
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormOpenApiWebhookCallback.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_CALLBACK_SPEC` |  |
+| `presets` | `readonly OpenApiWebhookPresetOption[]` |  |  | `DEFAULT_OPENAPI_WEBHOOK_CALLBACK_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((callbackSpec: string, analysis: OpenApiWebhookInspectResult) => void)` |  |  |
+
+### ProFormOpenbaoTransitLeaseSealPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormOpenbaoTransitLeaseSealPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly OpenbaoTransitLeaseSealPresetOption[]` |  |  | `DEFAULT_OPENBAO_TRANSIT_LEASE_SEAL_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowShamirOrFailOpenAuditRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((openbaoSpec: string, analysis: OpenbaoTransitLeaseSealInspectResult) => void)` |  |  |
+
+### ProFormOpencostFocusIdleAllocationResolutionPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormOpencostFocusIdleAllocationResolutionPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly OpencostAllocationPolicyPresetOption[]` |  |  | `DEFAULT_OPENCOST_FOCUS_IDLE_ALLOCATION_RESOLUTION_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowCoarseResolutionOrGpuIdleBleedRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((spec: string, analysis: OpencostAllocationPolicyInspectResult) => void)` |  |  |
+
+### ProFormOpenFeatureTargetingRule
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormOpenFeatureTargetingRule.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_RULE` |  |
+| `presets` | `readonly OpenFeatureTargetingPresetOption[]` |  |  | `DEFAULT_OPENFEATURE_TARGETING_RULE_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((rule: string, analysis: OpenFeatureTargetingInspectResult) => void)` |  |  |
+
+### ProFormOpenfgaTupleAuthorizationModelPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormOpenfgaTupleAuthorizationModelPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly OpenfgaTupleAuthorizationModelPresetOption[]` |  |  | `DEFAULT_OPENFGA_TUPLE_AUTHORIZATION_MODEL_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowGraphAmplificationOrUnpinnedModel` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((openfgaSpec: string, analysis: OpenfgaTupleAuthorizationModelInspectResult) => void)` |  |  |
+
+### ProFormOpensearchOnDiskVectorRemoteStorePolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormOpensearchOnDiskVectorRemoteStorePolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly OpensearchOnDiskVectorPolicyPresetOption[]` |  |  | `DEFAULT_OPENSEARCH_ON_DISK_VECTOR_REMOTE_STORE_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowUnboundedInMemoryKnnOrDisabledRemoteStoreRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((spec: string, analysis: OpensearchOnDiskVectorPolicyInspectResult) => void)` |  |  |
+
+### ProFormOtelCollectorTailSamplingRule
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormOtelCollectorTailSamplingRule.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly OtelTailSamplingPresetOption[]` |  |  | `DEFAULT_OTEL_TAIL_SAMPLING_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((nextSpec: string, analysis: OtelTailSamplingInspectResult) => void)` |  |  |
+
+### ProFormOtelEbpfObiCapabilityPropagationPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormOtelEbpfObiCapabilityPropagationPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly OtelEbpfObiPresetOption[]` |  |  | `DEFAULT_OTEL_EBPF_OBI_CAPABILITY_PROPAGATION_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowPrivilegedOrCardinalityExplosionRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((spec: string, analysis: OtelEbpfObiPolicyInspectResult) => void)` |  |  |
+
+### ProFormOtelTraceparent
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormOtelTraceparent.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_HEADER` |  |
+| `presets` | `readonly OtelTraceparentPresetOption[]` |  |  | `DEFAULT_OTEL_TRACEPARENT_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((header: string, analysis: OtelTraceparentParseResult) => void)` |  |  |
+
+### ProFormOtp
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormOtp.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `''` |  |
+| `length` | `number` |  |  | `6` |  |
+| `type` | `'number' \| 'text' \| 'alphanumeric'` |  |  | `'alphanumeric'` |  |
+| `mask` | `boolean \| string` |  |  | `false` |  |
+| `separator` | `string \| ((index: number, character: string) => string)` |  |  |  |  |
+| `separatorInterval` | `number` |  |  |  |  |
+| `status` | `'error' \| 'warning' \| 'normal'` |  |  | `'normal'` |  |
+| `size` | `'mini' \| 'small' \| 'default' \| 'large' \| 'sm' \| 'md' \| 'lg'` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: string) => void)` |  |  |
+| `onFinish` | `((value: string) => void \| Promise<void>)` |  |  |
+
+### ProFormPaimonDeletionVectorLookupChangelogPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormPaimonDeletionVectorLookupChangelogPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly PaimonDeletionVectorPolicyPresetOption[]` |  |  | `DEFAULT_PAIMON_DELETION_VECTOR_LOOKUP_CHANGELOG_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowUnboundedStopTriggerOrLookupChangelogConflictRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((spec: string, analysis: PaimonDeletionVectorPolicyInspectResult) => void)` |  |  |
+
 ### ProFormPassword
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormPassword.svelte`
@@ -15720,6 +26031,520 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onchange` | `((value: string) => void)` |  |  |
+
+### ProFormPemCertificateChain
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormPemCertificateChain.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_PEM` |  |
+| `presets` | `readonly PemCertificateChainPresetOption[]` |  |  | `DEFAULT_PEM_CERTIFICATE_CHAIN_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((pem: string, analysis: PemCertificateChainInspectResult) => void)` |  |  |
+
+### ProFormPercent
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormPercent.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `placeholder` | `string` |  |  |  |  |
+| `value` | `number \| null` |  | $bindable | `null` |  |
+| `locale` | `NumericInputLocale` |  |  |  |  |
+| `scale` | `'100' \| '1'` |  |  | `'100'` |  |
+| `min` | `number` |  |  |  |  |
+| `max` | `number` |  |  |  |  |
+| `step` | `number` |  |  |  |  |
+| `precision` | `number` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: number \| null) => void)` |  |  |
+
+### ProFormPgBouncerPoolConfig
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormPgBouncerPoolConfig.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_CONFIG` |  |
+| `presets` | `readonly PgBouncerPoolConfigPresetOption[]` |  |  | `DEFAULT_PGBOUNCER_POOL_CONFIG_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((config: string, analysis: PgBouncerPoolConfigInspectResult) => void)` |  |  |
+
+### ProFormPgConnectionUri
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormPgConnectionUri.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_URI` |  |
+| `presets` | `readonly PgConnectionUriPresetOption[]` |  |  | `DEFAULT_PG_CONNECTION_URI_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((uri: string, analysis: PgConnectionUriInspectionResult) => void)` |  |  |
+
+### ProFormPhone
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormPhone.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `placeholder` | `string` |  |  |  |  |
+| `value` | `ProFormPhoneValue` |  | $bindable | `undefined` |  |
+| `defaultCountry` | `string` |  |  | `'CN'` |  |
+| `countries` | `readonly PhoneDialCode[]` |  |  | `PHONE_DIAL_CODES` |  |
+| `valueFormat` | `'e164' \| 'object'` |  |  | `'e164'` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((payload: ProFormPhoneObjectValue) => void)` |  |  |
+
+### ProFormPin
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormOtp.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `''` |  |
+| `length` | `number` |  |  | `6` |  |
+| `type` | `'number' \| 'text' \| 'alphanumeric'` |  |  | `'alphanumeric'` |  |
+| `mask` | `boolean \| string` |  |  | `false` |  |
+| `separator` | `string \| ((index: number, character: string) => string)` |  |  |  |  |
+| `separatorInterval` | `number` |  |  |  |  |
+| `status` | `'error' \| 'warning' \| 'normal'` |  |  | `'normal'` |  |
+| `size` | `'mini' \| 'small' \| 'default' \| 'large' \| 'sm' \| 'md' \| 'lg'` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: string) => void)` |  |  |
+| `onFinish` | `((value: string) => void \| Promise<void>)` |  |  |
+
+### ProFormPolarisIcebergRestVendedCredentialPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormPolarisIcebergRestVendedCredentialPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly PolarisIcebergPolicyPresetOption[]` |  |  | `DEFAULT_POLARIS_ICEBERG_REST_VENDED_CREDENTIAL_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowUnstructuredLocationOverlapOrRemoteSigningRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spec: string, analysis: PolarisIcebergPolicyInspectResult) => void)` |  |  |
+
+### ProFormPortRange
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormPortRange.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'8080-8090'` |  |
+| `protocol` | `PortTransportProtocol` |  | $bindable | `'TCP'` |  |
+| `disallowPrivileged` | `boolean` |  |  | `false` |  |
+| `maxSpan` | `number` |  |  |  |  |
+| `presets` | `readonly PortRangePresetOption[]` |  |  | `DEFAULT_PORT_RANGE_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `(( spec: string, protocol: PortTransportProtocol, validation: PortRangeValidationResult, ) => void)` |  |  |
+
+### ProFormPostgresLogicalReplicationSlot
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormPostgresLogicalReplicationSlot.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly PostgresLogicalSlotPresetOption[]` |  |  | `DEFAULT_POSTGRES_LOGICAL_SLOT_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((nextSpec: string, analysis: PostgresLogicalSlotInspectResult) => void)` |  |  |
+
+### ProFormPrometheusRemoteWriteCardinalityRule
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormPrometheusRemoteWriteCardinalityRule.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly PrometheusCardinalityPresetOption[]` |  |  | `DEFAULT_PROMETHEUS_CARDINALITY_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((nextSpec: string, analysis: PrometheusCardinalityInspectResult) => void)` |  |  |
+
+### ProFormPromqlAlertExpr
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormPromqlAlertExpr.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_EXPR` |  |
+| `presets` | `readonly PromqlAlertExprPresetOption[]` |  |  | `DEFAULT_PROMQL_ALERT_EXPR_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((expr: string, analysis: PromqlAlertExprInspectResult) => void)` |  |  |
+
+### ProFormPulsarTopicBookkeeperQuorumPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormPulsarTopicBookkeeperQuorumPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly PulsarTopicBookkeeperQuorumPresetOption[]` |  |  | `DEFAULT_PULSAR_TOPIC_BOOKKEEPER_QUORUM_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowAck1OrBacklogEvictionRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((pulsarSpec: string, analysis: PulsarTopicBookkeeperQuorumInspectResult) => void)` |  |  |
+
+### ProFormPyroscopeEbpfContinuousProfilingPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormPyroscopeEbpfContinuousProfilingPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly PyroscopeEbpfPolicyPresetOption[]` |  |  | `DEFAULT_PYROSCOPE_EBPF_CONTINUOUS_PROFILING_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowPidLabelCardinalityOrPrivilegedDaemonsetRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spec: string, analysis: PyroscopeEbpfPolicyInspectResult) => void)` |  |  |
+
+### ProFormQdrantHnswQuantizationPayloadIndexPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormQdrantHnswQuantizationPayloadIndexPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly QdrantHnswQuantizationPresetOption[]` |  |  | `DEFAULT_QDRANT_HNSW_QUANTIZATION_PAYLOAD_INDEX_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowUnboundedRamOrSearchOomRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((qdrantSpec: string, analysis: QdrantHnswQuantizationInspectResult) => void)` |  |  |
+
+### ProFormQuarterPicker
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormQuarterPicker.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `unknown` |  | $bindable | `undefined` |  |
+
+### ProFormRabbitmqQuorumQueueDeliveryPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormRabbitmqQuorumQueueDeliveryPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly RabbitmqQuorumQueueDeliveryPresetOption[]` |  |  | `DEFAULT_RABBITMQ_QUORUM_QUEUE_DELIVERY_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowDropHeadOrEvenQuorumRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((rabbitmqSpec: string, analysis: RabbitmqQuorumQueueDeliveryInspectResult) => void)` |  |  |
 
 ### ProFormRadio
 
@@ -15753,6 +26578,76 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `onchange` | `((value: string) => void)` |  |  |
 
+### ProFormRadioGroup
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormRadio.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string \| null` |  | $bindable | `null` |  |
+| `options` | `readonly RadioGroupOption<string>[]` |  |  |  |  |
+| `valueEnum` | `ValueEnumMap` |  |  |  |  |
+| `dict` | `string` |  |  |  |  |
+| `request` | `(() => Promise<readonly FieldOption[]>)` |  |  |  |  |
+| `radioType` | `'default' \| 'button' \| 'card'` |  |  | `'default'` |  |
+| `direction` | `'horizontal' \| 'vertical'` |  |  | `'horizontal'` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: string) => void)` |  |  |
+
+### ProFormRangeSlider
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormRangeSlider.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `RangeSliderValue` |  | $bindable | `undefined` |  |
+| `min` | `number` |  |  | `0` |  |
+| `max` | `number` |  |  | `100` |  |
+| `step` | `number \| null` |  |  | `1` |  |
+| `showValue` | `boolean` |  |  | `true` |  |
+| `showTicks` | `boolean` |  |  | `false` |  |
+| `showInput` | `boolean` |  |  | `false` |  |
+| `draggableTrack` | `boolean` |  |  | `false` |  |
+| `marks` | `Record<number, string>` |  |  |  |  |
+| `formatTooltip` | `((value: number) => string)` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: RangeSliderValue) => void)` |  |  |
+
 ### ProFormRate
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormRate.svelte`
@@ -15780,6 +26675,354 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onchange` | `((value: number) => void)` |  |  |
+
+### ProFormRedisRespUri
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormRedisRespUri.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_REDIS_URI` |  |
+| `presets` | `readonly RedisRespUriPresetOption[]` |  |  | `DEFAULT_REDIS_RESP_URI_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((uri: string, analysis: RedisRespUriInspectResult) => void)` |  |  |
+
+### ProFormRedpandaTieredStorageRackAwarenessPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormRedpandaTieredStorageRackAwarenessPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly RedpandaTieredStoragePresetOption[]` |  |  | `DEFAULT_REDPANDA_TIERED_STORAGE_RACK_AWARENESS_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowRackBlindOrRelaxedFsyncRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((redpandaSpec: string, analysis: RedpandaTieredStorageInspectResult) => void)` |  |  |
+
+### ProFormRegex
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormRegex.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'^/v[1-9]/tenants/[a-z0-9-]+$'` |  |
+| `flags` | `string` |  | $bindable | `''` |  |
+| `sampleText` | `string` |  | $bindable | `'/v2/tenants/core-ledger'` |  |
+| `presets` | `readonly RegexPatternPresetOption[]` |  |  | `DEFAULT_REGEX_PATTERN_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `(( pattern: string, flags: string, analysis: RegexSafetyAnalysisResult, ) => void)` |  |  |
+
+### ProFormRookCephPoolCrushScrubPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormRookCephPoolCrushScrubPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly RookCephPoolCrushScrubPresetOption[]` |  |  | `DEFAULT_ROOK_CEPH_POOL_CRUSH_SCRUB_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowMinSize1OrUnboundedScrubRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((rookCephSpec: string, analysis: RookCephPoolCrushScrubInspectResult) => void)` |  |  |
+
+### ProFormS3ObjectLockLifecycleRule
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormS3ObjectLockLifecycleRule.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly S3ObjectLockLifecyclePresetOption[]` |  |  | `DEFAULT_S3_OBJECT_LOCK_LIFECYCLE_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((nextSpec: string, analysis: S3ObjectLockLifecycleInspectResult) => void)` |  |  |
+
+### ProFormS3ObjectUri
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormS3ObjectUri.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_URI` |  |
+| `presets` | `readonly S3ObjectUriPresetOption[]` |  |  | `DEFAULT_S3_OBJECT_URI_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((uri: string, analysis: S3ObjectUriParseResult) => void)` |  |  |
+
+### ProFormScylladbShardCompactionTombstonePolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormScylladbShardCompactionTombstonePolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly ScylladbShardCompactionTombstonePresetOption[]` |  |  | `DEFAULT_SCYLLADB_SHARD_COMPACTION_TOMBSTONE_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowTombstoneOomOrHotspotRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( scylladbSpec: string, analysis: ScylladbShardCompactionTombstoneInspectResult, ) => void)` |  |  |
+
+### ProFormSearchSelect
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormSelect.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `placeholder` | `string` |  |  |  |  |
+| `value` | `RichSelectValue` |  | $bindable | `undefined` |  |
+| `options` | `readonly SelectOptionInput[]` |  |  |  |  |
+| `valueEnum` | `ValueEnumMap` |  |  |  |  |
+| `dict` | `string` |  |  |  |  |
+| `request` | `RemoteOptionsRequest` |  |  |  |  |
+| `params` | `Record<string, unknown>` |  |  |  |  |
+| `dependencies` | `readonly ProFormFieldName[]` |  |  |  |  |
+| `debounceTime` | `number` |  |  | `0` |  |
+| `clearOnDependencyChange` | `boolean` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+| `mode` | `RichSelectMode` |  |  |  |  |
+| `multiple` | `boolean` |  |  | `false` |  |
+| `showSearch` | `boolean` |  |  | `false` |  |
+| `allowClear` | `boolean` |  |  | `true` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `colSize` | `number` |  |  |  |  |
+| `convertValue` | `ProFormValueHook` |  |  |  |  |
+| `transform` | `ProFormValueHook` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: RichSelectValue) => void)` |  |  |
+
+### ProFormSeatunnelZetaCheckpointCdcBackpressurePolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormSeatunnelZetaCheckpointCdcBackpressurePolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly SeatunnelZetaPolicyPresetOption[]` |  |  | `DEFAULT_SEATUNNEL_ZETA_CHECKPOINT_CDC_BACKPRESSURE_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowLocalfileOrCdcBackpressureRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((spec: string, analysis: SeatunnelZetaPolicyInspectResult) => void)` |  |  |
+
+### ProFormSecret
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormSecret.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `placeholder` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `''` |  |
+| `allowReveal` | `boolean` |  |  | `true` |  |
+| `allowCopy` | `boolean` |  |  | `true` |  |
+| `headChars` | `number` |  |  | `4` |  |
+| `tailChars` | `number` |  |  | `4` |  |
+| `regenerateLabel` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((next: string) => void)` |  |  |
+| `onregenerate` | `(() => void)` |  |  |
 
 ### ProFormSegmented
 
@@ -15853,6 +27096,106 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `onchange` | `((value: RichSelectValue) => void)` |  |  |
 
+### ProFormSemver
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormSemver.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `placeholder` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'1.0.0'` |  |
+| `showBumpControls` | `boolean` |  |  | `true` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((version: string, validation: SemverValidationResult) => void)` |  |  |
+
+### ProFormSglangRadixAttentionCacheSchedulePolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormSglangRadixAttentionCacheSchedulePolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly SglangRadixAttentionPresetOption[]` |  |  | `DEFAULT_SGLANG_RADIX_ATTENTION_CACHE_SCHEDULE_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowAggressiveOomOrCrossTenantPrefixLeakRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spec: string, analysis: SglangRadixAttentionInspectResult) => void)` |  |  |
+
+### ProFormSigstoreCosignVerificationPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormSigstoreCosignVerificationPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly SigstoreCosignPolicyPresetOption[]` |  |  | `DEFAULT_SIGSTORE_COSIGN_POLICY_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((nextSpec: string, analysis: SigstoreCosignPolicyInspectResult) => void)` |  |  |
+
 ### ProFormSlider
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormSlider.svelte`
@@ -15883,6 +27226,207 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `onchange` | `((value: number) => void)` |  |  |
 
+### ProFormSlug
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormSlug.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'apac-settlement-ops'` |  |
+| `urlPrefix` | `string` |  |  | `'https://console.internal/t/'` |  |
+| `sourceText` | `string` |  |  | `''` |  |
+| `minLength` | `number` |  |  | `3` |  |
+| `maxLength` | `number` |  |  | `63` |  |
+| `reservedSlugs` | `readonly string[]` |  |  | `DEFAULT_RESERVED_SLUGS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((slug: string, validation: SlugValidationResult) => void)` |  |  |
+
+### ProFormSpicedbZanzibarCaveatQuantizationPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormSpicedbZanzibarCaveatQuantizationPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly SpicedbZanzibarCaveatQuantizationPresetOption[]` |  |  | `DEFAULT_SPICEDB_ZANZIBAR_CAVEAT_QUANTIZATION_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowNewEnemyOrCaveatDos` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spicedbSpec: string, analysis: SpicedbZanzibarCaveatQuantizationInspectResult) => void)` |  |  |
+
+### ProFormSpiffeId
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormSpiffeId.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_ID` |  |
+| `presets` | `readonly SpiffeIdPresetOption[]` |  |  | `DEFAULT_SPIFFE_ID_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spiffeId: string, analysis: SpiffeIdValidationResult) => void)` |  |  |
+
+### ProFormSpiffeTrustDomainFederation
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormSpiffeTrustDomainFederation.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly SpiffeTrustDomainPresetOption[]` |  |  | `DEFAULT_SPIFFE_TRUST_DOMAIN_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((nextSpec: string, analysis: SpiffeTrustDomainInspectResult) => void)` |  |  |
+
+### ProFormSshPublicKey
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormSshPublicKey.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_KEY` |  |
+| `presets` | `readonly SshPublicKeyPresetOption[]` |  |  | `DEFAULT_SSH_PUBLIC_KEY_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((publicKey: string, analysis: SshPublicKeyInspectionResult) => void)` |  |  |
+
+### ProFormStrimziKafkaKraftNodepoolQuorumPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormStrimziKafkaKraftNodepoolQuorumPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly StrimziKraftNodepoolPresetOption[]` |  |  | `DEFAULT_STRIMZI_KAFKA_KRAFT_NODEPOOL_QUORUM_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowCombinedRoleOrIsrLossRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((spec: string, analysis: StrimziKraftNodepoolPolicyInspectResult) => void)` |  |  |
+
 ### ProFormSwitch
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormSwitch.svelte`
@@ -15910,6 +27454,245 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onchange` | `((checked: boolean) => void)` |  |  |
+
+### ProFormSystemdTimerCalendar
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormSystemdTimerCalendar.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly SystemdTimerCalendarPresetOption[]` |  |  | `DEFAULT_SYSTEMD_TIMER_CALENDAR_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spec: string, analysis: SystemdTimerCalendarParseResult) => void)` |  |  |
+
+### ProFormSystemdUnitHardening
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormSystemdUnitHardening.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_DIRECTIVES` |  |
+| `presets` | `readonly SystemdUnitHardeningPresetOption[]` |  |  | `DEFAULT_SYSTEMD_UNIT_HARDENING_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( directives: string, analysis: SystemdUnitHardeningInspectResult, ) => void)` |  |  |
+
+### ProFormTagInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormTags.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string[]` |  | $bindable | `[]` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `maxItems` | `number` |  |  |  |  |
+| `maxTagCount` | `number \| 'responsive'` |  |  |  |  |
+| `dragToSort` | `boolean` |  |  | `false` |  |
+| `saveOnBlur` | `boolean` |  |  | `false` |  |
+| `allowClear` | `boolean` |  |  | `true` |  |
+| `validate` | `((input: string, values: string[]) => TagsInputValidationResult \| Promise<TagsInputValidationResult>)` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: string[], meta: TagsInputChangeMeta) => void)` |  |  |
+
+### ProFormTags
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormTags.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string[]` |  | $bindable | `[]` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `maxItems` | `number` |  |  |  |  |
+| `maxTagCount` | `number \| 'responsive'` |  |  |  |  |
+| `dragToSort` | `boolean` |  |  | `false` |  |
+| `saveOnBlur` | `boolean` |  |  | `false` |  |
+| `allowClear` | `boolean` |  |  | `true` |  |
+| `validate` | `((input: string, values: string[]) => TagsInputValidationResult \| Promise<TagsInputValidationResult>)` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: string[], meta: TagsInputChangeMeta) => void)` |  |  |
+
+### ProFormTailscaleAclSshSessionRecordingPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormTailscaleAclSshSessionRecordingPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly TailscaleAclSshPresetOption[]` |  |  | `DEFAULT_TAILSCALE_ACL_SSH_SESSION_RECORDING_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowFailOpenRecorderOrUnverifiedRootRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((tailscaleSpec: string, analysis: TailscaleAclSshInspectResult) => void)` |  |  |
+
+### ProFormTemporalWorkflowShardHistoryPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormTemporalWorkflowShardHistoryPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly TemporalWorkflowShardHistoryPresetOption[]` |  |  | `DEFAULT_TEMPORAL_WORKFLOW_SHARD_HISTORY_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowUnboundedHistoryOrShardContentionRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((temporalSpec: string, analysis: TemporalWorkflowShardHistoryInspectResult) => void)` |  |  |
+
+### ProFormTensorrtLlmInflightBatchKvCachePolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormTensorrtLlmInflightBatchKvCachePolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly TensorrtLlmInflightBatchPresetOption[]` |  |  | `DEFAULT_TENSORRT_LLM_INFLIGHT_BATCH_KV_CACHE_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowUnchunkedOomOrSharedLoraLeakRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((trtllmSpec: string, analysis: TensorrtLlmInflightBatchInspectResult) => void)` |  |  |
 
 ### ProFormText
 
@@ -15976,6 +27759,76 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | --- | --- | --- | --- |
 | `onchange` | `((value: string) => void)` |  |  |
 
+### ProFormThanosCompactorDownsamplingRetentionPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormThanosCompactorDownsamplingRetentionPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly ThanosCompactorDownsamplingRetentionPresetOption[]` |  |  | `DEFAULT_THANOS_COMPACTOR_DOWNSAMPLING_RETENTION_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowUnboundedRawBlocksOrDedupDisabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((thanosSpec: string, analysis: ThanosCompactorDownsamplingRetentionInspectResult) => void)` |  |  |
+
+### ProFormTikvRaftstoreRegionSplitPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormTikvRaftstoreRegionSplitPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly TikvRaftstoreRegionSplitPresetOption[]` |  |  | `DEFAULT_TIKV_RAFTSTORE_REGION_SPLIT_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowUnhibernatedOrCompactionStallRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((tikvSpec: string, analysis: TikvRaftstoreRegionSplitInspectResult) => void)` |  |  |
+
 ### ProFormTimePicker
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormTimePicker.svelte`
@@ -16004,6 +27857,36 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onchange` | `((value: string \| null) => void)` |  |  |
+
+### ProFormTimeRange
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormTimeRangePicker.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `TimeRangeValue \| null` |  | $bindable | `{ start: null, end: null }` |  |
+| `showSecond` | `boolean` |  |  | `true` |  |
+| `use12Hours` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `convertValue` | `ProFormValueHook` |  |  |  |  |
+| `transform` | `ProFormValueHook` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: TimeRangeValue) => void)` |  |  |
 
 ### ProFormTimeRangePicker
 
@@ -16034,6 +27917,73 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onchange` | `((value: TimeRangeValue) => void)` |  |  |
+
+### ProFormTimezone
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormTimezone.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'Asia/Singapore'` |  |
+| `presets` | `readonly TimezonePresetOption[]` |  |  | `DEFAULT_IANA_TIMEZONE_PRESETS` |  |
+| `referenceDateMs` | `number` |  |  | `1_735_689_600_000` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((zone: string, validation: TimezoneValidationResult) => void)` |  |  |
+
+### ProFormTransfer
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormTransfer.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `dataSource` | `TransferItem[]` |  |  |  |  |
+| `options` | `TransferItem[]` |  |  |  |  |
+| `value` | `(string \| number)[]` |  | $bindable | `[]` |  |
+| `titles` | `[string, string]` |  |  |  |  |
+| `showSearch` | `boolean` |  |  | `false` |  |
+| `oneWay` | `boolean` |  |  | `false` |  |
+| `pagination` | `boolean \| { pageSize?: number }` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((targetKeys: (string \| number)[]) => void)` |  |  |
 
 ### ProFormTreeSelect
 
@@ -16067,6 +28017,71 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onchange` | `((value: TreeValue) => void)` |  |  |
+
+### ProFormTrinoResourceGroupQueryPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormTrinoResourceGroupQueryPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly TrinoResourceGroupQueryPresetOption[]` |  |  | `DEFAULT_TRINO_RESOURCE_GROUP_QUERY_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((nextSpec: string, analysis: TrinoResourceGroupQueryInspectResult) => void)` |  |  |
+
+### ProFormUpload
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormUploadButton.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `fileList` | `UploadItem[]` |  | $bindable | `[]` |  |
+| `accept` | `string` |  |  | `''` |  |
+| `multiple` | `boolean` |  |  | `false` |  |
+| `maxFiles` | `number` |  |  |  |  |
+| `upload` | `UploadHandler` |  |  |  |  |
+| `action` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((items: UploadItem[]) => void)` |  |  |
 
 ### ProFormUploadButton
 
@@ -16129,6 +28144,400 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onchange` | `((items: UploadItem[]) => void)` |  |  |
+
+### ProFormUrnResource
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormUrnResource.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_URN` |  |
+| `presets` | `readonly UrnResourcePresetOption[]` |  |  | `DEFAULT_URN_RESOURCE_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((urn: string, analysis: UrnResourceValidationResult) => void)` |  |  |
+
+### ProFormValkeyClusterSlotMigrationPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormValkeyClusterSlotMigrationPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly ValkeySlotMigrationPresetOption[]` |  |  | `DEFAULT_VALKEY_SLOT_MIGRATION_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((nextSpec: string, analysis: ValkeySlotMigrationInspectResult) => void)` |  |  |
+
+### ProFormValkeyMemoryEvictionLuaAclPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormValkeyMemoryEvictionLuaAclPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly ValkeyMemoryEvictionPolicyPresetOption[]` |  |  | `DEFAULT_VALKEY_MEMORY_EVICTION_LUA_ACL_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowNoevictionUnlimitedBufferOrLuaRceRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((spec: string, analysis: ValkeyMemoryEvictionPolicyInspectResult) => void)` |  |  |
+
+### ProFormVeleroClusterBackupSchedulePolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormVeleroClusterBackupSchedulePolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly VeleroClusterBackupSchedulePresetOption[]` |  |  | `DEFAULT_VELERO_CLUSTER_BACKUP_SCHEDULE_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowUnlockedOrUnmovedSnapshotRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( veleroSpec: string, analysis: VeleroClusterBackupScheduleInspectResult, ) => void)` |  |  |
+
+### ProFormVerificationCode
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormOtp.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `''` |  |
+| `length` | `number` |  |  | `6` |  |
+| `type` | `'number' \| 'text' \| 'alphanumeric'` |  |  | `'alphanumeric'` |  |
+| `mask` | `boolean \| string` |  |  | `false` |  |
+| `separator` | `string \| ((index: number, character: string) => string)` |  |  |  |  |
+| `separatorInterval` | `number` |  |  |  |  |
+| `status` | `'error' \| 'warning' \| 'normal'` |  |  | `'normal'` |  |
+| `size` | `'mini' \| 'small' \| 'default' \| 'large' \| 'sm' \| 'md' \| 'lg'` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  |  |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((value: string) => void)` |  |  |
+| `onFinish` | `((value: string) => void \| Promise<void>)` |  |  |
+
+### ProFormVespaHybridHnswProtonFeedBlockPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormVespaHybridHnswProtonFeedBlockPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly VespaHybridHnswProtonPresetOption[]` |  |  | `DEFAULT_VESPA_HYBRID_HNSW_PROTON_FEED_BLOCK_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowProtonFeedExhaustionOrUnfilteredAnnRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((vespaSpec: string, analysis: VespaHybridHnswProtonInspectResult) => void)` |  |  |
+
+### ProFormVictoriaMetricsClusterRetentionDownsamplingPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormVictoriaMetricsClusterRetentionDownsamplingPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly VictoriaMetricsClusterRetentionDownsamplingPresetOption[]` |  |  | `DEFAULT_VICTORIAMETRICS_CLUSTER_RETENTION_DOWNSAMPLING_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowCardinalityOomOrDisabledDedup` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( victoriametricsSpec: string, analysis: VictoriaMetricsClusterRetentionDownsamplingInspectResult, ) => void)` |  |  |
+
+### ProFormVllmPagedAttentionKvCachePolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormVllmPagedAttentionKvCachePolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly VllmPagedAttentionKvCachePresetOption[]` |  |  | `DEFAULT_VLLM_PAGED_ATTENTION_KV_CACHE_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowPreemptionThrashOrPrefixBleed` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((vllmSpec: string, analysis: VllmPagedAttentionKvCacheInspectResult) => void)` |  |  |
+
+### ProFormVolcanoPodgroupHypernodeTopologyPolicy
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormVolcanoPodgroupHypernodeTopologyPolicy.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly VolcanoHypernodePolicyPresetOption[]` |  |  | `DEFAULT_VOLCANO_PODGROUP_HYPERNODE_TOPOLOGY_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `disallowGangDeadlockOrPreemptionThrashRisk` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `addonBefore` | `string \| Snippet` |  |  |  |  |
+| `addonAfter` | `string \| Snippet` |  |  |  |  |
+| `formItemProps` | `Record<string, unknown>` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((spec: string, analysis: VolcanoHypernodePolicyInspectResult) => void)` |  |  |
+
+### ProFormWebAuthnPasskeyRelyingParty
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormWebAuthnPasskeyRelyingParty.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SPEC` |  |
+| `presets` | `readonly WebAuthnPasskeyRpPresetOption[]` |  |  | `DEFAULT_WEBAUTHN_PASSKEY_RP_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((nextSpec: string, analysis: WebAuthnPasskeyRpInspectResult) => void)` |  |  |
+
+### ProFormWeekPicker
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormWeekPicker.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `unknown` |  | $bindable | `undefined` |  |
+
+### ProFormWireGuardPeerEndpoint
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormWireGuardPeerEndpoint.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `ProFormFieldName` |  |  |  |  |
+| `label` | `string` |  |  |  |  |
+| `tooltip` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_PEER_CONFIG` |  |
+| `presets` | `readonly WireGuardPeerPresetOption[]` |  |  | `DEFAULT_WIREGUARD_PEER_ENDPOINT_PRESETS` |  |
+| `placeholder` | `string` |  |  |  |  |
+| `required` | `boolean` |  |  |  |  |
+| `rules` | `readonly FormRule[]` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `hidden` | `boolean` |  |  |  |  |
+| `width` | `ProFormFieldWidth` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `fieldProps` | `Record<string, unknown>` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((peerConfig: string, analysis: WireGuardPeerInspectResult) => void)` |  |  |
+
+### ProFormYearPicker
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/pro-form/ProFormYearPicker.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `unknown` |  | $bindable | `undefined` |  |
 
 ### ProjectCard
 
@@ -16208,6 +28617,58 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `toolbarActions` | `Snippet` |  |  |
 | `tableAlertOptionRender` | `Snippet<[{ readonly selectedRowKeys: readonly (string \| number)[]; readonly selectedRows: readonly T[]; readonly onCleanSelected: () => void }]>` |  |  |
 | `expandedRowRender` | `Snippet<[{ readonly item: T; readonly index: number }]>` |  |  |
+
+### PrometheusRemoteWriteCardinalityRuleInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/PrometheusRemoteWriteCardinalityRuleInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'endpoint=https://mimir-distributor-internal/api/v1/push; sampleLimit=15000; maxShards=24; queueCapacity=10000; dropHighCardinalityLabels=true; seriesChurnLimitPct=10'` |  |
+| `presets` | `readonly PrometheusCardinalityPresetOption[]` |  |  | `DEFAULT_PROMETHEUS_CARDINALITY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'endpoint=tls-remote-write; sampleLimit=15000; maxShards=24; queueCapacity=10000; dropHighCardinalityLabels=true; seriesChurnLimitPct=10'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((prometheusSpec: string, analysis: PrometheusCardinalityInspectResult) => void)` |  |  |
+
+### PromqlAlertExprInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/PromqlAlertExprInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'sum(rate(http_requests_total{job="api-gateway",status=~"5.."}[5m])) > 0.05'` |  |
+| `presets` | `readonly PromqlAlertExprPresetOption[]` |  |  | `DEFAULT_PROMQL_ALERT_EXPR_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'sum(rate(http_requests_total{job="api"}[5m])) > 0.05'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((expr: string, analysis: PromqlAlertExprInspectResult) => void)` |  |  |
 
 ### ProSkeleton
 
@@ -16402,6 +28863,84 @@ Core 的 HttpError.message 只用于诊断；界面仅按安全 code 选择本�
 | `columns` | `2 \| 3` |  |  | `2` |  |
 | `showSections` | `boolean` |  |  | `false` |  |
 
+### PulsarTopicBookkeeperQuorumPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/PulsarTopicBookkeeperQuorumPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'topicNamespace=persistent.payments/ledger-events; ensembleSize=3; writeQuorum=3; ackQuorum=2; deduplicationEnabled=true; backlogQuotaRetentionPolicy=producer_request_hold'` |  |
+| `presets` | `readonly PulsarTopicBookkeeperQuorumPresetOption[]` |  |  | `DEFAULT_PULSAR_TOPIC_BOOKKEEPER_QUORUM_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'topicNamespace=persistent.payments/ledger-events; ensembleSize=3; writeQuorum=3; ackQuorum=2; deduplicationEnabled=true; backlogQuotaRetentionPolicy=producer_request_hold'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((pulsarSpec: string, analysis: PulsarTopicBookkeeperQuorumInspectResult) => void)` |  |  |
+
+### PyroscopeEbpfContinuousProfilingPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/PyroscopeEbpfContinuousProfilingPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_PYROSCOPE_SPEC` |  |
+| `presets` | `readonly PyroscopeEbpfPolicyPresetOption[]` |  |  | `DEFAULT_PYROSCOPE_EBPF_CONTINUOUS_PROFILING_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_PYROSCOPE_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( pyroscopePolicySpec: string, analysis: PyroscopeEbpfPolicyInspectResult, ) => void)` |  |  |
+
+### QdrantHnswQuantizationPayloadIndexPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/QdrantHnswQuantizationPayloadIndexPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_QDRANT_SPEC` |  |
+| `presets` | `readonly QdrantHnswQuantizationPresetOption[]` |  |  | `DEFAULT_QDRANT_HNSW_QUANTIZATION_PAYLOAD_INDEX_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_QDRANT_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((qdrantSpec: string, analysis: QdrantHnswQuantizationInspectResult) => void)` |  |  |
+
 ### QRCode
 
 Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or HiDPI Canvas, with status overlays and one-click SVG/PNG export.
@@ -16424,7 +28963,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `errorLevel` | `'L' \| 'M' \| 'Q' \| 'H'` |  |  |  |  |
 | `boostLevel` | `boolean` |  |  | `true` |  |
 | `color` | `string` |  |  | `'var(--svadmin-ink, black)'` | Module color; defaults to the semantic dark ink token. |
-| `background` | `string` |  |  | `'var(--color-white, white)'` | Background color; defaults to the crisp light white token. |
+| `background` | `string` |  |  | `'var(--svadmin-color-white, white)'` | Background color; defaults to the crisp light white token. |
 | `bgColor` | `string` |  |  |  |  |
 | `status` | `QRCodeStatus` |  |  | `'normal'` | Current status of the QR code |
 | `statusText` | `string` |  |  |  | Custom status text displayed on overlay |
@@ -16661,6 +29200,32 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `description` | `string` |  |  |  | Optional extra description or action |
 | `compact` | `boolean` |  |  | `false` | Compact inline single-line display |
 | `class` | `string` |  |  | `''` | Additional CSS classes |
+
+### RabbitmqQuorumQueueDeliveryPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/RabbitmqQuorumQueueDeliveryPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'queueName=orders.settlement.quorum; initialGroupSize=5; deliveryLimit=10; deadLetterStrategy=at_least_once; overflowBehavior=reject_publish; consumerTimeoutMs=900000'` |  |
+| `presets` | `readonly RabbitmqQuorumQueueDeliveryPresetOption[]` |  |  | `DEFAULT_RABBITMQ_QUORUM_QUEUE_DELIVERY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'queueName=orders.settlement.quorum; initialGroupSize=5; deliveryLimit=10; deadLetterStrategy=at_least_once; overflowBehavior=reject_publish; consumerTimeoutMs=900000'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((rabbitmqSpec: string, analysis: RabbitmqQuorumQueueDeliveryInspectResult) => void)` |  |  |
 
 ### RadarChart
 
@@ -17090,6 +29655,57 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | --- | --- | --- | --- |
 | `extraSections` | `Snippet` |  |  |
 
+### RedisRespUriInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/RedisRespUriInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'rediss://svc_ledger@cache-eu1.corp.internal:6379/0?protocol=3'` |  |
+| `presets` | `readonly RedisRespUriPresetOption[]` |  |  | `DEFAULT_REDIS_RESP_URI_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'rediss://svc_user@host:6379/0?protocol=3'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'Redis or Valkey RESP connection URI input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((uri: string, analysis: RedisRespUriInspectResult) => void)` |  |  |
+
+### RedpandaTieredStorageRackAwarenessPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/RedpandaTieredStorageRackAwarenessPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_REDPANDA_SPEC` |  |
+| `presets` | `readonly RedpandaTieredStoragePresetOption[]` |  |  | `DEFAULT_REDPANDA_TIERED_STORAGE_RACK_AWARENESS_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_REDPANDA_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((redpandaSpec: string, analysis: RedpandaTieredStorageInspectResult) => void)` |  |  |
+
 ### RefreshButton
 
 - Package: `@svadmin/ui/pro` · Source: `packages/ui/src/components/buttons/RefreshButton.svelte`
@@ -17108,6 +29724,33 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
 | `children` | `Snippet` |  |  |
+
+### RegexPatternInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/RegexPatternInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'^/v[1-9]/tenants/[a-z0-9-]+$'` |  |
+| `flags` | `string` |  | $bindable | `''` |  |
+| `sampleText` | `string` |  | $bindable | `'/v2/tenants/core-ledger'` |  |
+| `presets` | `readonly RegexPatternPresetOption[]` |  |  | `DEFAULT_REGEX_PATTERN_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'^/v[1-9]/resource/[a-z0-9-]+$'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `ariaLabel` | `string` |  |  | `'ReDoS-guarded regular expression pattern'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `(( pattern: string, flags: string, analysis: RegexSafetyAnalysisResult, ) => void)` |  |  |
 
 ### RegionDistributionMap
 
@@ -17814,6 +30457,32 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | --- | --- | --- | --- |
 | `extra` | `Snippet` |  | Custom extra action in footer |
 
+### RookCephPoolCrushScrubPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/RookCephPoolCrushScrubPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'poolName=rbd-nvme-prod; replicaSize=3; minSize=2; failureDomain=zone; pgAutoscaleMode=on; deepScrubIntervalHours=168'` |  |
+| `presets` | `readonly RookCephPoolCrushScrubPresetOption[]` |  |  | `DEFAULT_ROOK_CEPH_POOL_CRUSH_SCRUB_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'poolName=rbd-nvme-prod; replicaSize=3; minSize=2; failureDomain=zone; pgAutoscaleMode=on; deepScrubIntervalHours=168'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((rookCephSpec: string, analysis: RookCephPoolCrushScrubInspectResult) => void)` |  |  |
+
 ### RoseChart
 
 - Package: `@svadmin/charts` · Source: `packages/charts/src/components/RoseChart.svelte`
@@ -17945,6 +30614,57 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onChange` | `((root: RuleGroupNode, naturalText: string) => void)` |  |  |
+
+### S3ObjectLockLifecycleRuleInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/S3ObjectLockLifecycleRuleInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'bucket=audit-ledger-worm-prod; lockMode=COMPLIANCE; retentionDays=365; noncurrentExpireDays=730; abortMultipartDays=7'` |  |
+| `presets` | `readonly S3ObjectLockLifecyclePresetOption[]` |  |  | `DEFAULT_S3_OBJECT_LOCK_LIFECYCLE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'bucket=audit-worm-prod; lockMode=COMPLIANCE; retentionDays=365; noncurrentExpireDays=730; abortMultipartDays=7'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((lockSpec: string, analysis: S3ObjectLockLifecycleInspectResult) => void)` |  |  |
+
+### S3ObjectUriInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/S3ObjectUriInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'s3://corp-lakehouse-prod/warehouse/orders/dt=2026-12-26/'` |  |
+| `presets` | `readonly S3ObjectUriPresetOption[]` |  |  | `DEFAULT_S3_OBJECT_URI_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'s3://bucket-name/prefix/object.parquet'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'Cloud object storage URI input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((uri: string, analysis: S3ObjectUriParseResult) => void)` |  |  |
 
 ### SafeDeleteConfirm
 
@@ -18090,6 +30810,78 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `onToggleJobStatus` | `((job: ScheduledJobItem, newStatus: ScheduledJobStatus) => void)` |  |  |
 | `onViewLogs` | `((job: ScheduledJobItem) => void)` |  |  |
 
+### SchemaForm
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/BetaSchemaForm.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `columns` | `readonly BetaSchemaLayoutColumn[] \| readonly (readonly BetaSchemaLayoutColumn[])[]` | yes |  |  |  |
+| `layoutType` | `SchemaFormLayoutType` |  |  | `'Form'` |  |
+| `steps` | `readonly BetaSchemaLayoutStep[]` |  |  |  |  |
+| `current` | `number` |  | $bindable | `undefined` |  |
+| `shouldUpdate` | `boolean \| ((newValues: Record<string, unknown>, oldValues: Record<string, unknown>) => boolean)` |  |  | `true` |  |
+| `rowProps` | `ProFormRowProps` |  |  |  |  |
+| `colProps` | `ProFormColProps` |  |  |  |  |
+| `grid` | `boolean` |  |  | `false` |  |
+| `initialValues` | `Record<string, unknown>` |  |  |  |  |
+| `value` | `Record<string, unknown>` |  | $bindable | `{}` |  |
+| `values` | `Record<string, unknown>` |  | $bindable | `undefined` |  |
+| `params` | `Record<string, unknown>` |  |  |  |  |
+| `request` | `((params?: Record<string, unknown>) => Promise<Record<string, unknown>>)` |  |  |  |  |
+| `formRef` | `((form: ProFormInstance) => void)` |  |  |  |  |
+| `omitNil` | `boolean` |  |  | `false` |  |
+| `syncToUrl` | `SyncToUrlConfig` |  |  | `false` |  |
+| `syncToUrlAsImportant` | `boolean` |  |  | `false` |  |
+| `extraUrlParams` | `Record<string, unknown>` |  |  |  |  |
+| `submitText` | `string` |  |  |  |  |
+| `submitter` | `ProFormSubmitterConfig \| false` |  |  |  |  |
+| `title` | `string` |  |  |  |  |
+| `open` | `boolean` |  | $bindable | `false` |  |
+| `visible` | `boolean` |  | $bindable | `undefined` |  |
+| `triggerText` | `string` |  |  |  |  |
+| `layout` | `'vertical' \| 'horizontal' \| 'inline'` |  |  | `'vertical'` |  |
+| `labelWidth` | `number \| string` |  |  |  |  |
+| `labelAlign` | `'left' \| 'right'` |  |  | `'left'` |  |
+| `labelCol` | `ProFormColProps` |  |  |  |  |
+| `wrapperCol` | `ProFormColProps` |  |  |  |  |
+| `size` | `'mini' \| 'small' \| 'default' \| 'large'` |  |  | `'default'` |  |
+| `validateTrigger` | `'change' \| 'blur' \| 'submit' \| ReadonlyArray<'change' \| 'blur' \| 'submit'>` |  |  | `'submit'` |  |
+| `autoFocusFirstInput` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `locale` | `string` |  |  |  |  |
+| `cols` | `1 \| 2 \| 3 \| 4` |  |  | `3` |  |
+| `defaultCollapsed` | `boolean` |  |  | `true` |  |
+| `collapsed` | `boolean` |  | $bindable |  |  |
+| `defaultColsNumber` | `number` |  |  |  |  |
+| `optionRender` | `false \| Snippet` |  |  |  |  |
+| `scrollToFirstError` | `boolean` |  |  | `true` |  |
+| `idPrefix` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onStepChange` | `((step: number) => void)` |  |  |
+| `onFinish` | `((data: Record<string, unknown>) => unknown)` |  |  |
+| `onsubmit` | `((data: Record<string, unknown>) => unknown)` |  |  |
+| `onRequestError` | `((error: unknown) => void)` |  |  |
+| `onValuesChange` | `((changed: Record<string, unknown>, allValues: Record<string, unknown>) => void)` |  |  |
+| `onReset` | `(() => void)` |  |  |
+| `onvalidationerror` | `((issues: SchemaFormIssue[]) => void)` |  |  |
+| `onopenchange` | `((open: boolean) => void)` |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `stepsRender` | `Snippet<[{ steps: SchemaStepRenderItem[]; current: number; goto: (index: number) => void }]>` |  |  |
+| `trigger` | `Snippet<[{ open: () => void }]>` |  |  |
+
 ### SchemaQuickFields
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/SchemaQuickFields.svelte`
@@ -18187,6 +30979,32 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
 | `children` | `Snippet` | yes |  |
+
+### ScylladbShardCompactionTombstonePolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/ScylladbShardCompactionTombstonePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'keyspaceTable=ledger_prod.outbox_events; compactionStrategy=ics; gcGraceSeconds=259200; tombstoneWarnThreshold=5000; bypassCacheForRepair=true; perShardMaxSstables=24'` |  |
+| `presets` | `readonly ScylladbShardCompactionTombstonePresetOption[]` |  |  | `DEFAULT_SCYLLADB_SHARD_COMPACTION_TOMBSTONE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'keyspaceTable=ledger_prod.outbox_events; compactionStrategy=ics; gcGraceSeconds=259200; tombstoneWarnThreshold=5000; bypassCacheForRepair=true; perShardMaxSstables=24'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( scylladbSpec: string, analysis: ScylladbShardCompactionTombstoneInspectResult, ) => void)` |  |  |
 
 ### SearchListTemplate
 
@@ -18323,6 +31141,64 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `actions` | `Snippet` |  |  |
 | `extra` | `Snippet` |  |  |
 | `children` | `Snippet` |  |  |
+
+### SeatunnelZetaCheckpointCdcBackpressurePolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/SeatunnelZetaCheckpointCdcBackpressurePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SEATUNNEL_SPEC` |  |
+| `presets` | `readonly SeatunnelZetaPolicyPresetOption[]` |  |  | `DEFAULT_SEATUNNEL_ZETA_CHECKPOINT_CDC_BACKPRESSURE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_SEATUNNEL_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( seatunnelZetaPolicySpec: string, analysis: SeatunnelZetaPolicyInspectResult, ) => void)` |  |  |
+
+### SecretInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/SecretInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `''` |  |
+| `placeholder` | `string` |  |  | `'sk-live-...'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  |  |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `allowReveal` | `boolean` |  |  | `true` |  |
+| `allowCopy` | `boolean` |  |  | `true` |  |
+| `headChars` | `number` |  |  | `4` |  |
+| `tailChars` | `number` |  |  | `4` |  |
+| `regenerateLabel` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'Secret credential'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((next: string) => void)` |  |  |
+| `oncopy` | `((copied: string) => void)` |  |  |
+| `onregenerate` | `(() => void)` |  |  |
 
 ### SecretVaultManager
 
@@ -18507,6 +31383,33 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | --- | --- | --- | --- | --- | --- |
 | `value` | `string \| number \| null` | yes |  |  |  |
 | `options` | `{ label: string; value: string \| number }[]` |  |  |  |  |
+
+### SemverInput
+
+基于 'semver' 标准解析器校验 SemVer 2.0.0 版本号（兼容可选前导 'v'/'V' 标签，拒绝前导零与非法预发布段）。
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/SemverInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'1.0.0'` |  |
+| `placeholder` | `string` |  |  | `'1.0.0 or v2.1.0-rc.1'` |  |
+| `showBumpControls` | `boolean` |  |  | `true` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `ariaLabel` | `string` |  |  | `'Semantic version'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((version: string, validation: SemverValidationResult) => void)` |  |  |
 
 ### SensitiveDataMask
 
@@ -18729,6 +31632,32 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | --- | --- | --- | --- | --- | --- |
 | `preferencesProvider` | `import('../NotificationsSettings.svelte').NotificationPreferencesProvider` |  |  |  |  |
 
+### SglangRadixAttentionCacheSchedulePolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/SglangRadixAttentionCacheSchedulePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_SGLANG_SPEC` |  |
+| `presets` | `readonly SglangRadixAttentionPresetOption[]` |  |  | `DEFAULT_SGLANG_RADIX_ATTENTION_CACHE_SCHEDULE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_SGLANG_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((sglangSpec: string, analysis: SglangRadixAttentionInspectResult) => void)` |  |  |
+
 ### ShiftScheduler
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/ShiftScheduler.svelte`
@@ -18899,27 +31828,56 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 
 ### SignaturePad
 
-- Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/SignaturePad.svelte`
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/SignaturePad.svelte`
 
 #### Props
 
 | Prop | Type | Required | Bindable | Default | Description |
 | --- | --- | --- | --- | --- | --- |
-| `value` | `string` |  | $bindable | `''` |  |
-| `width` | `number` |  |  | `500` |  |
+| `width` | `number` |  |  | `520` |  |
 | `height` | `number` |  |  | `200` |  |
-| `strokeColor` | `string` |  |  | `'currentColor'` |  |
-| `strokeWidth` | `number` |  |  | `2.5` |  |
+| `strokeWidth` | `number` |  |  | `2.4` |  |
+| `strokeColor` | `string` |  |  | `'CanvasText'` |  |
+| `watermarkText` | `string` |  |  | `''` |  |
+| `signerLabel` | `string` |  |  | `''` |  |
 | `disabled` | `boolean` |  |  | `false` |  |
-| `withTimestamp` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `clearLabel` | `string` |  |  | `'清空重签'` |  |
+| `undoLabel` | `string` |  |  | `'撤销上一笔'` |  |
+| `ariaLabel` | `string` |  |  | `'手写电子签名画布'` |  |
 | `class` | `string` |  |  | `''` |  |
 
 #### Events & Callbacks
 
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
-| `onchange` | `(dataUrl: string) => void` |  |  |
-| `onsave` | `(dataUrl: string) => void` |  |  |
+| `onchange` | `((strokes: readonly SignatureStroke[]) => void)` |  |  |
+
+### SigstoreCosignVerificationPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/SigstoreCosignVerificationPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'imagePattern=registry-prod/*@sha256:*; oidcIssuer=https://oidc-issuer-internal; subjectRegExp=^https://ci-pipelines-internal/release@refs/tags/v.*; rekorTlog=enforce; slsaPredicate=slsa-v1.0'` |  |
+| `presets` | `readonly SigstoreCosignPolicyPresetOption[]` |  |  | `DEFAULT_SIGSTORE_COSIGN_POLICY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'imagePattern=registry/*@sha256:*; oidcIssuer=tls-issuer; subjectRegExp=^workflow; rekorTlog=enforce; slsaPredicate=slsa-v1.0'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((cosignSpec: string, analysis: SigstoreCosignPolicyInspectResult) => void)` |  |  |
 
 ### SkeletonImage
 
@@ -19044,6 +32002,35 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `onfail` | `(() => void)` |  |  |
 | `onrefresh` | `(() => void)` |  |  |
 
+### SlugInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/SlugInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'apac-settlement-ops'` |  |
+| `urlPrefix` | `string` |  |  | `'https://console.internal/t/'` |  |
+| `sourceText` | `string` |  |  | `''` |  |
+| `minLength` | `number` |  |  | `3` |  |
+| `maxLength` | `number` |  |  | `63` |  |
+| `reservedSlugs` | `readonly string[]` |  |  | `DEFAULT_RESERVED_SLUGS` |  |
+| `placeholder` | `string` |  |  | `'workspace-slug'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `ariaLabel` | `string` |  |  | `'Workspace or resource slug'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((slug: string, validation: SlugValidationResult) => void)` |  |  |
+
 ### SnapshotTimelineReplay
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/SnapshotTimelineReplay.svelte`
@@ -19162,6 +32149,83 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | Snippet | Type | Required | Description |
 | --- | --- | --- | --- |
 | `footer` | `Snippet` |  | Optional bottom actions or extra details slot |
+
+### SpicedbZanzibarCaveatQuantizationPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/SpicedbZanzibarCaveatQuantizationPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'datastoreEngine=cockroachdb; quantizationIntervalSec=5; followerReadDelaySec=4; maxCaveatExpressionBytes=2048; dispatchChunkSize=100; zedTokenFullConsistencyOnWrite=true'` |  |
+| `presets` | `readonly SpicedbZanzibarCaveatQuantizationPresetOption[]` |  |  | `DEFAULT_SPICEDB_ZANZIBAR_CAVEAT_QUANTIZATION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'datastoreEngine=cockroachdb; quantizationIntervalSec=5; followerReadDelaySec=4; maxCaveatExpressionBytes=2048; dispatchChunkSize=100; zedTokenFullConsistencyOnWrite=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spicedbSpec: string, analysis: SpicedbZanzibarCaveatQuantizationInspectResult) => void)` |  |  |
+
+### SpiffeIdInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/SpiffeIdInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'spiffe://prod.mesh.internal/ns/payments/sa/ledger-settler'` |  |
+| `presets` | `readonly SpiffeIdPresetOption[]` |  |  | `DEFAULT_SPIFFE_ID_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'spiffe://trust-domain/ns/namespace/sa/workload'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'SPIFFE workload identity URI input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spiffeId: string, analysis: SpiffeIdValidationResult) => void)` |  |  |
+
+### SpiffeTrustDomainFederationInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/SpiffeTrustDomainFederationInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'trustDomain=prod-mesh-internal; bundleEndpoint=https://spire-bundle-internal:8443/bundle; profile=https_spiffe; x509SvidMaxTtlMin=60; jwtSvidMaxTtlMin=15; allowedSpiffeIdPrefix=/ns/payments/sa/'` |  |
+| `presets` | `readonly SpiffeTrustDomainPresetOption[]` |  |  | `DEFAULT_SPIFFE_TRUST_DOMAIN_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'trustDomain=prod-mesh; bundleEndpoint=tls-endpoint; profile=https_spiffe; x509SvidMaxTtlMin=60; jwtSvidMaxTtlMin=15; allowedSpiffeIdPrefix=/ns/app/sa/'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spiffeSpec: string, analysis: SpiffeTrustDomainInspectResult) => void)` |  |  |
 
 ### Spin
 
@@ -19419,6 +32483,31 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | --- | --- | --- | --- |
 | `onexplain` | `((query: string) => Promise<string> \| string)` |  | 点击重新请求 AI 解析回调 |
 
+### SshPublicKeyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/SshPublicKeyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG5vcnRoLXN0YXItZGVwbG95LWtleS1zcGVjaW1lbi0wMQ== deploy@prod-cluster'` |  |
+| `presets` | `readonly SshPublicKeyPresetOption[]` |  |  | `DEFAULT_SSH_PUBLIC_KEY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... user@host'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'OpenSSH public key input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((publicKey: string, analysis: SshPublicKeyInspectionResult) => void)` |  |  |
+
 ### SslCertificateMonitorCard
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/SslCertificateMonitorCard.svelte`
@@ -19602,6 +32691,20 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `extra` | `Snippet` |  |  |
 | `children` | `Snippet` |  |  |
 
+### StatisticDivider
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/StatisticDivider.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `type` | `'vertical' \| 'horizontal'` |  |  | `'vertical'` |  |
+| `dashed` | `boolean` |  |  | `false` |  |
+| `ariaLabel` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
+
 ### StatisticTimer
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/StatisticTimer.svelte`
@@ -19610,26 +32713,28 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 
 | Prop | Type | Required | Bindable | Default | Description |
 | --- | --- | --- | --- | --- | --- |
-| `type` | `'countdown' \| 'countup'` |  |  | `'countdown'` |  |
-| `value` | `number \| Date` |  |  | `0` |  |
+| `value` | `number \| Date \| string` |  |  | `0` |  |
+| `now` | `number` |  |  |  |  |
+| `type` | `StatisticTimerType` |  |  | `'countdown'` |  |
 | `format` | `string` |  |  | `'HH:mm:ss'` |  |
 | `title` | `string \| Snippet` |  |  |  |  |
+| `prefix` | `string \| Snippet` |  |  |  |  |
+| `suffix` | `string \| Snippet` |  |  |  |  |
+| `status` | `StatisticTimerStatus` |  |  | `'normal'` |  |
+| `paused` | `boolean` |  |  | `false` |  |
+| `intervalMs` | `number` |  |  |  |  |
 | `class` | `string` |  |  | `''` |  |
+| `valueClass` | `string` |  |  | `''` |  |
+| `style` | `string` |  |  |  |  |
 
 #### Events & Callbacks
 
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
-| `onfinish` | `() => void` |  |  |
-| `onchange` | `(remainingMs: number) => void` |  |  |
-| `onChange` | `(remainingMs: number) => void` |  |  |
-
-#### Snippets
-
-| Snippet | Type | Required | Description |
-| --- | --- | --- | --- |
-| `prefix` | `Snippet` |  |  |
-| `suffix` | `Snippet` |  |  |
+| `onFinish` | `(() => void)` |  |  |
+| `onfinish` | `(() => void)` |  |  |
+| `onChange` | `((ms: number) => void)` |  |  |
+| `onchange` | `((ms: number) => void)` |  |  |
 
 ### StatsCard
 
@@ -20012,6 +33117,32 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `onretry` | `() => void` |  |  |
 | `onSelect` | `(datum: StockDatum, index: number) => void` |  |  |
 
+### StrimziKafkaKraftNodepoolQuorumPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/StrimziKafkaKraftNodepoolQuorumPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_STRIMZI_SPEC` |  |
+| `presets` | `readonly StrimziKraftNodepoolPresetOption[]` |  |  | `DEFAULT_STRIMZI_KAFKA_KRAFT_NODEPOOL_QUORUM_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_STRIMZI_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((strimziKraftPolicySpec: string, analysis: StrimziKraftNodepoolPolicyInspectResult) => void)` |  |  |
+
 ### SubAppRuntimeSandbox
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/MicroAppSandbox.svelte`
@@ -20181,6 +33312,58 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | --- | --- | --- | --- |
 | `onrequestupgrade` | `(() => void)` |  |  |
 
+### SystemdTimerCalendarInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/SystemdTimerCalendarInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'OnCalendar=*-*-* 02:15:00; RandomizedDelaySec=120s; AccuracySec=30s; Persistent=true'` |  |
+| `presets` | `readonly SystemdTimerCalendarPresetOption[]` |  |  | `DEFAULT_SYSTEMD_TIMER_CALENDAR_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'OnCalendar=*-*-* 02:15:00; RandomizedDelaySec=120s; AccuracySec=30s; Persistent=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((spec: string, analysis: SystemdTimerCalendarParseResult) => void)` |  |  |
+
+### SystemdUnitHardeningInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/SystemdUnitHardeningInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'User=svadmin; NoNewPrivileges=yes; ProtectSystem=strict; ProtectHome=yes; PrivateTmp=yes; CapabilityBoundingSet='` |  |
+| `presets` | `readonly SystemdUnitHardeningPresetOption[]` |  |  | `DEFAULT_SYSTEMD_UNIT_HARDENING_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'User=svadmin; NoNewPrivileges=yes; ProtectSystem=strict; ProtectHome=yes; PrivateTmp=yes'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( directives: string, analysis: SystemdUnitHardeningInspectResult, ) => void)` |  |  |
+
 ### SystemErrorState
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/content/SystemErrorState.svelte`
@@ -20297,6 +33480,28 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `titleColumnKey` | `string` |  |  |  |  |
 | `title` | `string` |  |  |  |  |
 | `class` | `string` |  |  | `''` |  |
+
+### TableDropdown
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/TableDropdown.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `menus` | `readonly TableDropdownMenuItem[]` |  |  | `[]` |  |
+| `triggerLabel` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'More actions'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `align` | `'start' \| 'end'` |  |  | `'end'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onSelect` | `((key: string, item: TableDropdownMenuItem) => void)` |  |  |
+| `onCopy` | `((text: string, item: TableDropdownMenuItem) => void)` |  |  |
 
 ### TableDualSummaryFooter
 
@@ -20527,6 +33732,65 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | --- | --- | --- | --- |
 | `onclick` | `(tag: string) => void` |  |  |
 
+### TagInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/TagsInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string[]` |  | $bindable |  |  |
+| `defaultValue` | `string[]` |  |  | `[]` |  |
+| `name` | `string` |  |  |  |  |
+| `placeholder` | `string` |  |  |  |  |
+| `separator` | `string` |  |  | `','` |  |
+| `tokenSeparators` | `string[]` |  |  |  |  |
+| `splitOnPaste` | `boolean \| RegExp \| string[]` |  |  | `true` |  |
+| `dragToSort` | `boolean` |  |  | `false` |  |
+| `draggableTags` | `boolean` |  |  | `false` |  |
+| `editableTags` | `boolean` |  |  | `false` |  |
+| `saveOnBlur` | `boolean` |  |  | `false` |  |
+| `validate` | `(( input: string, values: string[], ) => TagsInputValidationResult \| Promise<TagsInputValidationResult>)` |  |  |  |  |
+| `prefix` | `string \| Snippet` |  |  |  |  |
+| `suffix` | `string \| Snippet` |  |  |  |  |
+| `addBefore` | `string \| Snippet` |  |  |  |  |
+| `addAfter` | `string \| Snippet` |  |  |  |  |
+| `maxItems` | `number` |  |  |  |  |
+| `maxTagCount` | `number \| 'responsive'` |  |  |  |  |
+| `responsiveContainerWidthPx` | `number` |  |  |  |  |
+| `allowClear` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  |  |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `size` | `'mini' \| 'small' \| 'default' \| 'large'` |  |  |  |  |
+| `variant` | `ControlVariant` |  |  |  |  |
+| `status` | `'error' \| 'warning' \| 'normal'` |  |  | `'normal'` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `ariaInvalid` | `boolean \| 'true' \| 'false'` |  |  |  |  |
+| `aria-invalid` | `boolean \| 'true' \| 'false'` |  |  |  |  |
+| `describedby` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  |  |  |
+| `classNames` | `SemanticSlotResolver<SemanticSlotsFor<'TagsInput'>>` |  |  |  |  |
+| `styles` | `SemanticSlotResolver<SemanticSlotsFor<'TagsInput'>>` |  |  |  |  |
+| `style` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+| `'aria-invalid'` | `unknown` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onReorder` | `((nextTags: string[]) => void)` |  |  |
+| `onchange` | `((value: string[], meta: TagsInputChangeMeta) => void)` |  |  |
+| `onChange` | `((value: string[], meta: TagsInputChangeMeta) => void)` |  |  |
+
+#### Snippets
+
+| Snippet | Type | Required | Description |
+| --- | --- | --- | --- |
+| `renderTag` | `Snippet<[{ value: string; index: number; closable: boolean; onClose: () => void }]>` |  |  |
+
 ### TagSelect
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/TagSelect.svelte`
@@ -20632,6 +33896,32 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | --- | --- | --- | --- |
 | `onclear` | `(() => void)` |  |  |
 | `ontogglestream` | `((active: boolean) => void)` |  |  |
+
+### TailscaleAclSshSessionRecordingPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/TailscaleAclSshSessionRecordingPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_TAILSCALE_SPEC` |  |
+| `presets` | `readonly TailscaleAclSshPresetOption[]` |  |  | `DEFAULT_TAILSCALE_ACL_SSH_SESSION_RECORDING_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_TAILSCALE_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((tailscaleSpec: string, analysis: TailscaleAclSshInspectResult) => void)` |  |  |
 
 ### TaskCenter
 
@@ -20827,6 +34117,32 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `secondary` | `Snippet` |  |  |
 | `footer` | `Snippet` |  |  |
 
+### TemporalWorkflowShardHistoryPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/TemporalWorkflowShardHistoryPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'namespacePool=payments-saga-prod; numHistoryShards=4096; maxHistoryEvents=10000; retentionDays=30; stickyScheduleToStartTimeoutSec=5; continueAsNewEnforced=true'` |  |
+| `presets` | `readonly TemporalWorkflowShardHistoryPresetOption[]` |  |  | `DEFAULT_TEMPORAL_WORKFLOW_SHARD_HISTORY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'namespacePool=payments-saga-prod; numHistoryShards=4096; maxHistoryEvents=10000; retentionDays=30; stickyScheduleToStartTimeoutSec=5; continueAsNewEnforced=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((temporalSpec: string, analysis: TemporalWorkflowShardHistoryInspectResult) => void)` |  |  |
+
 ### TenantContextSwitcher
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/TenantContextSwitcher.svelte`
@@ -20904,6 +34220,32 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | --- | --- | --- | --- |
 | `headerSnippet` | `Snippet` |  |  |
 
+### TensorrtLlmInflightBatchKvCachePolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/TensorrtLlmInflightBatchKvCachePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_TRTLLM_SPEC` |  |
+| `presets` | `readonly TensorrtLlmInflightBatchPresetOption[]` |  |  | `DEFAULT_TENSORRT_LLM_INFLIGHT_BATCH_KV_CACHE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_TRTLLM_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((trtllmSpec: string, analysis: TensorrtLlmInflightBatchInspectResult) => void)` |  |  |
+
 ### Text
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/Text.svelte`
@@ -20924,6 +34266,8 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `children` | `unknown` |  |  |
 
 ### TextDiffViewer
+
+使用 Myers O((N+M)D) 行级差分算法（'diffLines'），消除 500 行 O(m*n) 内存悬崖退化。
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/TextDiffViewer.svelte`
 
@@ -20965,6 +34309,32 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `activeBorderColor` | `--svadmin-input-active-border-color` | `var(--ring)` | Input focused border color |
 | `radius` | `--svadmin-input-radius` | `var(--border-radius-small, 2px)` | Input border radius |
 | `height` | `--svadmin-input-height` | `var(--svadmin-control-h)` | Default input height |
+
+### ThanosCompactorDownsamplingRetentionPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/ThanosCompactorDownsamplingRetentionPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'objstoreBucket=s3://thanos-metrics-prod; retentionRawDays=14; retention5mDays=90; retention1hDays=365; compactionConcurrency=4; verticalCompactionDeduplication=true'` |  |
+| `presets` | `readonly ThanosCompactorDownsamplingRetentionPresetOption[]` |  |  | `DEFAULT_THANOS_COMPACTOR_DOWNSAMPLING_RETENTION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'objstoreBucket=s3://thanos-metrics-prod; retentionRawDays=14; retention5mDays=90; retention1hDays=365; compactionConcurrency=4; verticalCompactionDeduplication=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((thanosSpec: string, analysis: ThanosCompactorDownsamplingRetentionInspectResult) => void)` |  |  |
 
 ### ThemeDesignLabPanel
 
@@ -21139,6 +34509,32 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onselecttier` | `((tierKey: string) => void)` |  |  |
+
+### TikvRaftstoreRegionSplitPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/TikvRaftstoreRegionSplitPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'keyspaceCluster=tidb-ledger-prod; regionSplitSizeMb=96; raftStoreThreads=4; hibernateRegions=true; coprocessorReadTimeoutMs=5000; flowControlHardPendingCompactionGb=256'` |  |
+| `presets` | `readonly TikvRaftstoreRegionSplitPresetOption[]` |  |  | `DEFAULT_TIKV_RAFTSTORE_REGION_SPLIT_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'keyspaceCluster=tidb-ledger-prod; regionSplitSizeMb=96; raftStoreThreads=4; hibernateRegions=true; coprocessorReadTimeoutMs=5000; flowControlHardPendingCompactionGb=256'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((tikvSpec: string, analysis: TikvRaftstoreRegionSplitInspectResult) => void)` |  |  |
 
 ### Timeline
 
@@ -21353,6 +34749,32 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | Event / Callback | Signature | Required | Description |
 | --- | --- | --- | --- |
 | `onApplyRollback` | `((revision: SnapshotRevision) => void)` |  |  |
+
+### TimezoneInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/TimezoneInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'Asia/Singapore'` |  |
+| `presets` | `readonly TimezonePresetOption[]` |  |  | `DEFAULT_IANA_TIMEZONE_PRESETS` |  |
+| `referenceDateMs` | `number` |  |  | `1_735_689_600_000` |  |
+| `placeholder` | `string` |  |  | `'Asia/Singapore or UTC'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `ariaLabel` | `string` |  |  | `'IANA timezone identifier'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `((zone: string, validation: TimezoneValidationResult) => void)` |  |  |
 
 ### TinyArea
 
@@ -22299,6 +35721,32 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `popup` | `Snippet` |  |  |
 | `children` | `Snippet` |  |  |
 
+### TrinoResourceGroupQueryPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/TrinoResourceGroupQueryPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'groupName=bi-interactive-prod; softMemoryLimitPct=75; hardConcurrencyLimit=24; maxQueuedQueries=120; queryMaxMemoryPerNodeGb=16; encryptedDiskSpill=true'` |  |
+| `presets` | `readonly TrinoResourceGroupQueryPresetOption[]` |  |  | `DEFAULT_TRINO_RESOURCE_GROUP_QUERY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'groupName=bi-interactive-prod; softMemoryLimitPct=75; hardConcurrencyLimit=24; maxQueuedQueries=120; queryMaxMemoryPerNodeGb=16; encryptedDiskSpill=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((trinoSpec: string, analysis: TrinoResourceGroupQueryInspectResult) => void)` |  |  |
+
 ### TwoFactorAuthPage
 
 - Package: `@svadmin/ui` · Source: `packages/ui/src/components/TwoFactorAuthPage.svelte`
@@ -22628,6 +36076,31 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `nullLabel` | `string` |  |  | `'—'` |  |
 | `class` | `string` |  |  | `''` |  |
 
+### UrnResourceInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/UrnResourceInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `string` |  | $bindable | `'urn:enterprise:kms:ap-east-1:tenant-prod:key/ledger-signing-v2'` |  |
+| `presets` | `readonly UrnResourcePresetOption[]` |  |  | `DEFAULT_URN_RESOURCE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'urn:enterprise:service:region:tenant:resource/id'` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `ariaLabel` | `string` |  |  | `'Cloud-neutral IAM URN resource identifier input'` |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((urn: string, analysis: UrnResourceValidationResult) => void)` |  |  |
+
 ### UsageCard
 
 - Package: `@svadmin/ui-enterprise` · Source: `packages/ui-enterprise/src/components/UsageCard.svelte`
@@ -22715,6 +36188,84 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `security` | `Snippet` | yes |  |
 | `verification` | `Snippet` |  |  |
 | `footer` | `Snippet` |  |  |
+
+### ValkeyClusterSlotMigrationPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/ValkeyClusterSlotMigrationPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'cluster=valkey-session-prod; replicasPerMaster=2; minReplicasToWrite=1; clusterRequireFullCoverage=no; migrationBatchKeys=128; nodeTimeoutMs=5000'` |  |
+| `presets` | `readonly ValkeySlotMigrationPresetOption[]` |  |  | `DEFAULT_VALKEY_SLOT_MIGRATION_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'cluster=valkey-prod; replicasPerMaster=2; minReplicasToWrite=1; clusterRequireFullCoverage=no; migrationBatchKeys=128; nodeTimeoutMs=5000'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((valkeySpec: string, analysis: ValkeySlotMigrationInspectResult) => void)` |  |  |
+
+### ValkeyMemoryEvictionLuaAclPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/ValkeyMemoryEvictionLuaAclPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_VALKEY_SPEC` |  |
+| `presets` | `readonly ValkeyMemoryEvictionPolicyPresetOption[]` |  |  | `DEFAULT_VALKEY_MEMORY_EVICTION_LUA_ACL_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_VALKEY_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((valkeyMemoryEvictionPolicySpec: string, analysis: ValkeyMemoryEvictionPolicyInspectResult) => void)` |  |  |
+
+### VeleroClusterBackupSchedulePolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/VeleroClusterBackupSchedulePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'scheduleName=prod-cluster-hourly-dr; csiSnapshotDataMover=velero-kopia; ttlHours=720; rpoTargetMinutes=60; defaultVolumesToFsBackup=false; immutableObjectLockRequired=true'` |  |
+| `presets` | `readonly VeleroClusterBackupSchedulePresetOption[]` |  |  | `DEFAULT_VELERO_CLUSTER_BACKUP_SCHEDULE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'scheduleName=prod-cluster-hourly-dr; csiSnapshotDataMover=velero-kopia; ttlHours=720; rpoTargetMinutes=60; defaultVolumesToFsBackup=false; immutableObjectLockRequired=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( veleroSpec: string, analysis: VeleroClusterBackupScheduleInspectResult, ) => void)` |  |  |
 
 ### VennChart
 
@@ -22805,6 +36356,58 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `viewMode` | `'split' \| 'unified'` |  |  | `'split'` |  |
 | `fieldLabels` | `Record<string, string>` |  |  | `{}` |  |
 | `class` | `string` |  |  | `''` |  |
+
+### VespaHybridHnswProtonFeedBlockPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/VespaHybridHnswProtonFeedBlockPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_VESPA_SPEC` |  |
+| `presets` | `readonly VespaHybridHnswProtonPresetOption[]` |  |  | `DEFAULT_VESPA_HYBRID_HNSW_PROTON_FEED_BLOCK_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_VESPA_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((vespaSpec: string, analysis: VespaHybridHnswProtonInspectResult) => void)` |  |  |
+
+### VictoriaMetricsClusterRetentionDownsamplingPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/VictoriaMetricsClusterRetentionDownsamplingPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'vmClusterName=vmcluster-telemetry-prod; retentionPeriodMonths=18; downsample5mAfterDays=14; downsample1hAfterDays=90; dedupMinScrapeIntervalSec=15; maxUniqueTimeseriesPerTenant=2000000; denyHighCardinalityLabelDropEnforced=true'` |  |
+| `presets` | `readonly VictoriaMetricsClusterRetentionDownsamplingPresetOption[]` |  |  | `DEFAULT_VICTORIAMETRICS_CLUSTER_RETENTION_DOWNSAMPLING_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'vmClusterName=vmcluster-telemetry-prod; retentionPeriodMonths=18; downsample5mAfterDays=14; downsample1hAfterDays=90; dedupMinScrapeIntervalSec=15; maxUniqueTimeseriesPerTenant=2000000; denyHighCardinalityLabelDropEnforced=true'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( victoriametricsSpec: string, analysis: VictoriaMetricsClusterRetentionDownsamplingInspectResult, ) => void)` |  |  |
 
 ### VideoPlayer
 
@@ -23040,6 +36643,58 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | --- | --- | --- | --- |
 | `onchange` | `((val: string \| number \| (string \| number)[]) => void)` |  |  |
 
+### VllmPagedAttentionKvCachePolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/VllmPagedAttentionKvCachePolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_VLLM_SPEC` |  |
+| `presets` | `readonly VllmPagedAttentionKvCachePresetOption[]` |  |  | `DEFAULT_VLLM_PAGED_ATTENTION_KV_CACHE_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_VLLM_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((vllmSpec: string, analysis: VllmPagedAttentionKvCacheInspectResult) => void)` |  |  |
+
+### VolcanoPodgroupHypernodeTopologyPolicyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/VolcanoPodgroupHypernodeTopologyPolicyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `DEFAULT_VOLCANO_SPEC` |  |
+| `presets` | `readonly VolcanoHypernodePolicyPresetOption[]` |  |  | `DEFAULT_VOLCANO_PODGROUP_HYPERNODE_TOPOLOGY_PRESETS` |  |
+| `placeholder` | `string` |  |  | `DEFAULT_VOLCANO_SPEC` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  |  |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| (( volcanoHypernodePolicySpec: string, analysis: VolcanoHypernodePolicyInspectResult, ) => void)` |  |  |
+
 ### WaterfallChart
 
 - Package: `@svadmin/charts` · Source: `packages/charts/src/components/WaterfallChart.svelte`
@@ -23170,7 +36825,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `rotate` | `number` |  |  | `-22` |  |
 | `fontSize` | `number` |  |  | `14` |  |
 | `fontFamily` | `string` |  |  | `'sans-serif'` |  |
-| `color` | `string` |  |  | `'rgba(128, 128, 128, 0.18)'` |  |
+| `color` | `string` |  |  | `'currentColor'` |  |
 | `gapX` | `number` |  |  | `48` |  |
 | `gapY` | `number` |  |  | `48` |  |
 | `zIndex` | `number` |  |  | `9999` |  |
@@ -23199,6 +36854,32 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `active` | `boolean` |  |  | `true` |  |
 | `autoHeal` | `boolean` |  |  | `true` |  |
 | `class` | `string` |  |  | `''` |  |
+
+### WebAuthnPasskeyRelyingPartyInput
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/WebAuthnPasskeyRelyingPartyInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'rpId=enterprise.internal; origin=https://id.enterprise.internal; userVerification=required; residentKey=required; attestation=direct'` |  |
+| `presets` | `readonly WebAuthnPasskeyRpPresetOption[]` |  |  | `DEFAULT_WEBAUTHN_PASSKEY_RP_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'rpId=enterprise.internal; origin=tls-origin; userVerification=required; residentKey=required; attestation=direct'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((rpSpec: string, analysis: WebAuthnPasskeyRpInspectResult) => void)` |  |  |
 
 ### WebhookEventSimulator
 
@@ -23308,6 +36989,34 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 | `actions` | `Snippet` |  | 右上角操作区扩展插槽 |
 | `children` | `Snippet` |  | 卡片正文主体插槽 |
 
+### WireGuardPeerEndpointInput
+
+校验 WireGuard Peer 配置规格： 支持单行 ';' 分隔指令格式与官方多行 '[Peer]' INI 配置块格式， 基于 'ip-address' 严格校验 'AllowedIPs' IPv4/IPv6 CIDR 八位组/十六位组及 '[IPv6]:port' 端点。
+
+- Package: `@svadmin/ui` · Source: `packages/ui/src/components/WireGuardPeerEndpointInput.svelte`
+
+#### Props
+
+| Prop | Type | Required | Bindable | Default | Description |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `string` |  |  |  |  |
+| `name` | `string` |  |  |  |  |
+| `value` | `string` |  | $bindable | `'publicKey=xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=; endpoint=wg-sgp1.mesh.internal:51820; allowedIPs=10.88.12.0/24,fd42:88:12::/64; psk=enabled; keepaliveSec=25'` |  |
+| `presets` | `readonly WireGuardPeerPresetOption[]` |  |  | `DEFAULT_WIREGUARD_PEER_ENDPOINT_PRESETS` |  |
+| `placeholder` | `string` |  |  | `'publicKey=<44-char-base64>; endpoint=host:51820; allowedIPs=10.88.0.0/24; psk=enabled; keepaliveSec=25'` |  |
+| `readonly` | `boolean` |  |  | `false` |  |
+| `disabled` | `boolean` |  |  | `false` |  |
+| `required` | `boolean` |  |  | `false` |  |
+| `invalid` | `boolean` |  |  | `false` |  |
+| `describedby` | `string` |  |  |  |  |
+| `class` | `string` |  |  | `''` |  |
+
+#### Events & Callbacks
+
+| Event / Callback | Signature | Required | Description |
+| --- | --- | --- | --- |
+| `onchange` | `\| ((peerConfig: string, analysis: WireGuardPeerInspectResult) => void)` |  |  |
+
 ### WordCloudChart
 
 - Package: `@svadmin/charts` · Source: `packages/charts/src/components/WordCloudChart.svelte`
@@ -23345,7 +37054,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 
 | Prop | Type | Required | Bindable | Default | Description |
 | --- | --- | --- | --- | --- | --- |
-| `nodes` | `WorkflowNode[]` |  |  | `[ { id: '1', type: 'start', title: '发起人', content: '所有人' }, { id: '2', type: 'approver', title: '直属主管审批', content: '主管审批' }, { id: '3', type: 'notifier', title: '抄送人', content: '抄送发起人' }, ]` | List of workflow steps in linear or branching order |
+| `nodes` | `WorkflowNode[]` |  |  |  | List of workflow steps in linear or branching order |
 | `readonly` | `boolean` |  |  | `false` | Whether the designer is in view-only / execution status mode |
 | `nodeTypes` | `Partial<Record<WorkflowNode['type'], WorkflowNodeRenderer>>` |  |  |  | Optional renderer per node type; defaults to the built-in node card. |
 | `class` | `string` |  |  | `''` | Additional CSS classes |
@@ -23710,7 +37419,7 @@ Renders a QR code from the Svelte ecosystem 'qrcode' package as a crisp SVG or H
 
 ## Component Design Tokens (47 groups · 184 tokens)
 
-All tokens are defined in `packages/ui/src/styles/component-tokens.css`, backed by semantic primitives, and overridable via `ConfigProvider.themeConfig.components` or CSS custom properties.
+All tokens are consumed via `packages/ui/src/component-token-classes.ts` and `tokens.css` / `base.css`, backed by semantic primitives, and overridable via `ConfigProvider.themeConfig.components` or CSS custom properties.
 
 ### Button
 
@@ -23923,7 +37632,7 @@ All tokens are defined in `packages/ui/src/styles/component-tokens.css`, backed 
 | --- | --- | --- | --- |
 | `uncheckedBg` | `--svadmin-switch-unchecked-bg` | `var(--svadmin-fill-4, var(--input))` | Unchecked switch track background |
 | `checkedBg` | `--svadmin-switch-checked-bg` | `var(--primary)` | Checked switch track background |
-| `thumbBg` | `--svadmin-switch-thumb-bg` | `var(--color-bg-white, var(--color-white, var(--card)))` | Switch thumb knob background |
+| `thumbBg` | `--svadmin-switch-thumb-bg` | `var(--color-bg-white, var(--svadmin-color-white, var(--card)))` | Switch thumb knob background |
 
 ### Slider
 
@@ -24121,22 +37830,22 @@ All tokens are defined in `packages/ui/src/styles/component-tokens.css`, backed 
 | Token Key | CSS Variable | Fallback Default | Description |
 | --- | --- | --- | --- |
 | `bg` | `--svadmin-tour-bg` | `var(--popover)` | Tour guide step card background |
-| `maskColor` | `--svadmin-tour-mask-color` | `var(--svadmin-mask, rgba(0, 0, 0, 0.45))` | Tour spotlight overlay mask color |
+| `maskColor` | `--svadmin-tour-mask-color` | `var(--svadmin-mask, color-mix(in oklab, CanvasText 45%, transparent))` | Tour spotlight overlay mask color |
 | `radius` | `--svadmin-tour-radius` | `var(--radius-md)` | Tour guide card border radius |
 
 ### Watermark
 
 | Token Key | CSS Variable | Fallback Default | Description |
 | --- | --- | --- | --- |
-| `fontColor` | `--svadmin-watermark-font-color` | `rgba(128, 128, 128, 0.16)` | Watermark text stamp color |
+| `fontColor` | `--svadmin-watermark-font-color` | `color-mix(in oklab, var(--foreground, CanvasText) 16%, transparent)` | Watermark text stamp color |
 | `fontSize` | `--svadmin-watermark-font-size` | `14px` | Watermark text font size |
 
 
 ## Public Package Export Index
 
-### @svadmin/ui (592 component exports)
+### @svadmin/ui (1074 component exports)
 
-`AboutSettings` · `Access` · `AccountCenterTemplate` · `ActivityFeed` · `ActivityTimeline` · `AdminApp` · `AdminLockController` · `AdvancedDetailTemplate` · `AdvancedFormTemplate` · `AdvancedProfileTemplate` · `AdvancedQueryBuilder` · `Affix` · `AnalysisTemplate` · `Anchor` · `AnchorLink` · `AnimatedCounter` · `AnomalyBadge` · `AntiTamperWatermark` · `ApiKeyList` · `ApiSettings` · `App` · `AppFooter` · `AppLayout` · `AppListSwitcher` · `AppShellPage` · `AppearanceSettings` · `AuditLogDrawer` · `AuditLogViewer` · `AuditSection` · `AuditTimeline` · `AuthPageShell` · `Authenticated` · `AutoComplete` · `AutoForm` · `AutoSaveIndicator` · `AutoTable` · `Avatar` · `AvatarField` · `AvatarGroup` · `BETA_SCHEMA_LAYOUT_TYPES` · `BackTop` · `Badge` · `BadgeRibbon` · `Barcode` · `BasicDetailTemplate` · `BasicFormTemplate` · `BasicListTemplate` · `BasicProfileTemplate` · `BatchActionBar` · `BatchEditModal` · `BatchEditorModal` · `BetaSchemaForm` · `BooleanField` · `Breadcrumbs` · `Button` · `ButtonGroup` · `COLUMN_LAYOUT_STORAGE_PREFIX` · `COMPONENT_TOKEN_REGISTRY` · `Calendar` · `Can` · `CanAccess` · `CancelTaskButton` · `CardGrid` · `CardListTemplate` · `CardMeta` · `Carousel` · `Cascader` · `CascaderPanel` · `CatchAllNavigate` · `ChartContainer` · `CheckCard` · `CheckCardGroup` · `CheckableTag` · `Checkbox` · `CheckboxGroup` · `CloneButton` · `CodeField` · `Col` · `Collapse` · `CollapseItemPanel` · `ColorPicker` · `ColumnFilterBuilder` · `ColumnHeaderFilter` · `ColumnSettings` · `ColumnVisibilityDrawer` · `ComboboxField` · `Command` · `CommandPalette` · `Comment` · `CommentThread` · `CompanyProfilePage` · `ConcurrentConflictModal` · `ConfigErrorScreen` · `ConfigProvider` · `ConfigurationPage` · `ConfirmDialog` · `ConfirmDialogHost` · `ContentPageHeader` · `ContentPageShell` · `ContextMenu` · `CopyButton` · `CopyField` · `CopyableText` · `Countdown` · `CoverageMatrix` · `CreateButton` · `CreateInferencer` · `CreatePage` · `CurrencyField` · `CursorListFooter` · `DARK_QUERY` · `DEFAULT_BATCH_PASTE_SEPARATORS` · `DEFAULT_COLUMN_MAX_WIDTH` · `DEFAULT_COLUMN_MIN_WIDTH` · `DEFAULT_CUSTOM_BRAND_COLOR` · `DEFAULT_ISO_DATE_ADAPTER` · `DEFAULT_NEUTRAL_TINT` · `DEFAULT_OVERLAY_ZINDEX_BASE` · `DashboardMetricGrid` · `DashboardPage` · `DashboardView` · `DataPanel` · `DataState` · `DataTable` · `DataTableShell` · `DateField` · `DatePicker` · `DateRangeField` · `DateRangeInput` · `DateRangePicker` · `DateTimeInput` · `DateTimePicker` · `DateTimeRangePicker` · `DeleteButton` · `DescriptionList` · `Descriptions` · `DetailDrawer` · `DevTools` · `DevframePanel` · `DiffViewer` · `DigitRangeField` · `DigitRangeInput` · `DirectoryTree` · `Divider` · `DoubleCheckModal` · `DragSortTable` · `DraggableGrid` · `DraggableHeader` · `DraggableRowTable` · `Drawer` · `DrawerForm` · `DropdownButton` · `DynamicFormList` · `EditButton` · `EditInferencer` · `EditPage` · `EditableProTable` · `EditableTable` · `EditableTabs` · `EllipsisText` · `EmailField` · `Empty` · `EmptyState` · `ErrorBoundary` · `ErrorComponent` · `ErrorPage` · `ErrorSummary` · `EvidenceCard` · `ExceptionTemplate` · `ExportButton` · `FONT_FAMILY_MAP` · `FeedbackNotice` · `FieldRenderer` · `FileBrowser` · `FileField` · `FileList` · `FileUpload` · `FilterBuilder` · `FilterDropdown` · `FilterTagBar` · `FilterToolbar` · `Flex` · `FloatButton` · `FloatButtonBackTop` · `FloatButtonGroup` · `FooterToolbar` · `ForgotPasswordPage` · `Form` · `FormDependency` · `FormDirtyDiffModal` · `FormEditableTableField` · `FormItem` · `FormList` · `FormProvider` · `FullScreenButton` · `FullscreenButton` · `GetStartedPage` · `GlobalNoticeDrawer` · `GlobalShortcuts` · `Grid` · `GridCell` · `GridItem` · `GroupFormTemplate` · `GroupedTable` · `Header` · `HighlightText` · `INTENT_PRELOAD_BUDGET` · `Icon` · `Image` · `ImageCropModal` · `ImageCropper` · `ImageField` · `ImagePreview` · `ImagePreviewGroup` · `ImportButton` · `ImportDropzone` · `ImportMembersPage` · `ImportWizard` · `InferencerPanel` · `InfiniteList` · `InlineEdit` · `Input` · `InputGroup` · `InputNumber` · `InputPair` · `InputPassword` · `InputSearch` · `InputTag` · `InputTextArea` · `IntegrationCard` · `IntegrationsSettings` · `ItemList` · `JsonField` · `JsonSchemaForm` · `JsonViewer` · `KeyboardShortcuts` · `KeyboardShortcutsModal` · `KpiCard` · `Label` · `Layout` · `LayoutContent` · `LayoutFooter` · `LayoutHeader` · `LayoutKeepAliveViewport` · `LayoutPrimitive` · `LayoutSider` · `LayoutTabBar` · `LightFilter` · `Link` · `List` · `ListButton` · `ListFooter` · `ListInferencer` · `ListItem` · `ListItemMeta` · `ListPage` · `ListPagination` · `LiveIndicator` · `LockScreen` · `LoginForm` · `LoginFormPage` · `LoginPage` · `LoginTemplate` · `MINI_DENSITY_METRICS` · `MOBILE_QUERY` · `MarkdownField` · `Marquee` · `Masonry` · `MasterDetailView` · `MediaLibraryModal` · `MediaPlayer` · `MediaThumbnail` · `MemberList` · `MembersStarterPage` · `Mention` · `Mentions` · `MentionsInput` · `Menu` · `MenuItem` · `MenuItemGroup` · `MenuManagementTemplate` · `Message` · `MetricBlock` · `MetricGrid` · `MetricStrip` · `Modal` · `ModalContextHolder` · `ModalForm` · `ModalStepsForm` · `MoneyInput` · `MonitorTemplate` · `MonthPicker` · `MultiDimensionAnalysisTemplate` · `MultiSelectField` · `MultiTabKeepAlive` · `NUMERIC_INPUT_LOCALES` · `NativeCustomizableSelect` · `NavigateToResource` · `NetworkTable` · `NetworkUserCard` · `Notification` · `NotificationCenter` · `NotificationDrawer` · `NotificationDrawerItem` · `NotificationHost` · `NotificationsSettings` · `NumberField` · `NumberInput` · `NumericInput` · `OKLCH_QUICK_SEEDS` · `OVERLAY_ZINDEX_CONTEXT_KEY` · `OfflineBanner` · `OfflineSyncBanner` · `OtpInput` · `Overflow` · `OverflowList` · `PHONE_DIAL_CODES` · `PRESET_TAG_COLOR_CLASSES` · `PageContainer` · `PageHeader` · `PagePattern` · `PageSection` · `PageSkeleton` · `PageToolbar` · `Paragraph` · `PasswordInput` · `PercentField` · `PercentInput` · `PermissionMatrix` · `PhoneField` · `PhoneInput` · `PivotExportButton` · `Popconfirm` · `PresenceAvatarGroup` · `PresenceAvatars` · `ProCard` · `ProCardDivider` · `ProCardGroup` · `ProCardTabPane` · `ProDescriptionDictValue` · `ProDescriptions` · `ProDescriptionsItem` · `ProField` · `ProForm` · `ProFormCaptcha` · `ProFormCascader` · `ProFormCheckbox` · `ProFormColorPicker` · `ProFormDatePicker` · `ProFormDateRangePicker` · `ProFormDateTimePicker` · `ProFormDateTimeRangePicker` · `ProFormDependency` · `ProFormDigit` · `ProFormDigitRange` · `ProFormFieldOption` · `ProFormFieldSet` · `ProFormFieldShell` · `ProFormGroup` · `ProFormList` · `ProFormMoney` · `ProFormPassword` · `ProFormRadio` · `ProFormRate` · `ProFormSegmented` · `ProFormSelect` · `ProFormSlider` · `ProFormSwitch` · `ProFormText` · `ProFormTextArea` · `ProFormTimePicker` · `ProFormTimeRangePicker` · `ProFormTreeSelect` · `ProFormUploadButton` · `ProFormUploadDragger` · `ProList` · `ProListCardGridConfig` · `ProSkeleton` · `ProTable` · `ProfileCard` · `ProfilePage` · `ProfileTemplate` · `ProfileVariantSections` · `Progress` · `ProjectCard` · `ProjectsGrid` · `PublicProfilePage` · `QRCode` · `QuarterPicker` · `QueryBuilder` · `QueryFilter` · `REDUCED_MOTION_QUERY` · `Radio` · `RadioGroup` · `RadioItem` · `RangePicker` · `RangeSlider` · `Rate` · `RatingField` · `RecordDetailDrawer` · `RefreshButton` · `RegisterPage` · `RegisterResultPage` · `RelationField` · `RelationPicker` · `ResizableGrid` · `ResizeBox` · `ResourceAccessGuard` · `ResourceInferencer` · `ResourceOperationsPage` · `ResourceOverview` · `ResponsiveOverflowTagsPopover` · `Result` · `ResultPage` · `ResultTemplate` · `RetryTaskButton` · `Ribbon` · `RichSelect` · `RichTextField` · `RolesSettings` · `RouteAccessGuard` · `Row` · `RowActions` · `SEMANTIC_ANATOMY_SLOT_CATALOG` · `SEMANTIC_ANATOMY_SLOT_SCHEMA` · `SUPPORTED_COMPONENT_LOCALES` · `SafeDeleteConfirm` · `SaveButton` · `SavedViewsMenu` · `SchemaQuickFields` · `ScreenLock` · `ScrollArea` · `ScrollableTable` · `Scrollbar` · `SearchListTemplate` · `SearchTableTemplate` · `SearchTableToolbar` · `SectionHeader` · `SecurityEventTable` · `SecurityLogPage` · `SecuritySettings` · `Segmented` · `SegmentedControl` · `SegmentedOption` · `Select` · `SelectField` · `Separator` · `SettingsEnterprisePage` · `SettingsFieldRow` · `SettingsGroup` · `SettingsPage` · `SettingsPlainPage` · `SettingsSidebarPage` · `ShowButton` · `ShowInferencer` · `ShowPage` · `Sidebar` · `Skeleton` · `SkeletonAvatar` · `SkeletonAvatarPart` · `SkeletonButton` · `SkeletonButtonPart` · `SkeletonForm` · `SkeletonFormPart` · `SkeletonImage` · `SkeletonInput` · `SkeletonInputPart` · `SkeletonNode` · `SkeletonTable` · `SkeletonTablePart` · `Slider` · `SliderCaptcha` · `Space` · `SpaceCompact` · `Spin` · `Split` · `SplitGroup` · `SplitNavigationRail` · `SplitPaneLayout` · `Splitter` · `SplitterPanel` · `Statistic` · `StatisticCard` · `StatisticCardGroup` · `StatisticTimer` · `StatsCard` · `StatusBadge` · `StatusIllustration` · `StatusPill` · `StatusTabs` · `StepForm` · `StepFormTemplate` · `StepWizard` · `Steps` · `StepsForm` · `StepsFormIndicators` · `StepsFormStepForm` · `SubMenu` · `SvadminLogo` · `Switch` · `SystemErrorState` · `TABLET_QUERY` · `TOUCH_QUERY` · `TabBar` · `TableDualSummaryFooter` · `TableSavedViewsBar` · `TableSummary` · `TableToolbar` · `TableTransfer` · `Tag` · `TagField` · `TagSelect` · `TagsInput` · `TaskDetails` · `TaskList` · `TaskProgressBar` · `TaskQueueDrawer` · `TaskStatusBadge` · `TeamCard` · `TeamCrewTablePage` · `TeamMembersPage` · `TeamsShowcase` · `TemplatePageShell` · `TenantSwitcher` · `Text` · `TextDiffViewer` · `TextField` · `Textarea` · `ThemeDesignLabPanel` · `ThemeProvider` · `ThemeSettingsDrawer` · `ThemeStudio` · `ThemedTitle` · `TimePicker` · `TimePickerPanel` · `TimeRangePicker` · `Timeline` · `TimelineItemNode` · `Title` · `Toast` · `TooltipButton` · `TooltipSingletonGroup` · `TopProgressBar` · `Tour` · `TourGuide` · `Transfer` · `Tree` · `TreeSelect` · `TreeTable` · `TreeTransfer` · `Trend` · `TrendIndicator` · `Trigger` · `TwoFactorAuthPage` · `TwoFactorStepper` · `Typography` · `TypographyEllipsis` · `TypographyParagraph` · `TypographyText` · `UndoableNotification` · `UnsavedChangesGuard` · `UnsavedChangesModal` · `UnsavedChangesPrompt` · `UpdatePasswordPage` · `Upload` · `UploadField` · `UrlField` · `UserCardsNFTPage` · `UserInfoTemplate` · `UserProfilePage` · `UserSettingsTemplate` · `VerificationCode` · `VersionDiffViewer` · `VideoPlayer` · `ViewModeToggle` · `VirtualList` · `VirtualTable` · `VirtualTreeSelect` · `WaterMark` · `Watermark` · `WatermarkContainer` · `WeekPicker` · `WorkflowStepper` · `WorkplaceTemplate` · `WorkspaceActionBar` · `WorkspaceInspector` · `WorkspaceLayout` · `WorkspaceSplitPane` · `WorkspaceStageStepper` · `WorkspaceTabBar` · `YearPicker` · `ZERO_FOUC_DEFAULT_STORAGE_KEY`
+`AboutSettings` · `Access` · `AccountCenterTemplate` · `ActivityFeed` · `ActivityTimeline` · `AdminApp` · `AdminLockController` · `AdvancedDetailTemplate` · `AdvancedFormTemplate` · `AdvancedProfileTemplate` · `AdvancedQueryBuilder` · `Affix` · `AlertBanner` · `AmoroLakehouseSelfOptimizingQuotaPolicyInput` · `AnalysisTemplate` · `Anchor` · `AnchorLink` · `AnimatedCounter` · `AnomalyBadge` · `AntiTamperWatermark` · `ApiKeyList` · `ApiSettings` · `App` · `AppFooter` · `AppLayout` · `AppListSwitcher` · `AppShellPage` · `AppearanceSettings` · `ArgoRolloutsCanaryAnalysisGatePolicyInput` · `AsyncApiChannelSpecInput` · `AuditLogDrawer` · `AuditLogViewer` · `AuditSection` · `AuditTimeline` · `AuthPageShell` · `Authenticated` · `AutoComplete` · `AutoForm` · `AutoSaveIndicator` · `AutoTable` · `Avatar` · `AvatarField` · `AvatarGroup` · `BETA_SCHEMA_LAYOUT_TYPES` · `BYTE_SIZE_MULTIPLIERS_IEC` · `BYTE_SIZE_MULTIPLIERS_SI` · `BackTop` · `Badge` · `BadgeRibbon` · `Barcode` · `BasicDetailTemplate` · `BasicFormTemplate` · `BasicListTemplate` · `BasicProfileTemplate` · `BatchActionBar` · `BatchEditModal` · `BatchEditorModal` · `BetaSchemaForm` · `BooleanField` · `Breadcrumbs` · `Button` · `ButtonGroup` · `ByteSizeInput` · `COLUMN_LAYOUT_STORAGE_PREFIX` · `COMPONENT_TOKEN_REGISTRY` · `Calendar` · `Can` · `CanAccess` · `CancelTaskButton` · `CardGrid` · `CardListTemplate` · `CardMeta` · `Carousel` · `Cascader` · `CascaderPanel` · `CassandraSaiUcsCompactionTombstonePolicyInput` · `CatalogCombobox` · `CatchAllNavigate` · `CelPolicyExpressionInput` · `CertManagerClusterIssuerPolicyInput` · `ChartContainer` · `CheckCard` · `CheckCardGroup` · `CheckTagGroup` · `CheckableTag` · `Checkbox` · `CheckboxGroup` · `CidrInput` · `CiliumGatewayMtlsExtAuthzPolicyInput` · `CiliumTetragonEbpfEnforcementPolicyInput` · `CiliumWireguardStrictModeDnsProxyPolicyInput` · `ClickHouseMergeTreeOrderInput` · `ClickhouseMergetreeTieredTtlZeroCopyPolicyInput` · `CloneButton` · `CloudEventsEnvelopeInput` · `CnpgClusterWalQuorumPolicyInput` · `CockroachdbMultiRegionSurvivalGoalPolicyInput` · `CodeField` · `Col` · `Collapse` · `CollapseItemPanel` · `ColorPicker` · `ColumnFilterBuilder` · `ColumnHeaderFilter` · `ColumnSettings` · `ColumnVisibilityDrawer` · `ComboboxField` · `Command` · `CommandPalette` · `Comment` · `CommentThread` · `Compact` · `CompanyProfilePage` · `ConcurrentConflictModal` · `ConfigErrorScreen` · `ConfigProvider` · `ConfigurationPage` · `ConfirmDialog` · `ConfirmDialogHost` · `ContentPageHeader` · `ContentPageShell` · `ContextMenu` · `CopyButton` · `CopyField` · `CopyableText` · `CorsOriginPolicyInput` · `Countdown` · `CoverageMatrix` · `CreateButton` · `CreateInferencer` · `CreatePage` · `CronInput` · `CrossplaneCompositionFunctionRevisionDriftPolicyInput` · `CspDirectivePolicyInput` · `CurrencyCodeInput` · `CurrencyField` · `CursorListFooter` · `DARK_QUERY` · `DEFAULT_ADMIN_LAYOUT_PRESET` · `DEFAULT_AMORO_LAKEHOUSE_SELF_OPTIMIZING_QUOTA_PRESETS` · `DEFAULT_ARGO_ROLLOUTS_CANARY_ANALYSIS_GATE_PRESETS` · `DEFAULT_ASYNCAPI_CHANNEL_SPEC_PRESETS` · `DEFAULT_BATCH_PASTE_SEPARATORS` · `DEFAULT_BCP47_LOCALE_PRESETS` · `DEFAULT_BYTE_SIZE_PRESETS` · `DEFAULT_CASSANDRA_SAI_UCS_COMPACTION_TOMBSTONE_PRESETS` · `DEFAULT_CEL_POLICY_EXPRESSION_PRESETS` · `DEFAULT_CERT_MANAGER_CLUSTER_ISSUER_PRESETS` · `DEFAULT_CIDR_PRESETS` · `DEFAULT_CILIUM_GATEWAY_MTLS_EXT_AUTHZ_PRESETS` · `DEFAULT_CILIUM_TETRAGON_EBPF_ENFORCEMENT_PRESETS` · `DEFAULT_CILIUM_WIREGUARD_STRICT_MODE_DNS_PROXY_PRESETS` · `DEFAULT_CLICKHOUSE_MERGETREE_ORDER_PRESETS` · `DEFAULT_CLICKHOUSE_MERGETREE_TIERED_TTL_ZERO_COPY_PRESETS` · `DEFAULT_CLOUDEVENTS_ENVELOPE_PRESETS` · `DEFAULT_CNPG_CLUSTER_WAL_QUORUM_PRESETS` · `DEFAULT_COCKROACHDB_MULTI_REGION_SURVIVAL_GOAL_PRESETS` · `DEFAULT_COLUMN_MAX_WIDTH` · `DEFAULT_COLUMN_MIN_WIDTH` · `DEFAULT_CORS_ORIGIN_POLICY_PRESETS` · `DEFAULT_CRON_PRESETS` · `DEFAULT_CROSSPLANE_COMPOSITION_FUNCTION_REVISION_DRIFT_PRESETS` · `DEFAULT_CSP_DIRECTIVE_POLICY_PRESETS` · `DEFAULT_CUSTOM_BRAND_COLOR` · `DEFAULT_DAPR_ACTOR_PLACEMENT_WORKFLOW_RESILIENCY_PRESETS` · `DEFAULT_DEBEZIUM_CDC_OUTBOX_SLOT_PRESETS` · `DEFAULT_DID_IDENTIFIER_PRESETS` · `DEFAULT_DORIS_COMPUTE_STORAGE_VAULT_FILE_CACHE_PRESETS` · `DEFAULT_DRAGONFLY_P2P_OCI_MODEL_PREHEAT_PRESETS` · `DEFAULT_DRUID_MSQ_DART_SEGMENT_CACHE_HANDOFF_PRESETS` · `DEFAULT_DURATION_PRESETS` · `DEFAULT_ENDPOINT_PRESETS` · `DEFAULT_ENVOY_AI_GATEWAY_RATELIMIT_PRESETS` · `DEFAULT_ENVOY_CIRCUIT_BREAKER_PRESETS` · `DEFAULT_ENVOY_GATEWAY_BACKEND_TRAFFIC_SECURITY_PRESETS` · `DEFAULT_ENV_VAR_NAME_PRESETS` · `DEFAULT_EXTERNAL_SECRETS_CLUSTER_STORE_PRESETS` · `DEFAULT_FLINK_CHECKPOINT_STATE_PRESETS` · `DEFAULT_FLUENT_BIT_BUFFER_BACKPRESSURE_PRESETS` · `DEFAULT_FLUID_DATASET_TIERED_CACHE_FUSE_RECOVERY_PRESETS` · `DEFAULT_FLUSS_LAKEHOUSE_TIERED_LOG_KV_ISR_PRESETS` · `DEFAULT_FLUX_OCI_VERIFY_DRIFT_REMEDIATION_PRESETS` · `DEFAULT_FOUNDATIONDB_STORAGE_QUEUE_TLOG_QUORUM_PRESETS` · `DEFAULT_GATEWAY_API_HTTPROUTE_PRESETS` · `DEFAULT_GATEWAY_API_INFERENCE_POOL_EPP_KV_PRESETS` · `DEFAULT_GRAPHQL_SELECTION_SET_PRESETS` · `DEFAULT_GRAVITINO_METALAKE_FILESET_CREDENTIAL_VENDING_PRESETS` · `DEFAULT_HARBOR_OCI_ARTIFACT_IMMUTABILITY_PRESETS` · `DEFAULT_HASH_DIGEST_PRESETS` · `DEFAULT_HOSTNAME_PRESETS` · `DEFAULT_HTTP_HEADER_PRESETS` · `DEFAULT_IANA_TIMEZONE_PRESETS` · `DEFAULT_IBAN_ACCOUNT_PRESETS` · `DEFAULT_ICEBERG_SNAPSHOT_COMPACTION_PRESETS` · `DEFAULT_ISO4217_CURRENCY_PRESETS` · `DEFAULT_ISO_DATE_ADAPTER` · `DEFAULT_ISTIO_AMBIENT_WAYPOINT_AUTHZ_PRESETS` · `DEFAULT_JSON_PATCH_OPERATION_PRESETS` · `DEFAULT_JSON_PATH_PRESETS` · `DEFAULT_JWT_SAMPLE_PRESETS` · `DEFAULT_K8S_DRA_DEVICE_CLASS_GPU_PARTITION_PRESETS` · `DEFAULT_K8S_LABEL_SELECTOR_PRESETS` · `DEFAULT_K8S_RESOURCE_QUANTITY_PRESETS` · `DEFAULT_KAFKA_TOPIC_PARTITION_URI_PRESETS` · `DEFAULT_KAFKA_TOPIC_RETENTION_ACL_PRESETS` · `DEFAULT_KARMADA_MULTI_CLUSTER_PROPAGATION_FAILOVER_PRESETS` · `DEFAULT_KARPENTER_NODEPOOL_CONSOLIDATION_PRESETS` · `DEFAULT_KUBERAY_SERVE_AUTOSCALING_GCS_FT_PRESETS` · `DEFAULT_KUBERNETES_NETPOL_EGRESS_PRESETS` · `DEFAULT_KUBERNETES_PDB_PRESETS` · `DEFAULT_KUBEVIRT_LIVE_MIGRATION_NUMA_HUGEPAGES_PRESETS` · `DEFAULT_KUEUE_CLUSTER_QUEUE_GPU_COHORT_PREEMPTION_PRESETS` · `DEFAULT_KUEUE_MULTIKUEUE_TOPOLOGY_AWARE_ADMISSION_PRESETS` · `DEFAULT_KVROCKS_ROCKSDB_SLOT_MIGRATION_COMPACTION_PRESETS` · `DEFAULT_KYVERNO_ADMISSION_POLICY_PRESETS` · `DEFAULT_KYVERNO_CLUSTER_POLICY_PRESETS` · `DEFAULT_LANCEDB_FRAGMENT_COMPACTION_VERSION_RETENTION_PRESETS` · `DEFAULT_LITELLM_PROXY_FALLBACK_SPEND_BUDGET_PRESETS` · `DEFAULT_LOG_FILTER_PRESETS` · `DEFAULT_LOKI_LOG_STREAM_CARDINALITY_PRESETS` · `DEFAULT_LONGHORN_VOLUME_REPLICA_LOCALITY_PRESETS` · `DEFAULT_MAC_ADDRESS_PRESETS` · `DEFAULT_MILVUS_KNOWHERE_DISKANN_SEGMENT_COMPACTION_PRESETS` · `DEFAULT_MIME_TYPE_PRESETS` · `DEFAULT_NATS_JETSTREAM_RAFT_MIRROR_ACK_PRESETS` · `DEFAULT_NEUTRAL_TINT` · `DEFAULT_NGINX_UPSTREAM_KEEPALIVE_PRESETS` · `DEFAULT_NVIDIA_DYNAMO_DISAGGREGATED_KV_ROUTER_PRESETS` · `DEFAULT_OAUTH2_PKCE_CLIENT_GRANT_PRESETS` · `DEFAULT_OCI_IMAGE_PRESETS` · `DEFAULT_OPENAPI_WEBHOOK_CALLBACK_PRESETS` · `DEFAULT_OPENBAO_TRANSIT_LEASE_SEAL_PRESETS` · `DEFAULT_OPENCOST_FOCUS_IDLE_ALLOCATION_RESOLUTION_PRESETS` · `DEFAULT_OPENFEATURE_TARGETING_RULE_PRESETS` · `DEFAULT_OPENFGA_TUPLE_AUTHORIZATION_MODEL_PRESETS` · `DEFAULT_OPENSEARCH_ON_DISK_VECTOR_REMOTE_STORE_PRESETS` · `DEFAULT_OTEL_EBPF_OBI_CAPABILITY_PROPAGATION_PRESETS` · `DEFAULT_OTEL_TAIL_SAMPLING_PRESETS` · `DEFAULT_OTEL_TRACEPARENT_PRESETS` · `DEFAULT_OVERLAY_ZINDEX_BASE` · `DEFAULT_PAIMON_DELETION_VECTOR_LOOKUP_CHANGELOG_PRESETS` · `DEFAULT_PEM_CERTIFICATE_CHAIN_PRESETS` · `DEFAULT_PGBOUNCER_POOL_CONFIG_PRESETS` · `DEFAULT_PG_CONNECTION_URI_PRESETS` · `DEFAULT_POLARIS_ICEBERG_REST_VENDED_CREDENTIAL_PRESETS` · `DEFAULT_PORT_RANGE_PRESETS` · `DEFAULT_POSTGRES_LOGICAL_SLOT_PRESETS` · `DEFAULT_PROMETHEUS_CARDINALITY_PRESETS` · `DEFAULT_PROMQL_ALERT_EXPR_PRESETS` · `DEFAULT_PULSAR_TOPIC_BOOKKEEPER_QUORUM_PRESETS` · `DEFAULT_PYROSCOPE_EBPF_CONTINUOUS_PROFILING_PRESETS` · `DEFAULT_QDRANT_HNSW_QUANTIZATION_PAYLOAD_INDEX_PRESETS` · `DEFAULT_RABBITMQ_QUORUM_QUEUE_DELIVERY_PRESETS` · `DEFAULT_REDIS_RESP_URI_PRESETS` · `DEFAULT_REDPANDA_TIERED_STORAGE_RACK_AWARENESS_PRESETS` · `DEFAULT_REGEX_PATTERN_PRESETS` · `DEFAULT_RESERVED_SLUGS` · `DEFAULT_ROOK_CEPH_POOL_CRUSH_SCRUB_PRESETS` · `DEFAULT_S3_OBJECT_LOCK_LIFECYCLE_PRESETS` · `DEFAULT_S3_OBJECT_URI_PRESETS` · `DEFAULT_SCYLLADB_SHARD_COMPACTION_TOMBSTONE_PRESETS` · `DEFAULT_SEATUNNEL_ZETA_CHECKPOINT_CDC_BACKPRESSURE_PRESETS` · `DEFAULT_SGLANG_RADIX_ATTENTION_CACHE_SCHEDULE_PRESETS` · `DEFAULT_SIGSTORE_COSIGN_POLICY_PRESETS` · `DEFAULT_SPICEDB_ZANZIBAR_CAVEAT_QUANTIZATION_PRESETS` · `DEFAULT_SPIFFE_ID_PRESETS` · `DEFAULT_SPIFFE_TRUST_DOMAIN_PRESETS` · `DEFAULT_SSH_PUBLIC_KEY_PRESETS` · `DEFAULT_STRIMZI_KAFKA_KRAFT_NODEPOOL_QUORUM_PRESETS` · `DEFAULT_SYSTEMD_TIMER_CALENDAR_PRESETS` · `DEFAULT_SYSTEMD_UNIT_HARDENING_PRESETS` · `DEFAULT_TAILSCALE_ACL_SSH_SESSION_RECORDING_PRESETS` · `DEFAULT_TEMPORAL_WORKFLOW_SHARD_HISTORY_PRESETS` · `DEFAULT_TENSORRT_LLM_INFLIGHT_BATCH_KV_CACHE_PRESETS` · `DEFAULT_THANOS_COMPACTOR_DOWNSAMPLING_RETENTION_PRESETS` · `DEFAULT_TIKV_RAFTSTORE_REGION_SPLIT_PRESETS` · `DEFAULT_TRINO_RESOURCE_GROUP_QUERY_PRESETS` · `DEFAULT_UI_PREFERENCES` · `DEFAULT_URN_RESOURCE_PRESETS` · `DEFAULT_VALKEY_MEMORY_EVICTION_LUA_ACL_PRESETS` · `DEFAULT_VALKEY_SLOT_MIGRATION_PRESETS` · `DEFAULT_VELERO_CLUSTER_BACKUP_SCHEDULE_PRESETS` · `DEFAULT_VESPA_HYBRID_HNSW_PROTON_FEED_BLOCK_PRESETS` · `DEFAULT_VICTORIAMETRICS_CLUSTER_RETENTION_DOWNSAMPLING_PRESETS` · `DEFAULT_VLLM_PAGED_ATTENTION_KV_CACHE_PRESETS` · `DEFAULT_VOLCANO_PODGROUP_HYPERNODE_TOPOLOGY_PRESETS` · `DEFAULT_WEBAUTHN_PASSKEY_RP_PRESETS` · `DEFAULT_WIREGUARD_PEER_ENDPOINT_PRESETS` · `DURATION_UNIT_MULTIPLIERS` · `DaprActorPlacementWorkflowResiliencyPolicyInput` · `DashboardMetricGrid` · `DashboardPage` · `DashboardView` · `DataPanel` · `DataState` · `DataTable` · `DataTableShell` · `DateField` · `DatePicker` · `DateRangeField` · `DateRangeInput` · `DateRangePicker` · `DateTimeInput` · `DateTimePicker` · `DateTimeRangePicker` · `DebeziumCdcOutboxSlotPolicyInput` · `DeleteButton` · `DescriptionList` · `Descriptions` · `DescriptionsItem` · `DetailDrawer` · `DevTools` · `DevframePanel` · `DidIdentifierInput` · `DiffViewer` · `DigitRangeField` · `DigitRangeInput` · `DirectoryTree` · `Divider` · `DocumentVerifyWorkbench` · `DorisComputeStorageVaultFileCachePolicyInput` · `DoubleCheckModal` · `DragSortTable` · `DraggableGrid` · `DraggableHeader` · `DraggableRowTable` · `DragonflyP2pOciModelPreheatPolicyInput` · `Drawer` · `DrawerForm` · `DropdownButton` · `DruidMsqDartSegmentCacheHandoffPolicyInput` · `DurationInput` · `DynamicFormList` · `EditButton` · `EditInferencer` · `EditPage` · `EditableProTable` · `EditableTable` · `EditableTabs` · `EllipsisText` · `EmailField` · `Empty` · `EmptyState` · `EndpointInput` · `EnvVarNameInput` · `EnvoyAiGatewayTokenRateLimitInput` · `EnvoyCircuitBreakerOutlierInput` · `EnvoyGatewayBackendTrafficSecurityPolicyInput` · `ErrorBoundary` · `ErrorComponent` · `ErrorPage` · `ErrorSummary` · `EvidenceCard` · `ExceptionTemplate` · `ExportButton` · `ExternalSecretsClusterStorePolicyInput` · `FONT_FAMILY_MAP` · `FeedbackNotice` · `FieldRenderer` · `FileBrowser` · `FileField` · `FileList` · `FileUpload` · `FilterBuilder` · `FilterDropdown` · `FilterTagBar` · `FilterToolbar` · `Flex` · `FlinkCheckpointStatePolicyInput` · `FloatButton` · `FloatButtonBackTop` · `FloatButtonGroup` · `FluentBitBufferBackpressurePolicyInput` · `FluidDatasetTieredCacheFuseRecoveryPolicyInput` · `FlussLakehouseTieredLogKvIsrPolicyInput` · `FluxOciVerifyDriftRemediationPolicyInput` · `FooterToolbar` · `ForgotPasswordPage` · `Form` · `FormDependency` · `FormDirtyDiffModal` · `FormEditableTableField` · `FormItem` · `FormList` · `FormProvider` · `FoundationdbStorageQueueTlogQuorumPolicyInput` · `FullScreenButton` · `FullscreenButton` · `GatewayApiHttpRouteInput` · `GatewayApiInferencePoolEppKvPolicyInput` · `GetStartedPage` · `GlobalNoticeDrawer` · `GlobalShortcuts` · `GraphqlSelectionSetInput` · `GravitinoMetalakeFilesetCredentialVendingPolicyInput` · `Grid` · `GridCell` · `GridItem` · `GroupFormTemplate` · `GroupedTable` · `HarborOciArtifactImmutabilityPolicyInput` · `HashDigestInput` · `Header` · `HighlightText` · `HostnameInput` · `HttpHeaderInput` · `INTENT_PRELOAD_BUDGET` · `IbanAccountInput` · `IcebergSnapshotCompactionPolicyInput` · `Icon` · `Image` · `ImageAnnotator` · `ImageCropModal` · `ImageCropper` · `ImageField` · `ImagePreview` · `ImagePreviewGroup` · `ImportButton` · `ImportDropzone` · `ImportMembersPage` · `ImportWizard` · `InferencerPanel` · `InfiniteList` · `InlineEdit` · `Input` · `InputGroup` · `InputNumber` · `InputPair` · `InputPassword` · `InputSearch` · `InputTag` · `InputTextArea` · `IntegrationCard` · `IntegrationsSettings` · `IstioAmbientWaypointAuthzPolicyInput` · `ItemList` · `JsonField` · `JsonPatchOperationInput` · `JsonPathInput` · `JsonSchemaForm` · `JsonViewer` · `JwtClaimsInspectorInput` · `K8sDraDeviceClassGpuPartitionPolicyInput` · `K8sLabelSelectorInput` · `K8sResourceQuantityInput` · `KafkaTopicPartitionUriInput` · `KafkaTopicRetentionAclPolicyInput` · `KarmadaMultiClusterPropagationFailoverPolicyInput` · `KarpenterNodepoolConsolidationPolicyInput` · `KeyValueInput` · `KeyboardShortcuts` · `KeyboardShortcutsModal` · `KpiCard` · `KuberayServeAutoscalingGcsFtPolicyInput` · `KubernetesNetworkPolicyEgressInput` · `KubernetesPodDisruptionBudgetInput` · `KubevirtLiveMigrationNumaHugepagesPolicyInput` · `KueueClusterQueueGpuCohortPreemptionPolicyInput` · `KueueMultiKueueTopologyAwareAdmissionPolicyInput` · `KvrocksRocksdbSlotMigrationCompactionPolicyInput` · `KyvernoClusterAdmissionPolicyInput` · `KyvernoClusterPolicyInput` · `Label` · `LancedbFragmentCompactionVersionRetentionPolicyInput` · `Layout` · `LayoutContent` · `LayoutFooter` · `LayoutHeader` · `LayoutKeepAliveViewport` · `LayoutPrimitive` · `LayoutSider` · `LayoutTabBar` · `LightFilter` · `Link` · `List` · `ListButton` · `ListFooter` · `ListInferencer` · `ListItem` · `ListItemMeta` · `ListPage` · `ListPagination` · `LitellmProxyFallbackSpendBudgetPolicyInput` · `LiveIndicator` · `LocaleCodeInput` · `LockScreen` · `LogFilterQueryInput` · `LoginForm` · `LoginFormPage` · `LoginPage` · `LoginTemplate` · `LokiLogStreamCardinalityPolicyInput` · `LonghornVolumeReplicaLocalityPolicyInput` · `MINI_DENSITY_METRICS` · `MOBILE_QUERY` · `MacAddressInput` · `MarkdownField` · `Marquee` · `Masonry` · `MasterDetailView` · `MediaLibraryModal` · `MediaPlayer` · `MediaThumbnail` · `MemberList` · `MembersStarterPage` · `Mention` · `Mentions` · `MentionsInput` · `Menu` · `MenuItem` · `MenuItemGroup` · `MenuManagementTemplate` · `Message` · `MetricBlock` · `MetricGrid` · `MetricStrip` · `MilvusKnowhereDiskannSegmentCompactionPolicyInput` · `MimeTypeInput` · `Modal` · `ModalContextHolder` · `ModalForm` · `ModalStepsForm` · `MoneyInput` · `MonitorTemplate` · `MonthPicker` · `MultiDimensionAnalysisTemplate` · `MultiSelectField` · `MultiTabKeepAlive` · `NUMERIC_INPUT_LOCALES` · `NativeCustomizableSelect` · `NatsJetstreamRaftMirrorAckPolicyInput` · `NavigateToResource` · `NetworkTable` · `NetworkUserCard` · `NginxUpstreamKeepaliveInput` · `Notification` · `NotificationCenter` · `NotificationDrawer` · `NotificationDrawerItem` · `NotificationHost` · `NotificationsSettings` · `NumberField` · `NumberInput` · `NumericInput` · `NvidiaDynamoDisaggregatedKvRouterPolicyInput` · `OAuth2PkceClientGrantInput` · `OKLCH_QUICK_SEEDS` · `OVERLAY_ZINDEX_CONTEXT_KEY` · `OciImageRefInput` · `OfflineBanner` · `OfflineSyncBanner` · `OpenApiWebhookCallbackInput` · `OpenFeatureTargetingRuleInput` · `OpenbaoTransitLeaseSealPolicyInput` · `OpencostFocusIdleAllocationResolutionPolicyInput` · `OpenfgaTupleAuthorizationModelPolicyInput` · `OpensearchOnDiskVectorRemoteStorePolicyInput` · `OtelCollectorTailSamplingRuleInput` · `OtelEbpfObiCapabilityPropagationPolicyInput` · `OtelTraceparentInput` · `OtpInput` · `Overflow` · `OverflowList` · `PHONE_DIAL_CODES` · `PRESET_TAG_COLOR_CLASSES` · `PROMPT_DIALOG_STORAGE_PREFIX` · `PageContainer` · `PageHeader` · `PagePattern` · `PageSection` · `PageSkeleton` · `PageToolbar` · `PaimonDeletionVectorLookupChangelogPolicyInput` · `Paragraph` · `PasswordInput` · `PemCertificateChainInput` · `PercentField` · `PercentInput` · `PermissionMatrix` · `PgBouncerPoolConfigInput` · `PgConnectionUriInput` · `PhoneField` · `PhoneInput` · `PivotExportButton` · `PolarisIcebergRestVendedCredentialPolicyInput` · `Popconfirm` · `PortRangeInput` · `PostgresLogicalReplicationSlotInput` · `PresenceAvatarGroup` · `PresenceAvatars` · `ProCard` · `ProCardDivider` · `ProCardGroup` · `ProCardTabPane` · `ProDescriptionDictValue` · `ProDescriptions` · `ProDescriptionsItem` · `ProField` · `ProForm` · `ProFormAmoroLakehouseSelfOptimizingQuotaPolicy` · `ProFormArgoRolloutsCanaryAnalysisGatePolicy` · `ProFormAsyncApiChannelSpec` · `ProFormAutoComplete` · `ProFormByteSize` · `ProFormCaptcha` · `ProFormCascader` · `ProFormCassandraSaiUcsCompactionTombstonePolicy` · `ProFormCelPolicyExpression` · `ProFormCertManagerClusterIssuerPolicy` · `ProFormCheckCardGroup` · `ProFormCheckTagGroup` · `ProFormCheckbox` · `ProFormCheckboxGroup` · `ProFormCidr` · `ProFormCiliumGatewayMtlsExtAuthzPolicy` · `ProFormCiliumTetragonEbpfEnforcementPolicy` · `ProFormCiliumWireguardStrictModeDnsProxyPolicy` · `ProFormClickHouseMergeTreeOrder` · `ProFormClickhouseMergetreeTieredTtlZeroCopyPolicy` · `ProFormCloudEventsEnvelope` · `ProFormCnpgClusterWalQuorumPolicy` · `ProFormCockroachdbMultiRegionSurvivalGoalPolicy` · `ProFormCode` · `ProFormColor` · `ProFormColorPicker` · `ProFormCorsOriginPolicy` · `ProFormCron` · `ProFormCrossplaneCompositionFunctionRevisionDriftPolicy` · `ProFormCspDirectivePolicy` · `ProFormCurrencyCode` · `ProFormDaprActorPlacementWorkflowResiliencyPolicy` · `ProFormDatePicker` · `ProFormDateRange` · `ProFormDateRangePicker` · `ProFormDateTimePicker` · `ProFormDateTimeRange` · `ProFormDateTimeRangePicker` · `ProFormDebeziumCdcOutboxSlotPolicy` · `ProFormDependency` · `ProFormDidIdentifier` · `ProFormDigit` · `ProFormDigitRange` · `ProFormDorisComputeStorageVaultFileCachePolicy` · `ProFormDragonflyP2pOciModelPreheatPolicy` · `ProFormDruidMsqDartSegmentCacheHandoffPolicy` · `ProFormDuration` · `ProFormEndpoint` · `ProFormEnvVarName` · `ProFormEnvoyAiGatewayTokenRateLimit` · `ProFormEnvoyCircuitBreakerOutlier` · `ProFormEnvoyGatewayBackendTrafficSecurityPolicy` · `ProFormExternalSecretsClusterStorePolicy` · `ProFormFieldOption` · `ProFormFieldSet` · `ProFormFieldShell` · `ProFormFlinkCheckpointStatePolicy` · `ProFormFluentBitBufferBackpressurePolicy` · `ProFormFluidDatasetTieredCacheFuseRecoveryPolicy` · `ProFormFlussLakehouseTieredLogKvIsrPolicy` · `ProFormFluxOciVerifyDriftRemediationPolicy` · `ProFormFoundationdbStorageQueueTlogQuorumPolicy` · `ProFormGatewayApiHttpRoute` · `ProFormGatewayApiInferencePoolEppKvPolicy` · `ProFormGraphqlSelectionSet` · `ProFormGravitinoMetalakeFilesetCredentialVendingPolicy` · `ProFormGroup` · `ProFormHarborOciArtifactImmutabilityPolicy` · `ProFormHashDigest` · `ProFormHostname` · `ProFormHttpHeaders` · `ProFormIbanAccount` · `ProFormIcebergSnapshotCompactionPolicy` · `ProFormInputPair` · `ProFormInputTag` · `ProFormIstioAmbientWaypointAuthzPolicy` · `ProFormItem` · `ProFormJson` · `ProFormJsonPatchOperation` · `ProFormJsonPath` · `ProFormJwtClaims` · `ProFormK8sDraDeviceClassGpuPartitionPolicy` · `ProFormK8sLabelSelector` · `ProFormK8sResourceQuantity` · `ProFormKafkaTopicPartitionUri` · `ProFormKafkaTopicRetentionAclPolicy` · `ProFormKarmadaMultiClusterPropagationFailoverPolicy` · `ProFormKarpenterNodepoolConsolidationPolicy` · `ProFormKeyValue` · `ProFormKuberayServeAutoscalingGcsFtPolicy` · `ProFormKubernetesNetworkPolicyEgress` · `ProFormKubernetesPodDisruptionBudget` · `ProFormKubevirtLiveMigrationNumaHugepagesPolicy` · `ProFormKueueClusterQueueGpuCohortPreemptionPolicy` · `ProFormKueueMultiKueueTopologyAwareAdmissionPolicy` · `ProFormKvrocksRocksdbSlotMigrationCompactionPolicy` · `ProFormKyvernoClusterAdmissionPolicy` · `ProFormKyvernoClusterPolicy` · `ProFormLancedbFragmentCompactionVersionRetentionPolicy` · `ProFormList` · `ProFormLitellmProxyFallbackSpendBudgetPolicy` · `ProFormLocaleCode` · `ProFormLogFilterQuery` · `ProFormLokiLogStreamCardinalityPolicy` · `ProFormLonghornVolumeReplicaLocalityPolicy` · `ProFormMacAddress` · `ProFormMentions` · `ProFormMilvusKnowhereDiskannSegmentCompactionPolicy` · `ProFormMimeType` · `ProFormMoney` · `ProFormMonthPicker` · `ProFormNatsJetstreamRaftMirrorAckPolicy` · `ProFormNginxUpstreamKeepalive` · `ProFormNumber` · `ProFormNvidiaDynamoDisaggregatedKvRouterPolicy` · `ProFormOAuth2PkceClientGrant` · `ProFormOciImageRef` · `ProFormOpenApiWebhookCallback` · `ProFormOpenFeatureTargetingRule` · `ProFormOpenbaoTransitLeaseSealPolicy` · `ProFormOpencostFocusIdleAllocationResolutionPolicy` · `ProFormOpenfgaTupleAuthorizationModelPolicy` · `ProFormOpensearchOnDiskVectorRemoteStorePolicy` · `ProFormOtelCollectorTailSamplingRule` · `ProFormOtelEbpfObiCapabilityPropagationPolicy` · `ProFormOtelTraceparent` · `ProFormOtp` · `ProFormPaimonDeletionVectorLookupChangelogPolicy` · `ProFormPassword` · `ProFormPemCertificateChain` · `ProFormPercent` · `ProFormPgBouncerPoolConfig` · `ProFormPgConnectionUri` · `ProFormPhone` · `ProFormPin` · `ProFormPolarisIcebergRestVendedCredentialPolicy` · `ProFormPortRange` · `ProFormPostgresLogicalReplicationSlot` · `ProFormPrometheusRemoteWriteCardinalityRule` · `ProFormPromqlAlertExpr` · `ProFormPulsarTopicBookkeeperQuorumPolicy` · `ProFormPyroscopeEbpfContinuousProfilingPolicy` · `ProFormQdrantHnswQuantizationPayloadIndexPolicy` · `ProFormQuarterPicker` · `ProFormRabbitmqQuorumQueueDeliveryPolicy` · `ProFormRadio` · `ProFormRadioGroup` · `ProFormRangeSlider` · `ProFormRate` · `ProFormRedisRespUri` · `ProFormRedpandaTieredStorageRackAwarenessPolicy` · `ProFormRegex` · `ProFormRookCephPoolCrushScrubPolicy` · `ProFormS3ObjectLockLifecycleRule` · `ProFormS3ObjectUri` · `ProFormScylladbShardCompactionTombstonePolicy` · `ProFormSearchSelect` · `ProFormSeatunnelZetaCheckpointCdcBackpressurePolicy` · `ProFormSecret` · `ProFormSegmented` · `ProFormSelect` · `ProFormSemver` · `ProFormSglangRadixAttentionCacheSchedulePolicy` · `ProFormSigstoreCosignVerificationPolicy` · `ProFormSlider` · `ProFormSlug` · `ProFormSpicedbZanzibarCaveatQuantizationPolicy` · `ProFormSpiffeId` · `ProFormSpiffeTrustDomainFederation` · `ProFormSshPublicKey` · `ProFormStrimziKafkaKraftNodepoolQuorumPolicy` · `ProFormSwitch` · `ProFormSystemdTimerCalendar` · `ProFormSystemdUnitHardening` · `ProFormTagInput` · `ProFormTags` · `ProFormTailscaleAclSshSessionRecordingPolicy` · `ProFormTemporalWorkflowShardHistoryPolicy` · `ProFormTensorrtLlmInflightBatchKvCachePolicy` · `ProFormText` · `ProFormTextArea` · `ProFormThanosCompactorDownsamplingRetentionPolicy` · `ProFormTikvRaftstoreRegionSplitPolicy` · `ProFormTimePicker` · `ProFormTimeRange` · `ProFormTimeRangePicker` · `ProFormTimezone` · `ProFormTransfer` · `ProFormTreeSelect` · `ProFormTrinoResourceGroupQueryPolicy` · `ProFormUpload` · `ProFormUploadButton` · `ProFormUploadDragger` · `ProFormUrnResource` · `ProFormValkeyClusterSlotMigrationPolicy` · `ProFormValkeyMemoryEvictionLuaAclPolicy` · `ProFormVeleroClusterBackupSchedulePolicy` · `ProFormVerificationCode` · `ProFormVespaHybridHnswProtonFeedBlockPolicy` · `ProFormVictoriaMetricsClusterRetentionDownsamplingPolicy` · `ProFormVllmPagedAttentionKvCachePolicy` · `ProFormVolcanoPodgroupHypernodeTopologyPolicy` · `ProFormWebAuthnPasskeyRelyingParty` · `ProFormWeekPicker` · `ProFormWireGuardPeerEndpoint` · `ProFormYearPicker` · `ProList` · `ProListCardGridConfig` · `ProSkeleton` · `ProTable` · `ProfileCard` · `ProfilePage` · `ProfileTemplate` · `ProfileVariantSections` · `Progress` · `ProjectCard` · `ProjectsGrid` · `PrometheusRemoteWriteCardinalityRuleInput` · `PromqlAlertExprInput` · `PublicProfilePage` · `PulsarTopicBookkeeperQuorumPolicyInput` · `PyroscopeEbpfContinuousProfilingPolicyInput` · `QRCode` · `QdrantHnswQuantizationPayloadIndexPolicyInput` · `QuarterPicker` · `QueryBuilder` · `QueryFilter` · `REDUCED_MOTION_QUERY` · `RabbitmqQuorumQueueDeliveryPolicyInput` · `Radio` · `RadioGroup` · `RadioItem` · `RangePicker` · `RangeSlider` · `Rate` · `RatingField` · `RecordDetailDrawer` · `RedisRespUriInput` · `RedpandaTieredStorageRackAwarenessPolicyInput` · `RefreshButton` · `RegexPatternInput` · `RegisterPage` · `RegisterResultPage` · `RelationField` · `RelationPicker` · `ResizableGrid` · `ResizeBox` · `ResourceAccessGuard` · `ResourceInferencer` · `ResourceOperationsPage` · `ResourceOverview` · `ResponsiveOverflowTagsPopover` · `Result` · `ResultPage` · `ResultTemplate` · `RetryTaskButton` · `Ribbon` · `RichSelect` · `RichTextField` · `RolesSettings` · `RookCephPoolCrushScrubPolicyInput` · `RouteAccessGuard` · `Row` · `RowActions` · `S3ObjectLockLifecycleRuleInput` · `S3ObjectUriInput` · `SEMANTIC_ANATOMY_SLOT_CATALOG` · `SEMANTIC_ANATOMY_SLOT_SCHEMA` · `SUPPORTED_COMPONENT_LOCALES` · `SafeDeleteConfirm` · `SaveButton` · `SavedViewsMenu` · `SchemaForm` · `SchemaQuickFields` · `ScreenLock` · `ScrollArea` · `ScrollableTable` · `Scrollbar` · `ScylladbShardCompactionTombstonePolicyInput` · `SearchListTemplate` · `SearchTableTemplate` · `SearchTableToolbar` · `SeatunnelZetaCheckpointCdcBackpressurePolicyInput` · `SecretInput` · `SectionHeader` · `SecurityEventTable` · `SecurityLogPage` · `SecuritySettings` · `Segmented` · `SegmentedControl` · `SegmentedOption` · `Select` · `SelectField` · `SemverInput` · `Separator` · `SettingsEnterprisePage` · `SettingsFieldRow` · `SettingsGroup` · `SettingsPage` · `SettingsPlainPage` · `SettingsSidebarPage` · `SglangRadixAttentionCacheSchedulePolicyInput` · `ShowButton` · `ShowInferencer` · `ShowPage` · `Sidebar` · `SignaturePad` · `SigstoreCosignVerificationPolicyInput` · `Skeleton` · `SkeletonAvatar` · `SkeletonAvatarPart` · `SkeletonButton` · `SkeletonButtonPart` · `SkeletonForm` · `SkeletonFormPart` · `SkeletonImage` · `SkeletonInput` · `SkeletonInputPart` · `SkeletonNode` · `SkeletonTable` · `SkeletonTablePart` · `Slider` · `SliderCaptcha` · `SlugInput` · `Space` · `SpaceCompact` · `SpicedbZanzibarCaveatQuantizationPolicyInput` · `SpiffeIdInput` · `SpiffeTrustDomainFederationInput` · `Spin` · `Split` · `SplitGroup` · `SplitNavigationRail` · `SplitPaneLayout` · `Splitter` · `SplitterPanel` · `SshPublicKeyInput` · `Statistic` · `StatisticCard` · `StatisticCardGroup` · `StatisticDivider` · `StatisticTimer` · `StatsCard` · `StatusBadge` · `StatusIllustration` · `StatusPill` · `StatusTabs` · `StepForm` · `StepFormTemplate` · `StepWizard` · `Steps` · `StepsForm` · `StepsFormIndicators` · `StepsFormStepForm` · `StrimziKafkaKraftNodepoolQuorumPolicyInput` · `SubMenu` · `SvadminLogo` · `Switch` · `SystemErrorState` · `SystemdTimerCalendarInput` · `SystemdUnitHardeningInput` · `TABLET_QUERY` · `TOUCH_QUERY` · `TabBar` · `TableDropdown` · `TableDualSummaryFooter` · `TableSavedViewsBar` · `TableSummary` · `TableToolbar` · `TableTransfer` · `Tag` · `TagField` · `TagInput` · `TagSelect` · `TagsInput` · `TailscaleAclSshSessionRecordingPolicyInput` · `TaskDetails` · `TaskList` · `TaskProgressBar` · `TaskQueueDrawer` · `TaskStatusBadge` · `TeamCard` · `TeamCrewTablePage` · `TeamMembersPage` · `TeamsShowcase` · `TemplatePageShell` · `TemporalWorkflowShardHistoryPolicyInput` · `TenantSwitcher` · `TensorrtLlmInflightBatchKvCachePolicyInput` · `Text` · `TextDiffViewer` · `TextField` · `Textarea` · `ThanosCompactorDownsamplingRetentionPolicyInput` · `ThemeDesignLabPanel` · `ThemeProvider` · `ThemeSettingsDrawer` · `ThemeStudio` · `ThemedTitle` · `TikvRaftstoreRegionSplitPolicyInput` · `TimePicker` · `TimePickerPanel` · `TimeRangePicker` · `Timeline` · `TimelineItemNode` · `TimezoneInput` · `Title` · `Toast` · `TooltipButton` · `TooltipSingletonGroup` · `TopProgressBar` · `Tour` · `TourGuide` · `Transfer` · `Tree` · `TreeSelect` · `TreeTable` · `TreeTransfer` · `Trend` · `TrendIndicator` · `Trigger` · `TrinoResourceGroupQueryPolicyInput` · `TwoFactorAuthPage` · `TwoFactorStepper` · `Typography` · `TypographyEllipsis` · `TypographyParagraph` · `TypographyText` · `UI_PREFERENCES_STORAGE_KEY` · `UndoableNotification` · `UnsavedChangesGuard` · `UnsavedChangesModal` · `UnsavedChangesPrompt` · `UpdatePasswordPage` · `Upload` · `UploadField` · `UrlField` · `UrnResourceInput` · `UserCardsNFTPage` · `UserInfoTemplate` · `UserProfilePage` · `UserSettingsTemplate` · `ValkeyClusterSlotMigrationPolicyInput` · `ValkeyMemoryEvictionLuaAclPolicyInput` · `VeleroClusterBackupSchedulePolicyInput` · `VerificationCode` · `VersionDiffViewer` · `VespaHybridHnswProtonFeedBlockPolicyInput` · `VictoriaMetricsClusterRetentionDownsamplingPolicyInput` · `VideoPlayer` · `ViewModeToggle` · `VirtualList` · `VirtualTable` · `VirtualTreeSelect` · `VllmPagedAttentionKvCachePolicyInput` · `VolcanoPodgroupHypernodeTopologyPolicyInput` · `WaterMark` · `Watermark` · `WatermarkContainer` · `WebAuthnPasskeyRelyingPartyInput` · `WeekPicker` · `WireGuardPeerEndpointInput` · `WorkflowStepper` · `WorkplaceTemplate` · `WorkspaceActionBar` · `WorkspaceInspector` · `WorkspaceLayout` · `WorkspaceSplitPane` · `WorkspaceStageStepper` · `WorkspaceTabBar` · `YearPicker` · `ZERO_FOUC_DEFAULT_COLOR_KEY` · `ZERO_FOUC_DEFAULT_STORAGE_KEY` · `ZERO_FOUC_DEFAULT_THEME_KEY` · `ZERO_FOUC_LEGACY_STORAGE_KEY`
 
 ### @svadmin/ui-enterprise (251 enterprise exports)
 

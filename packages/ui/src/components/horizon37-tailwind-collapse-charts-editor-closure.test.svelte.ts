@@ -87,7 +87,7 @@ describe('Horizon-37 Lane 1: Zero-<style> Collapse Closure, LayerChart Dead Tool
     );
     expect(selectSrc).not.toContain('<style');
     const selectionCss = readFileSync(
-      resolve(REPO_ROOT, 'packages/ui/src/styles/anatomy/selection-and-menus.css'),
+      resolve(REPO_ROOT, 'packages/ui/src/styles/base.css'),
       'utf8',
     );
     expect(selectionCss).toContain('@layer components');

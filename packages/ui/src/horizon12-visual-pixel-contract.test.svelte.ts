@@ -17,9 +17,6 @@ const uiRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const fullResolvedCss = [
   'src/styles/tokens.css',
   'src/styles/base.css',
-  'src/styles/component-tokens.css',
-  'src/styles/anatomy.css',
-  'src/styles/aliases.css',
 ]
   .map((f) => readResolvedCssFile(resolve(uiRoot, f)))
   .join('\n');
@@ -82,7 +79,8 @@ describe('Horizon-12 P0 & P2 (h12-1, h12-2, h12-9, h12-10): Official flat visual
     expect(tabsView.container.querySelector('[data-slot="tabs"]')?.getAttribute('data-variant')).toBe('line');
 
     // Capsule 1px x 14px fill-3 divider + 40px (2.5rem) line tabs + Modal 520px / 464px / top: 100px / overshoot
-    expect(fullResolvedCss).toContain('min-height: var(--svadmin-tabs-item-height, 2.5rem);');
+    const tokenClassesSrc = readFileSync(resolve(uiRoot, 'src/component-token-classes.ts'), 'utf8');
+    expect(tokenClassesSrc).toContain('data-[variant=line]:min-h-[var(--svadmin-tabs-item-height,2.5rem)]');
     const tabsTriggerSrc = readFileSync(resolve(uiRoot, 'src/components/ui/tabs/tabs-trigger.svelte'), 'utf8');
     expect(tabsTriggerSrc).toContain('[[data-state=inactive]+&[data-state=inactive]]:before:h-3.5');
     expect(tabsTriggerSrc).toContain('[[data-state=inactive]+&[data-state=inactive]]:before:w-px');

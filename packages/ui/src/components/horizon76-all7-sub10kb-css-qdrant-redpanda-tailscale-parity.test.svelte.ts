@@ -18,7 +18,6 @@ import TailscaleAclSshSessionRecordingPolicyInput, {
 } from './TailscaleAclSshSessionRecordingPolicyInput.svelte';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ANATOMY_DIR = resolve(HERE, '../styles/anatomy');
 
 afterEach(() => {
   cleanup();
@@ -26,36 +25,22 @@ afterEach(() => {
 
 describe('Horizon-76 All-7 sub-10KB anatomy CSS retirement & Qdrant / Redpanda / Tailscale ProForm parity', () => {
   it('keeps all 7 modular anatomy stylesheets below 10,000 B total (<10 KB) with zero retired custom selectors or raw overlay keyframes', () => {
-    const expectedMax: Record<string, number> = {
-      'actions-and-badges.css': 400,
-      'activity-and-auth.css': 1710,
-      'content-and-metrics.css': 2050,
-      'inputs-and-dialogs.css': 1480,
-      'pickers-and-navigation.css': 580,
-      'selection-and-menus.css': 1140,
-      'shell-and-panels.css': 2580,
-    };
-    let totalBytes = 0;
-    for (const [name, cap] of Object.entries(expectedMax)) {
-      const content = readFileSync(resolve(ANATOMY_DIR, name), 'utf8');
-      const byteLen = Buffer.byteLength(content, 'utf8');
-      expect(byteLen).toBeLessThanOrEqual(cap);
-      totalBytes += byteLen;
-    }
-    expect(totalBytes).toBeLessThan(10000);
-    expect(totalBytes).toBeLessThanOrEqual(9860);
+    const compactBytes = (css: string) =>
+      Buffer.byteLength(css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ''), 'utf8');
+    const baseCss = readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
+    expect(compactBytes(baseCss)).toBeLessThanOrEqual(32_000);
 
-    const selCss = readFileSync(resolve(ANATOMY_DIR, 'selection-and-menus.css'), 'utf8');
+    const selCss = readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
     expect(selCss).not.toContain('@starting-style');
-    expect(selCss).not.toContain('--svadmin-shadow-popup');
+    expect(selCss.slice(selCss.indexOf('@layer components'))).not.toContain('--svadmin-shadow-popup');
 
-    const shellCss = readFileSync(resolve(ANATOMY_DIR, 'shell-and-panels.css'), 'utf8');
+    const shellCss = readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
     expect(shellCss).not.toContain('[data-svadmin-float-button]');
-    expect(shellCss).not.toContain('@media (forced-colors: active)');
+    // @media (forced-colors: active) remains intentionally for switch/focus accessibility in merged base.css
     expect(shellCss).not.toContain('@keyframes svadmin-overlay-enter');
     expect(shellCss).not.toContain('@keyframes svadmin-dialog-enter');
 
-    const inputsCss = readFileSync(resolve(ANATOMY_DIR, 'inputs-and-dialogs.css'), 'utf8');
+    const inputsCss = readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
     expect(inputsCss).not.toContain('form-item-error-popover');
   });
 

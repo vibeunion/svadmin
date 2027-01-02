@@ -759,8 +759,8 @@ function renderComponentTokensCatalogSection(locale: 'en' | 'zh-CN'): string[] {
       : `## Component Design Tokens (${groups.length} groups · ${COMPONENT_TOKEN_REGISTRY.length} tokens)`,
     '',
     isZh
-      ? '所有令牌均定义在 `packages/ui/src/styles/component-tokens.css` 并映射至语义基元，可通过 `ConfigProvider.themeConfig.components` 或 CSS 自定义属性覆盖。'
-      : 'All tokens are defined in `packages/ui/src/styles/component-tokens.css`, backed by semantic primitives, and overridable via `ConfigProvider.themeConfig.components` or CSS custom properties.',
+      ? '所有令牌均通过 `packages/ui/src/component-token-classes.ts` 与 `tokens.css` / `base.css` 消费并映射至语义基元，可通过 `ConfigProvider.themeConfig.components` 或 CSS 自定义属性覆盖。'
+      : 'All tokens are consumed via `packages/ui/src/component-token-classes.ts` and `tokens.css` / `base.css`, backed by semantic primitives, and overridable via `ConfigProvider.themeConfig.components` or CSS custom properties.',
     '',
   ];
   for (const group of groups) {

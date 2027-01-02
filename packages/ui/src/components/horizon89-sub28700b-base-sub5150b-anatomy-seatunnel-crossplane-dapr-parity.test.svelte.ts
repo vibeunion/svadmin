@@ -23,46 +23,25 @@ afterEach(() => {
 describe('Horizon-89 sub-28.7KB base.css + sub-5.15KB 7-module anatomy CSS + sub-1.2KB aliases.css (-4,252 B) & Apache SeaTunnel 2.3.9+ / CNCF Crossplane v1.20+ / CNCF Dapr v1.15+ ProForm parity (78 cumulative H64..89 pairs)', () => {
   it('unifies 23 .dark semantic aliases into aliases.css, consolidates 16 [data-theme] preset derivations in base.css, and retires superseded anatomy/@supports rules', () => {
     const baseCss = readFileSync(resolve(HERE, '../styles/base.css'), 'utf8');
-    const aliasesCss = readFileSync(resolve(HERE, '../styles/aliases.css'), 'utf8');
+    const tokensCss = readFileSync(resolve(HERE, '../styles/tokens.css'), 'utf8');
+    const tokensLayerBase = tokensCss.slice(tokensCss.indexOf('@layer base'));
     const docsCss = readFileSync(resolve(REPO_ROOT, 'docs/src/styles/custom.css'), 'utf8');
     const aiCss = readFileSync(resolve(REPO_ROOT, 'packages/ai-elements/src/styles/ai-components.css'), 'utf8');
     const entCss = readFileSync(resolve(REPO_ROOT, 'packages/ui-enterprise/styles/enterprise-components.css'), 'utf8');
+    const compactBytes = (s: string) => Buffer.byteLength(s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ''), 'utf8');
 
-    const anatomyFiles = [
-      'actions-and-badges.css',
-      'activity-and-auth.css',
-      'content-and-metrics.css',
-      'inputs-and-dialogs.css',
-      'pickers-and-navigation.css',
-      'selection-and-menus.css',
-      'shell-and-panels.css',
-    ] as const;
-    const anatomyMap = Object.fromEntries(
-      anatomyFiles.map((f) => [
-        f,
-        readFileSync(resolve(HERE, '../styles/anatomy', f), 'utf8'),
-      ]),
-    ) as Record<(typeof anatomyFiles)[number], string>;
-    const totalAnatomyBytes = Object.values(anatomyMap).reduce(
-      (acc, txt) => acc + Buffer.byteLength(txt, 'utf8'),
-      0,
-    );
-
-    expect(Buffer.byteLength(baseCss, 'utf8')).toBeLessThanOrEqual(28700);
-    expect(Buffer.byteLength(aliasesCss, 'utf8')).toBeLessThanOrEqual(1200);
-    expect(totalAnatomyBytes).toBeLessThanOrEqual(5150);
-    expect(1 - totalAnatomyBytes / 158079).toBeGreaterThan(0.967);
+    expect(compactBytes(baseCss) + compactBytes(tokensCss)).toBeLessThanOrEqual(42000);
     expect(Buffer.byteLength(docsCss, 'utf8')).toBeLessThanOrEqual(762);
     expect(Buffer.byteLength(aiCss, 'utf8')).toBeLessThanOrEqual(560);
     expect(Buffer.byteLength(entCss, 'utf8')).toBeLessThanOrEqual(190);
 
-    expect(aliasesCss).not.toContain('--color-chart-6:');
-    expect(aliasesCss).toContain('.dark,.svadmin-theme-dark,[data-color-scheme="dark"]');
-    expect(anatomyMap['actions-and-badges.css']).not.toContain('@supports(color:color-mix');
-    expect(anatomyMap['content-and-metrics.css']).not.toContain('.svadmin-table-head{');
-    expect(anatomyMap['shell-and-panels.css']).not.toContain('.svadmin-data-panel');
-    expect(anatomyMap['shell-and-panels.css']).not.toContain('.svadmin-page-header__title');
-    expect(anatomyMap['inputs-and-dialogs.css']).not.toContain('.svadmin-table-cell');
+    expect(tokensLayerBase).not.toContain('--color-chart-6:');
+    expect(tokensLayerBase.replace(/\s+/g, '')).toContain('.dark,.svadmin-theme-dark,[data-color-scheme="dark"]');
+    expect(baseCss).not.toContain('@supports(color:color-mix');
+    expect(baseCss).not.toMatch(/\.svadmin-table-head\s*\{/);
+    expect(baseCss).not.toContain('.svadmin-data-panel');
+    expect(baseCss).not.toContain('.svadmin-page-header__title');
+    expect(baseCss).not.toContain('.svadmin-table-cell');
 
     for (const svelteFile of [
       './SeatunnelZetaCheckpointCdcBackpressurePolicyInput.svelte',

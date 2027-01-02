@@ -383,7 +383,7 @@ export function renderCanonicalDesignMd(): string {
     '- **Customizable Select**: `NativeCustomizableSelect` enhances `<select>` + `<selectedcontent>` under `@supports (appearance: base-select)` while synchronizing dynamic option state mutations.',
     '',
     '## 3. Semantic Slot Anatomy (`data-slot` & `classNames` / `styles`)',
-    '- Every component exposes deterministic `data-svadmin-component` and `data-slot` hooks backed by 7 modular `styles/anatomy/*.css` stylesheets (each capped <= 1,600 lines) and typed `classNames` / `styles` slot resolvers.',
+    '- Every component exposes deterministic `data-svadmin-component` and `data-slot` hooks backed by the converged 3-layer CSS architecture (`tailwind.css` -> `styles/tokens.css` -> `styles/base.css` `@layer components`) and typed `classNames` / `styles` slot resolvers.',
     '',
     '## 4. Bilingual & Global RTL Readiness',
     '- Built-in plug-and-play locale packs (`@svadmin/ui/locales`) cover 16 enterprise languages including RTL (`ar-EG`) using CSS logical properties (`ms-*`, `me-*`, `ps-*`, `pe-*`, `text-start`, `text-end`).',
@@ -600,7 +600,7 @@ export function createDesignSystemMCPTools(): MCPTool[] {
     },
     {
       name: 'svadmin_design_anatomy',
-      description: 'Inspect the 7 modular `styles/anatomy/*.css` layers, `data-slot` selectors, and W3C Open UI top-layer overlay rules.',
+      description: 'Inspect the converged `styles/base.css` `@layer components` layer, `data-slot` selectors, and W3C Open UI top-layer overlay rules.',
       readOnly: true,
       concurrent: true,
       destructive: false,

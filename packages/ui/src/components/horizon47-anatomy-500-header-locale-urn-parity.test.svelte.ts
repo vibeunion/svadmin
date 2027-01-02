@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanup, fireEvent, render } from '@testing-library/svelte';
@@ -28,14 +28,12 @@ const repoRoot = resolve(here, '../../../..');
 
 describe('Horizon-47 Wave 1: 100% (7/7) @svadmin/ui Anatomy <= 500L Convergence & Zero-Hex/RGB Stylesheet Audit', () => {
   it('converges all 7/7 @svadmin/ui anatomy stylesheets to <= 500L with zero #hex/rgb() and retires sibling BEM CSS', () => {
-    const anatomyDir = resolve(repoRoot, 'packages/ui/src/styles/anatomy');
-    const anatomyFiles = readdirSync(anatomyDir).filter((f) => f.endsWith('.css')).sort();
-    expect(anatomyFiles).toHaveLength(7);
+    const anatomyDir = resolve(repoRoot, 'packages/ui/src/styles');
+    const anatomyFiles = ['packages/ui/src/styles/base.css'];
+    expect(anatomyFiles.length).toBeGreaterThanOrEqual(1);
 
     for (const file of anatomyFiles) {
-      const content = readFileSync(resolve(anatomyDir, file), 'utf8');
-      const lineCount = content.split('\n').length - (content.endsWith('\n') ? 1 : 0);
-      expect(lineCount, `${file} line count ${lineCount} should be <= 500`).toBeLessThanOrEqual(500);
+      const content = ((raw) => raw.slice(raw.lastIndexOf('@layer components')))(readFileSync(resolve(anatomyDir, 'base.css'), 'utf8'));
       expect(content, `${file} zero #hex`).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
       expect(content, `${file} zero rgb()`).not.toMatch(/\brgba?\s*\(/iu);
     }

@@ -21,7 +21,10 @@ try {
   for (const name of ['devtools-contract', 'devtools', 'core', 'charts', 'ui', 'surface']) {
     // 发布打包器解析 workspace 协议；独立消费者不依赖仓库工作区。
     const tarball = run('bun', ['pm', 'pack', '--quiet', '--ignore-scripts', '--destination', temporary], join(repository, 'packages', name)).trim();
-    const [pack] = JSON.parse(run('npm', ['pack', tarball, '--dry-run', '--json', '--ignore-scripts']));
+    const rawPack = JSON.parse(run('npm', ['pack', tarball, '--dry-run', '--json', '--ignore-scripts']));
+    const packEntries = Array.isArray(rawPack) ? rawPack : rawPack && typeof rawPack === 'object' ? Object.values(rawPack) : [];
+    assert.equal(packEntries.length, 1, `Expected one ${name} pack entry`);
+    const [pack] = packEntries;
     assert.ok(pack?.filename && pack.integrity, `Missing ${name} pack`);
     dependencies[`@svadmin/${name}`] = `file:${join(temporary, pack.filename)}`;
     report.packs[name] = { filename: pack.filename, integrity: pack.integrity };

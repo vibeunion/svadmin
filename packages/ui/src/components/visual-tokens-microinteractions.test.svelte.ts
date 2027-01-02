@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { readResolvedCssFile } from '../../test/read-resolved-css.js';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -27,9 +26,8 @@ const stylesDir = join(currentDir, '..', 'styles');
 
 function readStylesBundle(): string {
   return [
+    readFileSync(join(stylesDir, 'tokens.css'), 'utf8'),
     readFileSync(join(stylesDir, 'base.css'), 'utf8'),
-    readFileSync(join(stylesDir, 'component-tokens.css'), 'utf8'),
-    readResolvedCssFile(join(stylesDir, 'anatomy.css')),
     readFileSync(join(stylesDir, '..', 'recipes.ts'), 'utf8'),
     readFileSync(join(stylesDir, '..', 'component-token-classes.ts'), 'utf8'),
     readFileSync(join(stylesDir, '..', '..', '..', 'ui-enterprise', 'styles', 'enterprise-components.css'), 'utf8'),
@@ -109,7 +107,10 @@ describe('visual parity, component tokens, illustrations, and Form useWatch', ()
 
   it('verifies every registered Component Token CSS variable is genuinely consumed in stylesheets', () => {
     const css = readStylesBundle();
-    const componentTokensCss = readFileSync(join(stylesDir, 'component-tokens.css'), 'utf8');
+    const tokensCss = readFileSync(join(stylesDir, 'tokens.css'), 'utf8');
+    const tokensAliasSlice = tokensCss.slice(tokensCss.indexOf('--color-text-1:'));
+    const baseCss = readFileSync(join(stylesDir, 'base.css'), 'utf8');
+    const baseComponentsSlice = baseCss.slice(baseCss.indexOf('@layer components'));
     const componentTokenClassesTs = readFileSync(join(stylesDir, '..', 'component-token-classes.ts'), 'utf8');
     const groups = new Set(COMPONENT_TOKEN_REGISTRY.map((spec) => spec.component));
     const newlyAddedGroups = new Set([
@@ -143,7 +144,8 @@ describe('visual parity, component tokens, illustrations, and Form useWatch', ()
     ]);
     expect(groups.size).toBe(47);
     expect(COMPONENT_TOKEN_REGISTRY.length).toBe(184);
-    expect(componentTokensCss).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(tokensAliasSlice).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(baseComponentsSlice).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     for (const spec of COMPONENT_TOKEN_REGISTRY) {
       expect(normalizeComponentTokenVar(spec.component, spec.token)).toBe(spec.cssVar);
       expect(css).toContain(`var(${spec.cssVar}`);

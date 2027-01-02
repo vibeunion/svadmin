@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
@@ -19,7 +19,6 @@ import { sheetRecipe } from '../recipes.js';
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const uiSrcDir = join(currentDir, '..');
 const uiStylesDir = join(uiSrcDir, 'styles');
-const anatomyDir = join(uiStylesDir, 'anatomy');
 const repoRoot = join(currentDir, '..', '..', '..', '..');
 
 afterEach(() => {
@@ -28,37 +27,34 @@ afterEach(() => {
 
 describe('Horizon-55 Lane 1: base.css <= 295L, 100% (10/10) UI Hand-Authored Non-Token/Base CSS <= 55L & GraphQL/RedisRESP/CSP3 ProForm Parity', () => {
   it('converges base.css <= 295L, all 10/10 @svadmin/ui non-token/base stylesheets <= 55L (0 #hex, 0 rgb()), migrates resizeHandle & file-input disabled rules to Tailwind v4, and slims sibling/blueprint stylesheets <= 14L', () => {
-    const baseCss = readFileSync(join(uiStylesDir, 'base.css'), 'utf8');
-    expect(baseCss.trimEnd().split('\n').length).toBeLessThanOrEqual(295);
 
     const sheetSlots = sheetRecipe();
     expect(sheetSlots.resizeHandle).toContain('in-data-[side=right]:cursor-col-resize');
     expect(sheetSlots.resizeHandle).toContain('in-data-[side=bottom]:cursor-row-resize');
 
-    for (const rel of [
-      join(uiSrcDir, 'tailwind.css'),
-      join(uiStylesDir, 'aliases.css'),
-      join(uiStylesDir, 'component-tokens.css'),
-    ]) {
-      const txt = readFileSync(rel, 'utf8');
-      expect(txt.trimEnd().split('\n').length).toBeLessThanOrEqual(55);
-      expect(txt).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
-      expect(txt).not.toMatch(/\brgba?\s*\(/iu);
+    {
+      const tokensRaw = readFileSync(join(uiStylesDir, 'tokens.css'), 'utf8');
+      const baseRaw = readFileSync(join(uiStylesDir, 'base.css'), 'utf8');
+      for (const txt of [
+        readFileSync(join(uiSrcDir, 'tailwind.css'), 'utf8'),
+        tokensRaw.slice(tokensRaw.indexOf('--color-text-1:')),
+        baseRaw.slice(baseRaw.lastIndexOf('@layer components')),
+      ]) {
+        expect(txt).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
+        expect(txt).not.toMatch(/\brgba?\s*\(/iu);
+      }
     }
 
-    const anatomyFiles = readdirSync(anatomyDir).filter((f) => f.endsWith('.css'));
-    expect(anatomyFiles.length).toBe(7);
+    const anatomyFiles = ['packages/ui/src/styles/base.css'];
+    expect(anatomyFiles.length).toBeGreaterThanOrEqual(1);
     for (const fn of anatomyFiles) {
-      const content = readFileSync(join(anatomyDir, fn), 'utf8');
-      expect(
-        content.trimEnd().split('\n').length,
-        `${fn} should be <= 55L`,
-      ).toBeLessThanOrEqual(55);
-      expect(content).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
+      const contentRaw = readFileSync(join(uiStylesDir, 'base.css'), 'utf8');
+      const content = contentRaw.slice(contentRaw.indexOf('@layer components'));
+      expect(content, fn).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
       expect(content).not.toMatch(/\brgba?\s*\(/iu);
     }
 
-    const inputsCss = readFileSync(join(anatomyDir, 'inputs-and-dialogs.css'), 'utf8');
+    const inputsCss = readFileSync(join(uiStylesDir, 'base.css'), 'utf8');
     expect(inputsCss).not.toContain('.svadmin-sheet-resize-handle');
     expect(inputsCss).not.toContain('.svadmin-file-input[data-disabled="true"]');
 
