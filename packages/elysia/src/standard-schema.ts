@@ -184,7 +184,7 @@ export function readStandardSchemaResult<T = unknown>(response: unknown): Standa
   }
   return {
     success: true,
-    data: response['value'] as T,
+    data: Reflect.get(response, 'value'),
     error: null,
   };
 }
@@ -279,14 +279,17 @@ export function createElysiaSchemaValidator(
  * 避免未打补丁的 Elysia 1.4.x 在 `app.models` getter 中对 Standard Schema 调用 `typebox.Import`。
  */
 export function readElysiaModels(
-  app: ElysiaModelRegistryHost,
+  app: unknown,
   getSchemaValidator: ElysiaSchemaValidatorFactory,
 ): Record<string, unknown> {
-  const definitions = app.definitions;
-  const types = definitions?.type;
-  const modules = definitions?.typebox;
+  const definitions = isObjectRecord(app) ? Reflect.get(app, 'definitions') : undefined;
+  const types = isObjectRecord(definitions) && isObjectRecord(definitions['type']) ? definitions['type'] : undefined;
+  const modules = isObjectRecord(definitions) && isObjectRecord(definitions['typebox'])
+    ? definitions['typebox']
+    : undefined;
   if (!types) {
-    return app.models ?? {};
+    const models = isObjectRecord(app) ? Reflect.get(app, 'models') : undefined;
+    return isObjectRecord(models) ? models : {};
   }
   const result: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
   for (const [name, schema] of Object.entries(types)) {

@@ -4,13 +4,24 @@ import { getSchemaValidator } from '../../../node_modules/elysia/dist/schema.js'
 import {
   createElysiaSchemaValidator,
   readElysiaModels,
-  type ElysiaModelRegistryHost,
-  type ElysiaSchemaValidatorFactory,
   type SafeElysiaModelValidator,
 } from '../src/standard-schema.ts';
 import { typeboxAsyncStandard, typeboxStandard } from './typebox-standard-schema.mts';
 
-const validatorFactory = getSchemaValidator as ElysiaSchemaValidatorFactory;
+const validatorFactory = (schema: unknown, options?: Record<string, unknown>) =>
+  Reflect.apply(getSchemaValidator, undefined, [schema, options]);
+
+function isValidator(value: unknown): value is SafeElysiaModelValidator {
+  return value !== null && typeof value === 'object'
+    && typeof Reflect.get(value, 'parse') === 'function'
+    && typeof Reflect.get(value, 'safeParse') === 'function';
+}
+
+function expectValidator(value: unknown): SafeElysiaModelValidator {
+  if (!isValidator(value)) throw new Error('Expected Elysia model validator');
+  return value;
+}
+
 const safeValidator = (schema: unknown, options?: Record<string, unknown>): SafeElysiaModelValidator => (
   createElysiaSchemaValidator(schema, validatorFactory, options)
 );
@@ -49,9 +60,9 @@ const registryApp = new Elysia().model({
   Label: typeboxStandard(t.Transform(t.String())
     .Decode(value => value.length).Encode(value => String(value))),
 });
-const models = readElysiaModels(registryApp as unknown as ElysiaModelRegistryHost, validatorFactory);
-const userModel = models['User'] as SafeElysiaModelValidator;
-const labelModel = models['Label'] as SafeElysiaModelValidator;
+const models = readElysiaModels(registryApp, validatorFactory);
+const userModel = expectValidator(models['User']);
+const labelModel = expectValidator(models['Label']);
 assert.deepEqual(userModel.parse({ id: 1 }), { id: 1 });
 assert.equal(labelModel.parse('label'), 5);
 assert.equal(labelModel.safeParse(1).success, false);

@@ -11,8 +11,30 @@ import {
 } from './standard-schema';
 import { typeboxAsyncStandard, typeboxStandard } from '../test/typebox-standard-schema.mjs';
 
+const validatorFactory = (schema: unknown, options?: Record<string, unknown>) =>
+  Reflect.apply(getSchemaValidator, undefined, [schema, options]);
+
+function isValidator(value: unknown): value is SafeElysiaModelValidator {
+  return value !== null && typeof value === 'object'
+    && typeof Reflect.get(value, 'parse') === 'function'
+    && typeof Reflect.get(value, 'safeParse') === 'function';
+}
+
+function expectValidator(value: unknown): SafeElysiaModelValidator {
+  if (!isValidator(value)) throw new Error('Expected Elysia model validator');
+  return value;
+}
+
+function expectModules(value: unknown): { Import: (name: string) => unknown } {
+  if (value === null || typeof value !== 'object' || typeof Reflect.get(value, 'Import') !== 'function') {
+    throw new Error('Expected Elysia model modules');
+  }
+  const importFn = Reflect.get(value, 'Import');
+  return { Import: (name: string) => Reflect.apply(importFn, value, [name]) };
+}
+
 const safeValidator = (schema: unknown, options?: Record<string, unknown>): SafeElysiaModelValidator => (
-  createElysiaSchemaValidator(schema, getSchemaValidator as Parameters<typeof createElysiaSchemaValidator>[1], options)
+  createElysiaSchemaValidator(schema, validatorFactory, options)
 );
 
 describe('Elysia declaration contracts and @svadmin/elysia runtime adapter', () => {
@@ -93,13 +115,10 @@ describe('Elysia declaration contracts and @svadmin/elysia runtime adapter', () 
       Label: typeboxStandard(t.Transform(t.String())
         .Decode(value => value.length).Encode(value => String(value))),
     });
-    const models = readElysiaModels(
-      app as unknown as Parameters<typeof readElysiaModels>[0],
-      getSchemaValidator as Parameters<typeof readElysiaModels>[1],
-    );
-    const userModel = models['User'] as SafeElysiaModelValidator;
-    const labelModel = models['Label'] as SafeElysiaModelValidator;
-    const modules = models['modules'] as { Import: (name: string) => unknown };
+    const models = readElysiaModels(app, validatorFactory);
+    const userModel = expectValidator(models['User']);
+    const labelModel = expectValidator(models['Label']);
+    const modules = expectModules(models['modules']);
     expect(userModel.parse({ id: 1 })).toEqual({ id: 1 });
     expect(labelModel.parse('label')).toBe(5);
     expect(labelModel.safeParse(123).success).toBe(false);
@@ -110,21 +129,15 @@ describe('Elysia declaration contracts and @svadmin/elysia runtime adapter', () 
     const app = new Elysia().model({ User: t.Object({ id: t.Number(), name: t.String() }) });
     const reference = app.Ref('User');
     const withReferences = app.model('Copy', t.Object({ user: reference }));
-    const refModels = readElysiaModels(
-      withReferences as unknown as Parameters<typeof readElysiaModels>[0],
-      getSchemaValidator as Parameters<typeof readElysiaModels>[1],
-    );
-    expect((refModels['Copy'] as SafeElysiaModelValidator).parse({ user: { id: 1, name: 'Ada' } })).toEqual({
+    const refModels = readElysiaModels(withReferences, validatorFactory);
+    expect(expectValidator(refModels['Copy']).parse({ user: { id: 1, name: 'Ada' } })).toEqual({
       user: { id: 1, name: 'Ada' },
     });
     const mapped = new Elysia()
       .model({ User: t.Object({ id: t.Number(), name: t.String() }) })
       .model(models => ({ UserId: t.Pick(models.User, ['id']) }));
-    const mappedModels = readElysiaModels(
-      mapped as unknown as Parameters<typeof readElysiaModels>[0],
-      getSchemaValidator as Parameters<typeof readElysiaModels>[1],
-    );
-    expect((mappedModels['UserId'] as SafeElysiaModelValidator).parse({ id: 1 })).toEqual({ id: 1 });
+    const mappedModels = readElysiaModels(mapped, validatorFactory);
+    expect(expectValidator(mappedModels['UserId']).parse({ id: 1 })).toEqual({ id: 1 });
   });
 
   test.each([false, true])('requires async schemas to use Validate with dynamic=%s', async dynamic => {
