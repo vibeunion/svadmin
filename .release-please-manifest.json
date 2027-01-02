@@ -47,5 +47,5 @@
   "packages/sse": "0.3.26",
   "packages/qdrant": "0.2.25",
   "packages/ui-enterprise": "0.19.2",
-  "packages/gpui": "0.2.0"
+  "packages/gpui": "0.2.1"
 }

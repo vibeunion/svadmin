@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/vibeunion/svadmin/compare/gpui-v0.2.0...gpui-v0.2.1) (2027-01-02)
+
+
+### 🐛 Bug Fixes
+
+* **gpui:** verify dist build output in prepack before npm publish ([e6c3e57](https://github.com/vibeunion/svadmin/commit/e6c3e5712b30c54b4cf63bc595c8a3d77d322ed5))
+
 ## [0.2.0](https://github.com/vibeunion/svadmin/compare/gpui-v0.1.0...gpui-v0.2.0) (2027-01-02)
 
 
