@@ -506,7 +506,7 @@
     },
     "packages/gpui": {
       "name": "@svadmin/gpui",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "devDependencies": {
         "@sveltejs/vite-plugin-svelte": "^7.3.1",
         "@testing-library/dom": "^10.4.2",
