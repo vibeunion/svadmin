@@ -22,7 +22,7 @@ test('package.json exports all 15 extended locales, contract subpaths, and R5 ru
     './locales/th-TH', './locales/id-ID', './locales/he-IL',
     './request', './useRequest', './model', './access',
     './route-tabs', './micro-app', './admin-config',
-    './types', './contracts', './export-task-contract',
+    './types', './contracts', './export-task-contract', './local-first',
   ];
 
   for (const subpath of requiredSubpaths) {

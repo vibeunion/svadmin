@@ -175,6 +175,15 @@ const ENTRYPOINT_CASES: readonly EntrypointBudgetCase[] = [
     maxGzipBytes: 33_000,
     forbiddenSubstrings: ['svelte', '@tanstack', 'fflate', 'idb', 'jspdf', 'lru-cache'],
   },
+  {
+    id: '@svadmin/core/local-first (createLocalFirstDataProvider + LocalFirstReplicaIndex)',
+    source: `
+      import { createLocalFirstDataProvider, LocalFirstReplicaIndex } from '@svadmin/core/local-first';
+      export { createLocalFirstDataProvider, LocalFirstReplicaIndex };
+    `,
+    maxGzipBytes: 16_000,
+    forbiddenSubstrings: ['svelte', '@tanstack', 'jspdf', 'graphql', 'postcss', 'papaparse', 'fflate'],
+  },
 ];
 
 const cacheBase = path.join(repoRoot, 'node_modules', '.cache');

@@ -52,6 +52,25 @@ export type {
   SerializeFormActionPayloadOptions,
 } from './form-bridge';
 
+import {
+  buildStreamedQueryMap,
+  hydrateStreamedAdminQueries,
+  type HydrateStreamedSummary,
+  type StreamedQueryEnvelope,
+  type StreamedQueryTask,
+  type StreamingAdminLoadOptions,
+  type StreamingAdminPageData,
+} from './streaming-ssr';
+
+export {
+  hydrateStreamedAdminQueries,
+  type HydrateStreamedSummary,
+  type StreamedQueryEnvelope,
+  type StreamedQueryTask,
+  type StreamingAdminLoadOptions,
+  type StreamingAdminPageData,
+};
+
 export interface AdminSsrSession {
   authenticated: boolean;
   user?: Record<string, unknown> | null;
@@ -724,5 +743,31 @@ export function createAdminLayoutServerLoad<
       queries,
       meta,
     }));
+  };
+}
+
+/**
+ * 构建支持关键数据同步脱水 + 非关键数据流式注水的 SvelteKit 3 `load` 函数。
+ * 每个流式 Promise 都在内部捕获异常并封装为 `StreamedQueryEnvelope`，避免单个慢接口中断整条流。
+ */
+export function createStreamingAdminLoad<
+  TEvent extends {
+    cookies: SvelteKitCookieReader;
+    request?: { headers?: { get: (name: string) => string | null } };
+    locals?: object;
+  } = {
+    cookies: SvelteKitCookieReader;
+    request?: { headers?: { get: (name: string) => string | null } };
+    locals?: object;
+  },
+>(options: StreamingAdminLoadOptions<TEvent> = {}) {
+  const baseLoader = createAdminLayoutServerLoad(options);
+  const streamedTasks = options.streamedQueries ?? [];
+  const now = options.now ?? (() => Date.now());
+
+  return async (event: TEvent): Promise<StreamingAdminPageData> => {
+    const state = await baseLoader(event);
+    const streamed = buildStreamedQueryMap(event, streamedTasks, now);
+    return { ...state, streamed };
   };
 }

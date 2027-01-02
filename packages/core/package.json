@@ -39,6 +39,10 @@
       "types": "./src/export-task-contract.ts",
       "default": "./src/export-task-contract.ts"
     },
+    "./local-first": {
+      "types": "./src/local-first-provider.ts",
+      "default": "./src/local-first-provider.ts"
+    },
     "./filter-values": {
       "types": "./src/filter-values.ts",
       "default": "./src/filter-values.ts"

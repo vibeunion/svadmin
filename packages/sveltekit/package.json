@@ -23,10 +23,14 @@
     "./server": {
       "types": "./dist/server.d.ts",
       "default": "./dist/server.js"
+    },
+    "./remote": {
+      "types": "./dist/remote.d.ts",
+      "default": "./dist/remote.js"
     }
   },
   "scripts": {
-    "build": "bun build src/index.ts src/ssr.ts src/server.ts --outdir dist --target browser --format esm --external '$app/*' --external '@sveltejs/kit' --external '@svadmin/core' --external '@svadmin/core/*' --external 'svelte' && node ../../node_modules/@typescript/native/bin/tsc --runExternalCode -p tsconfig.build.json && node ../../node_modules/@typescript/native/bin/tsc --runExternalCode -p tsconfig.json --noEmit",
+    "build": "bun build src/index.ts src/ssr.ts src/server.ts src/remote.ts --outdir dist --target browser --format esm --external '$app/*' --external '@sveltejs/kit' --external '@svadmin/core' --external '@svadmin/core/*' --external 'svelte' && node ../../node_modules/@typescript/native/bin/tsc --runExternalCode -p tsconfig.build.json && node ../../node_modules/@typescript/native/bin/tsc --runExternalCode -p tsconfig.json --noEmit",
     "check": "node ../../node_modules/@typescript/native/bin/tsc --runExternalCode -p tsconfig.json --noEmit",
     "test": "bun test tests"
   },
@@ -55,7 +59,8 @@
   "svadmin": {
     "capabilities": [
       "router",
-      "ssr"
+      "ssr",
+      "remote-functions"
     ],
     "core": "^0.55.0",
     "stability": "stable",
