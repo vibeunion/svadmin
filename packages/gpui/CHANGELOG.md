@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.0](https://github.com/vibeunion/svadmin/compare/gpui-v0.1.0...gpui-v0.2.0) (2027-01-02)
+
+
+### 🚀 Features
+
+* **architecture:** add gpui target, zero-dom kernel, multi-target surface codegen, and tier gate ([9a0cd87](https://github.com/vibeunion/svadmin/commit/9a0cd87c0b408b9eac5bbc1b283b30ce0280302b))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.98.0
+
 ## 0.1.0
 
 ### Features

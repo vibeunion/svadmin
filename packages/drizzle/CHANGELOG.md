@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.14.58](https://github.com/vibeunion/svadmin/compare/drizzle-v0.14.57...drizzle-v0.14.58) (2027-01-02)
+
+
+### 💅 Elegance & Refactoring
+
+* **patches:** migrate runtime patches into adapters and upgrade xyflow, elysia, supabase ([1c91a67](https://github.com/vibeunion/svadmin/commit/1c91a6785fbaf32888aba024ba77fe909ae33c0e))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/refine-adapter bumped to 0.15.40
+  * peerDependencies
+    * @svadmin/core bumped to 0.98.0
+
 ## [0.14.57](https://github.com/vibeunion/svadmin/compare/drizzle-v0.14.56...drizzle-v0.14.57) (2027-01-02)
 
 

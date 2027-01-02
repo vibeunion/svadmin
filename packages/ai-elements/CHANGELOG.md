@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.46.2](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.46.1...ai-elements-v0.46.2) (2027-01-02)
+
+
+### 💅 Elegance & Refactoring
+
+* **patches:** migrate runtime patches into adapters and upgrade xyflow, elysia, supabase ([1c91a67](https://github.com/vibeunion/svadmin/commit/1c91a6785fbaf32888aba024ba77fe909ae33c0e))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.98.0
+
 ## [0.46.1](https://github.com/vibeunion/svadmin/compare/ai-elements-v0.46.0...ai-elements-v0.46.1) (2027-01-02)
 
 

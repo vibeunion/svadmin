@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.180.0](https://github.com/vibeunion/svadmin/compare/ui-v0.179.1...ui-v0.180.0) (2027-01-02)
+
+
+### 🚀 Features
+
+* **architecture:** add gpui target, zero-dom kernel, multi-target surface codegen, and tier gate ([9a0cd87](https://github.com/vibeunion/svadmin/commit/9a0cd87c0b408b9eac5bbc1b283b30ce0280302b))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @svadmin/devtools bumped to 0.12.1
+  * devDependencies
+    * @svadmin/ai-elements bumped to 0.46.2
+  * peerDependencies
+    * @svadmin/core bumped to 0.98.0
+
 ## [0.179.1](https://github.com/vibeunion/svadmin/compare/ui-v0.179.0...ui-v0.179.1) (2027-01-02)
 
 

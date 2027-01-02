@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.98.0](https://github.com/vibeunion/svadmin/compare/core-v0.97.0...core-v0.98.0) (2027-01-02)
+
+
+### 🚀 Features
+
+* **architecture:** add gpui target, zero-dom kernel, multi-target surface codegen, and tier gate ([9a0cd87](https://github.com/vibeunion/svadmin/commit/9a0cd87c0b408b9eac5bbc1b283b30ce0280302b))
+
+
+### 💅 Elegance & Refactoring
+
+* **patches:** migrate runtime patches into adapters and upgrade xyflow, elysia, supabase ([1c91a67](https://github.com/vibeunion/svadmin/commit/1c91a6785fbaf32888aba024ba77fe909ae33c0e))
+
 ## [0.97.0](https://github.com/vibeunion/svadmin/compare/core-v0.96.0...core-v0.97.0) (2027-01-02)
 
 

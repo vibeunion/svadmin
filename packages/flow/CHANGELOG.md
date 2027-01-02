@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.1](https://github.com/vibeunion/svadmin/compare/flow-v0.16.0...flow-v0.16.1) (2027-01-02)
+
+
+### 💅 Elegance & Refactoring
+
+* **patches:** migrate runtime patches into adapters and upgrade xyflow, elysia, supabase ([1c91a67](https://github.com/vibeunion/svadmin/commit/1c91a6785fbaf32888aba024ba77fe909ae33c0e))
+
 ## [0.16.0](https://github.com/vibeunion/svadmin/compare/flow-v0.15.0...flow-v0.16.0) (2026-12-31)
 
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.14.61](https://github.com/vibeunion/svadmin/compare/elysia-v0.14.60...elysia-v0.14.61) (2027-01-02)
+
+
+### 💅 Elegance & Refactoring
+
+* **patches:** migrate runtime patches into adapters and upgrade xyflow, elysia, supabase ([1c91a67](https://github.com/vibeunion/svadmin/commit/1c91a6785fbaf32888aba024ba77fe909ae33c0e))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.98.0
+
 ## [0.14.60](https://github.com/vibeunion/svadmin/compare/elysia-v0.14.59...elysia-v0.14.60) (2027-01-02)
 
 
