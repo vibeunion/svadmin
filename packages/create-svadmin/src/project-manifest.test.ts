@@ -97,4 +97,29 @@ describe('create-svadmin project manifest', () => {
     expect(Object.keys(generated.dependencies).some((name) => name.startsWith('@svadmin/supabase'))).toBe(false);
     expect(Object.keys(generated.dependencies).some((name) => name.startsWith('@svadmin/refine-adapter'))).toBe(false);
   });
+
+  test('isolates @refinedev/core patch and override strictly to refine-based projects', () => {
+    for (const dataProvider of ['none', 'drizzle', 'elysia'] as const) {
+      const nonRefine = createProjectPackageJson(scaffold, {
+        projectName: `${dataProvider}-admin`,
+        dataProvider,
+        authProvider: 'none',
+      });
+      expect(Object.keys(nonRefine.patchedDependencies ?? {})).toEqual(['bits-ui@2.22.0']);
+      expect(nonRefine.overrides?.['@refinedev/core']).toBeUndefined();
+    }
+
+    for (const dataProvider of ['simple-rest', 'supabase'] as const) {
+      const refine = createProjectPackageJson(scaffold, {
+        projectName: `${dataProvider}-admin`,
+        dataProvider,
+        authProvider: 'none',
+      });
+      expect(Object.keys(refine.patchedDependencies ?? {}).sort()).toEqual([
+        '@refinedev/core@5.0.12',
+        'bits-ui@2.22.0',
+      ]);
+      expect(refine.overrides?.['@refinedev/core']).toBe('5.0.12');
+    }
+  });
 });

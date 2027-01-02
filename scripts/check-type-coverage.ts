@@ -135,7 +135,7 @@ function remindSvelteCheckSkipLibCheckOverrides(): void {
   const skipped = svelteCheckProjects.filter(path => project(path).options.skipLibCheck === true);
   if (skipped.length === 0) return;
   console.warn(
-    `Reminder: ${skipped.length} svelte-check projects use skipLibCheck:true to avoid the TS 7.1.1-rc hang with --noErrorTruncation + content mappers; strict tsc projects still enforce skipLibCheck:false. Remove each override once the upstream fix is available: ${skipped.join(', ')}`,
+    `Reminder: ${skipped.length} svelte-check projects use skipLibCheck:true to avoid the TS 7.1.2 hang with --noErrorTruncation + content mappers; strict tsc projects still enforce skipLibCheck:false. Remove each override once the upstream fix is available: ${skipped.join(', ')}`,
   );
 }
 

@@ -24,10 +24,15 @@ function runCli(args: string[]) {
 
 function packedTarballFilename(packOutput: string): string {
   const parsedOutput: unknown = JSON.parse(packOutput);
-  if (!Array.isArray(parsedOutput) || parsedOutput.length !== 1) {
+  const entries: readonly unknown[] = Array.isArray(parsedOutput)
+    ? parsedOutput
+    : typeof parsedOutput === 'object' && parsedOutput !== null
+      ? Object.values(parsedOutput)
+      : [];
+  if (entries.length !== 1) {
     throw new Error('npm pack must return exactly one tarball');
   }
-  const packedArtifact: unknown = parsedOutput[0];
+  const packedArtifact: unknown = entries[0];
   if (typeof packedArtifact !== 'object' || packedArtifact === null) {
     throw new Error('npm pack output must contain one artifact object');
   }

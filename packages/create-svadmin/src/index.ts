@@ -9,6 +9,7 @@ import pc from 'picocolors';
 import {
   createProjectPackageJson,
   loadScaffoldManifest,
+  pruneUnusedTemplatePatches,
   type AuthProviderChoice,
   type DataProviderChoice,
   type ScaffoldManifest,
@@ -463,6 +464,7 @@ async function init(args: string[]): Promise<void> {
   }
 
   fs.writeFileSync(path.join(projectDir, 'package.json'), `${JSON.stringify(packageJson, null, 2)}\n`);
+  pruneUnusedTemplatePatches(projectDir, packageJson);
   console.log(pc.green('  ✔') + ' package.json generated');
 
   if (resolvedPreset === 'pro' || resolvedPreset === 'enterprise') {

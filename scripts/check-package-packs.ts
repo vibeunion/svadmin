@@ -68,7 +68,7 @@ interface PackedCliFixtures {
 
 const repositoryRoot = resolve(import.meta.dir, '..');
 const packagesRoot = join(repositoryRoot, 'packages');
-const tscPath = join(repositoryRoot, 'node_modules', 'typescript', 'bin', 'tsc');
+const tscPath = join(repositoryRoot, 'node_modules', '@typescript', 'native', 'bin', 'tsc');
 const aiElementsConsumerFixture = join(repositoryRoot, 'scripts', 'fixtures', 'ai-elements-packed-consumer');
 const pnpmVersion = '11.11.0';
 const packedCliTimeoutMs = 15_000;
@@ -1482,7 +1482,7 @@ async function verifyAiElementsPnpmConsumer(
   );
 
   await cp(aiElementsConsumerFixture, consumerDirectory, { recursive: true });
-  await runAsync('node', [tscPath, '--project', 'tsconfig.json'], consumerDirectory);
+  await runAsync('node', [tscPath, '--runExternalCode', '--project', 'tsconfig.json'], consumerDirectory);
 
   const vitePath = join(repositoryRoot, 'node_modules', 'vite', 'bin', 'vite.js');
   const optionalPeerBuild = await runAsync(
@@ -1708,7 +1708,7 @@ void publishedTypes;
       include: ['smoke.ts'],
     }),
   );
-  await runAsync('node', [tscPath, '--project', join(consumerDirectory, 'tsconfig.json')], consumerDirectory);
+  await runAsync('node', [tscPath, '--runExternalCode', '--project', join(consumerDirectory, 'tsconfig.json')], consumerDirectory);
 
   return `${runtimeOutput.trim()}\nconsumer type imports passed\n`;
 }

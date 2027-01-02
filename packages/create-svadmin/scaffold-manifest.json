@@ -32,14 +32,22 @@
     "vite": "^8.3.7"
   },
   "overrides": {
-    "bits-ui": "2.22.0",
-    "@refinedev/core": "5.0.12"
+    "bits-ui": "2.22.0"
   },
   "patchedDependencies": {
-    "bits-ui@2.22.0": "patches/bits-ui@2.22.0.patch",
-    "@refinedev/core@5.0.12": "patches/@refinedev%2Fcore@5.0.12.patch"
+    "bits-ui@2.22.0": "patches/bits-ui@2.22.0.patch"
   },
   "svadmin": {
+    "packOverrides": {
+      "refine-core": {
+        "@refinedev/core": "5.0.12"
+      }
+    },
+    "packPatchedDependencies": {
+      "refine-core": {
+        "@refinedev/core@5.0.12": "patches/@refinedev%2Fcore@5.0.12.patch"
+      }
+    },
     "dependencyPacks": {
       "refine-core": {
         "@refinedev/core": "^5.0.12",

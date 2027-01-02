@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 
 export const DATA_PROVIDER_CHOICES = [
   'simple-rest',
@@ -40,6 +41,8 @@ export interface ProjectPackageJson {
 export interface ScaffoldManifest extends ProjectPackageJson {
   svadmin: {
     dependencyPacks: Record<string, Record<string, string>>;
+    packOverrides?: Record<string, Record<string, string>>;
+    packPatchedDependencies?: Record<string, Record<string, string>>;
     dataProviders: Record<DataProviderChoice, string[]>;
     authProviders: Record<AuthProviderChoice, string[]>;
   };
@@ -123,6 +126,15 @@ function assertScaffoldManifest(candidate: unknown): asserts candidate is Scaffo
   }
   assertJsonObject(candidate['svadmin'], 'scaffold manifest.svadmin');
   assertDependencyPacks(candidate['svadmin']['dependencyPacks']);
+  for (const optionalMapKey of ['packOverrides', 'packPatchedDependencies'] as const) {
+    const mapCandidate = candidate['svadmin'][optionalMapKey];
+    if (mapCandidate !== undefined) {
+      assertJsonObject(mapCandidate, `scaffold manifest.svadmin.${optionalMapKey}`);
+      for (const [packName, entry] of Object.entries(mapCandidate)) {
+        assertStringRecord(entry, `scaffold manifest.svadmin.${optionalMapKey}.${packName}`);
+      }
+    }
+  }
   assertSelectionMap(
     candidate['svadmin']['dataProviders'],
     DATA_PROVIDER_CHOICES,
@@ -166,6 +178,8 @@ export function createProjectPackageJson(
   options: ProjectManifestOptions,
 ): ProjectPackageJson {
   const dependencies = { ...scaffold.dependencies };
+  const overrides = scaffold.overrides ? { ...scaffold.overrides } : {};
+  const patchedDependencies = scaffold.patchedDependencies ? { ...scaffold.patchedDependencies } : {};
   const selectedPacks = new Set([
     ...scaffold.svadmin.dataProviders[options.dataProvider],
     ...scaffold.svadmin.authProviders[options.authProvider],
@@ -175,6 +189,10 @@ export function createProjectPackageJson(
     const pack = scaffold.svadmin.dependencyPacks[packName];
     if (pack === undefined) throw new Error(`Unknown dependency pack: ${packName}`);
     mergeDependencyPack(dependencies, pack, packName);
+    const packOverrides = scaffold.svadmin.packOverrides?.[packName];
+    if (packOverrides) mergeDependencyPack(overrides, packOverrides, `${packName}.overrides`);
+    const packPatches = scaffold.svadmin.packPatchedDependencies?.[packName];
+    if (packPatches) mergeDependencyPack(patchedDependencies, packPatches, `${packName}.patchedDependencies`);
   }
 
   return {
@@ -185,7 +203,20 @@ export function createProjectPackageJson(
     scripts: { ...scaffold.scripts },
     dependencies,
     devDependencies: { ...scaffold.devDependencies },
-    ...(scaffold.overrides ? { overrides: { ...scaffold.overrides } } : {}),
-    ...(scaffold.patchedDependencies ? { patchedDependencies: { ...scaffold.patchedDependencies } } : {}),
+    ...(Object.keys(overrides).length > 0 ? { overrides } : {}),
+    ...(Object.keys(patchedDependencies).length > 0 ? { patchedDependencies } : {}),
   };
+}
+
+/** 移除生成项目中未被 package.json#patchedDependencies 引用的模板补丁文件。 */
+export function pruneUnusedTemplatePatches(projectDir: string, pkg: ProjectPackageJson): void {
+  const patchesDir = join(projectDir, 'patches');
+  if (!existsSync(patchesDir)) return;
+  const keep = new Set(Object.values(pkg.patchedDependencies ?? {}));
+  for (const entry of readdirSync(patchesDir)) {
+    const relativePath = `patches/${entry}`;
+    if (!keep.has(relativePath)) {
+      rmSync(join(patchesDir, entry), { force: true });
+    }
+  }
 }
