@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.55.0](https://github.com/vibeunion/svadmin/compare/surface-v0.54.0...surface-v0.55.0) (2027-01-02)
+
+
+### 🚀 Features
+
+* **core:** slim 7 runtime dependencies and decouple contract subpaths ([4a210cd](https://github.com/vibeunion/svadmin/commit/4a210cd890100519b24e4494d88e383240458d98))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped from >=0.82.0 <0.97.0 to >=0.97.0
+    * @svadmin/ui bumped from >=0.127.0 <0.180.0 to >=0.179.1
+
 ## [0.54.0](https://github.com/vibeunion/svadmin/compare/surface-v0.53.0...surface-v0.54.0) (2027-01-01)
 
 

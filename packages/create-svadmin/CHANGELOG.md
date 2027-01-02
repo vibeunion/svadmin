@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.80.10](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.80.9...create-svadmin-v0.80.10) (2027-01-02)
+
+
+### 🔧 Miscellaneous Chores
+
+* **toolchain:** upgrade tsgo to TypeScript 7.1.2 and add patch lifecycle isolation gate ([e832784](https://github.com/vibeunion/svadmin/commit/e8327843dd8ad4fb6425f7ad07b252dd0412badf))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @svadmin/core bumped to 0.97.0
+    * @svadmin/mcp bumped to 0.35.1
+    * @svadmin/surface bumped to 0.55.0
+
 ## [0.80.9](https://github.com/vibeunion/svadmin/compare/create-svadmin-v0.80.8...create-svadmin-v0.80.9) (2027-01-01)
 
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.34](https://github.com/vibeunion/svadmin/compare/clerk-v0.2.33...clerk-v0.2.34) (2027-01-02)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * @svadmin/core bumped to 0.97.0
+
 ## [0.2.33](https://github.com/vibeunion/svadmin/compare/clerk-v0.2.32...clerk-v0.2.33) (2026-12-29)
 
 
