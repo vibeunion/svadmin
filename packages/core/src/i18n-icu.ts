@@ -5,8 +5,39 @@
  * `{x, relativeTime}`, `{x, list}`, `{#}` 占位以及缺省参数安全回退。
  */
 import { IntlMessageFormat } from 'intl-messageformat';
-import { LRUCache } from 'lru-cache';
 import { getLocaleMetadata } from './locales/meta.js';
+
+/** 零依赖有界 LRU 缓存（基于 `Map` 插入顺序淘汰），避免拖入携带 `NodeJS.Timeout` 声明的 `lru-cache`。 */
+class BoundedLruCache<K, V> {
+  readonly #max: number;
+  readonly #map = new Map<K, V>();
+
+  constructor(options: { readonly max: number }) {
+    this.#max = Math.max(1, options.max);
+  }
+
+  get(key: K): V | undefined {
+    if (!this.#map.has(key)) return undefined;
+    const value = this.#map.get(key);
+    this.#map.delete(key);
+    if (value !== undefined) {
+      this.#map.set(key, value);
+    }
+    return value;
+  }
+
+  set(key: K, value: V): void {
+    if (this.#map.has(key)) {
+      this.#map.delete(key);
+    } else if (this.#map.size >= this.#max) {
+      const oldest = this.#map.keys().next();
+      if (!oldest.done) {
+        this.#map.delete(oldest.value);
+      }
+    }
+    this.#map.set(key, value);
+  }
+}
 
 export type IcuParamValue = string | number | boolean | Date | readonly string[];
 
@@ -16,9 +47,9 @@ export interface IcuFormatOptions {
 
 const DEFAULT_CURRENCY_STYLE = '__svadmin_default_currency';
 
-const compiledMessageCache = new LRUCache<string, IntlMessageFormat>({ max: 512 });
-const relativeTimeFormatCache = new LRUCache<string, Intl.RelativeTimeFormat>({ max: 128 });
-const listFormatCache = new LRUCache<string, Intl.ListFormat>({ max: 128 });
+const compiledMessageCache = new BoundedLruCache<string, IntlMessageFormat>({ max: 512 });
+const relativeTimeFormatCache = new BoundedLruCache<string, Intl.RelativeTimeFormat>({ max: 128 });
+const listFormatCache = new BoundedLruCache<string, Intl.ListFormat>({ max: 128 });
 
 function resolveSafeLocale(locale: string): string {
   try {
@@ -415,7 +446,7 @@ function normalizeIcuSegment(
   return out;
 }
 
-const normalizedTemplateCache = new LRUCache<string, NormalizedIcuTemplate>({ max: 512 });
+const normalizedTemplateCache = new BoundedLruCache<string, NormalizedIcuTemplate>({ max: 512 });
 
 function getNormalizedTemplate(template: string): NormalizedIcuTemplate {
   const cached = normalizedTemplateCache.get(template);

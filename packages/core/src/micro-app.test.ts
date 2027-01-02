@@ -641,5 +641,22 @@ describe('@svadmin/core micro-app runtime', () => {
     expect(scopedModern).toContain(':where([data-app="modern"]) { margin: 0; }');
     expect(scopedModern).toContain('[data-app="modern"] .shell { display: flex; }');
     expect(scopedModern).toContain('[data-app="modern"] .card { color: red; &:hover { color: blue; } [data-app="modern"].dark & { color: white; } }');
+
+    const edgeCss = '@keyframes spin { from { opacity: 0; } to { opacity: 1; } } [data-x="a,b"], .foo { color: red; } body-card { display: block; } .card { @media (min-width: 640px) { &:hover { color: green; } } }';
+    const scopedEdge = scopeCss(edgeCss, '[data-app="edge"]');
+    expect(scopedEdge).toContain('@keyframes spin { from { opacity: 0; } to { opacity: 1; } }');
+    expect(scopedEdge).toContain('[data-app="edge"] [data-x="a,b"], [data-app="edge"] .foo { color: red; }');
+    expect(scopedEdge).toContain('[data-app="edge"] body-card { display: block; }');
+    expect(scopedEdge).toContain('[data-app="edge"] .card { @media (min-width: 640px) { &:hover { color: green; } } }');
+
+    // 验证注释分隔、转义花括号、换行空白已 scoped、:where/:is 混合分支隔离与 html body 折叠
+    expect(scopeCss('.a { border: 1px/*c*/solid/*c*/red; }', '[data-app="x"]')).toBe('[data-app="x"] .a { border: 1px solid red; }');
+    expect(scopeCss('.foo/*c*/.bar { color: blue; }', '[data-app="x"]')).toBe('[data-app="x"] .foo.bar { color: blue; }');
+    expect(scopeCss('.a { --x: \\}; } .b { color: red; }', '[data-app="x"]')).toBe('[data-app="x"] .a { --x: \\}; } [data-app="x"] .b { color: red; }');
+    expect(scopeCss('[data-app="x"]\n.btn { color: red; }', '[data-app="x"]')).toBe('[data-app="x"]\n.btn { color: red; }');
+    expect(scopeCss(':where(.a, body) { color: red; }', '[data-app="x"]')).toBe(':where([data-app="x"] .a, [data-app="x"]) { color: red; }');
+    expect(scopeCss(':is(.a, body) { color: red; }', '[data-app="x"]')).toBe(':is([data-app="x"] .a, [data-app="x"]) { color: red; }');
+    expect(scopeCss(':where(.btn):where(body) { color: red; }', '[data-app="x"]')).toBe(':where(.btn):where([data-app="x"]) { color: red; }');
+    expect(scopeCss(':where(html body) { color: red; }', '[data-app="x"]')).toBe(':where([data-app="x"]) { color: red; }');
   });
 });

@@ -31,6 +31,14 @@
       "types": "./src/spreadsheet-xlsx.ts",
       "default": "./src/spreadsheet-xlsx.ts"
     },
+    "./types": {
+      "types": "./src/types.ts",
+      "default": "./src/types.ts"
+    },
+    "./export-task-contract": {
+      "types": "./src/export-task-contract.ts",
+      "default": "./src/export-task-contract.ts"
+    },
     "./filter-values": {
       "types": "./src/filter-values.ts",
       "default": "./src/filter-values.ts"
@@ -316,19 +324,12 @@
   "types": "src/index.ts",
   "dependencies": {
     "@internationalized/date": "^3.12.4",
-    "@types/papaparse": "^5.5.2",
     "culori": "^4.0.2",
     "decimal.js": "^10.6.0",
     "eventsource-parser": "^3.1.1",
     "fflate": "^0.8.2",
-    "graphql": "^16.15.0",
     "idb": "^8.0.3",
     "intl-messageformat": "^11.0.5",
-    "jspdf": "^4.2.1",
-    "lru-cache": "^11.5.3",
-    "papaparse": "^5.7.1",
-    "postcss": "^8.5.32",
-    "postcss-selector-parser": "^7.2.0",
     "typebox": "^1.4.6"
   },
   "peerDependenciesMeta": {

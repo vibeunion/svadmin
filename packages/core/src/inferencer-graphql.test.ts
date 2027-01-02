@@ -324,4 +324,36 @@ describe('inferFromGraphQL SDL String',() => {
     expect(requireValue(ticket.fields.find(f => f.key==='priority')).options?.map(o => o.value)).toEqual(['LOW','HIGH']);
     expect(requireValue(ticket.fields.find(f => f.key==='assigneeEmail')).type).toBe('email');
   });
+
+  test('handles unions, input defaults, directive definitions, escaped triple quotes, and invalid SDL fallback',() => {
+    const advancedSdl=`
+      directive @auth(requires: Role = ADMIN, scopes: [String!] = ["read"]) repeatable on FIELD_DEFINITION | OBJECT
+      scalar DateTime
+      union SearchResult = | Account | Ticket
+      input TicketFilter {
+        status: String = "open"
+        limit: Int = 25
+        meta: JSON = { nested: [1, 2, true, null] }
+      }
+      """Doc with escaped \\""" quotes inside block string"""
+      type Account {
+        id: ID!
+        email: String! @auth(requires: ADMIN)
+        notes: String
+      }
+      type Query {
+        accounts(filter: TicketFilter = {}): [Account!]!
+      }
+    `;
+    const resources=inferFromGraphQL(advancedSdl);
+    expect(resources).toHaveLength(1);
+    const account=requireValue(resources[0]);
+    expect(account.name).toBe('accounts');
+    expect(requireValue(account.fields.find(f => f.key==='email')).type).toBe('email');
+    expect(inferFromGraphQL('type Broken { id: ID! ')).toEqual([]);
+    expect(inferFromGraphQL('type A { "\\u{41xyz}" id: ID }')).toEqual([]);
+    expect(inferFromGraphQL('type A { "\\u{D800}" id: ID }')).toEqual([]);
+    expect(inferFromGraphQL('type A implements Node & type B { id: ID }')).toEqual([]);
+    expect(inferFromGraphQL('input X { a: Int = 123b: String } type A { id: ID }')).toEqual([]);
+  });
 });

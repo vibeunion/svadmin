@@ -1,4 +1,4 @@
-import Papa from 'papaparse';
+import { parseDelimitedRows } from './delimited-text';
 import { Type, type Static } from 'typebox';
 import { checkExact } from './schema-validation';
 import { snapshotPlainData } from './plain-data';
@@ -167,12 +167,16 @@ export function parseImportRows(text: string, name: string, format: ImportFormat
       return data;
     }
     if (selected !== 'csv') return invalidImportInput();
-    const parsed = Papa.parse<unknown>(source, {
-      delimiter: ',', dynamicTyping: false, skipEmptyLines: true, preview: maxRows + 2,
+    const parsed = parseDelimitedRows(source, {
+      delimiter: ',',
+      skipEmptyLines: true,
+      maxRows: maxRows + 1,
+      strictQuotes: true,
     });
-    if (parsed.data.length > maxRows + 1) return importLimitExceeded();
-    const data = snapshotPlainData(parsed.data);
-    if (parsed.errors.length || !checkExact(csvSchema, data)) return invalidImportInput();
+    if (parsed.truncated || parsed.rows.length > maxRows + 1) return importLimitExceeded();
+    if (parsed.hasError) return invalidImportInput();
+    const data = snapshotPlainData(parsed.rows);
+    if (!checkExact(csvSchema, data)) return invalidImportInput();
     const [headers, ...rows] = data;
     if (!headers) return [];
     if (headers.some(header => header.trim() === '') || new Set(headers).size !== headers.length) return invalidImportInput();

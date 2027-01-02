@@ -1,10 +1,14 @@
 // Pure export formatting helpers with no Svelte rune or browser API dependencies except downloadData.
 // These helpers can be tested directly with bun:test.
 
-import Papa from 'papaparse';
-import { Type, type Static } from 'typebox';
-import { checkExact } from './schema-validation';
-import { snapshotPlainData } from './plain-data';
+import { serializeDelimitedField, serializeDelimitedRows } from './delimited-text';
+import {
+  downloadExportArtifact,
+  safeArtifactUrl,
+  snapshotExportTaskResult,
+  type ExportFormat,
+  type ExportTaskResult,
+} from './export-task-contract';
 import {
   collectRecordFieldNames,
   escapeXmlText,
@@ -13,17 +17,14 @@ import {
 } from './ooxml-xlsx';
 import { toPdfBytes, type ToPdfBytesOptions } from './pdf-export';
 
-export { toXlsxBytes, toPdfBytes };
-export type { ToXlsxBytesOptions, ToPdfBytesOptions };
-
-/** Supported export and import formats. */
-export type ExportFormat = 'csv' | 'json' | 'xlsx' | 'pdf';
-const exportTaskResultSchema = Type.Object({
-  downloadUrl: Type.String({ minLength: 1, maxLength: 4096 }),
-  format: Type.Union([Type.Literal('csv'), Type.Literal('json'), Type.Literal('xlsx'), Type.Literal('pdf')]),
-  fileName: Type.Optional(Type.String({ minLength: 1, maxLength: 200 })),
-}, { additionalProperties: false });
-export type ExportTaskResult = Static<typeof exportTaskResultSchema>;
+export {
+  downloadExportArtifact,
+  safeArtifactUrl,
+  snapshotExportTaskResult,
+  toXlsxBytes,
+  toPdfBytes,
+};
+export type { ExportFormat, ExportTaskResult, ToXlsxBytesOptions, ToPdfBytesOptions };
 
 /** 电子表格公式注入前缀检测：含可选前导空白后的 `=`, `+`, `-`, `@`, `\t`, `\r`。 */
 const CSV_FORMULA_INJECTION_RE = /^\s*[=+\-@\t\r]/;
@@ -32,48 +33,14 @@ function neutralizeCsvFormula(value: string): string {
   return CSV_FORMULA_INJECTION_RE.test(value) ? `'${value}` : value;
 }
 
-export function snapshotExportTaskResult(value: unknown): ExportTaskResult | undefined {
-  try {
-    const snapshot = snapshotPlainData(value);
-    if (!checkExact(exportTaskResultSchema, snapshot)) return undefined;
-    if (snapshot.fileName && !/^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/.test(snapshot.fileName)) return undefined;
-    return snapshot;
-  } catch {
-    return undefined;
-  }
-}
-
-export function safeArtifactUrl(value: string): string | undefined {
-  try {
-    const url = new URL(value, document.baseURI);
-    if (url.origin !== location.origin || !['http:', 'https:'].includes(url.protocol) ||
-        url.username || url.password) return undefined;
-    return url.href;
-  } catch {
-    return undefined;
-  }
-}
-
-export function downloadExportArtifact(result: ExportTaskResult, resource: string): void {
-  if (typeof document === 'undefined' || typeof location === 'undefined') throw new Error('Browser required');
-  const checked = snapshotExportTaskResult(result);
-  const href = checked && safeArtifactUrl(checked.downloadUrl);
-  if (!href) throw new Error('Invalid export artifact URL');
-  const anchor = document.createElement('a');
-  anchor.href = href;
-  anchor.download = checked.fileName ?? `${resource.replace(/[^A-Za-z0-9_-]/g, '_')}_export.${checked.format}`;
-  anchor.rel = 'noopener';
-  anchor.click();
-}
-
-/** Escapes a CSV field via PapaParse and prevents spreadsheet formula injection. */
+/** Escapes a CSV field via the zero-dependency RFC 4180 serializer and prevents spreadsheet formula injection. */
 export function escapeCsvField(fieldValue: string): string {
   if (fieldValue === '') return '';
   const safeValue = neutralizeCsvFormula(fieldValue);
-  return Papa.unparse([[safeValue]], { newline: '\n' });
+  return serializeDelimitedField(safeValue, { delimiter: ',' });
 }
 
-/** Converts records to a CSV string using PapaParse and union of all record keys. */
+/** Converts records to a CSV string using the zero-dependency RFC 4180 serializer and union of all record keys. */
 export function toCsv(records: Record<string, unknown>[]): string {
   if (records.length === 0) return '';
   const fieldNames = collectRecordFieldNames(records);
@@ -96,7 +63,7 @@ export function toCsv(records: Record<string, unknown>[]): string {
     }),
   );
 
-  return Papa.unparse({ fields, data }, { newline: '\n' });
+  return serializeDelimitedRows([fields, ...data], { delimiter: ',', newline: '\n' });
 }
 
 /** Converts records to a formatted JSON string. */

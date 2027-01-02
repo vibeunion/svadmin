@@ -145,6 +145,36 @@ const ENTRYPOINT_CASES: readonly EntrypointBudgetCase[] = [
     maxGzipBytes: 6_000,
     forbiddenSubstrings: ['echarts', 'codemirror', 'mermaid', 'vidstack', 'layerchart'],
   },
+  {
+    id: '@svadmin/core/pivot (buildPivot + buildPivotExportRequest + snapshotPivotExportTaskResult)',
+    source: `
+      import { buildPivot, buildPivotExportRequest, snapshotPivotExportTaskResult } from '@svadmin/core/pivot';
+      export { buildPivot, buildPivotExportRequest, snapshotPivotExportTaskResult };
+    `,
+    maxGzipBytes: 34_000,
+    forbiddenSubstrings: ['fflate', 'jspdf', 'papaparse', 'graphql', 'postcss', 'lru-cache'],
+  },
+  {
+    id: '@svadmin/core/inferencer-graphql + micro-app (inferFromGraphQL + scopeCss)',
+    source: `
+      import { inferFromGraphQL } from '@svadmin/core/inferencer-graphql';
+      import { scopeCss } from '@svadmin/core/micro-app';
+      export { inferFromGraphQL, scopeCss };
+    `,
+    maxGzipBytes: 16_000,
+    forbiddenSubstrings: ['GraphQLError', 'graphql/language', 'SourceLocation', 'postcss', 'jspdf', 'papaparse', 'lru-cache'],
+  },
+  {
+    id: '@svadmin/core/contracts + types (decodeAuthCheck + decodeApprovalRecord + HttpError + isCrudFieldOperator)',
+    source: `
+      import { decodeAuthCheck, decodeApprovalRecord, HttpError, isCrudFieldOperator } from '@svadmin/core/contracts';
+      import type { DataProvider } from '@svadmin/core/types';
+      export type { DataProvider };
+      export { decodeAuthCheck, decodeApprovalRecord, HttpError, isCrudFieldOperator };
+    `,
+    maxGzipBytes: 33_000,
+    forbiddenSubstrings: ['svelte', '@tanstack', 'fflate', 'idb', 'jspdf', 'lru-cache'],
+  },
 ];
 
 const cacheBase = path.join(repoRoot, 'node_modules', '.cache');
@@ -180,13 +210,15 @@ try {
 
     for (const forbidden of item.forbiddenSubstrings) {
       if (codeText.toLowerCase().includes(forbidden.toLowerCase())) {
-        throw new Error(`Entrypoint "${item.id}" leaked heavy dependency marker "${forbidden}"`);
+        throw new Error(
+          `Entrypoint "${item.id}" leaked heavy dependency marker "${forbidden}". Remediation: route shared types/helpers through a lightweight pure-TS module instead of importing heavy encoders or frameworks.`,
+        );
       }
     }
 
     if (gzipBytes > item.maxGzipBytes) {
       throw new Error(
-        `Entrypoint "${item.id}" gzip size ${gzipBytes} B exceeds budget ${item.maxGzipBytes} B (raw ${rawBytes} B)`,
+        `Entrypoint "${item.id}" gzip size ${gzipBytes} B exceeds budget ${item.maxGzipBytes} B (raw ${rawBytes} B). Remediation: split heavy logic into an on-demand subpath.`,
       );
     }
 

@@ -459,9 +459,14 @@ export function isUnexpectedPackedTestArtifact(packageName: string, path: string
 
 function parsePackResult(output: string, packageName: string): PackResult {
   const parsed: unknown = JSON.parse(output);
-  assert(Array.isArray(parsed) && parsed.length === 1, `${packageName}: npm pack did not return one result`);
+  const entries: readonly unknown[] = Array.isArray(parsed)
+    ? parsed
+    : typeof parsed === 'object' && parsed !== null
+      ? Object.values(parsed)
+      : [];
+  assert(entries.length === 1, `${packageName}: npm pack did not return one result`);
 
-  const result: unknown = parsed[0];
+  const result: unknown = entries[0];
   assert(typeof result === 'object' && result !== null, `${packageName}: invalid npm pack result`);
 
   const filename = Reflect.get(result, 'filename');
@@ -1162,7 +1167,18 @@ async function verifyUiPeerTree(
   const dependencyTree = await runAsync('npm', ['ls', 'svelte', '--all'], consumerDirectory);
   const packageLock = await readFile(join(consumerDirectory, 'package-lock.json'), 'utf8');
 
-  for (const forbiddenDependency of ['cmdk-sv', 'sonner-svelte', '@melt-ui/svelte']) {
+  for (const forbiddenDependency of [
+    'cmdk-sv',
+    'sonner-svelte',
+    '@melt-ui/svelte',
+    'jspdf',
+    'html2canvas',
+    'canvg',
+    'postcss-selector-parser',
+    'papaparse',
+    '@types/papaparse',
+    'lru-cache',
+  ]) {
     assert(
       !packageLock.includes(`node_modules/${forbiddenDependency}`),
       `@svadmin/ui: strict consumer unexpectedly installed ${forbiddenDependency}`,
@@ -1244,7 +1260,18 @@ async function verifyUiPnpmPeerTree(
   );
 
   const pnpmLock = await readFile(join(consumerDirectory, 'pnpm-lock.yaml'), 'utf8');
-  for (const forbiddenDependency of ['cmdk-sv', 'sonner-svelte', '@melt-ui/svelte']) {
+  for (const forbiddenDependency of [
+    'cmdk-sv',
+    'sonner-svelte',
+    '@melt-ui/svelte',
+    'jspdf',
+    'html2canvas',
+    'canvg',
+    'postcss-selector-parser',
+    'papaparse',
+    '@types/papaparse',
+    'lru-cache',
+  ]) {
     assert(
       !pnpmLock.includes(forbiddenDependency),
       `@svadmin/ui: pnpm strict consumer unexpectedly installed ${forbiddenDependency}`,
@@ -1416,6 +1443,21 @@ async function verifyAiElementsPnpmConsumer(
     installedAiElementsManifest.peerDependenciesMeta?.['@tanstack/svelte-query']?.optional !== true,
     '@svadmin/ai-elements: packed manifest marks @tanstack/svelte-query as optional',
   );
+
+  const aiElementsPnpmLock = await readFile(join(consumerDirectory, 'pnpm-lock.yaml'), 'utf8');
+  for (const forbiddenDependency of [
+    'jspdf',
+    'graphql',
+    'postcss-selector-parser',
+    'papaparse',
+    '@types/papaparse',
+    'lru-cache',
+  ]) {
+    assert(
+      !aiElementsPnpmLock.includes(forbiddenDependency),
+      `@svadmin/ai-elements: pnpm strict consumer unexpectedly installed ${forbiddenDependency}`,
+    );
+  }
 
   const virtualStoreEntries = await readdir(join(consumerDirectory, 'node_modules', '.pnpm'));
   const svelteVersions = new Set(

@@ -1,8 +1,9 @@
 /**
- * 基于 `jspdf` 与 PDF CIDFont Type0（`STSong-Light` / `UniGB-UTF16-H`）的同步 PDF 1.4 表格导出器。
- * 支持自动分页、表头加粗底纹、全记录列合并，以及中日韩 CJK / Unicode 省略号 `…` 的无损 `<FEFF...>` 编码。
+ * 零依赖纯 TypeScript PDF 1.4 表格文档编码器。
+ *
+ * 替代 `jspdf`：直接生成包含精确 `xref` 偏移表、自动分页、表头底纹、
+ * WinAnsi 扩展符号以及 Adobe-GB1 `STSong-Light` (`UniGB-UTF16-H`) `<FEFF...>` CJK 编码的 `%PDF-1.4` 字节流。
  */
-import { jsPDF } from 'jspdf';
 import { collectRecordFieldNames } from './ooxml-xlsx';
 
 export interface ToPdfBytesOptions {
@@ -18,39 +19,44 @@ export interface ToPdfBytesOptions {
   margin?: number;
 }
 
-interface JsPdfFontEntry {
-  postScriptName: string;
-  objectNumber?: number;
-  isStandardFont?: boolean;
-  isAlreadyPutted?: boolean;
-}
-
-interface JsPdfInternalBridge {
-  events: {
-    subscribe: (topic: string, callback: (payload: unknown) => void) => string;
-    unsubscribe: (token: string) => boolean;
-    getTopics: () => Record<string, Record<string, [(payload: unknown) => void, boolean]>>;
-  };
-  write: (line: string) => void;
-  getCoordinateString: (value: number) => string;
-  getVerticalCoordinateString: (value: number) => string;
-}
-
 const CJK_FONT_NAME = 'STSong-Light';
 const CJK_FONT_ENCODING = 'UniGB-UTF16-H';
 
-/** WinAnsi 单字节字符集可直接由内置 Helvetica 渲染；包含 `…` (U+2026) 等常用符号。 */
-const WIN_ANSI_EXTRA_CODEPOINTS = new Set<number>([
-  0x20ac, 0x201a, 0x0192, 0x201e, 0x2026, 0x2020, 0x2021, 0x02c6,
-  0x2030, 0x0160, 0x2039, 0x0152, 0x017d, 0x2018, 0x2019, 0x201c,
-  0x201d, 0x2022, 0x2013, 0x2014, 0x02dc, 0x2122, 0x0161, 0x203a,
-  0x0153, 0x017e, 0x0178,
+/** Windows-1252 / WinAnsi 0x80..0x9F 扩展字符码点映射（含 `€` 与 `…`）。 */
+const WIN_ANSI_CODEPOINT_TO_BYTE: ReadonlyMap<number, number> = new Map<number, number>([
+  [0x20ac, 0x80],
+  [0x201a, 0x82],
+  [0x0192, 0x83],
+  [0x201e, 0x84],
+  [0x2026, 0x85],
+  [0x2020, 0x86],
+  [0x2021, 0x87],
+  [0x02c6, 0x88],
+  [0x2030, 0x89],
+  [0x0160, 0x8a],
+  [0x2039, 0x8b],
+  [0x0152, 0x8c],
+  [0x017d, 0x8e],
+  [0x2018, 0x91],
+  [0x2019, 0x92],
+  [0x201c, 0x93],
+  [0x201d, 0x94],
+  [0x2022, 0x95],
+  [0x2013, 0x96],
+  [0x2014, 0x97],
+  [0x02dc, 0x98],
+  [0x2122, 0x99],
+  [0x0161, 0x9a],
+  [0x203a, 0x9b],
+  [0x0153, 0x9c],
+  [0x017e, 0x9e],
+  [0x0178, 0x9f],
 ]);
 
 function requiresCidFont(text: string): boolean {
   for (const ch of text) {
     const code = ch.codePointAt(0) ?? 0;
-    if (code > 0xff && !WIN_ANSI_EXTRA_CODEPOINTS.has(code)) {
+    if (code > 0xff && !WIN_ANSI_CODEPOINT_TO_BYTE.has(code)) {
       return true;
     }
   }
@@ -63,10 +69,29 @@ function normalizeInlineText(raw: string): string {
     const code = ch.codePointAt(0) ?? 0;
     if (code === 0x09 || code === 0x0a || code === 0x0d) {
       out += ' ';
-    } else if (code >= 0x20) {
+    } else if (code >= 0x20 && (code < 0x7f || code > 0x9f)) {
       out += ch;
     }
   }
+  return out;
+}
+
+function encodeWinAnsiLiteral(text: string): string {
+  let out = '(';
+  for (const ch of text) {
+    const code = ch.codePointAt(0) ?? 0;
+    const byte = WIN_ANSI_CODEPOINT_TO_BYTE.get(code) ?? (code <= 0xff ? code : 0x3f);
+    if (byte === 0x5c) {
+      out += '\\\\';
+    } else if (byte === 0x28) {
+      out += '\\(';
+    } else if (byte === 0x29) {
+      out += '\\)';
+    } else {
+      out += String.fromCharCode(byte);
+    }
+  }
+  out += ')';
   return out;
 }
 
@@ -131,63 +156,14 @@ function truncateTextToWidth(text: string, maxWidthPt: number, fontSize: number)
   return `${prefix}${ellipsis}`;
 }
 
-/** 在当前 `jsPDF` 实例上按需注册标准 Adobe-GB1 `STSong-Light` CIDFont Type0 字体字典。 */
-function registerCjkCidFont(doc: jsPDF): string {
-  const internal = doc.internal as unknown as JsPdfInternalBridge;
-  const topics = internal.events.getTopics();
-  const existingAddFont = Object.entries(topics['addFont'] ?? {});
-
-  // 在实例级将 STSong-Light 标记为 PDF 标准内置 CID 字体，避免触发本地 TTF 文件读取。
-  for (const [token] of existingAddFont) {
-    internal.events.unsubscribe(token);
-  }
-  internal.events.subscribe('addFont', (payload: unknown) => {
-    const font = (payload as { font?: JsPdfFontEntry }).font;
-    if (font && font.postScriptName === CJK_FONT_NAME) {
-      font.isStandardFont = true;
-    }
-  });
-  for (const [, [handler]] of existingAddFont) {
-    internal.events.subscribe('addFont', handler);
-  }
-
-  internal.events.subscribe('putFont', (payload: unknown) => {
-    const event = payload as {
-      font: JsPdfFontEntry;
-      out: (line: string) => void;
-      newObject: () => number;
-    };
-    if (event.font.postScriptName !== CJK_FONT_NAME) return;
-
-    const descId = event.newObject();
-    event.out(
-      `<< /Type /FontDescriptor /FontName /${CJK_FONT_NAME} /Flags 4 `
-      + '/FontBBox [0 -137 1000 859] /ItalicAngle 0 /Ascent 859 /Descent -137 /CapHeight 859 /StemV 70 >>',
-    );
-    event.out('endobj');
-
-    const cidId = event.newObject();
-    event.out(
-      `<< /Type /Font /Subtype /CIDFontType0 /BaseFont /${CJK_FONT_NAME} `
-      + `/CIDSystemInfo << /Registry (Adobe) /Ordering (GB1) /Supplement 4 >> /FontDescriptor ${descId} 0 R /DW 1000 >>`,
-    );
-    event.out('endobj');
-
-    event.font.objectNumber = event.newObject();
-    event.out(
-      `<< /Type /Font /Subtype /Type0 /BaseFont /${CJK_FONT_NAME} `
-      + `/Encoding /${CJK_FONT_ENCODING} /DescendantFonts [${cidId} 0 R] >>`,
-    );
-    event.out('endobj');
-    event.font.isAlreadyPutted = true;
-  });
-
-  return doc.addFont(CJK_FONT_NAME, CJK_FONT_NAME, 'normal', CJK_FONT_ENCODING);
+function fmt(value: number): string {
+  return value.toFixed(2);
 }
 
 function drawPdfText(input: {
-  doc: jsPDF;
-  cjkFontKey: string | null;
+  commands: string[];
+  pageHeight: number;
+  hasCjkFont: boolean;
   text: string;
   x: number;
   baselineFromTop: number;
@@ -195,33 +171,60 @@ function drawPdfText(input: {
   bold: boolean;
   rgb: readonly [number, number, number];
 }): void {
-  const { doc, cjkFontKey, text, x, baselineFromTop, fontSize, bold, rgb } = input;
+  const { commands, pageHeight, hasCjkFont, text, x, baselineFromTop, fontSize, bold, rgb } = input;
   const cleaned = normalizeInlineText(text);
   if (!cleaned) return;
 
   const [r, g, b] = rgb;
-  if (cjkFontKey !== null && requiresCidFont(cleaned)) {
-    const internal = doc.internal as unknown as JsPdfInternalBridge;
-    const rf = (r / 255).toFixed(3);
-    const gf = (g / 255).toFixed(3);
-    const bf = (b / 255).toFixed(3);
-    const px = internal.getCoordinateString(x);
-    const py = internal.getVerticalCoordinateString(baselineFromTop);
+  const rf = (r / 255).toFixed(3);
+  const gf = (g / 255).toFixed(3);
+  const bf = (b / 255).toFixed(3);
+  const px = fmt(x);
+  const py = fmt(pageHeight - baselineFromTop);
+
+  if (hasCjkFont && requiresCidFont(cleaned)) {
     const hex = encodeUtf16BeHex(cleaned);
     if (bold) {
       // STSong-Light 采用微偏移描边模拟表头/标题加粗视觉权重
-      const pxBold = internal.getCoordinateString(x + 0.35);
-      internal.write(`BT /${cjkFontKey} ${fontSize} Tf ${rf} ${gf} ${bf} rg 1 0 0 1 ${px} ${py} Tm ${hex} Tj 1 0 0 1 ${pxBold} ${py} Tm ${hex} Tj ET`);
+      const pxBold = fmt(x + 0.35);
+      commands.push(`BT /F3 ${fontSize} Tf ${rf} ${gf} ${bf} rg 1 0 0 1 ${px} ${py} Tm ${hex} Tj 1 0 0 1 ${pxBold} ${py} Tm ${hex} Tj ET`);
     } else {
-      internal.write(`BT /${cjkFontKey} ${fontSize} Tf ${rf} ${gf} ${bf} rg 1 0 0 1 ${px} ${py} Tm ${hex} Tj ET`);
+      commands.push(`BT /F3 ${fontSize} Tf ${rf} ${gf} ${bf} rg 1 0 0 1 ${px} ${py} Tm ${hex} Tj ET`);
     }
     return;
   }
 
-  doc.setFont('helvetica', bold ? 'bold' : 'normal');
-  doc.setFontSize(fontSize);
-  doc.setTextColor(r, g, b);
-  doc.text(cleaned, x, baselineFromTop);
+  const fontKey = bold ? 'F2' : 'F1';
+  const literal = encodeWinAnsiLiteral(cleaned);
+  commands.push(`BT /${fontKey} ${fontSize} Tf ${rf} ${gf} ${bf} rg 1 0 0 1 ${px} ${py} Tm ${literal} Tj ET`);
+}
+
+function buildPdfBytes(objects: ReadonlyArray<{ id: number; body: string }>): Uint8Array {
+  let maxId = 0;
+  for (const obj of objects) {
+    if (obj.id > maxId) maxId = obj.id;
+  }
+
+  let pdf = '%PDF-1.4\n';
+  const offsets = new Map<number, number>();
+  for (const obj of objects) {
+    offsets.set(obj.id, pdf.length);
+    pdf += `${obj.id} 0 obj\n${obj.body}\nendobj\n`;
+  }
+
+  const xrefOffset = pdf.length;
+  pdf += `xref\n0 ${maxId + 1}\n0000000000 65535 f \n`;
+  for (let id = 1; id <= maxId; id += 1) {
+    const offset = offsets.get(id) ?? 0;
+    pdf += `${String(offset).padStart(10, '0')} 00000 n \n`;
+  }
+  pdf += `trailer\n<< /Size ${maxId + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+
+  const bytes = new Uint8Array(pdf.length);
+  for (let i = 0; i < pdf.length; i += 1) {
+    bytes[i] = pdf.charCodeAt(i) & 0xff;
+  }
+  return bytes;
 }
 
 /**
@@ -233,19 +236,17 @@ export function toPdfBytes(
 ): Uint8Array {
   const pageSize = options.pageSize ?? 'A4';
   const orientation = options.orientation ?? 'portrait';
-  const fontSize = Math.max(6, Math.min(20, options.fontSize ?? 9));
-  const margin = Math.max(16, options.margin ?? 36);
+  const rawFontSize = options.fontSize;
+  const fontSize = Math.max(6, Math.min(20, rawFontSize !== undefined && Number.isFinite(rawFontSize) ? rawFontSize : 9));
+  const rawMargin = options.margin;
+  const margin = Math.max(16, Math.min(120, rawMargin !== undefined && Number.isFinite(rawMargin) ? rawMargin : 36));
   const rowHeight = Math.round(fontSize * 2.1);
 
-  const doc = new jsPDF({
-    compress: false,
-    orientation,
-    unit: 'pt',
-    format: pageSize === 'Letter' ? 'letter' : 'a4',
-  });
+  const baseWidth = pageSize === 'Letter' ? 612 : 595.28;
+  const baseHeight = pageSize === 'Letter' ? 792 : 841.89;
+  const pageWidth = orientation === 'landscape' ? baseHeight : baseWidth;
+  const pageHeight = orientation === 'landscape' ? baseWidth : baseHeight;
 
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
   const fieldNames = collectRecordFieldNames(records);
 
   // 仅当标题、表头或任意单元格含非 WinAnsi 字符时按需注册 STSong-Light CIDFont Type0。
@@ -261,7 +262,6 @@ export function toPdfBytes(
       }
     }
   }
-  const cjkFontKey = hasCjk ? registerCjkCidFont(doc) : null;
 
   const titleOffset = options.title ? fontSize + 19 : 0;
   const usableFirstPageHeight = Math.max(rowHeight * 2, pageHeight - margin * 2 - titleOffset - rowHeight);
@@ -270,7 +270,7 @@ export function toPdfBytes(
   const nextPageRows = Math.max(1, Math.floor(usableNextPageHeight / rowHeight));
 
   const pagesRows: Array<Record<string, unknown>[]> = [];
-  if (records.length === 0) {
+  if (records.length === 0 || fieldNames.length === 0) {
     pagesRows.push([]);
   } else {
     pagesRows.push(records.slice(0, firstPageRows));
@@ -284,17 +284,43 @@ export function toPdfBytes(
   const contentWidth = Math.max(100, pageWidth - margin * 2);
   const totalPages = pagesRows.length;
 
-  for (let pageIdx = 0; pageIdx < totalPages; pageIdx += 1) {
-    if (pageIdx > 0) {
-      doc.addPage(pageSize === 'Letter' ? 'letter' : 'a4', orientation);
-    }
+  const objects: Array<{ id: number; body: string }> = [
+    { id: 1, body: '' }, // 占位：Catalog
+    { id: 2, body: '' }, // 占位：Pages
+    { id: 3, body: '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>' },
+    { id: 4, body: '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>' },
+  ];
 
+  let nextId = 5;
+  if (hasCjk) {
+    objects.push({
+      id: 5,
+      body: `<< /Type /FontDescriptor /FontName /${CJK_FONT_NAME} /Flags 4 /FontBBox [0 -137 1000 859] /ItalicAngle 0 /Ascent 859 /Descent -137 /CapHeight 859 /StemV 70 >>`,
+    });
+    objects.push({
+      id: 6,
+      body: `<< /Type /Font /Subtype /CIDFontType0 /BaseFont /${CJK_FONT_NAME} /CIDSystemInfo << /Registry (Adobe) /Ordering (GB1) /Supplement 4 >> /FontDescriptor 5 0 R /DW 1000 >>`,
+    });
+    objects.push({
+      id: 7,
+      body: `<< /Type /Font /Subtype /Type0 /BaseFont /${CJK_FONT_NAME} /Encoding /${CJK_FONT_ENCODING} /DescendantFonts [6 0 R] >>`,
+    });
+    nextId = 8;
+  }
+
+  const fontDict = hasCjk ? '/F1 3 0 R /F2 4 0 R /F3 7 0 R' : '/F1 3 0 R /F2 4 0 R';
+  const pageObjIds: number[] = [];
+
+  for (let pageIdx = 0; pageIdx < totalPages; pageIdx += 1) {
+    const commands: string[] = [];
     let cursorTop = margin;
+
     if (pageIdx === 0 && options.title) {
       const titleSize = fontSize + 5;
       drawPdfText({
-        doc,
-        cjkFontKey,
+        commands,
+        pageHeight,
+        hasCjkFont: hasCjk,
         text: options.title,
         x: margin,
         baselineFromTop: cursorTop + titleSize,
@@ -307,8 +333,9 @@ export function toPdfBytes(
 
     if (fieldNames.length === 0) {
       drawPdfText({
-        doc,
-        cjkFontKey,
+        commands,
+        pageHeight,
+        hasCjkFont: hasCjk,
         text: 'No records to export',
         x: margin,
         baselineFromTop: cursorTop + fontSize,
@@ -322,20 +349,21 @@ export function toPdfBytes(
       const baselineOffsetFromTop = rowHeight - ((rowHeight - fontSize) / 2 + 2);
 
       // 表头浅灰底纹与边框
-      doc.setFillColor(240, 242, 247);
-      doc.setDrawColor(199, 204, 214);
-      doc.setLineWidth(0.5);
-      doc.rect(margin, cursorTop, contentWidth, rowHeight, 'FD');
+      const headerBottom = pageHeight - cursorTop - rowHeight;
+      commands.push(
+        `0.941 0.949 0.969 rg 0.780 0.800 0.839 RG 0.50 w ${fmt(margin)} ${fmt(headerBottom)} ${fmt(contentWidth)} ${fmt(rowHeight)} re B`,
+      );
 
       for (let c = 0; c < fieldNames.length; c += 1) {
         const colX = margin + c * colWidth;
         if (c > 0) {
-          doc.line(colX, cursorTop, colX, cursorTop + rowHeight);
+          commands.push(`${fmt(colX)} ${fmt(pageHeight - cursorTop)} m ${fmt(colX)} ${fmt(headerBottom)} l S`);
         }
         const headerLabel = truncateTextToWidth(fieldNames[c] ?? '', colWidth - cellPadX * 2, fontSize);
         drawPdfText({
-          doc,
-          cjkFontKey,
+          commands,
+          pageHeight,
+          hasCjkFont: hasCjk,
           text: headerLabel,
           x: colX + cellPadX,
           baselineFromTop: cursorTop + baselineOffsetFromTop,
@@ -347,22 +375,24 @@ export function toPdfBytes(
       cursorTop += rowHeight;
 
       const rows = pagesRows[pageIdx] ?? [];
-      doc.setDrawColor(217, 222, 230);
-      doc.setLineWidth(0.4);
       for (let r = 0; r < rows.length; r += 1) {
         const row = rows[r] ?? {};
-        doc.rect(margin, cursorTop, contentWidth, rowHeight, 'S');
+        const rowBottom = pageHeight - cursorTop - rowHeight;
+        commands.push(
+          `0.851 0.871 0.902 RG 0.40 w ${fmt(margin)} ${fmt(rowBottom)} ${fmt(contentWidth)} ${fmt(rowHeight)} re S`,
+        );
         for (let c = 0; c < fieldNames.length; c += 1) {
           const colX = margin + c * colWidth;
           if (c > 0) {
-            doc.line(colX, cursorTop, colX, cursorTop + rowHeight);
+            commands.push(`${fmt(colX)} ${fmt(pageHeight - cursorTop)} m ${fmt(colX)} ${fmt(rowBottom)} l S`);
           }
           const rawText = formatCellValue(row[fieldNames[c] ?? '']);
           const cellText = truncateTextToWidth(rawText, colWidth - cellPadX * 2, fontSize);
           if (cellText) {
             drawPdfText({
-              doc,
-              cjkFontKey,
+              commands,
+              pageHeight,
+              hasCjkFont: hasCjk,
               text: cellText,
               x: colX + cellPadX,
               baselineFromTop: cursorTop + baselineOffsetFromTop,
@@ -378,8 +408,9 @@ export function toPdfBytes(
 
     const footerSize = Math.max(7, fontSize - 1);
     drawPdfText({
-      doc,
-      cjkFontKey: null,
+      commands,
+      pageHeight,
+      hasCjkFont: false,
       text: `Page ${pageIdx + 1} / ${totalPages}`,
       x: margin,
       baselineFromTop: pageHeight - margin * 0.5,
@@ -387,18 +418,27 @@ export function toPdfBytes(
       bold: false,
       rgb: [115, 122, 133],
     });
+
+    const streamBody = commands.join('\n');
+    const contentObjId = nextId++;
+    const pageObjId = nextId++;
+    pageObjIds.push(pageObjId);
+
+    objects.push({
+      id: contentObjId,
+      body: `<< /Length ${streamBody.length} >>\nstream\n${streamBody}\nendstream`,
+    });
+    objects.push({
+      id: pageObjId,
+      body: `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${fmt(pageWidth)} ${fmt(pageHeight)}] /Resources << /Font << ${fontDict} >> >> /Contents ${contentObjId} 0 R >>`,
+    });
   }
 
-  const raw = new Uint8Array(doc.output('arraybuffer'));
-  // 升级头部标识为 %PDF-1.4（等长字节替换不影响 xref 偏移）并确保标准末尾换行符。
-  if (raw[5] === 0x31 && raw[6] === 0x2e && raw[7] === 0x33) {
-    raw[7] = 0x34;
-  }
-  if (raw[raw.length - 1] === 0x0a) {
-    return raw;
-  }
-  const output = new Uint8Array(raw.length + 1);
-  output.set(raw);
-  output[raw.length] = 0x0a;
-  return output;
+  objects[0] = { id: 1, body: '<< /Type /Catalog /Pages 2 0 R >>' };
+  objects[1] = {
+    id: 2,
+    body: `<< /Type /Pages /Kids [${pageObjIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${totalPages} >>`,
+  };
+
+  return buildPdfBytes(objects);
 }

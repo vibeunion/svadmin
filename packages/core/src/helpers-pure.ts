@@ -1,7 +1,7 @@
 // Pure utility functions — no Svelte runtime dependency
 // Extracted to enable unit testing with bun test
 
-import Papa from 'papaparse';
+import { parseDelimitedRows } from './delimited-text';
 import type { Filter, Sort, CrudOperator } from './types';
 import { schemaIssues } from './schema-validation';
 
@@ -172,18 +172,16 @@ function normalizeUnquotedCsvPadding(csv: string): string {
   return out;
 }
 
-/** Parse full CSV text via PapaParse, stripping leading UTF-8 BOM and respecting quoted multi-line fields. */
+/** Parse full CSV text via the zero-dependency RFC 4180 parser, stripping leading UTF-8 BOM and respecting quoted multi-line fields. */
 export function parseCSV(text: string): string[][] {
   const withoutBom = text.startsWith('\uFEFF') ? text.slice(1) : text;
   if (withoutBom === '') return [];
   const normalized = normalizeUnquotedCsvPadding(withoutBom);
-  const parsed = Papa.parse<string[]>(normalized, {
+  return parseDelimitedRows(normalized, {
     delimiter: ',',
-    quoteChar: '"',
-    escapeChar: '"',
     skipEmptyLines: false,
-  });
-  return parsed.data.filter((row) => row.some((v) => v !== ''));
+    strictQuotes: false,
+  }).rows.filter((row) => row.some((v) => v !== ''));
 }
 
 // ─── TypeBox Validator Helper ───────────────────────────────────

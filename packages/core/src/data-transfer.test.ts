@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import ExcelJS from 'exceljs';
 import { downloadData, escapeCsvField, toCsv, toJson, toPdfBytes, toXlsx, toXlsxBytes } from './export-format';
+import { parseDelimitedRows } from './delimited-text';
+import { parseImportRows } from './import-contract';
 import { parseCSV } from './helpers-pure';
 
 describe('parseCSV', () => {
@@ -303,6 +305,23 @@ describe('toPdfBytes (PDF 1.4)', () => {
     expect(pdfText).toContain('extraCol');
     expect(pdfText).not.toContain('(??????)');
   });
+
+  test('supports Letter landscape dimensions and encodes WinAnsi € / … without CIDFont overhead', () => {
+    const bytes = toPdfBytes([{ id: 1, price: '€12.50…' }], {
+      title: 'Summary €2026',
+      pageSize: 'Letter',
+      orientation: 'landscape',
+    });
+    const pdfText = new TextDecoder('latin1').decode(bytes);
+
+    expect(pdfText).toContain('/MediaBox [0 0 792.00 612.00]');
+    expect(pdfText).not.toContain('/STSong-Light');
+    // WHATWG TextDecoder('latin1') maps to windows-1252, decoding raw WinAnsi bytes 0x80 -> € and 0x85 -> ….
+    expect(pdfText).toContain('(€12.50…)');
+    expect(pdfText).toContain('(Summary €2026)');
+    expect(bytes.includes(0x80)).toBe(true);
+    expect(bytes.includes(0x85)).toBe(true);
+  });
 });
 
 describe('Wave 1C CSV & OOXML regressions', () => {
@@ -350,5 +369,34 @@ describe('Wave 1C CSV & OOXML regressions', () => {
     expect(sheet?.getCell('C1').value).toBe('extra');
     expect(sheet?.getCell('B2').value).toBe('Launch 🚀 & CJK Ext-B 𠀀');
     expect(sheet?.getCell('C3').value).toBe('𪚥🌟');
+  });
+
+  test('preserves quoted empty rows in CSV import, rejects stray unquoted quotes, enforces maxRows, and hardens PDF edge cases', () => {
+    expect(parseImportRows('col\n""\nfoo', 'a.csv', 'csv')).toEqual([
+      { col: '' },
+      { col: 'foo' },
+    ]);
+    expect(parseDelimitedRows('a"b,c', { strictQuotes: true }).hasError).toBe(true);
+    expect(() => parseImportRows('col\na"b', 'a.csv', 'csv')).toThrow();
+    expect(parseDelimitedRows('a\nb\nc', { maxRows: 2 })).toEqual({
+      rows: [['a'], ['b']],
+      hasError: false,
+      truncated: true,
+    });
+
+    const nanPdf = new TextDecoder('latin1').decode(
+      toPdfBytes([{ a: 1, c1: '\u0080ok' }], { fontSize: Number.NaN, margin: Number.NaN }),
+    );
+    expect(nanPdf.startsWith('%PDF-1.4\n')).toBe(true);
+    expect(nanPdf).not.toContain('NaN');
+    expect(nanPdf).toContain('(a)');
+    expect(nanPdf).toContain('(ok)');
+    expect(nanPdf).not.toContain('€ok');
+
+    const emptyKeysPdf = new TextDecoder('latin1').decode(
+      toPdfBytes(Array.from({ length: 65 }, () => ({}))),
+    );
+    expect(emptyKeysPdf).toContain('/Count 1');
+    expect(emptyKeysPdf).toContain('No records to export');
   });
 });

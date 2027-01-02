@@ -1,7 +1,7 @@
 import type { Filter } from './types';
 import { snapshotPlainData } from './plain-data';
 import { snapshotListParams } from './query-snapshot';
-import { snapshotExportTaskResult, type ExportFormat, type ExportTaskResult } from './export-format';
+import { snapshotExportTaskResult, type ExportFormat, type ExportTaskResult } from './export-task-contract';
 
 export type PivotAggregation = 'sum' | 'count' | 'avg' | 'min' | 'max';
 export type PivotDimensionValue = string | number | boolean | null;

@@ -1,8 +1,70 @@
-import type { Cell, Workbook, Worksheet } from 'exceljs';
 import { snapshotSpreadsheetWorkbook, type SpreadsheetWorkbook, type SpreadsheetCellFormat } from './spreadsheet-workbook';
 
+export interface ExcelJsFontLike {
+  bold?: boolean;
+  italic?: boolean;
+}
+
+export interface ExcelJsAlignmentLike {
+  horizontal?:
+    | 'left'
+    | 'center'
+    | 'right'
+    | 'fill'
+    | 'justify'
+    | 'centerContinuous'
+    | 'distributed';
+}
+
+export interface ExcelJsCellLike {
+  readonly address: string;
+  get value(): unknown;
+  set value(next: string | number | boolean | null);
+  readonly formula?: string;
+  readonly result?: unknown;
+  get font(): ExcelJsFontLike | undefined;
+  set font(next: ExcelJsFontLike);
+  get alignment(): ExcelJsAlignmentLike | undefined;
+  set alignment(next: ExcelJsAlignmentLike);
+  get numFmt(): string | undefined;
+  set numFmt(next: string);
+}
+
+export interface ExcelJsWorksheetLike {
+  readonly name: string;
+  readonly rowCount: number;
+  readonly columnCount: number;
+  getCell(rowOrAddress: number | string, col?: number | string): ExcelJsCellLike;
+}
+
+export interface ExcelJsWorkbookViewLike {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  firstSheet: number;
+  activeTab: number;
+  visibility: string;
+}
+
+export interface ExcelJsXlsxLike {
+  load(buffer: never): Promise<unknown>;
+  writeBuffer(): Promise<ArrayBuffer | ArrayBufferView>;
+}
+
+export interface ExcelJsWorkbookLike {
+  views: ExcelJsWorkbookViewLike[];
+  readonly worksheets: readonly ExcelJsWorksheetLike[];
+  addWorksheet(name?: string): ExcelJsWorksheetLike;
+  readonly xlsx: ExcelJsXlsxLike;
+}
+
+export interface ExcelJsEngineLike {
+  Workbook: new () => ExcelJsWorkbookLike;
+}
+
 export interface SpreadsheetXlsxOptions {
-  exceljs?: { Workbook: new () => Workbook };
+  exceljs?: ExcelJsEngineLike;
 }
 
 export interface SpreadsheetXlsxImportLimits {
@@ -15,8 +77,22 @@ export interface SpreadsheetXlsxImportLimits {
 }
 
 export interface SpreadsheetXlsxImportOptions extends SpreadsheetXlsxImportLimits {
-  exceljs?: { Workbook: new () => Workbook };
+  exceljs?: ExcelJsEngineLike;
   signal?: AbortSignal;
+}
+
+const EXCELJS_MODULE_SPECIFIER: string = 'exceljs';
+
+async function resolveExcelJsEngine(injected: ExcelJsEngineLike | undefined): Promise<ExcelJsEngineLike> {
+  if (injected) return injected;
+  // 非字面量动态导入避免 TypeScript 将包含 Node 全局引用（stream/events/NodeJS）的 exceljs/index.d.ts 拉入浏览器/纯契约检查图。
+  const loaded = (await import(/* @vite-ignore */ EXCELJS_MODULE_SPECIFIER)) as {
+    default?: ExcelJsEngineLike;
+    Workbook?: ExcelJsEngineLike['Workbook'];
+  };
+  if (loaded.default && typeof loaded.default.Workbook === 'function') return loaded.default;
+  if (typeof loaded.Workbook === 'function') return { Workbook: loaded.Workbook };
+  throw new Error('Optional peer dependency "exceljs" is unavailable');
 }
 
 const DEFAULT_IMPORT_LIMITS: Required<SpreadsheetXlsxImportLimits> = {
@@ -42,7 +118,7 @@ function cellText(cell: { value: unknown; formula?: string; result?: unknown }):
   return '';
 }
 
-function cellFormat(cell: Cell): SpreadsheetCellFormat | undefined {
+function cellFormat(cell: ExcelJsCellLike): SpreadsheetCellFormat | undefined {
   const format: SpreadsheetCellFormat = {};
   if (cell.font?.bold !== undefined) format.bold = cell.font.bold;
   if (cell.font?.italic !== undefined) format.italic = cell.font.italic;
@@ -54,7 +130,7 @@ function cellFormat(cell: Cell): SpreadsheetCellFormat | undefined {
 }
 
 function worksheetData(
-  worksheet: Worksheet,
+  worksheet: ExcelJsWorksheetLike,
   limits: Required<SpreadsheetXlsxImportLimits>,
   signal: AbortSignal | undefined,
 ): SpreadsheetWorkbook['sheets'][number] {
@@ -101,12 +177,12 @@ export async function parseSpreadsheetXlsx(
   if (!(bytes instanceof Uint8Array) || bytes.byteLength > limits.maxBytes) return;
   try {
     checkImport(options.signal);
-    const ExcelJS = options.exceljs ?? (await import('exceljs')).default;
+    const ExcelJS = await resolveExcelJsEngine(options.exceljs);
     checkImport(options.signal);
     const workbook = new ExcelJS.Workbook();
-    type XlsxInput = Parameters<typeof workbook.xlsx.load>[0];
     const xlsxBytes = new Uint8Array(bytes).slice().buffer as ArrayBuffer;
-    await workbook.xlsx.load(xlsxBytes as XlsxInput);
+    const loadBuffer = workbook.xlsx.load as unknown as (data: ArrayBuffer) => Promise<unknown>;
+    await loadBuffer.call(workbook.xlsx, xlsxBytes);
     checkImport(options.signal);
     if (workbook.worksheets.length === 0 || workbook.worksheets.length > limits.maxSheets) return;
     const sheets = workbook.worksheets.map((worksheet) => worksheetData(worksheet, limits, options.signal));
@@ -143,7 +219,7 @@ export async function serializeSpreadsheetXlsx(
     names.add(name);
   }
   try {
-    const ExcelJS = options.exceljs ?? (await import('exceljs')).default;
+    const ExcelJS = await resolveExcelJsEngine(options.exceljs);
     const output = new ExcelJS.Workbook();
     output.views = [{
       x: 0, y: 0, width: 1200, height: 800, firstSheet: 0, visibility: 'visible',
@@ -174,7 +250,9 @@ export async function serializeSpreadsheetXlsx(
       }
     }
     const result = await output.xlsx.writeBuffer();
-    return new Uint8Array(result);
+    return ArrayBuffer.isView(result)
+      ? new Uint8Array(result.buffer, result.byteOffset, result.byteLength)
+      : new Uint8Array(result);
   } catch {
     return;
   }

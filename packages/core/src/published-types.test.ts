@@ -1,15 +1,18 @@
 import { existsSync } from 'node:fs';
 import { expect, test } from 'bun:test';
 
-test('published source consumers receive the CSV parser declarations without dev dependencies', async () => {
+test('core runtime dependencies exclude dev types and eliminated heavy libraries', async () => {
   const manifest = await Bun.file(new URL('../package.json', import.meta.url)).json();
   expect(manifest.types).toBe('src/index.ts');
-  expect(manifest.dependencies.papaparse).toBeDefined();
-  expect(manifest.dependencies['@types/papaparse']).toBe('^5.5.2');
-  expect(manifest.peerDependencies?.['@types/papaparse']).toBeUndefined();
+  const depNames = Object.keys(manifest.dependencies ?? {});
+  const typeDeps = depNames.filter((name) => name.startsWith('@types/'));
+  expect(typeDeps).toEqual([]);
+  for (const forbidden of ['jspdf', 'graphql', 'postcss', 'postcss-selector-parser', 'papaparse', 'lru-cache']) {
+    expect(manifest.dependencies?.[forbidden]).toBeUndefined();
+  }
 });
 
-test('package.json exports all 15 extended locales and R5 runtime subpaths to valid files', async () => {
+test('package.json exports all 15 extended locales, contract subpaths, and R5 runtime subpaths to valid files', async () => {
   const manifest = await Bun.file(new URL('../package.json', import.meta.url)).json();
   const requiredSubpaths = [
     './locales/zh-TW', './locales/ja-JP', './locales/ko-KR',
@@ -19,6 +22,7 @@ test('package.json exports all 15 extended locales and R5 runtime subpaths to va
     './locales/th-TH', './locales/id-ID', './locales/he-IL',
     './request', './useRequest', './model', './access',
     './route-tabs', './micro-app', './admin-config',
+    './types', './contracts', './export-task-contract',
   ];
 
   for (const subpath of requiredSubpaths) {
