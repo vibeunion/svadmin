@@ -102,7 +102,7 @@
         "@shikijs/themes": "^4.6.0",
         "@streamdown-svelte/plugin-core": "1.0.0",
         "@streamdown-svelte/remend": "1.3.0",
-        "@xyflow/svelte": "^1.7.1",
+        "@xyflow/svelte": "^2.1.0",
         "acorn": "^8.19.0",
         "acorn-jsx": "^5.3.2",
         "clsx": "^2.1.1",
@@ -468,12 +468,12 @@
       "devDependencies": {
         "@elysiajs/eden": ">=1.4.9",
         "@sinclair/typebox": "^0.34.52",
-        "elysia": "^1.4.31",
+        "elysia": "1.4.34",
       },
       "peerDependencies": {
         "@elysiajs/eden": ">=1.4.9",
         "@svadmin/core": "workspace:*",
-        "elysia": "^1.4.31",
+        "elysia": "^1.4.34",
       },
       "optionalPeers": [
         "@elysiajs/eden",
@@ -485,7 +485,7 @@
       "name": "@svadmin/flow",
       "version": "0.16.0",
       "dependencies": {
-        "@xyflow/svelte": "^1.7.1",
+        "@xyflow/svelte": "^2.1.0",
         "typebox": "^1.4.6",
       },
       "devDependencies": {
@@ -768,7 +768,7 @@
       },
       "devDependencies": {
         "@refinedev/supabase": "6.0.2",
-        "@supabase/supabase-js": "2.119.0",
+        "@supabase/supabase-js": "2.121.0",
         "@supacloud/js": "0.48.1",
         "@supacloud/js-033": "npm:@supacloud/js@0.33.0",
         "@supacloud/js-034": "npm:@supacloud/js@0.34.0",
@@ -994,15 +994,15 @@
     "svelte-toolbelt@0.10.7": "patches/svelte-toolbelt@0.10.7.patch",
     "drizzle-orm@1.0.0-rc.2-63dd281": "patches/drizzle-orm@1.0.0-rc.2-63dd281.patch",
     "vidstack@1.15.7": "patches/vidstack@1.15.7.patch",
+    "elysia@1.4.34": "patches/elysia@1.4.34.patch",
     "glob@7.2.3": "patches/glob@7.2.3.patch",
-    "elysia@1.4.31": "patches/elysia@1.4.31.patch",
+    "@supabase/auth-js@2.121.0": "patches/@supabase%2Fauth-js@2.121.0.patch",
     "picomatch@4.0.7": "patches/picomatch@4.0.7.patch",
-    "@xyflow/system@0.0.84": "patches/@xyflow%2Fsystem@0.0.84.patch",
-    "@xyflow/svelte@1.7.1": "patches/@xyflow%2Fsvelte@1.7.1.patch",
+    "@xyflow/system@1.0.2": "patches/@xyflow%2Fsystem@1.0.2.patch",
     "@tanstack/svelte-table@9.3.1": "patches/@tanstack%2Fsvelte-table@9.3.1.patch",
     "@tanstack/svelte-query@6.4.5": "patches/@tanstack%2Fsvelte-query@6.4.5.patch",
+    "@xyflow/svelte@2.1.0": "patches/@xyflow%2Fsvelte@2.1.0.patch",
     "http-cache-semantics@4.3.0": "patches/http-cache-semantics@4.3.0.patch",
-    "@supabase/auth-js@2.119.0": "patches/@supabase%2Fauth-js@2.119.0.patch",
     "@refinedev/core@5.0.12": "patches/@refinedev%2Fcore@5.0.12.patch",
     "braces@3.0.3": "patches/braces@3.0.3.patch",
     "deepmerge@4.3.1": "patches/deepmerge@4.3.1.patch",
@@ -1812,19 +1812,19 @@
 
     "@streamdown-svelte/remend": ["@streamdown-svelte/remend@1.3.0", "", {}, "sha512-pW5WlKGtMlVU0U5Z/Ujg9AgZD1MTDUaT/9KoiYazGHOi9D4zCaqw+Yp+mZ7d4nSJ1BRi+9VMyB0GWQeXzKFITg=="],
 
-    "@supabase/auth-js": ["@supabase/auth-js@2.119.0", "", { "dependencies": { "tslib": "2.8.1" } }, "sha512-WI7KqJRxqZjm77PlRO/VfKretL4SG8g8stWfBmpyx9To+fFapZlSbXA8QkduoMvr72rRpIF24ZLrjktBrp+ZFA=="],
+    "@supabase/auth-js": ["@supabase/auth-js@2.121.0", "", { "dependencies": { "tslib": "2.8.1" } }, "sha512-NFOwPDrGJ+ojtTh2MAph3XRalBpwgCIg39owOxJL/MJGp0MN1SKO//J8N0XVmyA1rzc+xnKBM/NwW8RXdXG8Cw=="],
 
-    "@supabase/functions-js": ["@supabase/functions-js@2.119.0", "", { "dependencies": { "tslib": "2.8.1" } }, "sha512-0aOdF/Y4lA+62K02nwZClfAthXmFEml0od42q3yy/9t3bBitomAOYEatTFSnxT/5UeeIDNn2DOnXTdAP0sqGNQ=="],
+    "@supabase/functions-js": ["@supabase/functions-js@2.121.0", "", { "dependencies": { "tslib": "2.8.1" } }, "sha512-IS8YaVHLm1CnWgkhc4qKPL5u1/MFTwpWoLviwEHci3vIBcu0k4pTAnTtHcoMEN+AziBdV+TKpAPxOrkU9ByZxA=="],
 
     "@supabase/phoenix": ["@supabase/phoenix@0.4.5", "", {}, "sha512-aAn9H9ovVyeApKy11OWOrrOGq8DV68yWeH4ud2lN9fzn4aO8Zb5GLL9m1pUg9nLqIcT+ZDfAcsZe0E/nqdv2lw=="],
 
     "@supabase/postgrest-js": ["@supabase/postgrest-js@2.119.0", "", { "dependencies": { "tslib": "2.8.1" } }, "sha512-qBmcjEFO7Ptyf5qvOXYJa1s4bfA4zsMIFf2i+h2zd6RRTDLwquX8z1mnS9djNOJjbiO1OGFh5Y2Lc2k2pA8TMw=="],
 
-    "@supabase/realtime-js": ["@supabase/realtime-js@2.119.0", "", { "dependencies": { "@supabase/phoenix": "0.4.5", "tslib": "2.8.1" } }, "sha512-fPzxt+SAYweqsZUCSZma2dvN+HT6lVjwWj8BbkVwapW6wNf1odUi+ATYN7svX4Zm9vt0kz0l0VzINAUAA38FEg=="],
+    "@supabase/realtime-js": ["@supabase/realtime-js@2.121.0", "", { "dependencies": { "@supabase/phoenix": "0.4.5", "tslib": "2.8.1" } }, "sha512-gk1Aiil16xCysb78Ek7/jhHQgpHmjEFu0Hcjvox5r4AxP2OmceYIn4BxwiOre0MBjlpiu+A8ywFPSl4teFg58A=="],
 
-    "@supabase/storage-js": ["@supabase/storage-js@2.119.0", "", { "dependencies": { "iceberg-js": "^0.8.1", "tslib": "2.8.1" } }, "sha512-htx1dSCnSJVPlx2BNSgLSUDvLMxuGbYa6pUPl5xoCs4as4cIhBVwuxj78zbggCyPHxLnEXjsV/qvlDsVjpodKw=="],
+    "@supabase/storage-js": ["@supabase/storage-js@2.121.0", "", { "dependencies": { "iceberg-js": "^0.8.1", "tslib": "2.8.1" } }, "sha512-tMkwdlhazVsPlvvtFUmI9Xqa0nxAgaICGd0EvufpygNPZdU9JIVN4TL9VA5ZmABmrpOS7G7LZ2Xe9b0egT0mnw=="],
 
-    "@supabase/supabase-js": ["@supabase/supabase-js@2.119.0", "", { "dependencies": { "@supabase/auth-js": "2.119.0", "@supabase/functions-js": "2.119.0", "@supabase/postgrest-js": "2.119.0", "@supabase/realtime-js": "2.119.0", "@supabase/storage-js": "2.119.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.0.0" }, "optionalPeers": ["@opentelemetry/api"] }, "sha512-MKP49G6bJbPhvsZDegZ/IXS/ITApPgplDCF5+F65KZ5kIArS5Y90WFxwvWYALx2bsxdrSuHvkCiXHYr3dU8+sw=="],
+    "@supabase/supabase-js": ["@supabase/supabase-js@2.121.0", "", { "dependencies": { "@supabase/auth-js": "2.121.0", "@supabase/functions-js": "2.121.0", "@supabase/postgrest-js": "2.121.0", "@supabase/realtime-js": "2.121.0", "@supabase/storage-js": "2.121.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.0.0" }, "optionalPeers": ["@opentelemetry/api"] }, "sha512-SvsOszZwEBWk3UFlt8uaRcrKjPVnL56rj3qTEVk7FpoB4neJfZac4cc9yKSpvSeYamtJUAL23nkedcfzjAZavQ=="],
 
     "@supacloud/contracts": ["@supacloud/contracts@0.16.0", "", {}, "sha512-qmX22A5whWWJWpsTBY/Fh9omwFliu3avTAJdeIDj5Tbmml1AOuk/PiEoQVuTbvgaTOivqVflWYvW8mYSZb7QhQ=="],
 
@@ -2392,9 +2392,9 @@
 
     "@webcontainer/env": ["@webcontainer/env@1.1.1", "", {}, "sha512-6aN99yL695Hi9SuIk1oC88l9o0gmxL1nGWWQ/kNy81HigJ0FoaoTXpytCj6ItzgyCEwA9kF1wixsTuv5cjsgng=="],
 
-    "@xyflow/svelte": ["@xyflow/svelte@1.7.1", "", { "dependencies": { "@svelte-put/shortcut": "^4.1.0", "@xyflow/system": "0.0.84" }, "peerDependencies": { "svelte": "^5.25.0" } }, "sha512-dKyAJ8Thwu/zqjOtRDoGN1j1LGtK94B7vWQ7OgIiyQ06OscRXuSBJeH2xbVS5Sv52rq1uHBMUmkGDZH5mTlVOA=="],
+    "@xyflow/svelte": ["@xyflow/svelte@2.1.0", "", { "dependencies": { "@svelte-put/shortcut": "^4.2.0", "@xyflow/system": "1.0.2" }, "peerDependencies": { "svelte": "^5.25.0" } }, "sha512-Tqf6Ix+tfmS7pQq+MtYQVmdLsbqEYcEtVYdhzLRSnvCkfrbJd4ecuLkhFvHHMWQircGEUmEAj96eeFaw1gMQ1Q=="],
 
-    "@xyflow/system": ["@xyflow/system@0.0.84", "", { "dependencies": { "@types/d3-drag": "^3.0.7", "@types/d3-interpolate": "^3.0.4", "@types/d3-selection": "^3.0.10", "@types/d3-transition": "^3.0.8", "@types/d3-zoom": "^3.0.8", "d3-drag": "^3.0.0", "d3-interpolate": "^3.0.1", "d3-selection": "^3.0.0", "d3-zoom": "^3.0.0" } }, "sha512-96zfGFjH3oZ3T0MRdH4gJ0SlXuCIxbBuHVevZ4xry5UTxqjzjt010+LRdholgepq7jhrcaz1JNtzrETscwnkEA=="],
+    "@xyflow/system": ["@xyflow/system@1.0.2", "", { "dependencies": { "@types/d3-drag": "^3.0.7", "@types/d3-interpolate": "^3.0.4", "@types/d3-selection": "^3.0.11", "@types/d3-transition": "^3.0.9", "@types/d3-zoom": "^3.0.8", "d3-drag": "^3.0.0", "d3-interpolate": "^3.0.1", "d3-selection": "^3.0.0", "d3-zoom": "^3.0.0" } }, "sha512-hy/Od6wdhHF7k5zQ1emTmgzTxZtT4ub1um2SXmOa1+I281l2Hgt1fcwYIR8H5+8/5bpep2FE1P39MWlEUg7XXA=="],
 
     "accepts": ["accepts@2.0.0", "", { "dependencies": { "mime-types": "^3.0.0", "negotiator": "^1.0.0" } }, "sha512-5cvg6CtKwfgdmVqY1WIiXKc3Q1bkRqGLi+2W/6ao+6Y7gu/RCwRuAhGEzh5B4KlszSuTLgZYuqFqo5bImjNKng=="],
 
@@ -2780,7 +2780,7 @@
 
     "elkjs": ["elkjs@0.12.1", "", {}, "sha512-IhMYKHE4S2vtx0QrhBP3lYOIKDeIiJXBrdq9MGYkuB8ZHqhrBnHNfSUndjXFewrX1CPK8chwq+2NA0K0hliYuw=="],
 
-    "elysia": ["elysia@1.4.31", "", { "dependencies": { "cookie": "^1.1.1", "exact-mirror": "^0.2.9", "fast-decode-uri-component": "^1.0.1", "memoirist": "^0.4.0" }, "peerDependencies": { "@sinclair/typebox": ">= 0.34.0 < 1", "@types/bun": ">= 1.2.0", "file-type": ">= 20.0.0", "openapi-types": ">= 12.0.0", "typescript": ">= 5.0.0" }, "optionalPeers": ["@types/bun", "typescript"] }, "sha512-8Dt6PcIvdPWe/9Nj1gpmdRy7z8y5JoPKP0yjtpmbF1bLa8MTbNvS0Xu+0kdC58L05Qp/2bzUjqdid0CJB4cLeQ=="],
+    "elysia": ["elysia@1.4.34", "", { "dependencies": { "cookie": "^1.1.1", "exact-mirror": "^0.2.9", "fast-decode-uri-component": "^1.0.1", "memoirist": "^0.4.0" }, "peerDependencies": { "@sinclair/typebox": ">= 0.34.0 < 1", "@types/bun": ">= 1.2.0", "file-type": ">= 20.0.0", "openapi-types": ">= 12.0.0", "typescript": ">= 5.0.0" }, "optionalPeers": ["@types/bun", "typescript"] }, "sha512-Gqh7P/ZN/0edQPAFJhfWfqZGo5Y2mHfTAozxtQMmLv/xHG+kHWxWqsZiN2JLA7DbdGR9f9jgZUL7MxtyBpvvZA=="],
 
     "emoji-regex": ["emoji-regex@8.0.0", "", {}, "sha512-MSjYzcWNOA0ewAHpz0MxpYFvwg6yjy1NG3xteoqz644VCo/RPgnr1/GGt+ic3iJTzQ8Eu3TdM14SawnVUmGE6A=="],
 
@@ -4246,6 +4246,8 @@
 
     "@supabase/storage-js/tslib": ["tslib@2.8.1", "", {}, "sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w=="],
 
+    "@supabase/supabase-js/@supabase/postgrest-js": ["@supabase/postgrest-js@2.121.0", "", { "dependencies": { "tslib": "2.8.1" } }, "sha512-g710VW5TFaohikX4W/+ZAdIJ8CmUVgcfgWWwPUSaOjHIylU4suQ47maYmVK4REVfVce4Js/jYAula/MEzqqX4g=="],
+
     "@supacloud/js-033/@supacloud/contracts": ["@supacloud/contracts@0.5.0", "", {}, "sha512-mKTwz4imahVIwlXY5EQaSxLhy/Ycxl1XQmmt6ekll9eNgWyJe0OxEbt0MocCR9PIG+I/xRPn6Vx9gvDI/IEeYw=="],
 
     "@supacloud/js-034/@supacloud/contracts": ["@supacloud/contracts@0.5.0", "", {}, "sha512-mKTwz4imahVIwlXY5EQaSxLhy/Ycxl1XQmmt6ekll9eNgWyJe0OxEbt0MocCR9PIG+I/xRPn6Vx9gvDI/IEeYw=="],
@@ -4557,6 +4559,8 @@
     "@streamdown-svelte/plugin-core/shiki/@shikijs/engine-oniguruma": ["@shikijs/engine-oniguruma@3.23.0", "", { "dependencies": { "@shikijs/types": "3.23.0", "@shikijs/vscode-textmate": "^10.0.2" } }, "sha512-1nWINwKXxKKLqPibT5f4pAFLej9oZzQTsby8942OTlsJzOBZ0MWKiwzMsd+jhzu8YPCHAswGnnN1YtQfirL35g=="],
 
     "@streamdown-svelte/plugin-core/shiki/@shikijs/types": ["@shikijs/types@3.23.0", "", { "dependencies": { "@shikijs/vscode-textmate": "^10.0.2", "@types/hast": "^3.0.4" } }, "sha512-3JZ5HXOZfYjsYSk0yPwBrkupyYSLpAE26Qc0HLghhZNGTZg/SKxXIIgoxOpmmeQP0RRSDJTk1/vPfw9tbw+jSQ=="],
+
+    "@supabase/supabase-js/@supabase/postgrest-js/tslib": ["tslib@2.8.1", "", {}, "sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w=="],
 
     "@svadmin/app/typescript/@typescript/typescript-aix-ppc64": ["@typescript/typescript-aix-ppc64@7.0.2", "", { "os": "aix", "cpu": "ppc64" }, "sha512-MTKKkWB7p/0E9xi1d1tHtZ5PiLkGEMIq88pK2CubZjOsLtYTLqhgIgi6zepFa+9GHZ6h05NMCkQxGKiPXMxXtQ=="],
 

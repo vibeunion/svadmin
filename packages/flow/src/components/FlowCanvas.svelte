@@ -4,6 +4,7 @@
   import type { Edge, Node, NodeEvents } from '@xyflow/svelte';
   import type { Snippet } from 'svelte';
   import FlowCanvasBridge from '../internal/FlowCanvasBridge.svelte';
+  import { hasNativePromiseWithResolvers } from '../internal/with-promise-resolvers.js';
   import { FLOW_PALETTE_MIME_TYPE, readFlowPaletteItem } from '../flow-dnd.js';
   import { resolveFlowLabels } from '../flow-i18n.js';
   import type { EdgeTypes, FlowCanvasApi, FlowItemDropDetail, NodeTypes, OnConnect } from '../types.js';
@@ -54,6 +55,7 @@
 
   let canvasApi: FlowCanvasApi | undefined;
   const resolvedAriaLabel = $derived(ariaLabel ?? resolveFlowLabels(locale).canvasAriaLabel);
+  const hasNativeWithResolvers = hasNativePromiseWithResolvers();
 
   function receiveApi(nextApi: FlowCanvasApi) {
     canvasApi = nextApi;
@@ -84,7 +86,7 @@
   bind:edges
   {...(nodeTypes === undefined ? {} : { nodeTypes })}
   {...(edgeTypes === undefined ? {} : { edgeTypes })}
-  {fitView}
+  fitView={fitView && hasNativeWithResolvers}
   {...(minZoom === undefined ? {} : { minZoom })}
   {...(maxZoom === undefined ? {} : { maxZoom })}
   nodesDraggable={interactive}
@@ -97,7 +99,7 @@
   ondragover={allowPaletteDrop}
   ondrop={emitPaletteDrop}
 >
-  <FlowCanvasBridge onready={receiveApi} />
+  <FlowCanvasBridge onready={receiveApi} initialFitView={fitView && !hasNativeWithResolvers} />
   {#if showBackground}
     <Background />
   {/if}

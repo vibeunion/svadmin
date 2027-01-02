@@ -13,7 +13,7 @@ const internal: InternalNodeBase<Review> = {
   data: { kind: 'review', count: 1 },
   // Internal dimensions are remeasured and must not retain user literals.
   measured: { width: 140, height: 60 },
-  internals: { positionAbsolute: { x: 0, y: 0 }, z: 0, userNode: original },
+  internals: { positionAbsolute: { x: 0, y: 0 }, z: 0, userNode: original, isParent: false },
 };
 const kind: 'review' = internal.data.kind;
 const source: Review = internal.internals.userNode;

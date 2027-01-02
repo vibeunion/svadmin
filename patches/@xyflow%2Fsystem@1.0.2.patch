@@ -1,0 +1,13 @@
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index 845f8ce..48e87c8 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -140,7 +140,7 @@ export type NodeBase<NodeData extends Record<string, unknown> = Record<string, u
+   /** Type of node defined in nodeTypes */
+   type: NodeType;
+ });
+-export type InternalNodeBase<NodeType extends NodeBase = NodeBase> = Omit<NodeType, 'measured'> & {
++export type InternalNodeBase<NodeType extends NodeBase = NodeBase> = Omit<NodeType, 'measured'> & Omit<NodeBase, 'measured'> & {
+   measured: {
+     width?: number;
+     height?: number;

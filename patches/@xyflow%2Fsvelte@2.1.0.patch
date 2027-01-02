@@ -1,0 +1,18 @@
+diff --git a/dist/store/initial-store.svelte.d.ts b/dist/store/initial-store.svelte.d.ts
+index bce9341..7f76977 100644
+--- a/dist/store/initial-store.svelte.d.ts
++++ b/dist/store/initial-store.svelte.d.ts
+@@ -1,3 +1,4 @@
++import type { withResolvers } from '@xyflow/system';
+ import { SelectionMode, ConnectionMode, type SelectionRect, type SnapGrid, type MarkerProps, type PanZoomInstance, type CoordinateExtent, EdgeChangeset, NodeChangeset, type NodeOrigin, type OnError, type Viewport, type OnConnect, type OnConnectStart, type OnConnectEnd, type NodeLookup, type ConnectionState, type EdgeLookup, type ConnectionLookup, type ParentLookup, type HandleBounds, type OnReconnect, type OnReconnectStart, type OnReconnectEnd, type AriaLabelConfig, type ZIndexMode, type NodeChange, type EdgeChange } from '@xyflow/system';
+ import type { NodeTypes, EdgeTypes, FitViewOptions, OnDelete, OnBeforeConnect, OnBeforeDelete, IsValidConnection, Edge, Node, EdgeLayouted, InternalNode, OnBeforeReconnect, OnSelectionChange, OnSelectionDrag, OnNodesChange, OnEdgesChange } from '../types/index.js';
+ import type { StoreSignals } from './types.js';
+@@ -76,7 +77,7 @@ export declare function getInitialStore<NodeType extends Node = Node, EdgeType e
+     connectionDragThreshold: number;
+     fitViewQueued: boolean;
+     fitViewOptions: FitViewOptions<NodeType> | undefined;
+-    fitViewResolver: PromiseWithResolvers<boolean> | null;
++    fitViewResolver: ReturnType<typeof withResolvers<boolean>> | null;
+     snapGrid: SnapGrid | null;
+     dragging: boolean;
+     selectionRect: SelectionRect | null;

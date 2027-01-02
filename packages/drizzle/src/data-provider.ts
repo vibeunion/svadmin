@@ -19,6 +19,7 @@ import type { DataProvider } from '@svadmin/core';
 import { createRefineAdapter } from '@svadmin/refine-adapter';
 import type { RefineSQLConfig } from 'refine-sqlx';
 import { createRefineSQL } from 'refine-sqlx';
+import { ensureSavepointSafePostgresConnection } from './postgres-transaction';
 
 export type { RefineSQLConfig } from 'refine-sqlx';
 
@@ -55,6 +56,7 @@ export type { RefineSQLConfig } from 'refine-sqlx';
 export async function createDrizzleDataProvider<
   TSchema extends Record<string, unknown>,
 >(config: RefineSQLConfig<TSchema>): Promise<DataProvider> {
+  ensureSavepointSafePostgresConnection(config.connection);
   const provider: unknown = await createRefineSQL(config);
   return createRefineAdapter(provider);
 }

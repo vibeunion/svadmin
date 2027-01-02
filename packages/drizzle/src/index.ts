@@ -9,6 +9,11 @@ export type { RefineSQLConfig } from './data-provider';
 export { inferFieldsFromDrizzle } from './infer-fields';
 export type { InferFieldsOptions } from './infer-fields';
 
+export {
+  ensureSavepointSafePostgresConnection,
+  ensureSavepointSafePostgresSession,
+} from './postgres-transaction';
+
 // Re-export commonly used refine-sqlx utilities for convenience
 export type {
   SecurityConfig,

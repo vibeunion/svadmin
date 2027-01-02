@@ -53,7 +53,7 @@
   },
   "dependencies": {
     "typebox": "^1.4.6",
-    "@xyflow/svelte": "^1.7.1"
+    "@xyflow/svelte": "^2.1.0"
   },
   "devDependencies": {
     "@happy-dom/global-registrator": "^21.0.4",

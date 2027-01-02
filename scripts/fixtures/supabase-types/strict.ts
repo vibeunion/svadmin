@@ -1,7 +1,12 @@
-import type { RegistrationCredential, AuthenticationCredential, RegistrationResponseJSON } from '../../../node_modules/@supabase/auth-js/dist/module/lib/webauthn.dom';
-import type { SerializableRegistrationCredential } from '../../../node_modules/@supabase/auth-js/dist/module/lib/webauthn';
-import { serializeCredentialCreationResponse } from '../../../node_modules/@supabase/auth-js/dist/module/lib/webauthn';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type {
+  AuthenticationCredential,
+  RegistrationCredential,
+  SerializableRegistrationCredential,
+} from '../../../packages/supabase/src/webauthn';
+import { serializeCredentialCreationResponse } from '../../../packages/supabase/src/webauthn';
 
+declare const client: SupabaseClient;
 declare const registration: RegistrationCredential;
 declare const authentication: AuthenticationCredential;
 const nativeRegistration: PublicKeyCredential = registration;
@@ -22,4 +27,4 @@ json.clientExtensionResults.largeBlob = { blob: new ArrayBuffer(1) };
 json.clientExtensionResults.prf = { results: { first: new Uint8Array(1) } };
 // @ts-expect-error Absent fields cannot be replaced with explicit undefined.
 json.authenticatorAttachment = undefined;
-void [nativeRegistration, nativeAuthentication, nativeJSON];
+void [client, nativeRegistration, nativeAuthentication, nativeJSON];

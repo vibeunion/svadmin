@@ -1,10 +1,9 @@
 <script lang="ts">
   import { definedOptions } from '@svadmin/core/options';
 
-  import { BaseEdge, getBezierPath, Position, useInternalNode } from '@xyflow/svelte';
+  import { BaseEdge, getBezierPath, Position, useInternalNode, useSvelteFlowStore } from '@xyflow/svelte';
   import type { InternalNode } from '@xyflow/svelte';
   import type { EdgeProps } from '@xyflow/svelte';
-  import { untrack } from 'svelte';
 
   type Props = EdgeProps & {
     sourceNode?: InternalNode;
@@ -29,15 +28,17 @@
     targetNode: providedTargetNode,
   }: Props = $props();
 
-  let sourceNodeStore: ReturnType<typeof useInternalNode> | undefined;
-  let targetNodeStore: ReturnType<typeof useInternalNode> | undefined;
+  // @xyflow/svelte@2.1.0 将 useSvelteFlowStore() 延迟在 $derived 内执行，
+  // 须在初始化阶段同步探测上下文，避免无 Provider 时在读取 .current 或后续更新时才抛错。
+  let hasFlowContext = false;
   try {
-    sourceNodeStore = useInternalNode(untrack(() => source));
-    targetNodeStore = useInternalNode(untrack(() => target));
+    useSvelteFlowStore();
+    hasFlowContext = true;
   } catch {
-    sourceNodeStore = undefined;
-    targetNodeStore = undefined;
+    hasFlowContext = false;
   }
+  const sourceNodeStore = hasFlowContext ? useInternalNode(() => ({ id: source })) : undefined;
+  const targetNodeStore = hasFlowContext ? useInternalNode(() => ({ id: target })) : undefined;
 
   const sourceNode = $derived(providedSourceNode ?? sourceNodeStore?.current);
   const targetNode = $derived(providedTargetNode ?? targetNodeStore?.current);

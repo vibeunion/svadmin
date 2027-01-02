@@ -41,3 +41,17 @@ export type {
   CreateSupaCloudTaskProviderOptions,
   CreateSupaCloudTaskLiveProviderOptions,
 } from './supacloud';
+export {
+  bytesToBase64URL,
+  serializeExtensionResults,
+  serializeCredentialCreationResponse,
+  serializeCredentialRequestResponse,
+} from './webauthn';
+export type {
+  WebAuthnByteEncoder,
+  WebAuthnExtensionResultsJSON,
+  RegistrationCredential,
+  AuthenticationCredential,
+  SerializableRegistrationCredential,
+  SerializableAuthenticationCredential,
+} from './webauthn';

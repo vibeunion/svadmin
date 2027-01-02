@@ -2,6 +2,10 @@ import { describe, expect, it } from 'bun:test';
 import { createRequire } from 'node:module';
 import { PgDialect } from 'drizzle-orm/pg-core/dialect';
 import { PostgresJsSession } from 'drizzle-orm/postgres-js/session';
+import {
+  ensureSavepointSafePostgresConnection,
+  ensureSavepointSafePostgresSession,
+} from './postgres-transaction';
 
 function isObject(value: unknown): value is Record<PropertyKey, unknown> {
   return value !== null && (typeof value === 'object' || typeof value === 'function');
@@ -18,7 +22,7 @@ async function call(target: unknown, method: string, args: unknown[]): Promise<u
   return invoke(target[method], target, args);
 }
 
-// These doubles exercise transaction dispatch, not query execution or SQL transport.
+// These doubles exercise adapter transaction dispatch against unpatched Drizzle sessions.
 function transactionClient(events: string[]) {
   return {
     async savepoint(callback: unknown): Promise<unknown> {
@@ -31,7 +35,7 @@ function transactionClient(events: string[]) {
 function createSession(constructor: unknown, client: unknown): unknown {
   if (typeof constructor !== 'function') throw new TypeError('Expected a constructor');
   const result: unknown = Reflect.construct(constructor, [client, new PgDialect(), {}]);
-  return result;
+  return ensureSavepointSafePostgresSession(result);
 }
 
 const cjs: unknown = createRequire(import.meta.url)('drizzle-orm/postgres-js/session');
@@ -41,7 +45,7 @@ for (const [format, constructor] of [
   ['ESM', PostgresJsSession],
   ['CommonJS', cjs['PostgresJsSession']],
 ] as const) {
-  describe(`PostgreSQL transaction sessions (${format})`, () => {
+  describe(`PostgreSQL transaction sessions via @svadmin/drizzle adapter (${format})`, () => {
     it('uses begin once and savepoint for nested transactions', async () => {
       const events: string[] = [];
       const nested = transactionClient(events);
@@ -85,6 +89,22 @@ for (const [format, constructor] of [
       const failure = new Error('transaction failed');
       await expect(call(session, 'transaction', [async () => { throw failure; }]))
         .rejects.toBe(failure);
+      expect(events).toEqual(['savepoint']);
+    });
+
+    it('wraps connection.session idempotently', async () => {
+      const events: string[] = [];
+      const rawSession = Reflect.construct(constructor as new (...args: unknown[]) => object, [
+        transactionClient(events),
+        new PgDialect(),
+        {},
+      ]);
+      const connection = { session: rawSession };
+      ensureSavepointSafePostgresConnection(connection);
+      const firstRef = (connection.session as { transaction: unknown }).transaction;
+      ensureSavepointSafePostgresConnection(connection);
+      expect((connection.session as { transaction: unknown }).transaction).toBe(firstRef);
+      expect(await call(connection.session, 'transaction', [async () => 'ok'])).toBe('ok');
       expect(events).toEqual(['savepoint']);
     });
   });

@@ -21,6 +21,10 @@
     "./supacloud": {
       "types": "./src/supacloud.ts",
       "default": "./src/supacloud.ts"
+    },
+    "./webauthn": {
+      "types": "./src/webauthn.ts",
+      "default": "./src/webauthn.ts"
     }
   },
   "svadmin": {
@@ -75,7 +79,7 @@
     "@supacloud/js-034": "npm:@supacloud/js@0.34.0",
     "@supacloud/js-036": "npm:@supacloud/js@0.36.0",
     "@refinedev/supabase": "6.0.2",
-    "@supabase/supabase-js": "2.119.0",
+    "@supabase/supabase-js": "2.121.0",
     "@supacloud/js-033": "npm:@supacloud/js@0.33.0"
   }
 }

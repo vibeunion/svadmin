@@ -496,30 +496,6 @@ index 24534dbf0f583d5533333ae80d9ae9c0d193b49c..0cc06d035bd9a0f7af9d5b434f0bee17
    static readonly [entityKind]: string;
    constructor(name: string, config?: PgRoleConfig);
    existing(): this;
-diff --git a/postgres-js/session.cjs b/postgres-js/session.cjs
-index 3dda624c598a6062c5ca1022b529382288a7253f..dbfc7fc22916ea6c801cc974e31435a73a890281 100644
---- a/postgres-js/session.cjs
-+++ b/postgres-js/session.cjs
-@@ -27,12 +27,17 @@ var PostgresJsSession = class PostgresJsSession extends __pg_core_async_session_
- 		return new __pg_core_async_session_ts.PgAsyncPreparedQuery(executor, query, mapper, mode, this.logger, this.cache, queryMetadata, cacheConfig);
- 	}
- 	transaction(transaction, config) {
--		return this.client.begin(async (client) => {
-+		const run = async (client) => {
- 			const session = new PostgresJsSession(client, this.dialect, this.relations, this.options);
- 			const tx = new PostgresJsTransaction(this.dialect, session, this.relations);
- 			if (config) await tx.setTransaction(config);
- 			return transaction(tx);
--		});
-+		};
-+		if (typeof this.client.savepoint === "function") {
-+			if (config !== undefined) throw new TypeError("Nested transactions do not accept transaction configuration");
-+			return this.client.savepoint(run);
-+		}
-+		return this.client.begin(run);
- 	}
- };
- var PostgresJsTransaction = class PostgresJsTransaction extends __pg_core_async_session_ts.PgAsyncTransaction {
 diff --git a/postgres-js/session.d.cts b/postgres-js/session.d.cts
 index 0a8dd2ea25f4356d7bbbab722120ca6bc0cc30d1..ab7293f64eeb72fa19e63da6772c934c57c4cbd3 100644
 --- a/postgres-js/session.d.cts
@@ -546,30 +522,6 @@ index 03cbded33f45de3913ba1ed9e8be96e9ff32b47b..965ab33bb7c183b473923893f64b9265
    client: TSQL;
    private relations;
    static readonly [entityKind]: string;
-diff --git a/postgres-js/session.js b/postgres-js/session.js
-index 3d57f8c90696976fc24ccd5cb968d722dcf63a43..728477e218ad641b69433a565ddf83d02b44848f 100644
---- a/postgres-js/session.js
-+++ b/postgres-js/session.js
-@@ -25,12 +25,17 @@ var PostgresJsSession = class PostgresJsSession extends PgAsyncSession {
- 		return new PgAsyncPreparedQuery(executor, query, mapper, mode, this.logger, this.cache, queryMetadata, cacheConfig);
- 	}
- 	transaction(transaction, config) {
--		return this.client.begin(async (client) => {
-+		const run = async (client) => {
- 			const session = new PostgresJsSession(client, this.dialect, this.relations, this.options);
- 			const tx = new PostgresJsTransaction(this.dialect, session, this.relations);
- 			if (config) await tx.setTransaction(config);
- 			return transaction(tx);
--		});
-+		};
-+		if (typeof this.client.savepoint === "function") {
-+			if (config !== undefined) throw new TypeError("Nested transactions do not accept transaction configuration");
-+			return this.client.savepoint(run);
-+		}
-+		return this.client.begin(run);
- 	}
- };
- var PostgresJsTransaction = class PostgresJsTransaction extends PgAsyncTransaction {
 diff --git a/sqlite-core/query-builders/_query.d.cts b/sqlite-core/query-builders/_query.d.cts
 index 3118abd4c7fd6ef2274e87f2bf3c820f8dbc30bf..42a064c9eec4c9264f67091c9a848a6dbf4c0d87 100644
 --- a/sqlite-core/query-builders/_query.d.cts

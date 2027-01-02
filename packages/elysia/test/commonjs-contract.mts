@@ -1,13 +1,25 @@
 import assert from 'node:assert/strict';
 import { Elysia, t } from '../../../node_modules/elysia/dist/index.js';
 import { getSchemaValidator } from '../../../node_modules/elysia/dist/schema.js';
+import {
+  createElysiaSchemaValidator,
+  readElysiaModels,
+  type ElysiaModelRegistryHost,
+  type ElysiaSchemaValidatorFactory,
+  type SafeElysiaModelValidator,
+} from '../src/standard-schema.ts';
 import { typeboxAsyncStandard, typeboxStandard } from './typebox-standard-schema.mts';
 
+const validatorFactory = getSchemaValidator as ElysiaSchemaValidatorFactory;
+const safeValidator = (schema: unknown, options?: Record<string, unknown>): SafeElysiaModelValidator => (
+  createElysiaSchemaValidator(schema, validatorFactory, options)
+);
+
 for (const dynamic of [false, true]) {
-  const validator = getSchemaValidator(t.Object({ id: t.Number() }), { dynamic });
+  const validator = safeValidator(t.Object({ id: t.Number() }), { dynamic });
   assert.deepEqual(validator.parse({ id: 1 }), { id: 1 });
   assert.equal(validator.safeParse({ id: 'invalid' }).success, false);
-  const standard = getSchemaValidator(typeboxStandard(t.Object({ id: t.Number() })), { dynamic });
+  const standard = safeValidator(typeboxStandard(t.Object({ id: t.Number() })), { dynamic });
   assert.deepEqual(standard.parse({ id: 1 }), { id: 1 });
   const failure = standard.safeParse({ id: 'invalid' });
   assert.equal(failure.success, false);
@@ -15,14 +27,15 @@ for (const dynamic of [false, true]) {
   assert.equal(failure.errors[0]?.path, '/id');
   assert.throws(() => standard.parse({ id: 'invalid' }));
 
-  const asyncValidator = getSchemaValidator(typeboxAsyncStandard(t.String({ minLength: 1 })), { dynamic });
+  const asyncValidator = safeValidator(typeboxAsyncStandard(t.String({ minLength: 1 })), { dynamic });
   assert.throws(() => asyncValidator.parse('value'), /Use Validate/);
   assert.throws(() => asyncValidator.safeParse('value'), /Use Validate/);
-  if (!asyncValidator.Validate) throw new Error('Expected a Standard Schema validator');
-  assert.deepEqual(await asyncValidator.Validate('value'), { value: 'value' });
-  assert.ok((await asyncValidator.Validate('')).issues);
+  const valid = await asyncValidator.Validate('value');
+  assert.deepEqual(valid, { value: 'value' });
+  const invalid = await asyncValidator.Validate('');
+  assert.ok(typeof invalid === 'object' && invalid !== null && 'issues' in invalid);
 
-  const escaped = getSchemaValidator(typeboxStandard(t.Object({
+  const escaped = safeValidator(typeboxStandard(t.Object({
     'a/b': t.Object({ '~name': t.Array(t.Number()) }),
   })), { dynamic });
   const escapedFailure = escaped.safeParse({ 'a/b': { '~name': ['private-payload'] } });
@@ -31,14 +44,17 @@ for (const dynamic of [false, true]) {
   assert.ok(!JSON.stringify(escapedFailure).includes('private-payload'));
 }
 
-const models = new Elysia().model({
+const registryApp = new Elysia().model({
   User: t.Object({ id: t.Number() }),
   Label: typeboxStandard(t.Transform(t.String())
     .Decode(value => value.length).Encode(value => String(value))),
 });
-assert.deepEqual(models.models.User.parse({ id: 1 }), { id: 1 });
-assert.equal(models.models.Label.parse('label'), 5);
-assert.equal(models.models.Label.safeParse(1).success, false);
+const models = readElysiaModels(registryApp as unknown as ElysiaModelRegistryHost, validatorFactory);
+const userModel = models['User'] as SafeElysiaModelValidator;
+const labelModel = models['Label'] as SafeElysiaModelValidator;
+assert.deepEqual(userModel.parse({ id: 1 }), { id: 1 });
+assert.equal(labelModel.parse('label'), 5);
+assert.equal(labelModel.safeParse(1).success, false);
 
 const app = new Elysia()
   .macro({ identity: { resolve: () => ({ user: { id: 7 } }) } })

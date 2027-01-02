@@ -1,0 +1,96 @@
+diff --git a/dist/main/lib/webauthn.dom.d.ts b/dist/main/lib/webauthn.dom.d.ts
+index 2b004e46b6a469572989fed4e10c644fff42fa3d..8c9ddd93a4adcdcef105b58435473400affcb2b4 100644
+--- a/dist/main/lib/webauthn.dom.d.ts
++++ b/dist/main/lib/webauthn.dom.d.ts
+@@ -223,7 +223,7 @@ export interface RegistrationResponseJSON {
+      * The results of processing client extensions.
+      * @see {@link https://w3c.github.io/webauthn/#dom-publickeycredential-getclientextensionresults W3C - getClientExtensionResults}
+      */
+-    clientExtensionResults: AuthenticationExtensionsClientOutputs;
++    clientExtensionResults: AuthenticationExtensionsClientOutputsJSON;
+     /**
+      * The type of the credential (always "public-key").
+      * @see {@link https://w3c.github.io/webauthn/#dom-credential-type W3C - type}
+@@ -271,7 +271,7 @@ export interface AuthenticationResponseJSON {
+      * The results of processing client extensions.
+      * @see {@link https://w3c.github.io/webauthn/#dom-publickeycredential-getclientextensionresults W3C - getClientExtensionResults}
+      */
+-    clientExtensionResults: AuthenticationExtensionsClientOutputs;
++    clientExtensionResults: AuthenticationExtensionsClientOutputsJSON;
+     /**
+      * The type of the credential (always "public-key").
+      * @see {@link https://w3c.github.io/webauthn/#dom-credential-type W3C - type}
+@@ -297,22 +297,19 @@ export interface AuthenticatorAttestationResponseJSON {
+     attestationObject: Base64URLString;
+     /**
+      * The authenticator data contained within the attestation object.
+-     * Optional in L2, but becomes required in L3. Play it safe until L3 becomes Recommendation
+      * @see {@link https://w3c.github.io/webauthn/#dom-authenticatorattestationresponse-getauthenticatordata W3C - getAuthenticatorData}
+      */
+-    authenticatorData?: Base64URLString;
++    authenticatorData: Base64URLString;
+     /**
+      * The transports that the authenticator supports.
+-     * Optional in L2, but becomes required in L3. Play it safe until L3 becomes Recommendation
+      * @see {@link https://w3c.github.io/webauthn/#dom-authenticatorattestationresponse-gettransports W3C - getTransports}
+      */
+-    transports?: AuthenticatorTransportFuture[];
++    transports: AuthenticatorTransportFuture[];
+     /**
+      * The COSEAlgorithmIdentifier for the public key.
+-     * Optional in L2, but becomes required in L3. Play it safe until L3 becomes Recommendation
+      * @see {@link https://w3c.github.io/webauthn/#dom-authenticatorattestationresponse-getpublickeyalgorithm W3C - getPublicKeyAlgorithm}
+      */
+-    publicKeyAlgorithm?: COSEAlgorithmIdentifier;
++    publicKeyAlgorithm: COSEAlgorithmIdentifier;
+     /**
+      * The public key in base64url format.
+      * @see {@link https://w3c.github.io/webauthn/#dom-authenticatorattestationresponse-getpublickey W3C - getPublicKey}
+diff --git a/dist/module/lib/webauthn.dom.d.ts b/dist/module/lib/webauthn.dom.d.ts
+index 2b004e46b6a469572989fed4e10c644fff42fa3d..8c9ddd93a4adcdcef105b58435473400affcb2b4 100644
+--- a/dist/module/lib/webauthn.dom.d.ts
++++ b/dist/module/lib/webauthn.dom.d.ts
+@@ -223,7 +223,7 @@ export interface RegistrationResponseJSON {
+      * The results of processing client extensions.
+      * @see {@link https://w3c.github.io/webauthn/#dom-publickeycredential-getclientextensionresults W3C - getClientExtensionResults}
+      */
+-    clientExtensionResults: AuthenticationExtensionsClientOutputs;
++    clientExtensionResults: AuthenticationExtensionsClientOutputsJSON;
+     /**
+      * The type of the credential (always "public-key").
+      * @see {@link https://w3c.github.io/webauthn/#dom-credential-type W3C - type}
+@@ -271,7 +271,7 @@ export interface AuthenticationResponseJSON {
+      * The results of processing client extensions.
+      * @see {@link https://w3c.github.io/webauthn/#dom-publickeycredential-getclientextensionresults W3C - getClientExtensionResults}
+      */
+-    clientExtensionResults: AuthenticationExtensionsClientOutputs;
++    clientExtensionResults: AuthenticationExtensionsClientOutputsJSON;
+     /**
+      * The type of the credential (always "public-key").
+      * @see {@link https://w3c.github.io/webauthn/#dom-credential-type W3C - type}
+@@ -297,22 +297,19 @@ export interface AuthenticatorAttestationResponseJSON {
+     attestationObject: Base64URLString;
+     /**
+      * The authenticator data contained within the attestation object.
+-     * Optional in L2, but becomes required in L3. Play it safe until L3 becomes Recommendation
+      * @see {@link https://w3c.github.io/webauthn/#dom-authenticatorattestationresponse-getauthenticatordata W3C - getAuthenticatorData}
+      */
+-    authenticatorData?: Base64URLString;
++    authenticatorData: Base64URLString;
+     /**
+      * The transports that the authenticator supports.
+-     * Optional in L2, but becomes required in L3. Play it safe until L3 becomes Recommendation
+      * @see {@link https://w3c.github.io/webauthn/#dom-authenticatorattestationresponse-gettransports W3C - getTransports}
+      */
+-    transports?: AuthenticatorTransportFuture[];
++    transports: AuthenticatorTransportFuture[];
+     /**
+      * The COSEAlgorithmIdentifier for the public key.
+-     * Optional in L2, but becomes required in L3. Play it safe until L3 becomes Recommendation
+      * @see {@link https://w3c.github.io/webauthn/#dom-authenticatorattestationresponse-getpublickeyalgorithm W3C - getPublicKeyAlgorithm}
+      */
+-    publicKeyAlgorithm?: COSEAlgorithmIdentifier;
++    publicKeyAlgorithm: COSEAlgorithmIdentifier;
+     /**
+      * The public key in base64url format.
+      * @see {@link https://w3c.github.io/webauthn/#dom-authenticatorattestationresponse-getpublickey W3C - getPublicKey}

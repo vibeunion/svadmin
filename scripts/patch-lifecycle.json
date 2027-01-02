@@ -3,20 +3,23 @@
     "key": "braces@3.0.3",
     "patch": "patches/braces@3.0.3.patch",
     "category": "security-advisory",
-    "upstreamUnblock": "Upstream braces releases a version fixing GHSA-vfj7-8cjw-p6xm (nesting bound >= 128).",
+    "verifiedUpstreamLatest": "3.0.3",
+    "upstreamUnblock": "Upstream braces releases a version fixing GHSA-vfj7-8cjw-p6xm (nesting bound >= 128); 3.0.3 is still latest on npm and fails exploit tests unpatched.",
     "verification": "scripts/dependency-security.test.ts"
   },
   {
     "key": "deepmerge@4.3.1",
     "patch": "patches/deepmerge@4.3.1.patch",
     "category": "security-advisory",
-    "upstreamUnblock": "Upstream deepmerge publishes a fix for GHSA-gcqx-w48m-w2h4 (prototype-key pollution).",
+    "verifiedUpstreamLatest": "4.3.1",
+    "upstreamUnblock": "Upstream deepmerge publishes a fix for GHSA-gcqx-w48m-w2h4 (prototype-key pollution); 4.3.1 is still latest on npm.",
     "verification": "scripts/dependency-security.test.ts"
   },
   {
     "key": "glob@7.2.3",
     "patch": "patches/glob@7.2.3.patch",
     "category": "security-advisory",
+    "verifiedUpstreamLatest": "7.2.3 (pulled via exceljs@4.4.0 -> archiver@5.3.2 -> archiver-utils@2.1.0)",
     "upstreamUnblock": "All transitive consumers migrate off glob@7 or upstream backports GHSA-c6wh-w8c3-cv3g.",
     "verification": "scripts/dependency-security.test.ts"
   },
@@ -25,20 +28,23 @@
     "patch": "patches/http-cache-semantics@4.3.0.patch",
     "category": "security-advisory",
     "legacyOrigBaseline": true,
-    "upstreamUnblock": "Upstream http-cache-semantics releases a version fixing GHSA-ch52-4w7c-c8xp.",
+    "verifiedUpstreamLatest": "4.3.0",
+    "upstreamUnblock": "Upstream http-cache-semantics releases a version passing scripts/dependency-security.test.ts stale-path revalidation exploits; 4.3.0 is still latest on npm.",
     "verification": "scripts/dependency-security.test.ts"
   },
   {
     "key": "picomatch@4.0.7",
     "patch": "patches/picomatch@4.0.7.patch",
     "category": "security-advisory",
-    "upstreamUnblock": "Upstream picomatch releases a version fixing GHSA-fc5q-39xc-vjpf (ReDoS extglobs).",
+    "verifiedUpstreamLatest": "4.0.7",
+    "upstreamUnblock": "Upstream picomatch releases a version fixing GHSA-fc5q-39xc-vjpf (ReDoS extglobs); 4.0.7 is still latest on npm.",
     "verification": "scripts/dependency-security.test.ts"
   },
   {
     "key": "@refinedev/core@5.0.12",
     "patch": "patches/@refinedev%2Fcore@5.0.12.patch",
     "category": "strict-dts-packaging",
+    "verifiedUpstreamLatest": "5.0.12",
     "upstreamUnblock": "Upstream @refinedev/core replaces @definitions/index path alias in published .d.ts files (isolated to refine-core scaffold pack).",
     "verification": "packages/create-svadmin/src/project-manifest.test.ts"
   },
@@ -46,6 +52,7 @@
     "key": "@tanstack/svelte-query@6.4.5",
     "patch": "patches/@tanstack%2Fsvelte-query@6.4.5.patch",
     "category": "strict-dts-packaging",
+    "verifiedUpstreamLatest": "6.4.15",
     "upstreamUnblock": "Upstream @tanstack/svelte-query emits explicit .svelte.js extension in dist/context.d.ts (verified still missing in 6.4.15).",
     "verification": "tsconfig.dependencies.json"
   },
@@ -53,20 +60,23 @@
     "key": "@tanstack/svelte-table@9.3.1",
     "patch": "patches/@tanstack%2Fsvelte-table@9.3.1.patch",
     "category": "strict-dts-packaging",
+    "verifiedUpstreamLatest": "9.3.8",
     "upstreamUnblock": "Upstream @tanstack/svelte-table emits explicit .svelte.js extensions in dist/index.d.ts (verified still missing in 9.3.8).",
     "verification": "tsconfig.dependencies.json"
   },
   {
-    "key": "@xyflow/system@0.0.84",
-    "patch": "patches/@xyflow%2Fsystem@0.0.84.patch",
+    "key": "@xyflow/system@1.0.2",
+    "patch": "patches/@xyflow%2Fsystem@1.0.2.patch",
     "category": "strict-dts-packaging",
-    "upstreamUnblock": "Coordinate major upgrade to @xyflow/system@1.x + @xyflow/svelte@2.x once InternalNodeBase preserves NodeBase constraint.",
+    "verifiedUpstreamLatest": "1.0.2",
+    "upstreamUnblock": "Upstream @xyflow/system retains NodeBase constraint on InternalNodeBase<NodeType> under exactOptionalPropertyTypes (pure .d.ts repair).",
     "verification": "scripts/fixtures/flow-types/tsconfig.json"
   },
   {
     "key": "bits-ui@2.22.0",
     "patch": "patches/bits-ui@2.22.0.patch",
     "category": "strict-dts-packaging",
+    "verifiedUpstreamLatest": "2.24.5",
     "upstreamUnblock": "Upstream bits-ui avoids expanding keyof over DOM unions in Button/Calendar declarations (verified unchanged in 2.24.5).",
     "verification": "scripts/fixtures/bits-types/tsconfig.json"
   },
@@ -74,6 +84,7 @@
     "key": "svelte-toolbelt@0.10.7",
     "patch": "patches/svelte-toolbelt@0.10.7.patch",
     "category": "strict-dts-packaging",
+    "verifiedUpstreamLatest": "0.13.0",
     "upstreamUnblock": "Upstream svelte-toolbelt imports Expand and replaces NodeJS.Timeout with ReturnType<typeof setTimeout> (verified unchanged in 0.13.0).",
     "verification": "scripts/fixtures/bits-types/tsconfig.json"
   },
@@ -81,36 +92,40 @@
     "key": "vidstack@1.15.7",
     "patch": "patches/vidstack@1.15.7.patch",
     "category": "strict-dts-packaging",
+    "verifiedUpstreamLatest": "1.15.7",
     "upstreamUnblock": "Upstream vidstack switches dashjs default import to namespace import in published .d.ts (1.15.7 is latest).",
     "verification": "tsconfig.dependencies.json"
   },
   {
-    "key": "@supabase/auth-js@2.119.0",
-    "patch": "patches/@supabase%2Fauth-js@2.119.0.patch",
-    "category": "runtime-and-contract",
-    "upstreamUnblock": "Upstream @supabase/auth-js aligns WebAuthn extension binary serialization and published declarations.",
+    "key": "@supabase/auth-js@2.121.0",
+    "patch": "patches/@supabase%2Fauth-js@2.121.0.patch",
+    "category": "strict-dts-packaging",
+    "verifiedUpstreamLatest": "2.121.0",
+    "upstreamUnblock": "Upstream @supabase/auth-js aligns WebAuthn DOM JSON .d.ts declarations under exactOptionalPropertyTypes; runtime serializer now ships in @svadmin/supabase/webauthn.",
     "verification": "packages/supabase/src/webauthn-contract.test.ts"
   },
   {
-    "key": "@xyflow/svelte@1.7.1",
-    "patch": "patches/@xyflow%2Fsvelte@1.7.1.patch",
-    "category": "runtime-and-contract",
-    "upstreamUnblock": "Coordinate upgrade to @xyflow/svelte@2.x once fitView drops unconditional Promise.withResolvers ES2024 requirement.",
+    "key": "@xyflow/svelte@2.1.0",
+    "patch": "patches/@xyflow%2Fsvelte@2.1.0.patch",
+    "category": "strict-dts-packaging",
+    "verifiedUpstreamLatest": "2.1.0",
+    "upstreamUnblock": "Upstream @xyflow/svelte drops ES2024 PromiseWithResolvers ambient type from initial-store.svelte.d.ts; ES2022 runtime fallback now ships in @svadmin/flow.",
     "verification": "scripts/fixtures/flow-types/tsconfig.json"
   },
   {
     "key": "drizzle-orm@1.0.0-rc.2-63dd281",
     "patch": "patches/drizzle-orm@1.0.0-rc.2-63dd281.patch",
-    "category": "runtime-and-contract",
-    "upstreamUnblock": "Upstream drizzle-orm@1.0 stable ships ColumnBuilder.config, savepoint-safe PG transactions, and TS 7.1 MySqlSession HKT fix.",
+    "category": "strict-dts-packaging",
+    "verifiedUpstreamLatest": "1.0.0-rc.6 (missing *DatabaseBuilders in db.d.ts under skipLibCheck:false)",
+    "upstreamUnblock": "Upstream drizzle-orm@1.0 stable ships ColumnBuilder.config, D1 module types, and TS 7.1 MySqlSession HKT fix; PG savepoint dispatch now ships in @svadmin/drizzle.",
     "verification": "packages/drizzle/src/declaration-contract.test.ts"
   },
   {
-    "key": "elysia@1.4.31",
-    "patch": "patches/elysia@1.4.31.patch",
-    "category": "runtime-and-contract",
-    "legacyOrigBaseline": true,
-    "upstreamUnblock": "Upstream elysia fixes Standard Schema / TypeBox isolation, runtime model lookup, and strict declaration guards.",
+    "key": "elysia@1.4.34",
+    "patch": "patches/elysia@1.4.34.patch",
+    "category": "strict-dts-packaging",
+    "verifiedUpstreamLatest": "1.4.34",
+    "upstreamUnblock": "Upstream elysia fixes strict .d.ts generic index guards and CookieOptions.secrets optionality; Standard Schema and mixed model runtime logic now ship in @svadmin/elysia/standard-schema.",
     "verification": "packages/elysia/src/declaration-contract.test.ts"
   }
 ]

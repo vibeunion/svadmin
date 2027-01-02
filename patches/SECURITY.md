@@ -36,6 +36,19 @@ versions remain truthful; no version spoofing or advisory ignore flags are used.
 These are workspace patches, not an upstream npm release. Root patches do not
 automatically protect downstream consumers' separate installations.
 
+### 2027-01 Audit Status Note
+
+As of 2027-01, unfiltered `bun audit --json --registry https://registry.npmjs.org`
+reports `0` advisories (`{}`), because `http-cache-semantics@4.3.0` (advisory
+range `<=4.2.0`) and `braces@3.0.3` are no longer reported by the registry.
+However, npm `latest` remains `http-cache-semantics@4.3.0`, `braces@3.0.3`,
+`deepmerge@4.3.1`, and `picomatch@4.0.7` (and `exceljs@4.4.0 -> archiver@5.3.2 -> archiver-utils@2.1.0`
+still pulls `glob@7.2.3`). Unpatched npm originals still fail the local exploit
+regressions in `scripts/dependency-security.test.ts` (for example stale-path
+revalidation and brace nesting depth bounds). Per the Removal policy below,
+all 5 dev-chain security patches, frozen SHA-256 hashes, and exploit tests remain
+retained until upstream ships fixed versions.
+
 ## Acceptance Gate
 
 `bun run audit` is the CI entry point. It:

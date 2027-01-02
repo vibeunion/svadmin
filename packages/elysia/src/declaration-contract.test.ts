@@ -4,9 +4,18 @@ import { fileURLToPath } from 'node:url';
 import { Elysia, t } from 'elysia';
 import { Cookie } from 'elysia/cookies';
 import { getSchemaValidator } from 'elysia/schema';
+import {
+  createElysiaSchemaValidator,
+  readElysiaModels,
+  type SafeElysiaModelValidator,
+} from './standard-schema';
 import { typeboxAsyncStandard, typeboxStandard } from '../test/typebox-standard-schema.mjs';
 
-describe('Elysia declaration contracts', () => {
+const safeValidator = (schema: unknown, options?: Record<string, unknown>): SafeElysiaModelValidator => (
+  createElysiaSchemaValidator(schema, getSchemaValidator as Parameters<typeof createElysiaSchemaValidator>[1], options)
+);
+
+describe('Elysia declaration contracts and @svadmin/elysia runtime adapter', () => {
   test('validates route responses and preserves named error statuses', async () => {
     const app = new Elysia()
       .get('/users', () => ({ items: [{ id: 1, name: 'Ada' }], total: 1 }), {
@@ -59,14 +68,14 @@ describe('Elysia declaration contracts', () => {
     expect(() => model.parse({ id: 'invalid' })).toThrow();
   });
 
-  test.each([false, true])('rejects invalid TypeBox data with dynamic=%s', dynamic => {
-    const validator = getSchemaValidator(t.Object({ id: t.Number() }), { dynamic });
+  test.each([false, true])('rejects invalid TypeBox data via adapter with dynamic=%s', dynamic => {
+    const validator = safeValidator(t.Object({ id: t.Number() }), { dynamic });
     expect(validator.parse({ id: 1 })).toEqual({ id: 1 });
     expect(validator.safeParse({ id: 'invalid' }).success).toBe(false);
   });
 
-  test.each([false, true])('parses TypeBox-backed Standard Schema values with dynamic=%s', dynamic => {
-    const validator = getSchemaValidator(typeboxStandard(t.Object({ id: t.Number() })), { dynamic });
+  test.each([false, true])('parses TypeBox-backed Standard Schema values via adapter with dynamic=%s', dynamic => {
+    const validator = safeValidator(typeboxStandard(t.Object({ id: t.Number() })), { dynamic });
     expect(validator.parse({ id: 1 })).toEqual({ id: 1 });
     expect(validator.safeParse({ id: 1 })).toEqual({ success: true, data: { id: 1 }, error: null });
     expect(validator.safeParse({ id: 'invalid' })).toMatchObject({
@@ -78,43 +87,58 @@ describe('Elysia declaration contracts', () => {
     expect([...validator.Errors({ id: 'invalid' })]).toMatchObject([{ path: '/id' }]);
   });
 
-  test('supports mixed model registries without importing Standard Schema into TypeBox', () => {
+  test('supports mixed model registries via readElysiaModels without importing Standard Schema into TypeBox', () => {
     const app = new Elysia().model({
       User: t.Object({ id: t.Number() }),
       Label: typeboxStandard(t.Transform(t.String())
         .Decode(value => value.length).Encode(value => String(value))),
     });
-    expect(app.models.User.parse({ id: 1 })).toEqual({ id: 1 });
-    expect(app.models.Label.parse('label')).toBe(5);
-    expect(app.models.Label.safeParse(123).success).toBe(false);
-    expect(app.models.modules.Import('User')).toHaveProperty('$ref', 'User');
+    const models = readElysiaModels(
+      app as unknown as Parameters<typeof readElysiaModels>[0],
+      getSchemaValidator as Parameters<typeof readElysiaModels>[1],
+    );
+    const userModel = models['User'] as SafeElysiaModelValidator;
+    const labelModel = models['Label'] as SafeElysiaModelValidator;
+    const modules = models['modules'] as { Import: (name: string) => unknown };
+    expect(userModel.parse({ id: 1 })).toEqual({ id: 1 });
+    expect(labelModel.parse('label')).toBe(5);
+    expect(labelModel.safeParse(123).success).toBe(false);
+    expect(modules.Import('User')).toHaveProperty('$ref', 'User');
   });
 
   test('passes actual schemas to model mappers and resolves TypeBox references', () => {
     const app = new Elysia().model({ User: t.Object({ id: t.Number(), name: t.String() }) });
     const reference = app.Ref('User');
     const withReferences = app.model('Copy', t.Object({ user: reference }));
-    expect(withReferences.models.Copy.parse({ user: { id: 1, name: 'Ada' } })).toEqual({
+    const refModels = readElysiaModels(
+      withReferences as unknown as Parameters<typeof readElysiaModels>[0],
+      getSchemaValidator as Parameters<typeof readElysiaModels>[1],
+    );
+    expect((refModels['Copy'] as SafeElysiaModelValidator).parse({ user: { id: 1, name: 'Ada' } })).toEqual({
       user: { id: 1, name: 'Ada' },
     });
     const mapped = new Elysia()
       .model({ User: t.Object({ id: t.Number(), name: t.String() }) })
       .model(models => ({ UserId: t.Pick(models.User, ['id']) }));
-    expect(mapped.models.UserId.parse({ id: 1 })).toEqual({ id: 1 });
+    const mappedModels = readElysiaModels(
+      mapped as unknown as Parameters<typeof readElysiaModels>[0],
+      getSchemaValidator as Parameters<typeof readElysiaModels>[1],
+    );
+    expect((mappedModels['UserId'] as SafeElysiaModelValidator).parse({ id: 1 })).toEqual({ id: 1 });
   });
 
   test.each([false, true])('requires async schemas to use Validate with dynamic=%s', async dynamic => {
-    const validator = getSchemaValidator(typeboxAsyncStandard(t.String({ minLength: 1 })), { dynamic });
+    const validator = safeValidator(typeboxAsyncStandard(t.String({ minLength: 1 })), { dynamic });
     expect(() => validator.parse('value')).toThrow('Use Validate');
     expect(() => validator.safeParse('value')).toThrow('Use Validate');
-    if (!validator.Validate) throw new Error('Expected a Standard Schema validator');
-    expect(await validator.Validate('value')).toEqual({ value: 'value' });
+    const valid = await validator.Validate('value');
+    expect(valid).toEqual({ value: 'value' });
     expect(await validator.Validate('')).toHaveProperty('issues');
     expect(await validator.Validate(123)).toHaveProperty('issues');
   });
 
   test.each([false, true])('keeps TypeBox validation strict through Standard Schema with dynamic=%s', dynamic => {
-    const validator = getSchemaValidator(typeboxStandard(t.Object({
+    const validator = safeValidator(typeboxStandard(t.Object({
       id: t.Number(),
       label: t.Optional(t.String()),
     }, { additionalProperties: false })), { dynamic });
@@ -125,7 +149,7 @@ describe('Elysia declaration contracts', () => {
   });
 
   test.each([false, true])('preserves TypeBox escaped paths without exposing input with dynamic=%s', dynamic => {
-    const validator = getSchemaValidator(typeboxStandard(t.Object({
+    const validator = safeValidator(typeboxStandard(t.Object({
       'a/b': t.Object({ '~name': t.Array(t.Number()) }),
     })), { dynamic });
     const failure = validator.safeParse({ 'a/b': { '~name': ['private-payload'] } });
@@ -160,7 +184,7 @@ describe('Elysia declaration contracts', () => {
   });
 
   test('normalizes Standard Schema issue paths without retaining extra payload fields', () => {
-    const validator = getSchemaValidator({
+    const validator = safeValidator({
       '~standard': {
         ...typeboxStandard(t.Never())['~standard'],
         validate: () => ({
@@ -186,7 +210,7 @@ describe('Elysia declaration contracts', () => {
     [{ message: 'Invalid', path: [{}] }],
     'private-payload',
   ].map(issues => ({ issues })))('rejects malformed Standard Schema issues %#', ({ issues }) => {
-    const validator = getSchemaValidator({
+    const validator = safeValidator({
       '~standard': { ...typeboxStandard(t.Never())['~standard'], validate: () => ({ issues }) },
     });
     expect(() => validator.safeParse({})).toThrow(TypeError);
@@ -214,6 +238,24 @@ describe('Elysia declaration contracts', () => {
     const response = await app.handle(new Request('http://localhost/guarded'));
     expect(response.status).toBe(403);
     expect(await response.json()).toEqual({ reason: 'denied' });
+  });
+
+  test('does not swallow unrelated ReferenceError and strips value payloads from TypeBox safeParse failures', () => {
+    const boomValidator = createElysiaSchemaValidator(
+      t.Object({ id: t.Number() }),
+      () => ({
+        Errors: () => [],
+        parse: () => { throw new ReferenceError('user decoder bug'); },
+        safeParse: () => { throw new ReferenceError('user decoder bug'); },
+      }),
+      { dynamic: true },
+    );
+    expect(() => boomValidator.safeParse({ id: 1 })).toThrow('user decoder bug');
+
+    const leakyValidator = safeValidator(t.Object({ secret: t.Number() }), { dynamic: false });
+    const failure = leakyValidator.safeParse({ secret: 'private-payload' });
+    expect(failure.success).toBe(false);
+    expect(JSON.stringify(failure)).not.toContain('private-payload');
   });
 
   test('preserves CommonJS parsing and routing contracts in a standalone Node process', () => {

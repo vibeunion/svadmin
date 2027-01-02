@@ -4,7 +4,6 @@ import { cpus } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import './check-strict-boundaries';
 import { assertStrictProject, checkWorkspaceCoverage } from './check-type-coverage';
-import { checkSupabaseSerializerSource } from './check-supabase-serializer-source';
 
 interface TypeCheckTask {
   label: string;
@@ -76,7 +75,6 @@ async function runTasksInPool(
 }
 
 checkWorkspaceCoverage();
-checkSupabaseSerializerSource();
 
 const require = createRequire(import.meta.url);
 const compiler = resolve(dirname(require.resolve('@typescript/native/package.json')), 'bin/tsc');
@@ -111,7 +109,6 @@ const strictProjects = [
   'scripts/fixtures/supabase-types/tsconfig.auth.json',
   'scripts/fixtures/supabase-types/tsconfig.audit.json',
   'scripts/fixtures/supabase-types/tsconfig.tasks.json',
-  'scripts/fixtures/supabase-types/tsconfig.runtime.json',
   'packages/lite/tsconfig.server-tests.json',
   'packages/lite/example/tsconfig.bun-tests.json',
   'packages/pocketbase/tsconfig.json',
@@ -129,7 +126,6 @@ const strictProjects = [
   'packages/flow/tsconfig.tooling.json',
   'packages/elysia/tsconfig.json',
   'scripts/fixtures/elysia-types/tsconfig.json',
-  'scripts/fixtures/elysia-types/tsconfig.runtime.json',
   'example/tsconfig.schemas.json',
 ] as const;
 

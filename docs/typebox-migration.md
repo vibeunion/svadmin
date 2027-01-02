@@ -64,7 +64,6 @@ bun install --frozen-lockfile
 bun test packages/elysia/src
 node node_modules/@typescript/native/bin/tsc --runExternalCode -p packages/elysia/tsconfig.json --pretty false
 node node_modules/@typescript/native/bin/tsc --runExternalCode -p scripts/fixtures/elysia-types/tsconfig.json --pretty false
-node node_modules/@typescript/native/bin/tsc --runExternalCode -p scripts/fixtures/elysia-types/tsconfig.runtime.json --pretty false
 ```
 
 These are focused migration checks, not a substitute for the repository's full

@@ -9,7 +9,7 @@
  * 5. `scripts/*.ts` 禁止回退调用旧版 `node_modules/typescript/bin/tsc`（统一收敛至 `@typescript/native`）。
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 
 export type PatchCategory = 'security-advisory' | 'strict-dts-packaging' | 'runtime-and-contract';
 
@@ -150,7 +150,7 @@ export function checkPatchHealth(root: string): PatchHealthReport {
         errors.push(`Orphan patch file ${rel}. Remediation: remove unused patch or register it in package.json#patchedDependencies.`);
       }
       const content = readFileSync(join(patchesDir, fileName), 'utf8');
-      if (!legacyOrigFiles.has(rel) && /^diff --git .+\.(?:orig|rej) /mu.test(content)) {
+      if (!legacyOrigFiles.has(rel) && /^diff --git .+\.(?:orig|rej)(?: |$)/mu.test(content)) {
         errors.push(`Backup artifact hunk (.orig/.rej) detected in ${rel}. Remediation: remove the backup file diff hunk from ${rel}.`);
       }
     }
@@ -185,12 +185,14 @@ export function checkPatchHealth(root: string): PatchHealthReport {
 
   // 4. 校验 create-svadmin 模板补丁与根 patches/ 字节级一致，且严禁 .orig/.rej hunk
   const templatePatchesDir = join(root, 'packages/create-svadmin/template/patches');
+  const templatePatchNames = new Set<string>();
   if (existsSync(templatePatchesDir)) {
     for (const fileName of readdirSync(templatePatchesDir)) {
       if (!fileName.endsWith('.patch')) continue;
+      templatePatchNames.add(fileName);
       const rootPatchPath = join(patchesDir, fileName);
       const tplContent = readFileSync(join(templatePatchesDir, fileName), 'utf8');
-      if (/^diff --git .+\.(?:orig|rej) /mu.test(tplContent)) {
+      if (/^diff --git .+\.(?:orig|rej)(?: |$)/mu.test(tplContent)) {
         errors.push(`Backup artifact hunk (.orig/.rej) detected in template patch ${fileName}. Remediation: remove the backup file diff hunk from template/patches/${fileName}.`);
       }
       if (!existsSync(rootPatchPath)) {
@@ -200,6 +202,36 @@ export function checkPatchHealth(root: string): PatchHealthReport {
       const rootContent = readFileSync(rootPatchPath, 'utf8');
       if (rootContent !== tplContent) {
         errors.push(`Template patch drift detected for ${fileName}. Remediation: copy patches/${fileName} to packages/create-svadmin/template/patches/${fileName}.`);
+      }
+    }
+  }
+
+  // 4b. 零非模板运行时补丁不变量：未随脚手架模板分发的非安全补丁必须严格仅包含 .d.ts/.d.cts/.d.mts 声明修正
+  for (const entry of lifecycle) {
+    if (entry.category === 'security-advisory') continue;
+    if (templatePatchNames.has(basename(entry.patch))) continue;
+    if (entry.category !== 'strict-dts-packaging') {
+      errors.push(
+        `Non-template patch ${entry.key} cannot use category "${entry.category}" because root patchedDependencies do not ship to npm/pnpm consumers. Remediation: move runtime logic into the corresponding @svadmin/* adapter package and recategorize ${entry.key} as "strict-dts-packaging".`,
+      );
+    }
+    const patchFullPath = join(root, entry.patch);
+    if (!existsSync(patchFullPath)) continue;
+    const content = readFileSync(patchFullPath, 'utf8');
+    const targets = new Set<string>();
+    for (const match of content.matchAll(/^diff --git a\/.+ b\/(.+)$/gmu)) {
+      const target = match[1]?.trim() ?? '';
+      if (target) targets.add(target);
+    }
+    for (const match of content.matchAll(/^(?:\+\+\+ b\/|--- a\/|rename to )(.+)$/gmu)) {
+      const target = match[1]?.trim() ?? '';
+      if (target && target !== '/dev/null') targets.add(target);
+    }
+    for (const target of targets) {
+      if (!/\.d\.(?:ts|cts|mts)$/u.test(target)) {
+        errors.push(
+          `Runtime file modification "${target}" in non-template patch ${entry.patch} is forbidden because root patchedDependencies do not ship to npm/pnpm consumers. Remediation: move the runtime logic into the corresponding @svadmin/* adapter package and keep ${entry.patch} strictly .d.ts/.d.cts/.d.mts-only.`,
+        );
       }
     }
   }
